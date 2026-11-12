@@ -18,7 +18,7 @@ Tilli 是給台灣市集攤商用的 iOS POS App（SwiftUI + CoreData + Firebase
 | `docs/plans/SYNC_ARCHITECTURE_V2.md` | 雲端同步規劃（2026-11-05 決定暫緩，第一版只做本機；合併規則沿用於備份匯入） |
 | `docs/architecture/` | 架構地圖（`index.html` 自動產生）：頁面說明 `pages.md`、循序圖 `sequences/*.md` 手動維護 |
 
-`docs/archive/` 是過時文件（含 `functions/` 的說明 `CLOUD_FUNCTIONS.md`，第 1 批移除）；`_Deprecated/` 是不參與編譯的舊程式碼（列在 `project.pbxproj` 的 `membershipExceptions`），不要更新它們。
+`docs/archive/` 是過時文件（含 `functions/` 的說明 `CLOUD_FUNCTIONS.md`，第 1 批移除）。
 
 ## 指令
 

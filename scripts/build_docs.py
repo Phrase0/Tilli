@@ -31,7 +31,7 @@ SEQ_DIR = DOCS / "sequences"
 OUT = DOCS / "index.html"
 MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
 
-EXCLUDED_DIRS = {"_Deprecated", "Preview Content"}
+EXCLUDED_DIRS = {"Preview Content"}
 
 # 頁面資料夾的中文名（RootTabView 底下的分頁）
 PAGE_FOLDER_TITLES = {
