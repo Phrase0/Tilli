@@ -15,14 +15,13 @@ extension CDQRCodeEntity {
     }
 
     @NSManaged public var id: UUID
-    @NSManaged public var imageData: Data
+    @NSManaged public var imageData: Data?
+    @NSManaged public var name: String
+    @NSManaged public var sortOrder: Int16
     @NSManaged public var createdAt: Date
 
-    // MARK: - Sync 相關欄位
-    @NSManaged public var userId: String?        // 所屬用戶 ID
     @NSManaged public var updatedAt: Date?       // 最後更新時間
-    @NSManaged public var syncStatus: String?    // "synced" | "pending" | "error"
-    @NSManaged public var imageURL: String?      // Firebase Storage URL
+    @NSManaged public var deletedAt: Date?       // 軟刪除時間（nil 表示未刪除）
 
 }
 
@@ -33,9 +32,8 @@ extension CDQRCodeEntity: Identifiable {
 extension CDQRCodeEntity {
     func update(from model: QRCodeModel, context: NSManagedObjectContext) {
         self.id = model.id
-        self.imageData = model.imageData ?? Data()
+        self.imageData = model.imageData
         self.createdAt = model.createdAt
-        self.imageURL = model.imageURL
     }
 
     func toModel() -> QRCodeModel {

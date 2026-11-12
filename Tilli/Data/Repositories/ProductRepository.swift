@@ -28,8 +28,7 @@ class ProductRepository: ObservableObject {
         to categoryId: UUID,
         productModel: ProductModel,
         imageChanged: Bool = false,
-        initialChange: InventoryChangeModel? = nil,
-        userId: String = "local"
+        initialChange: InventoryChangeModel? = nil
     ) -> Bool {
         let categoryRequest: NSFetchRequest<CDCategoryEntity> = CDCategoryEntity.fetchRequest()
         categoryRequest.predicate = NSPredicate(format: "id == %@", categoryId as CVarArg)
@@ -43,8 +42,7 @@ class ProductRepository: ObservableObject {
         let productEntity = CDProductEntity(context: context)
         productEntity.update(from: productModel, context: context)
         productEntity.sortOrder = Int16(nextProductSortOrder(forCategoryId: categoryId))
-        productEntity.userId = userId
-        productEntity.markPendingSync(at: now)
+        productEntity.touch(at: now)
         productEntity.category = categoryEntity
 
         if let initialChange {
@@ -55,14 +53,11 @@ class ProductRepository: ObservableObject {
             }
             InventoryChangeRepository.insertChange(
                 initialChange, event: eventEntity, product: productEntity,
-                userId: userId, at: now, in: context
+                at: now, in: context
             )
         }
 
         guard saveContext() else { return false }
-        // 同步到 Firestore（用剛存好的 entity 轉回 model，確保 sortOrder 等 repository 算出來的值一起同步，而不是呼叫端傳進來的舊值）
-        let savedModel = productEntity.toModel()
-        // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
         return true
     }
 
@@ -98,15 +93,12 @@ class ProductRepository: ObservableObject {
             let entities = try context.fetch(request)
             let entityDict = Dictionary(uniqueKeysWithValues: entities.map { ($0.id, $0) })
 
-            var updatedModels: [ProductModel] = []
             for (index, productId) in orderedProductIds.enumerated() {
                 guard let entity = entityDict[productId] else { continue }
                 entity.sortOrder = Int16(index)
-                entity.markPendingSync()
-                updatedModels.append(entity.toModel())
+                entity.touch()
             }
 
-            // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
             return saveContext()
         } catch {
             print("更新商品排序失敗:", error)
@@ -123,8 +115,7 @@ class ProductRepository: ObservableObject {
         _ productId: UUID,
         productModel: ProductModel,
         imageChanged: Bool = false,
-        stockChange: InventoryChangeModel? = nil,
-        userId: String? = nil
+        stockChange: InventoryChangeModel? = nil
     ) -> ProductUpdateResult {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
@@ -158,11 +149,8 @@ class ProductRepository: ObservableObject {
                 if let imageData = productModel.imageData {
                     entity.imageData = imageData
                 }
-                if imageChanged {
-                    entity.imageURL = nil  // TODO: [SYNC-PENDING] 清空舊 URL，重建同步後由上傳端回寫
-                }
                 let now = Date()
-                entity.markPendingSync(at: now)
+                entity.touch(at: now)
 
                 if let stockChange {
                     guard let eventEntity = fetchEventEntity(by: entity.eventId) else {
@@ -170,20 +158,14 @@ class ProductRepository: ObservableObject {
                         context.rollback()
                         return .failed(String.localized("productSaveFailed"))
                     }
-                    // userId 只在要寫異動時才解析（nil = 目前登入者，未登入為訪客）
                     InventoryChangeRepository.insertChange(
                         stockChange, event: eventEntity, product: entity,
-                        userId: userId ?? "local",
                         at: now, in: context
                     )
                 }
 
                 // 儲存失敗，請再試一次
                 guard saveContext() else { return .failed(String.localized("productSaveFailed")) }
-                // 同步到 Firestore（用 entity 轉回 model，而非呼叫端傳進來的 productModel——
-                // sortOrder 這裡不會被更新，若直接同步 productModel 會把它預設值 0 誤傳上雲端）
-                let savedModel = entity.toModel()
-                // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
                 return .updated
             }
             print("找不到要更新的 product")
@@ -202,11 +184,8 @@ class ProductRepository: ObservableObject {
         do {
             if let entity = try context.fetch(request).first {
                 entity.isDisabled = true
-                entity.markPendingSync()
+                entity.touch()
                 saveContext()
-                // 同步到 Firestore
-                let productModel = entity.toModel()
-                // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
             }
         } catch {
             print("Disable product failed:", error)
@@ -221,11 +200,8 @@ class ProductRepository: ObservableObject {
         do {
             if let entity = try context.fetch(request).first {
                 entity.isDisabled = false
-                entity.markPendingSync()
+                entity.touch()
                 saveContext()
-                // 同步到 Firestore
-                let productModel = entity.toModel()
-                // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
             }
         } catch {
             print("Enable product failed:", error)
@@ -264,10 +240,9 @@ class ProductRepository: ObservableObject {
             } else {
                 // 沒有 Transaction，可以硬刪除
                 // 先刪除該產品的所有庫存異動記錄
-                let deletedChangeIds = inventoryChangeRepository.deleteChanges(forProductId: productId)
+                inventoryChangeRepository.deleteChanges(forProductId: productId)
                 context.delete(productEntity)
                 saveContext()
-                // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
                 return .deleted("Product deleted")
             }
         } catch {
@@ -371,13 +346,11 @@ class ProductRepository: ObservableObject {
                     if let imageData = productModel.imageData {
                         entity.imageData = imageData
                     }
-                    entity.markPendingSync(at: now)
+                    entity.touch(at: now)
                 }
             }
 
             try context.save()
-
-            // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
 
             print("✅ Batch updated \(entities.count) products")
             return true

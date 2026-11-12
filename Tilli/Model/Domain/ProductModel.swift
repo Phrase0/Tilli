@@ -16,7 +16,6 @@ struct ProductModel: Identifiable, Hashable, Codable {
     var categoryId: UUID
     var imageData: Data?             // 可選圖片（轉 UIImage 用 image）
     var isDisabled: Bool
-    var imageURL: String?            // Firebase Storage URL（雲端圖片）
     var createdAt: Date = Date()     // 產品建立時間
     var sortOrder: Int = 0           // 同類別內的手動排序（管理商品頁長按拖曳）
     
@@ -47,7 +46,6 @@ extension ProductModel {
 
         self.categoryId = entity.categoryId
         self.isDisabled = entity.isDisabled
-        self.imageURL = entity.imageURL
         self.createdAt = entity.createdAt ?? Date()
         self.sortOrder = Int(entity.sortOrder)
     }

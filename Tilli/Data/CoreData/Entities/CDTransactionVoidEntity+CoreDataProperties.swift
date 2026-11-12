@@ -20,9 +20,7 @@ extension CDTransactionVoidEntity {
     @NSManaged public var note: String?
     @NSManaged public var restocked: Bool        // 作廢時是否回補庫存
 
-    // MARK: - Sync 相關欄位
-    @NSManaged public var userId: String?
-    @NSManaged public var syncStatus: String?    // "synced" | "pending" | "error"
+    @NSManaged public var deviceName: String     // 作廢的收銀裝置名稱
     @NSManaged public var updatedAt: Date?       // 建立當下的時間，之後永不改變（append-only）
 }
 
@@ -36,6 +34,7 @@ extension CDTransactionVoidEntity {
         self.reason = model.reason.rawValue
         self.note = model.note
         self.restocked = model.restocked
+        self.deviceName = model.deviceName
     }
 
     func toModel() -> TransactionVoidModel {

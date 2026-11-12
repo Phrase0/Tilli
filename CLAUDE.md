@@ -50,7 +50,7 @@ git config core.hooksPath .githooks
 
 - 分層：`Data/`（CoreData、Repositories）→ `Model/Domain`（業務模型）→ `Service/`（無狀態計算）→ `ViewModel/<Page>` ↔ `View/<Page>`（同名資料夾對應）。放置規則見 `CONVENTIONS.md`「檔案組織規範」。
 - **交易是流水帳**：`TransactionModel.items` 是 `SummaryItemModel` 的快照（名稱、單價、類別 id 都是交易當下的值，永不回頭更新）；折扣存成 `[AppliedDiscount]`，`amount` 是已 clamp 的快照，不從設定重算。
-- **共用計算元件只准一份實作**（`TransactionIndex`、`EventDataSource`、`DiscountCalculator`、`CSVExporter`、`ProductAvailability`、`PendingSyncStamp`…），完整清單與「不准再出現」的寫法見 `CONVENTIONS.md`「共用計算元件」。
+- **共用計算元件只准一份實作**（`TransactionIndex`、`EventDataSource`、`DiscountCalculator`、`CSVExporter`、`ProductAvailability`、`UpdatedAtStamp`…），完整清單與「不准再出現」的寫法見 `CONVENTIONS.md`「共用計算元件」。
 - 金額一律走 `MoneyHelper`，不用原生 `+ - * /`。
 - 保護（如 clamp）放在**寫入邊界**（付款 VM 建立交易前），不依賴 View 記得呼叫。守衛只准拒絕，不准靜默改做別的事。
 - 場次工作區內的資料一律經 `EventDataSource`，不另外呼叫 Repository。頁面間同步走 `onAppear` + 重新載入。

@@ -11,7 +11,6 @@ import SwiftUI
 struct QRCodeModel: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
     var imageData: Data?              // 本地圖片資料
-    var imageURL: String?             // Firebase Storage URL
     var createdAt: Date = Date()
 
     // 計算屬性：取得 UIImage
@@ -37,6 +36,5 @@ extension QRCodeModel {
         self.id = entity.id
         self.imageData = entity.imageData
         self.createdAt = entity.createdAt
-        self.imageURL = entity.imageURL
     }
 }

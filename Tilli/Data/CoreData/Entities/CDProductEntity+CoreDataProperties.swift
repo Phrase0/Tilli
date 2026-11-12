@@ -27,12 +27,10 @@ extension CDProductEntity {
     @NSManaged public var isDisabled: Bool
     @NSManaged public var sortOrder: Int16
 
-    // MARK: - Sync 相關欄位
-    @NSManaged public var userId: String?        // 所屬用戶 ID
     @NSManaged public var createdAt: Date?       // 產品建立時間
     @NSManaged public var updatedAt: Date?       // 最後更新時間
-    @NSManaged public var syncStatus: String?    // "synced" | "pending" | "error"
-    @NSManaged public var imageURL: String?      // Firebase Storage URL
+    @NSManaged public var deletedAt: Date?       // 軟刪除時間（nil 表示未刪除）
+    @NSManaged public var deletedWithEvent: Bool // 是否因場次刪除而一併刪除
 
 }
 
@@ -49,7 +47,6 @@ extension CDProductEntity {
             self.imageData = imageData
         }
         self.isDisabled = model.isDisabled
-        self.imageURL = model.imageURL
         self.createdAt = model.createdAt
         self.sortOrder = Int16(model.sortOrder)
     }

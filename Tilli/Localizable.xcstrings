@@ -3288,22 +3288,6 @@
         }
       }
     },
-    "commonUser" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "User"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用者"
-          }
-        }
-      }
-    },
     "csvActive" : {
       "localizations" : {
         "en" : {
@@ -5737,38 +5721,6 @@
         }
       }
     },
-    "mySignOutAnyway" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign Out Anyway"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仍要登出"
-          }
-        }
-      }
-    },
-    "mySignOutDataLossTitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unsynced Data"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚有資料未同步"
-          }
-        }
-      }
-    },
     "myTabTitle" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6566,38 +6518,6 @@
         }
       }
     },
-    "profileEditCreateTitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create Profile"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建立個人資料"
-          }
-        }
-      }
-    },
-    "profileEditDone" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完成"
-          }
-        }
-      }
-    },
     "profileEditEditTitle" : {
       "localizations" : {
         "en" : {
@@ -6691,38 +6611,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存失敗：%@"
-          }
-        }
-      }
-    },
-    "profileEditSetupSubtitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your name. Profile photo is optional."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請輸入您的名稱，頭貼為選填"
-          }
-        }
-      }
-    },
-    "profileEditSetupTitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set Up Your Profile"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定您的個人資料"
           }
         }
       }
@@ -7140,22 +7028,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "測試專用"
-          }
-        }
-      }
-    },
-    "tilliProExpiry %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expiry Date: %1$@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "到期日：%1$@"
           }
         }
       }

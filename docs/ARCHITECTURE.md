@@ -46,7 +46,7 @@
 
 ```
 程式碼      94 個 Swift 檔（排除 _Deprecated）、17341 行
-CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model 檔重新計算）
+CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model 檔重新計算）
 內嵌模型    2 個（SummaryItemModel、DiscountModel，以 JSON 存在 Binary 欄位內）
 ```
 
@@ -90,7 +90,6 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 |------|--------|------|
 | `updatedAt` | ✅ | LWW 依據 + pull cursor。同步時寫入 `serverTimestamp()` |
 | `userId` | ✅ | Firestore rules 與查詢用 |
-| `syncStatus` | ❌ | **純本機狀態**（synced / pending / local），不上雲端 |
 | `deletedAt`（計畫） | ✅ | tombstone |
 
 ---
@@ -117,8 +116,7 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 | `bundlesData` | L | 現有 | `[BundleModel]` 的 JSON（組合／套餐）。見 §5 |
 | `createdAt` | R | 現有 | |
 | `updatedAt` | M | 現有 | LWW + cursor |
-| `userId` | M | 現有 | |
-| `syncStatus` | M·X | 現有 | 純本機 |
+| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
 
 ### CDCategoryEntity
 
@@ -130,11 +128,11 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 | `name` | L | 現有 | ⚠️ 改名只改這一列。商品透過 `categoryId` 現查名稱，沒有副本要同步（`Product.categoryName` 已於第 1 批刪除） |
 | `isDisabled` | L | 現有 | 停用。**語意純化：只代表「停用」，不再兼任偽刪除** |
 | `sortOrder` | L | 現有 | |
-| `eventId` | R | 現有 | 冗餘但必要 —— Firestore 無 relationship |
+| `eventId` | R | 現有 | 所屬場次（冗餘但必要，場次軟刪除或匯入時用 id 對應） |
 | `createdAt` | R | 現有 | |
 | `updatedAt` | M | 現有 | |
-| `userId` | M | 現有 | |
-| `syncStatus` | M·X | 現有 | |
+| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
+| `deletedWithEvent` | M | 現有 | 是否因場次刪除而一併刪除（還原場次時依此連帶還原） |
 
 ### CDProductEntity
 
@@ -150,12 +148,11 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 | `categoryId` | R | 現有 | 有交易後不可編輯（UI 限制） |
 | `eventId` | R | 現有 | 冗餘但必要 |
 | `stock` | **D** | 現有→降級 | ⚠️ **改為推導值**：`Σ InventoryChange.change`。**停止上傳** |
-| `imageData` | **X** | 現有 | 本機圖。**不上傳**（雲端存 `imageURL`） |
-| `imageURL` | L | 現有 | Storage 下載網址 |
+| `imageData` | **X** | 現有 | 本機圖 |
 | `createdAt` | R | 現有 | |
 | `updatedAt` | M | 現有 | |
-| `userId` | M | 現有 | |
-| `syncStatus` | M·X | 現有 | |
+| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
+| `deletedWithEvent` | M | 現有 | 是否因場次刪除而一併刪除（還原場次時依此連帶還原） |
 
 ### CDTransactionEntity
 
@@ -173,11 +170,10 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 | `timestamp` | S | 現有 | 記錄建立時間 |
 | `occurredAt` | S | 現有 | 補記帳的實際發生時間 |
 | `appliedDiscountsData` | S | 現有 | `[AppliedDiscount]` 的 JSON，含實際折抵金額快照 |
-| `paymentQRCodeId` | R | **新增** | 用哪一張收款碼 |
-| `paymentQRCodeLabel` | S | **新增** | 收款碼名稱快照 |
+| `paymentQRCodeId` | R | 現有 | 用哪一張付款碼（現金為 nil） |
+| `paymentQRCodeName` | S | 現有 | 付款碼名稱快照 |
+| `deviceName` | S | 現有 | 記錄此筆的收銀裝置名稱快照 |
 | `updatedAt` | M | 現有 | ⚠️ **pull cursor 必需**。建立時寫入，之後不變 |
-| `userId` | M | 現有 | |
-| `syncStatus` | M·X | 現有 | |
 
 ### CDInventoryChangeEntity
 
@@ -195,9 +191,9 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 | `eventId` | R | 現有 | |
 | `bundleId` | R | 現有 | 來自哪個組合／套餐 |
 | `bundleName` | S | 現有 | 組合名稱快照 |
+| `deviceName` | S | 現有 | 記錄此筆的收銀裝置名稱快照 |
+| `voidId` | R | 現有 | 由哪一筆作廢產生（作廢回補）；其他為 nil |
 | `updatedAt` | M | 現有 | ⚠️ pull cursor 必需 |
-| `userId` | M | 現有 | |
-| `syncStatus` | M·X | 現有 | |
 
 > ⚠️ 另需新增 `product` relationship + inverse。現況有 `event` 卻沒有 `product`，不對稱。
 
@@ -214,9 +210,8 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 | `reason` | S | 現有 | `VoidReason` |
 | `note` | S | 現有 | 空字串存 nil |
 | `restocked` | S | 現有 | 作廢時是否回補庫存 |
+| `deviceName` | S | 現有 | 作廢的收銀裝置名稱快照 |
 | `updatedAt` | M | 現有 | ⚠️ pull cursor 必需 |
-| `userId` | M | 現有 | |
-| `syncStatus` | M·X | 現有 | |
 
 ### CDQRCodeEntity
 
@@ -224,18 +219,13 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
-| `id` | R | 現有 | ⚠️ 查找一律用 `id`，**不要用 `userId`**（現況錯誤） |
-| `title` | L | **新增** | 使用者自訂：「Line Pay」「街口」 |
-| `colorIndex` | L | **新增** | 卡片顏色（內建色票）。**不內建第三方品牌 logo** |
-| `note` | L | **新增** | |
-| `sortOrder` | L | **新增** | 卡片順序，第一張 = 預設 |
-| `isDisabled` | L | **新增** | 暫時停用 |
-| `imageData` | **X** | 現有 | ⚠️ 型別改為 optional（現況非 optional，空值變 `Data()`） |
-| `imageURL` | L | 現有 | |
+| `id` | R | 現有 | 查找一律用 `id` |
+| `name` | L | 現有 | 使用者自訂：「Line Pay」「街口」 |
+| `sortOrder` | L | 現有 | 卡片順序，第一張 = 預設 |
+| `imageData` | **X** | 現有 | 型別為 optional |
 | `createdAt` | R | 現有 | |
 | `updatedAt` | M | 現有 | |
-| `userId` | M | 現有 | |
-| `syncStatus` | M·X | 現有 | |
+| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
 
 ### CDUserProfileEntity
 
@@ -301,7 +291,7 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 
 ### BundleModel（存於 `CDEventEntity.bundlesData`）
 
-> 2026-10-27 修訂：移除 `sortOrder`（套用順序由系統自動決定）、新增 `imageURL`。細節見 `docs/superpowers/specs/2026-10-27-bundles-design.md`。
+> 2026-10-27 修訂：移除 `sortOrder`（套用順序由系統自動決定）。細節見 `docs/superpowers/specs/2026-10-27-bundles-design.md`。
 > 2026-11-04 修訂：加回 `sortOrder`，但**只決定顯示順序**（排序畫面寫入），組合的自動套用順序仍由系統決定。
 
 > 資料類型：**文件**
@@ -313,7 +303,6 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 | `price` | L | 現有 | 組合價 |
 | `mode` | L | 現有 | fixed（套餐）/ chooseAny(N)（任選 N 個） |
 | `productIds` | L | 現有 | 成員或候選清單 |
-| `imageURL` | L | 現有 | 套餐照片（選填）。圖檔存本機，不放進 `bundlesData` |
 | `isDisabled` | L | 現有 | |
 | `createdAt` | L | 現有 | 建立時間；`sortOrder` 相同時依此排序 |
 | `sortOrder` | L | 現有 | 同一 kind 內的顯示順序（排序畫面寫入，新增時排在最後）。只影響顯示，組合的自動套用順序仍由系統決定（2026-11-04） |

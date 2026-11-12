@@ -31,9 +31,10 @@ struct TransactionVoidModel: Identifiable, Equatable {
     let reason: VoidReason
     let note: String?        // 空字串存 nil
     let restocked: Bool      // 作廢時是否回補庫存
+    let deviceName: String   // 作廢的收銀裝置名稱
 
     init(id: UUID, transactionId: UUID, eventId: UUID, voidedAt: Date,
-         reason: VoidReason, note: String?, restocked: Bool) {
+         reason: VoidReason, note: String?, restocked: Bool, deviceName: String = "") {
         self.id = id
         self.transactionId = transactionId
         self.eventId = eventId
@@ -41,6 +42,7 @@ struct TransactionVoidModel: Identifiable, Equatable {
         self.reason = reason
         self.note = (note?.isEmpty ?? true) ? nil : note
         self.restocked = restocked
+        self.deviceName = deviceName
     }
 }
 
@@ -54,7 +56,8 @@ extension TransactionVoidModel {
             voidedAt: entity.voidedAt,
             reason: VoidReason(rawValue: entity.reason) ?? .other,
             note: entity.note,
-            restocked: entity.restocked
+            restocked: entity.restocked,
+            deviceName: entity.deviceName
         )
     }
 }

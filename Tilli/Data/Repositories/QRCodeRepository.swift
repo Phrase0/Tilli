@@ -53,31 +53,23 @@ class QRCodeRepository: ObservableObject {
 
         let entity = CDQRCodeEntity(context: context)
         entity.update(from: model, context: context)
-        entity.userId = "local"
-        entity.markPendingSync()
+        entity.touch()
 
         saveContext()
 
         DispatchQueue.main.async {
             self.qrCode = model
         }
-        // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
     }
 
 
     /// 刪除 QR Code
     func deleteQRCode() {
-        let deletedId = qrCode?.id
-
         deleteAllQRCodes()
         saveContext()
 
         DispatchQueue.main.async {
             self.qrCode = nil
-        }
-
-        if let id = deletedId {
-            // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
         }
     }
 

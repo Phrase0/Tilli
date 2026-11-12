@@ -23,7 +23,6 @@ class QRCodeViewModel: ObservableObject {
         var model = QRCodeModel(
             id: qrCodeDataManager.qrCode?.id ?? UUID(),
             imageData: nil,
-            imageURL: nil,
             createdAt: qrCodeDataManager.qrCode?.createdAt ?? Date()
         )
         model.image = image

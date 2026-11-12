@@ -18,6 +18,7 @@ struct EventModel: Identifiable, Codable, Hashable {
     var currency: String = "TWD"        // 場次使用的幣別，預設為台幣
     var discounts: [DiscountModel] = [] // 場次可用的折扣選項
     var bundles: [BundleModel] = []     // 場次的組合與套餐
+    var deletedAt: Date? = nil          // 軟刪除時間（nil 表示未刪除）
 
     // 計算屬性：顯示用的日期（= startDate）
     var displayDate: Date {
@@ -155,6 +156,7 @@ extension EventModel {
         self.dateType = EventDateType(rawValue: entity.dateType) ?? .single
         self.createdAt = entity.createdAt
         self.currency = entity.currency
+        self.deletedAt = entity.deletedAt
 
         // Categories 按 sortOrder 排序
         self.categories = (entity.categories as? Set<CDCategoryEntity>)?

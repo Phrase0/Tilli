@@ -119,7 +119,6 @@ final class BundleFormViewModel: ObservableObject {
             mode: kind == .fixed ? .fixed : .chooseAny(count: count),
             productIds: selectedProductIds,
             isDisabled: editing?.isDisabled ?? false,
-            imageURL: editing?.imageURL,
             createdAt: createdAt,
             sortOrder: editing?.sortOrder ?? nextSortOrder
         )

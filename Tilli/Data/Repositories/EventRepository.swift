@@ -88,30 +88,25 @@ class EventRepository: ObservableObject {
 
         let entity = CDEventEntity(context: context)
         entity.update(from: model, context: context)
-        let currentUserId = "local"
-        entity.userId = currentUserId
-        entity.markPendingSync()
+        entity.touch()
 
         // 創建 Categories 和 Products
         for categoryModel in model.categories {
             let categoryEntity = CDCategoryEntity(context: context)
             categoryEntity.update(from: categoryModel, context: context)
-            categoryEntity.userId = currentUserId
-            categoryEntity.markPendingSync()
+            categoryEntity.touch()
             categoryEntity.event = entity
 
             for productModel in categoryModel.products {
                 let productEntity = CDProductEntity(context: context)
                 productEntity.update(from: productModel, context: context)
-                productEntity.userId = currentUserId
-                productEntity.markPendingSync()
+                productEntity.touch()
                 productEntity.category = categoryEntity
             }
         }
 
         if saveContext() {
             fetchEvents()
-            // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
         }
     }
 
@@ -131,10 +126,9 @@ class EventRepository: ObservableObject {
             return false
         }
         entity.bundlesData = data
-        entity.markPendingSync()
+        entity.touch()
         guard saveContext() else { return false }
         fetchEvents()
-        // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
         return true
     }
 
@@ -164,33 +158,21 @@ class EventRepository: ObservableObject {
             entity.dateType = model.dateType.rawValue
             entity.currency = model.currency
             entity.discountsData = try? JSONEncoder().encode(model.discounts)
-            entity.markPendingSync()
+            entity.touch()
 
-            // 處理 Categories 的變更，收集 sync 需要的資訊
-            let categoryChanges = updateCategoriesForEvent(entity: entity, newCategories: model.categories)
+            // 處理 Categories 的變更
+            updateCategoriesForEvent(entity: entity, newCategories: model.categories)
 
             if saveContext() {
                 fetchEvents()
-                // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
             }
         } catch {
             print("Update event failed:", error)
         }
     }
     
-    /// Category 變更記錄（供 sync 使用）
-    struct CategoryChanges {
-        var added: [CategoryModel] = []       // 新增的 categories
-        var deletedIds: [UUID] = []            // 硬刪除的 category IDs
-        var disabled: [CategoryModel] = []     // 停用的 categories
-        var updated: [CategoryModel] = []      // 更新的 categories
-    }
-
-    /// 更新 Event 的 Categories，回傳變更記錄供 sync 使用
-    @discardableResult
-    private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel]) -> CategoryChanges {
-        var changes = CategoryChanges()
-
+    /// 更新 Event 的 Categories
+    private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel]) {
         let existingCategories = entity.categories as? Set<CDCategoryEntity> ?? Set()
         let existingCategoryIds = Set(existingCategories.map { $0.id })
         let newCategoryIds = Set(newCategories.map { $0.id })
@@ -212,7 +194,7 @@ class EventRepository: ObservableObject {
         // ⭐ 判斷一律用 `SummaryItem.categoryId` 快照（`TransactionIndex`），
         // 與 `AddEventViewModel.getSwipeAction` 用同一份答案；商品之後搬到別的類別，答案也不變。
         //
-        // 刪除類別會 Cascade 刪掉底下商品，所以底下有商品被套餐／組合引用時也不予刪除，
+        // 刪除類別會一併刪掉底下商品，所以底下有商品被套餐／組合引用時也不予刪除，
         // 否則套餐會留下指向不存在商品的 productIds。設定頁（`AddEventViewModel.handleDeleteAction`）
         // 會先擋住並列出套餐名，這裡是最後一道防線。
         let index = transactionIndex(forEventId: entity.id)
@@ -228,18 +210,15 @@ class EventRepository: ObservableObject {
                 print("🔴 類別「\(categoryEntity.name)」的商品被套餐／組合使用（\(referencing.map(\.name).joined(separator: "、"))），不予刪除")
                 continue
             }
-            changes.deletedIds.append(categoryEntity.id)
             entity.removeFromCategories(categoryEntity)
-            context.delete(categoryEntity)
+            deleteCategory(categoryEntity)
         }
 
         // 新增新的 categories
-        let currentUserId = "local"
         for categoryModel in categoriesToAdd {
             let categoryEntity = CDCategoryEntity(context: context)
             categoryEntity.update(from: categoryModel, context: context)
-            categoryEntity.userId = currentUserId
-            categoryEntity.markPendingSync()
+            categoryEntity.touch()
             categoryEntity.event = entity
             entity.addToCategories(categoryEntity)
 
@@ -247,13 +226,10 @@ class EventRepository: ObservableObject {
             for productModel in categoryModel.products {
                 let productEntity = CDProductEntity(context: context)
                 productEntity.update(from: productModel, context: context)
-                productEntity.userId = currentUserId
-                productEntity.markPendingSync()
+                productEntity.touch()
                 productEntity.category = categoryEntity
                 categoryEntity.addToProducts(productEntity)
             }
-
-            changes.added.append(categoryModel)
         }
 
         // 更新現有的 categories
@@ -270,13 +246,21 @@ class EventRepository: ObservableObject {
                 categoryEntity.sortOrder = Int16(categoryModel.sortOrder)
 
                 if nameChanged || disabledChanged || sortOrderChanged {
-                    categoryEntity.markPendingSync()
-                    changes.updated.append(categoryModel)
+                    categoryEntity.touch()
                 }
             }
         }
+    }
 
-        return changes
+    /// 刪除類別與底下的商品、商品的庫存異動（不存檔）
+    private func deleteCategory(_ category: CDCategoryEntity) {
+        for product in (category.products as? Set<CDProductEntity> ?? []) {
+            for change in (product.inventoryChanges as? Set<CDInventoryChangeEntity> ?? []) {
+                context.delete(change)
+            }
+            context.delete(product)
+        }
+        context.delete(category)
     }
 
     /// 刪除 Event（硬刪除，但保留 Transaction）
@@ -285,10 +269,6 @@ class EventRepository: ObservableObject {
     /// 但 Transaction.event 關聯會被設為 nil（deletionRule="Nullify"）。
     /// Transaction 記錄仍可透過 eventId 欄位查詢。
     func deleteEvent(_ eventId: UUID) {
-        // 調試：刪除前檢查
-        print("🔥 準備刪除 Event: \(eventId)")
-        debugTransactionStatus(forEventId: eventId)
-
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
 
@@ -299,17 +279,18 @@ class EventRepository: ObservableObject {
                     .map(\.id)
 
                 // 刪除 Event：
-                // - Categories 和 Products 會被級聯刪除（deletionRule="Cascade"）
+                // - Categories、Products、庫存異動由這裡明確刪除（關聯規則都是 Nullify，不會級聯）
                 // - Transactions 會保留，但 event 關聯會被設為 nil（deletionRule="Nullify"）
+                for category in (entity.categories as? Set<CDCategoryEntity> ?? []) {
+                    deleteCategory(category)
+                }
+                for change in (entity.inventoryChanges as? Set<CDInventoryChangeEntity> ?? []) {
+                    context.delete(change)
+                }
                 context.delete(entity)
                 if saveContext() {
                     bundleIds.forEach { BundleImageStore.delete(for: $0) }
-                    // 調試：刪除後檢查
-                    print("🔥 已刪除 Event，檢查交易記錄狀態:")
-                    debugTransactionStatus(forEventId: eventId)
-                    print("")
                     fetchEvents()
-                    // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
                 }
             }
         } catch {
@@ -324,8 +305,7 @@ class EventRepository: ObservableObject {
     /// `stockUpdates` 是各商品結帳後的庫存（`CheckoutRecorder.stockUpdates`），寫入時不低於 0。
     func recordCheckout(
         _ record: CheckoutRecorder.Record,
-        stockUpdates: [UUID: Int],
-        userId: String = "local"
+        stockUpdates: [UUID: Int]
     ) -> Bool {
         guard let eventEntity = fetchEventEntity(by: record.transaction.eventId) else {
             print("找不到對應 event，無法寫入結帳")
@@ -335,16 +315,14 @@ class EventRepository: ObservableObject {
 
         let transaction = CDTransactionEntity(context: context)
         transaction.update(from: record.transaction, context: context)
-        transaction.userId = userId
-        transaction.markPendingSync(at: now)
+        transaction.touch(at: now)
         eventEntity.addToTransactions(transaction)
 
         insertLedgerChanges(record.inventoryChanges, stockUpdates: stockUpdates,
-                            event: eventEntity, userId: userId, at: now)
+                            event: eventEntity, at: now)
 
         guard saveContext() else { return false }
         TransactionRepository.shared.notifyTransactionsChanged()
-        // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
         return true
     }
 
@@ -353,8 +331,7 @@ class EventRepository: ObservableObject {
     /// `stockUpdates` 是各商品回流後的庫存（`VoidRecorder.stockUpdates`）。
     func recordVoid(
         _ record: VoidRecorder.Record,
-        stockUpdates: [UUID: Int],
-        userId: String = "local"
+        stockUpdates: [UUID: Int]
     ) -> Bool {
         let existing: NSFetchRequest<CDTransactionVoidEntity> = CDTransactionVoidEntity.fetchRequest()
         existing.predicate = NSPredicate(format: "transactionId == %@", record.void.transactionId as CVarArg)
@@ -371,17 +348,15 @@ class EventRepository: ObservableObject {
                 return false
             }
             insertLedgerChanges(record.inventoryChanges, stockUpdates: stockUpdates,
-                                event: eventEntity, userId: userId, at: now)
+                                event: eventEntity, at: now)
         }
 
         let void = CDTransactionVoidEntity(context: context)
         void.update(from: record.void, context: context)
-        void.userId = userId
-        void.markPendingSync(at: now)
+        void.touch(at: now)
 
         guard saveContext() else { return false }
         TransactionRepository.shared.notifyTransactionsChanged()
-        // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
         return true
     }
 
@@ -390,7 +365,6 @@ class EventRepository: ObservableObject {
         _ changes: [InventoryChangeModel],
         stockUpdates: [UUID: Int],
         event: CDEventEntity,
-        userId: String,
         at date: Date
     ) {
         let productIds = Set(changes.map(\.productId)).union(stockUpdates.keys)
@@ -399,13 +373,13 @@ class EventRepository: ObservableObject {
         for change in changes {
             InventoryChangeRepository.insertChange(
                 change, event: event, product: products[change.productId],
-                userId: userId, at: date, in: context
+                at: date, in: context
             )
         }
         for (productId, newStock) in stockUpdates {
             guard let product = products[productId] else { continue }
             product.stock = Int32(max(newStock, 0))
-            product.markPendingSync(at: date)
+            product.touch(at: date)
         }
     }
 
@@ -443,7 +417,6 @@ class EventRepository: ObservableObject {
             }
 
             // 創建新的 Event 實體
-            let copyUserId = "local"
             let newEventEntity = CDEventEntity(context: context)
             newEventEntity.id = UUID()
             newEventEntity.title = newTitle
@@ -453,11 +426,9 @@ class EventRepository: ObservableObject {
             newEventEntity.createdAt = Date()
             newEventEntity.currency = originalEntity.currency
             newEventEntity.discountsData = originalEntity.discountsData
-            newEventEntity.userId = copyUserId
-            newEventEntity.markPendingSync()
+            newEventEntity.touch()
 
             // 複製所有 Categories 和 Products（按 sortOrder 排序以保持順序）
-            var inventoryChangeEntities: [CDInventoryChangeEntity] = []
             var productIdMap: [UUID: UUID] = [:]   // 舊商品 id → 新商品 id（套餐成員重對應用）
 
             if let originalCategories = originalEntity.categories as? Set<CDCategoryEntity> {
@@ -469,8 +440,7 @@ class EventRepository: ObservableObject {
                     newCategoryEntity.createdAt = Date()
                     newCategoryEntity.isDisabled = originalCategory.isDisabled
                     newCategoryEntity.sortOrder = originalCategory.sortOrder
-                    newCategoryEntity.userId = copyUserId
-                    newCategoryEntity.markPendingSync()
+                    newCategoryEntity.touch()
                     newCategoryEntity.event = newEventEntity
 
                     // 複製該 Category 下的所有 Products
@@ -487,8 +457,7 @@ class EventRepository: ObservableObject {
                             newProductEntity.imageData = originalProduct.imageData
                             newProductEntity.isDisabled = originalProduct.isDisabled
                             newProductEntity.sortOrder = originalProduct.sortOrder
-                            newProductEntity.userId = copyUserId
-                            newProductEntity.markPendingSync()
+                            newProductEntity.touch()
                             newProductEntity.category = newCategoryEntity
 
                             // 若有庫存，建立「進貨入庫」記錄
@@ -503,9 +472,7 @@ class EventRepository: ObservableObject {
                                 changeEntity.customReason = nil
                                 changeEntity.transactionId = nil
                                 changeEntity.timestamp = Date()
-                                changeEntity.userId = copyUserId
-                                changeEntity.markPendingSync()
-                                inventoryChangeEntities.append(changeEntity)
+                                changeEntity.touch()
                             }
                         }
                     }
@@ -532,11 +499,7 @@ class EventRepository: ObservableObject {
             if saveContext() {
                 fetchEvents()
                 // 返回新建立的 EventModel
-                let newEvent = newEventEntity.toModel()
-                let newEventId = newEventEntity.id
-                let changeModels = inventoryChangeEntities.map { $0.toModel() }
-                // TODO: [SYNC-PENDING] 重建同步時在此 enqueue
-                return newEvent
+                return newEventEntity.toModel()
             } else {
                 return nil
             }
@@ -609,101 +572,6 @@ class EventRepository: ObservableObject {
         } catch {
             print("🔴 建立交易索引失敗:", error)
             return nil
-        }
-    }
-
-    // MARK: - Debug Functions
-    
-    /// 調試用：顯示所有交易記錄的詳細內容
-    func debugAllTransactions() {
-        print("🔍 === 所有交易記錄詳細內容 ===")
-        
-        let request: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
-        request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
-        
-        do {
-            let allTransactions = try context.fetch(request)
-            print("📊 資料庫總交易數: \(allTransactions.count)")
-            print("")
-            
-            for (index, transaction) in allTransactions.enumerated() {
-                print("💰 交易 #\(index + 1)")
-                print("  🆔 交易 ID: \(transaction.id)")
-                print("  🏷️ Event ID: \(transaction.eventId)")
-                print("  🔗 Event 關聯: \(transaction.event?.id.uuidString ?? "nil")")
-                print("  💵 總金額: \(transaction.totalAmount)")
-                print("  📅 時間: \(transaction.timestamp)")
-                print("  💳 支付方式: \(transaction.paymentMethod)")
-                
-                // 解析商品明細
-                if let itemsData = transaction.itemsData,
-                   let items = try? JSONDecoder().decode([SummaryItemModel].self, from: itemsData) {
-                    print("  🛒 商品明細 (\(items.count) 項):")
-                    for item in items {
-                        print("    - \(item.name) x\(item.quantity) = \(item.total)")
-                    }
-                } else {
-                    print("  🛒 商品明細: 無法解析")
-                }
-                print("  ---")
-            }
-            
-            // 檢查哪些 Event 還存在
-            let eventRequest: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-            let existingEvents = try context.fetch(eventRequest)
-            print("📊 現存 Event 數: \(existingEvents.count)")
-            
-            let existingEventIds = Set(existingEvents.map { $0.id })
-            let transactionEventIds = Set(allTransactions.map { $0.eventId })
-            let orphanedTransactionEventIds = transactionEventIds.subtracting(existingEventIds)
-            
-            print("🔍 孤兒交易記錄 (Event已刪除): \(orphanedTransactionEventIds.count) 個不同的Event")
-            for eventId in orphanedTransactionEventIds {
-                let count = allTransactions.filter { $0.eventId == eventId }.count
-                print("  📦 Event \(eventId): \(count) 筆交易")
-            }
-            
-        } catch {
-            print("❌ 調試查詢失敗: \(error)")
-        }
-        
-        print("🔍 === 結束 ===")
-    }
-    
-    /// 調試用：檢查刪除Event後交易記錄的狀態
-    func debugTransactionStatus(forEventId eventId: UUID) {
-        print("🔍 調試：檢查 Event \(eventId) 的交易記錄狀態")
-        
-        // 1. 檢查 Event 是否還存在
-        let eventRequest: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        eventRequest.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
-        
-        do {
-            let eventResults = try context.fetch(eventRequest)
-            print("📊 Event 存在數量: \(eventResults.count)")
-            
-            // 2. 檢查交易記錄
-            let transactionRequest: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
-            transactionRequest.predicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
-            
-            let transactionResults = try context.fetch(transactionRequest)
-            print("📊 該 Event 的交易數: \(transactionResults.count)")
-            
-            for transaction in transactionResults {
-                print("  💰 交易 ID: \(transaction.id)")
-                print("  💰 Event 關聯: \(transaction.event?.id.uuidString ?? "nil")")
-                print("  💰 EventId 欄位: \(transaction.eventId)")
-                print("  💰 總金額: \(transaction.totalAmount)")
-                print("  ---")
-            }
-            
-            // 3. 檢查所有交易記錄
-            let allTransactionRequest: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
-            let allTransactions = try context.fetch(allTransactionRequest)
-            print("📊 資料庫總交易數: \(allTransactions.count)")
-            
-        } catch {
-            print("❌ 調試查詢失敗: \(error)")
         }
     }
 

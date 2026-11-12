@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">130 個 Swift 檔、24 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">129 個 Swift 檔、24 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -1004,7 +1004,7 @@ a { color: var(--accent); }
     <h2>CoreData 資料結構</h2>
     <p class="muted">連線標籤是 relationship 名稱與刪除規則（Cascade 會連帶刪除、Nullify 只清掉關聯）。欄位分類以 ARCHITECTURE.md §4 為準。</p>
     <div class="diagram wide"><pre class="mermaid">erDiagram
-  CDCategoryEntity ||--o{ CDProductEntity : &quot;products (Cascade)&quot;
+  CDCategoryEntity ||--o{ CDProductEntity : &quot;products (Nullify)&quot;
   CDCategoryEntity }o--|| CDEventEntity : &quot;event (Nullify)&quot;
   CDInventoryChangeEntity }o--|| CDEventEntity : &quot;event (Nullify)&quot;
   CDInventoryChangeEntity }o--o| CDProductEntity : &quot;product (Nullify)&quot;
@@ -1016,9 +1016,9 @@ a { color: var(--accent); }
     String name
     UUID eventId &quot;optional&quot;
     Int16 sortOrder
-    String syncStatus &quot;optional&quot;
     Date updatedAt &quot;optional&quot;
-    String userId &quot;optional&quot;
+    Date deletedAt &quot;optional&quot;
+    Bool deletedWithEvent
   }
   CDInventoryChangeEntity {
     UUID bundleId &quot;optional&quot;
@@ -1029,36 +1029,35 @@ a { color: var(--accent); }
     UUID productId
     String reason
     UUID eventId &quot;optional&quot;
-    String syncStatus &quot;optional&quot;
     Date timestamp
     UUID transactionId &quot;optional&quot;
     Date updatedAt &quot;optional&quot;
-    String userId &quot;optional&quot;
+    String deviceName
+    UUID voidId &quot;optional&quot;
   }
   CDProductEntity {
     UUID categoryId
     Date createdAt &quot;optional&quot;
     UUID id
     Binary imageData &quot;optional&quot;
-    String imageURL &quot;optional&quot;
     Bool isDisabled &quot;optional&quot;
     String name
     Decimal price
     UUID eventId
     Int16 sortOrder
     Int32 stock
-    String syncStatus &quot;optional&quot;
     Date updatedAt &quot;optional&quot;
-    String userId &quot;optional&quot;
+    Date deletedAt &quot;optional&quot;
+    Bool deletedWithEvent
   }
   CDQRCodeEntity {
     Date createdAt
     UUID id
-    Binary imageData
-    String imageURL &quot;optional&quot;
-    String syncStatus &quot;optional&quot;
+    Binary imageData &quot;optional&quot;
     Date updatedAt &quot;optional&quot;
-    String userId &quot;optional&quot;
+    Date deletedAt &quot;optional&quot;
+    String name
+    Int16 sortOrder
   }
   CDUserProfileEntity {
     UUID id
@@ -1076,10 +1075,9 @@ a { color: var(--accent); }
     Date endDate &quot;optional&quot;
     UUID id
     Date startDate
-    String syncStatus &quot;optional&quot;
     String title
     Date updatedAt &quot;optional&quot;
-    String userId &quot;optional&quot;
+    Date deletedAt &quot;optional&quot;
   }
   CDTransactionEntity {
     Binary appliedDiscountsData &quot;optional&quot;
@@ -1090,11 +1088,12 @@ a { color: var(--accent); }
     String paymentMethod
     UUID eventId
     String eventTitle
-    String syncStatus &quot;optional&quot;
     Date timestamp
     Decimal totalAmount
     Date updatedAt &quot;optional&quot;
-    String userId &quot;optional&quot;
+    String deviceName
+    UUID paymentQRCodeId &quot;optional&quot;
+    String paymentQRCodeName &quot;optional&quot;
   }
   CDTransactionVoidEntity {
     UUID eventId
@@ -1102,11 +1101,10 @@ a { color: var(--accent); }
     String note &quot;optional&quot;
     String reason
     Bool restocked
-    String syncStatus &quot;optional&quot;
     UUID transactionId
     Date updatedAt &quot;optional&quot;
-    String userId &quot;optional&quot;
     Date voidedAt
+    String deviceName
   }</pre></div>
   </section>
   <section class="tab" id="tab-seq">

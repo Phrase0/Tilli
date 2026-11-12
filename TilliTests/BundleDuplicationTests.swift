@@ -26,7 +26,7 @@ final class BundleDuplicationTests: XCTestCase {
         let a = UUID()
         let original = BundleModel.mock(
             name: "雙拼", price: 150, mode: .chooseAny(count: 2),
-            productIds: [a], isDisabled: true, imageURL: "https://x/y.jpg",
+            productIds: [a], isDisabled: true,
             createdAt: Date(timeIntervalSince1970: 42)
         )
 
@@ -37,7 +37,6 @@ final class BundleDuplicationTests: XCTestCase {
         XCTAssertEqual(copy?.mode, .chooseAny(count: 2))
         XCTAssertEqual(copy?.isDisabled, true)
         XCTAssertEqual(copy?.createdAt, Date(timeIntervalSince1970: 42))
-        XCTAssertNil(copy?.imageURL)
     }
 
     func testRemapReturnsNilWhenAMemberIsMissingFromMap() {

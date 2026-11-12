@@ -139,7 +139,7 @@ struct POSView: View {
 | `CSVExporter` | `Service/` | 9 處建檔樣板 + 假逸出 | `FileManager.default.temporaryDirectory`；`replacingOccurrences(of: ",", with: "，")` |
 | `ProductModel.isAvailableForSale(in:)` | `Service/ProductAvailability.swift` | POS 的兩層停用判斷 | `categories.first(where:)?.isDisabled == false`（找不到時會靜默隱藏） |
 | `[CategoryModel].active` / `.disabled` | 同上 | 5 處 `filter { !$0.isDisabled }.sorted { ... }` | 自己過濾＋排序類別 |
-| `NSManagedObject.markPendingSync(at:)` | `Data/CoreData/PendingSyncStamp.swift` | 25 處 `syncStatus = "pending"` | 直接賦值 `syncStatus`／單獨設 `updatedAt` |
+| `NSManagedObject.touch(at:)` | `Data/CoreData/UpdatedAtStamp.swift` | 25 處各自寫 `updatedAt` | 直接賦值 `updatedAt`（漏設會讓「最後更新時間」不一致） |
 | `[TransactionModel].summary` / `.total` | `Service/EventDataSource.swift` | 2 種不同的加總寫法 | `reduce { $0 + $1.totalAmount }`（原生 `+` 捨入可能不同） |
 | `[SummaryItemModel].subtotal` | `Model/Domain/SummaryItemModel.swift` | 3 處重複 reduce | 自己 reduce 算小計 |
 | `RevenueAllocator` | `Service/` | 報表端 3 處各自按比例攤提折扣（2026-10-08 第 4 批） | 報表裡用 `item.total / subtotal` 算比例；報表讀 `appliedDiscounts` 重算每項折扣 —— 一律讀 `item.actualRevenue`／`item.allocatedDiscount` |
@@ -411,7 +411,7 @@ Tilli/
 ├── TilliApp.swift
 │
 ├── Data/                       資料層
-│   ├── CoreData/               Persistence、SyncStatus
+│   ├── CoreData/               Persistence、UpdatedAtStamp
 │   │   └── Entities/           CDxxxEntity+CoreDataClass / +CoreDataProperties
 │   ├── Repositories/           單一 entity 的 CRUD（Event / Product / InventoryChange /
 │   │                           Transaction / QRCode / User）

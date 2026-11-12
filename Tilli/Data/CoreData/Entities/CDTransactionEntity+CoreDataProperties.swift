@@ -27,9 +27,9 @@ extension CDTransactionEntity {
     @NSManaged public var appliedDiscountsData: Data?  // [AppliedDiscount] 的 JSON
     @NSManaged public var event: CDEventEntity?
 
-    // MARK: - Sync 相關欄位
-    @NSManaged public var userId: String?        // 所屬用戶 ID
-    @NSManaged public var syncStatus: String?    // "synced" | "pending" | "error"
+    @NSManaged public var deviceName: String     // 收銀裝置名稱快照
+    @NSManaged public var paymentQRCodeId: UUID?     // 付款碼 id（現金為 nil）
+    @NSManaged public var paymentQRCodeName: String? // 付款碼名稱快照
     @NSManaged public var updatedAt: Date?       // 建立當下的時間，之後永不改變（append-only）
 
 }
@@ -68,6 +68,9 @@ extension CDTransactionEntity {
         self.occurredAt = model.occurredAt
         self.items = model.items
         self.appliedDiscounts = model.appliedDiscounts
+        self.deviceName = model.deviceName
+        self.paymentQRCodeId = model.paymentQRCodeId
+        self.paymentQRCodeName = model.paymentQRCodeName
     }
 
     func toModel() -> TransactionModel {

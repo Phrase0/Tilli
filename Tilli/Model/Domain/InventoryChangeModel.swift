@@ -84,9 +84,11 @@ struct InventoryChangeModel: Identifiable, Codable {
     var customReason: String?              // 「其他調整」時的自定義原因
     var transactionId: UUID?               // 關聯的交易 ID（銷售出庫與作廢回流時有值）
     var timestamp: Date
-    var eventId: UUID?                   // Firestore 同步用
+    var eventId: UUID?                     // 所屬場次
     var bundleId: UUID? = nil              // 來自哪個組合／套餐（銷售出庫時）
     var bundleName: String? = nil          // 組合名稱快照
+    var deviceName: String = ""            // 記錄此筆的收銀裝置名稱
+    var voidId: UUID? = nil                // 由哪一筆作廢產生（回補）
 
     /// 格式化的變化量文字（如 +10 或 -3）
     var changeText: String {
@@ -119,5 +121,7 @@ extension InventoryChangeModel {
         self.eventId = entity.eventId ?? entity.event?.id
         self.bundleId = entity.bundleId
         self.bundleName = entity.bundleName
+        self.deviceName = entity.deviceName
+        self.voidId = entity.voidId
     }
 }

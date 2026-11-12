@@ -19,6 +19,9 @@ struct TransactionModel: Identifiable, Codable, Hashable {
     /// 套用在整筆訂單上的折扣（最多一個百分比 + 一個定額）。
     /// 每一筆都帶 `amount` 快照，改了場次的折扣設定也不會影響歷史交易。
     var appliedDiscounts: [AppliedDiscount] = []
+    var deviceName: String = ""       // 收銀裝置名稱快照
+    var paymentQRCodeId: UUID? = nil  // 付款碼 id（現金為 nil）
+    var paymentQRCodeName: String? = nil // 付款碼名稱快照
 
     /// 小計（折扣前，所有項目的 total 相加）
     var subtotal: Decimal { items.subtotal }
@@ -74,6 +77,9 @@ extension TransactionModel {
         self.paymentMethod = PaymentMethod(rawValue: entity.paymentMethod) ?? .cash
         self.timestamp = entity.timestamp
         self.occurredAt = entity.occurredAt
+        self.deviceName = entity.deviceName
+        self.paymentQRCodeId = entity.paymentQRCodeId
+        self.paymentQRCodeName = entity.paymentQRCodeName
 
         // 解碼 items
         if let data = entity.itemsData,

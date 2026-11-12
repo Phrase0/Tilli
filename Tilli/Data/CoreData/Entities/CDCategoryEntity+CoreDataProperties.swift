@@ -24,11 +24,10 @@ extension CDCategoryEntity {
     @NSManaged public var isDisabled: Bool
     @NSManaged public var sortOrder: Int16
 
-    // MARK: - Sync 相關欄位
-    @NSManaged public var userId: String?        // 所屬用戶 ID
-    @NSManaged public var eventId: UUID?       // Firestore 同步用
+    @NSManaged public var eventId: UUID?         // 所屬場次
     @NSManaged public var updatedAt: Date?       // 最後更新時間
-    @NSManaged public var syncStatus: String?    // "synced" | "pending" | "error"
+    @NSManaged public var deletedAt: Date?       // 軟刪除時間（nil 表示未刪除）
+    @NSManaged public var deletedWithEvent: Bool // 是否因場次刪除而一併刪除
 
 }
 

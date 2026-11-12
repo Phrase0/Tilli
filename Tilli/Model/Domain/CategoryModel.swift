@@ -13,7 +13,7 @@ struct CategoryModel: Identifiable, Codable, Hashable {
     var createdAt: Date = Date()
     var isDisabled: Bool = false
     var sortOrder: Int = 0
-    var eventId: UUID?             // Firestore 同步用
+    var eventId: UUID?             // 所屬場次
 }
 
 extension CategoryModel {

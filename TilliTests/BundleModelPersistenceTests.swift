@@ -64,7 +64,6 @@ final class BundleModelPersistenceTests: XCTestCase {
         """
         let bundle = try JSONDecoder().decode(BundleModel.self, from: Data(json.utf8))
         XCTAssertFalse(bundle.isDisabled)
-        XCTAssertNil(bundle.imageURL)
         XCTAssertEqual(bundle.createdAt, Date(timeIntervalSince1970: 0))
         XCTAssertEqual(bundle.productIds, [pid])
     }
@@ -90,7 +89,7 @@ final class BundleModelPersistenceTests: XCTestCase {
         XCTAssertTrue(repository.saveBundles(bundles, forEventId: event.id))
 
         XCTAssertEqual(EventModel(entity: event).bundles, bundles)
-        XCTAssertEqual(event.syncStatus, "pending")
+        XCTAssertNotNil(event.updatedAt)
     }
 
     func testSaveBundlesReturnsFalseForUnknownEvent() {

@@ -19,7 +19,6 @@ final class AtomicLedgerWriteTests: XCTestCase {
     private let eventId = UUID()
     private let categoryId = UUID()
     private let productId = UUID()
-    private let userId = "guest"
 
     override func setUp() {
         super.setUp()
@@ -107,7 +106,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
     func testRecordCheckoutSavesTransactionChangesAndStockTogether() {
         let record = checkoutRecord()
         let repository = EventRepository(container: container)
-        let (saved, saves) = saveCount { repository.recordCheckout(record, stockUpdates: [productId: 8], userId: userId) }
+        let (saved, saves) = saveCount { repository.recordCheckout(record, stockUpdates: [productId: 8]) }
 
         XCTAssertTrue(saved)
         XCTAssertEqual(saves, 1, "交易、異動、庫存要在同一次存檔")
@@ -119,7 +118,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
     func testRecordCheckoutLeavesNothingWhenSaveFails() {
         let repository = EventRepository(container: container)
         poisonContext()
-        let saved = repository.recordCheckout(checkoutRecord(), stockUpdates: [productId: 8], userId: userId)
+        let saved = repository.recordCheckout(checkoutRecord(), stockUpdates: [productId: 8])
 
         XCTAssertFalse(saved)
         XCTAssertEqual(count(CDTransactionEntity.self), 0)
@@ -134,7 +133,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
             inventoryChanges: record.inventoryChanges
         )
         let saved = EventRepository(container: container)
-            .recordCheckout(record, stockUpdates: [productId: 8], userId: userId)
+            .recordCheckout(record, stockUpdates: [productId: 8])
 
         XCTAssertFalse(saved)
         XCTAssertEqual(count(CDTransactionEntity.self), 0)
@@ -148,7 +147,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
     private func checkedOut() -> CheckoutRecorder.Record {
         let record = checkoutRecord()
         XCTAssertTrue(EventRepository(container: container)
-            .recordCheckout(record, stockUpdates: [productId: 8], userId: userId))
+            .recordCheckout(record, stockUpdates: [productId: 8]))
         return record
     }
 
@@ -170,7 +169,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         let checkout = checkedOut()
         let repository = EventRepository(container: container)
         let record = voidRecord(for: checkout, restock: true)
-        let (saved, saves) = saveCount { repository.recordVoid(record, stockUpdates: [productId: 10], userId: userId) }
+        let (saved, saves) = saveCount { repository.recordVoid(record, stockUpdates: [productId: 10]) }
 
         XCTAssertTrue(saved)
         XCTAssertEqual(saves, 1, "作廢紀錄、回流異動、庫存要在同一次存檔")
@@ -183,7 +182,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         let checkout = checkedOut()
         let repository = EventRepository(container: container)
         poisonContext()
-        let saved = repository.recordVoid(voidRecord(for: checkout, restock: true), stockUpdates: [productId: 10], userId: userId)
+        let saved = repository.recordVoid(voidRecord(for: checkout, restock: true), stockUpdates: [productId: 10])
 
         XCTAssertFalse(saved)
         XCTAssertEqual(count(CDTransactionVoidEntity.self), 0)
@@ -194,9 +193,9 @@ final class AtomicLedgerWriteTests: XCTestCase {
     func testRecordVoidRejectsAlreadyVoidedTransaction() {
         let checkout = checkedOut()
         let repository = EventRepository(container: container)
-        XCTAssertTrue(repository.recordVoid(voidRecord(for: checkout, restock: false), stockUpdates: [:], userId: userId))
+        XCTAssertTrue(repository.recordVoid(voidRecord(for: checkout, restock: false), stockUpdates: [:]))
 
-        let saved = repository.recordVoid(voidRecord(for: checkout, restock: true), stockUpdates: [productId: 10], userId: userId)
+        let saved = repository.recordVoid(voidRecord(for: checkout, restock: true), stockUpdates: [productId: 10])
 
         XCTAssertFalse(saved)
         XCTAssertEqual(count(CDTransactionVoidEntity.self), 1)
@@ -218,7 +217,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         let product = newProduct(stock: 5)
         let repository = ProductRepository(container: container)
         let (saved, saves) = saveCount {
-            repository.addProduct(to: categoryId, productModel: product, initialChange: purchase(of: product.id, 5), userId: userId)
+            repository.addProduct(to: categoryId, productModel: product, initialChange: purchase(of: product.id, 5))
         }
 
         XCTAssertTrue(saved)
@@ -232,7 +231,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         poisonContext()
         let product = newProduct(stock: 5)
         let saved = repository.addProduct(
-            to: categoryId, productModel: product, initialChange: purchase(of: product.id, 5), userId: userId
+            to: categoryId, productModel: product, initialChange: purchase(of: product.id, 5)
         )
 
         XCTAssertFalse(saved)
@@ -244,7 +243,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         let edited = ProductModel.mock(id: productId, eventId: eventId, name: "大福", stock: 13, categoryId: categoryId)
         let repository = ProductRepository(container: container)
         let (result, saves) = saveCount {
-            repository.updateProduct(productId, productModel: edited, stockChange: purchase(of: productId, 3), userId: userId)
+            repository.updateProduct(productId, productModel: edited, stockChange: purchase(of: productId, 3))
         }
 
         XCTAssertEqual(result, .updated)
@@ -258,7 +257,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         poisonContext()
         let edited = ProductModel.mock(id: productId, eventId: eventId, name: "大福", stock: 13, categoryId: categoryId)
         let result = repository.updateProduct(
-            productId, productModel: edited, stockChange: purchase(of: productId, 3), userId: userId
+            productId, productModel: edited, stockChange: purchase(of: productId, 3)
         )
 
         XCTAssertEqual(result, .failed(String.localized("productSaveFailed")))

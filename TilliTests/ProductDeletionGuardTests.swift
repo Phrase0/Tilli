@@ -109,8 +109,7 @@ final class ProductDeletionGuardTests: XCTestCase {
         //    呼叫端以為刪掉了、實際上資料還在而且狀態被改了
         XCTAssertFalse(product.isDisabled, "守衛不可以偷偷把商品改成停用")
         XCTAssertFalse(product.isDeleted, "商品不該被刪除")
-        XCTAssertNotEqual(product.syncStatus, SyncStatus.pending.rawValue,
-                          "純粹被拒絕的刪除不該產生同步負擔")
+        XCTAssertFalse(product.hasChanges, "純粹被拒絕的刪除不該改動任何欄位")
     }
 
     func testDeletingProductWithoutTransactionsSucceeds() throws {
