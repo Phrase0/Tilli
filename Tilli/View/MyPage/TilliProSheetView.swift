@@ -9,11 +9,7 @@ import SwiftUI
 
 struct TilliProSheetView: View {
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject var authManager: AuthenticationManager
-
-    private var isPro: Bool {
-        authManager.currentUser?.membership == .pro
-    }
+    @AppStorage("debugIsPro") private var isPro = false
 
     var body: some View {
         NavigationStack {
@@ -29,14 +25,7 @@ struct TilliProSheetView: View {
                     .font(.title)
                     .fontWeight(.bold)
 
-                if isPro {
-                    if let expiryDate = authManager.currentUser?.expiryDate {
-                        // 到期日：...
-                        Text("tilliProExpiry \(expiryDate.formatted(date: .abbreviated, time: .omitted))")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                } else {
+                if !isPro {
                     // 升級 Pro 以啟用多裝置即時同步
                     Text("tilliProUpgradeHint")
                         .font(.subheadline)
@@ -55,14 +44,7 @@ struct TilliProSheetView: View {
                         .foregroundColor(.secondary)
 
                     // Pro 會員 / 免費版
-                    Toggle(isPro ? String.localized("tilliProMember") : String.localized("tilliProFree"), isOn: Binding(
-                        get: { isPro },
-                        set: { newValue in
-                            Task {
-                                await authManager.toggleMembershipForDebug(toPro: newValue)
-                            }
-                        }
-                    ))
+                    Toggle(isPro ? String.localized("tilliProMember") : String.localized("tilliProFree"), isOn: $isPro)
                     .padding(.horizontal, DesignSystem.Spacing.md)
                 }
                 .padding(.bottom, DesignSystem.Spacing.md)

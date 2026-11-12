@@ -274,7 +274,7 @@ UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single
 - 規則 5 的例外（2026-11-04 盤點後決定）：
   - **容器**（`EventWorkspaceView`、`CheckoutFlowView`、`RootTabView`）只裝其他頁面、狀態只有分頁與 sheet 開關，不加 ViewModel。
   - **只有畫面狀態的頁面**（`CalendarMonthYearPicker`）不加 ViewModel，但仍放自己的檔案。
-  - **我的、登入、Tilli Pro** 以全 App 共用的 `AuthenticationManager` 當 ViewModel，不再包一層（會出現兩份登入狀態）；判斷邏輯寫在 `AuthenticationManager`（例如 `hasCompletedSignIn`），不寫在 View。
+  - **我的、個人資料** 以 `ProfileEditViewModel`（純本機讀寫 `UserRepository`）當 ViewModel；**Tilli Pro** 目前直接讀本機 `@AppStorage("debugIsPro")`（第 4 批換 StoreKit）。
   - **頁面的一部分**（商品卡片、套餐區塊、增減元件、報表小卡等）屬於子元件，用父層 VM。
   - 共用狀態本來就該共用：訂單摘要有自己的 `CheckoutSummaryViewModel`，購物車讀收銀頁的 `POSViewModel`。
 
@@ -378,8 +378,8 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | `InventoryPage/` | InventoryView、AddNewProductView | InventoryViewModel、AddNewProductViewModel |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
-| `MyPage/` | ProfileEditView、QRCodeView | ProfileEditViewModel、QRCodeViewModel |
-| | MyView、SignInView、TilliProSheetView | 無 |
+| `MyPage/` | MyView、ProfileEditView、QRCodeView | ProfileEditViewModel（MyView 共用）、QRCodeViewModel |
+| | TilliProSheetView | 無 |
 | `Root/` | RootTabView | 無 |
 
 ---
@@ -415,8 +415,6 @@ Tilli/
 │   │   └── Entities/           CDxxxEntity+CoreDataClass / +CoreDataProperties
 │   ├── Repositories/           單一 entity 的 CRUD（Event / Product / InventoryChange /
 │   │                           Transaction / QRCode / User）
-│   ├── Local/                  跨 entity 的本機批次操作（LocalDataManager）
-│   └── Auth/                   AuthenticationManager
 │
 ├── Model/
 │   ├── Domain/                 業務模型（EventModel、ProductModel…）

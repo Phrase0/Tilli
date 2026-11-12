@@ -136,9 +136,6 @@ struct InventoryProductCard: View {
     private var productImage: some View {
         EntityImageView(
             imageData: item.product.imageData,
-            imageURL: item.product.imageURL,
-            entityId: item.product.id,
-            entityType: .product,
             contentMode: .fill
         )
         .frame(width: 70, height: 70)

@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">135 個 Swift 檔、25 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">130 個 Swift 檔、24 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -69,13 +69,13 @@ a { color: var(--accent); }
   <section class="tab active" id="tab-pages"><section class="folder"><h2>根畫面 <span class="muted">Root</span></h2><div class="cards">
 <article class="card" id="page-RootTabView">
   <header><h3>根畫面</h3><code class="type">RootTabView</code></header>
-  <div class="desc"><p>App 的最外層。登入狀態還在載入時顯示轉圈，載入完進入場次列表。</p>
-<ul><li>已登入但還沒填名字時，全螢幕打開「建立個人資料」，不能關閉。</li><li>套用深色模式設定（目前是開關，關掉時強制淺色）。</li></ul></div>
+  <div class="desc"><p>App 的最外層。沒有登入流程，啟動後直接進入場次列表。</p>
+<ul><li>套用深色模式設定（目前是開關，關掉時強制淺色）。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
-    <dt>會打開</dt><dd><code>場次列表</code> <code>個人資料</code></dd>
+    <dt>會打開</dt><dd><code>場次列表</code></dd>
     <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
-    <dt>共用計算／資料層</dt><dd><code>AuthenticationManager</code></dd>
+    <dt>共用計算／資料層</dt><dd><span class="muted">—</span></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>場次 <span class="muted">EventsPage</span></h2><div class="cards">
@@ -297,23 +297,23 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>我的 <span class="muted">MyPage</span></h2><div class="cards">
 <article class="card" id="page-MyView">
   <header><h3>我的</h3><code class="type">MyView</code></header>
-  <div class="desc"><p>個人資料、會員狀態、收款碼、App 版本，以及設定：語言、計算機、深色模式、通知。登入／登出、刪除帳號（第 1 批移除 Firebase 後會改）。</p></div>
+  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、App 版本，以及設定：語言、計算機、深色模式、通知。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
-    <dt>會打開</dt><dd><code>個人資料</code> <code>收款碼</code> <code>登入</code> <code>Tilli Pro</code></dd>
-    <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
-    <dt>共用計算／資料層</dt><dd><code>AuthenticationManager</code></dd>
+    <dt>會打開</dt><dd><code>個人資料</code> <code>收款碼</code> <code>Tilli Pro</code></dd>
+    <dt>ViewModel</dt><dd><code>ProfileEditViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>UserRepository</code></dd>
     
   </dl>
 </article>
 <article class="card" id="page-ProfileEditView">
   <header><h3>個人資料</h3><code class="type">ProfileEditView</code></header>
-  <div class="desc"><p>編輯名字與頭像。第一次登入時以「建立個人資料」模式全螢幕出現，必須填名字。</p></div>
+  <div class="desc"><p>編輯本機個人資料的名字與頭像，名字不可為空。從「我的」右上角進入。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code> <code>根畫面</code></dd>
+    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>ProfileEditViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AuthenticationManager</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>UserRepository</code></dd>
     
   </dl>
 </article>
@@ -328,25 +328,14 @@ a { color: var(--accent); }
     
   </dl>
 </article>
-<article class="card" id="page-SignInView">
-  <header><h3>登入</h3><code class="type">SignInView</code></header>
-  <div class="desc"><p>用 Apple 或 Google 帳號登入（Firebase Auth）。第 1 批移除。</p></div>
-  <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
-    <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
-    <dt>共用計算／資料層</dt><dd><code>AuthenticationManager</code></dd>
-    
-  </dl>
-</article>
 <article class="card" id="page-TilliProSheetView">
   <header><h3>Tilli Pro</h3><code class="type">TilliProSheetView</code></header>
-  <div class="desc"><p>顯示目前是 Pro 會員或免費版與到期日。目前有一個測試用開關可直接切換會員狀態；第 4 批改為 StoreKit 訂閱與付費牆。</p></div>
+  <div class="desc"><p>顯示目前是 Pro 會員或免費版。狀態存在本機 <code>debugIsPro</code>，目前有一個測試用開關可直接切換會員狀態；第 4 批改為 StoreKit 訂閱與付費牆。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
-    <dt>共用計算／資料層</dt><dd><code>AuthenticationManager</code></dd>
+    <dt>共用計算／資料層</dt><dd><span class="muted">—</span></dd>
     
   </dl>
 </article></div></section></section>
@@ -388,7 +377,6 @@ a { color: var(--accent); }
     MyView[&quot;我的&lt;br/&gt;&lt;small&gt;MyView&lt;/small&gt;&quot;]
     ProfileEditView[&quot;個人資料&lt;br/&gt;&lt;small&gt;ProfileEditView&lt;/small&gt;&quot;]
     QRCodeView[&quot;收款碼&lt;br/&gt;&lt;small&gt;QRCodeView&lt;/small&gt;&quot;]
-    SignInView[&quot;登入&lt;br/&gt;&lt;small&gt;SignInView&lt;/small&gt;&quot;]
     TilliProSheetView[&quot;Tilli Pro&lt;br/&gt;&lt;small&gt;TilliProSheetView&lt;/small&gt;&quot;]
   end
   CheckoutFlowView --&gt; CheckoutSummaryView
@@ -407,14 +395,12 @@ a { color: var(--accent); }
   EventsView --&gt; MyView
   MyView --&gt; ProfileEditView
   MyView --&gt; QRCodeView
-  MyView --&gt; SignInView
   MyView --&gt; TilliProSheetView
   POSView --&gt; CheckoutFlowView
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; SalesAnalyticsView
   ReportsView --&gt; TransactionHistoryView
   RootTabView --&gt; EventsView
-  RootTabView --&gt; ProfileEditView
   TransactionDetailView --&gt; VoidTransactionView</pre></div>
   </section>
   <section class="tab" id="tab-arch"><h2>分層架構總覽</h2><p class="muted">箭頭表示「會用到」。只畫 View → ViewModel → Service → Data → 外部套件，Model、Utilities、Extensions 每層都會用，不畫。虛線框是外部套件。</p><div class="diagram wide"><pre class="mermaid">flowchart LR
@@ -442,23 +428,10 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
-    Data_Auth[&quot;Auth&quot;]
     Data_CoreData[&quot;CoreData&quot;]
-    Data_Local[&quot;Local&quot;]
     Data_Repositories[&quot;Repositories&quot;]
   end
-  subgraph L_External[&quot;外部套件&quot;]
-    direction TB
-    External_Firebase[&quot;Firebase&quot;]:::ext
-    External_GoogleSignIn[&quot;GoogleSignIn&quot;]:::ext
-  end
-  Data_Auth --&gt; Data_Local
-  Data_Auth --&gt; Data_Repositories
-  Data_Auth --&gt; External_Firebase
-  Data_Auth --&gt; External_GoogleSignIn
-  Data_Local --&gt; Data_CoreData
   Data_Repositories --&gt; Data_CoreData
-  Data_Repositories --&gt; External_Firebase
   Service --&gt; Data_Repositories
   View_EventsPage --&gt; Data_Repositories
   View_EventsPage --&gt; Service
@@ -475,7 +448,6 @@ a { color: var(--accent); }
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; View_ReportsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
-  View_MyPage --&gt; Data_Auth
   View_MyPage --&gt; Data_Repositories
   View_MyPage --&gt; ViewModel_MyPage
   View_POSPage --&gt; Data_Repositories
@@ -484,14 +456,11 @@ a { color: var(--accent); }
   View_ReportsPage --&gt; Data_Repositories
   View_ReportsPage --&gt; Service
   View_ReportsPage --&gt; ViewModel_ReportsPage
-  View_Root --&gt; Data_Auth
   View_Root --&gt; View_EventsPage
-  View_Root --&gt; View_MyPage
   ViewModel_EventsPage --&gt; Data_Repositories
   ViewModel_EventsPage --&gt; Service
   ViewModel_InventoryPage --&gt; Data_Repositories
   ViewModel_InventoryPage --&gt; Service
-  ViewModel_MyPage --&gt; Data_Auth
   ViewModel_MyPage --&gt; Data_Repositories
   ViewModel_POSPage --&gt; Data_Repositories
   ViewModel_POSPage --&gt; Service
@@ -503,40 +472,6 @@ a { color: var(--accent); }
     direction TB
     RootTabView[&quot;RootTabView&quot;]
   end
-  subgraph L_Data[&quot;資料層 Data&quot;]
-    direction TB
-    AuthenticationManager[&quot;AuthenticationManager&quot;]
-    CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
-    CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
-    CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
-    CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
-    CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
-    LocalDataManager[&quot;LocalDataManager&quot;]
-    Persistence[&quot;Persistence&quot;]
-    SyncStatus[&quot;SyncStatus&quot;]
-    UserRepository[&quot;UserRepository&quot;]
-  end
-  subgraph L_External[&quot;外部套件&quot;]
-    direction TB
-    X_Firebase[&quot;Firebase&quot;]:::ext
-    X_GoogleSignIn[&quot;GoogleSignIn&quot;]:::ext
-  end
-  AuthenticationManager --&gt; LocalDataManager
-  AuthenticationManager --&gt; UserRepository
-  AuthenticationManager -.-&gt; X_Firebase
-  AuthenticationManager -.-&gt; X_GoogleSignIn
-  LocalDataManager --&gt; CDEventEntity_CoreDataClass
-  LocalDataManager --&gt; CDQRCodeEntity_CoreDataClass
-  LocalDataManager --&gt; CDTransactionEntity_CoreDataClass
-  LocalDataManager --&gt; CDTransactionVoidEntity_CoreDataClass
-  LocalDataManager --&gt; CDUserProfileEntity_CoreDataClass
-  LocalDataManager --&gt; Persistence
-  LocalDataManager --&gt; SyncStatus
-  RootTabView --&gt; AuthenticationManager
-  UserRepository --&gt; CDUserProfileEntity_CoreDataClass
-  UserRepository --&gt; Persistence
-  UserRepository --&gt; SyncStatus
-  UserRepository -.-&gt; X_Firebase
   classDef ext stroke-dasharray: 4 3</pre></div><h2>場次 <span class="muted">EventsPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
@@ -586,10 +521,6 @@ a { color: var(--accent); }
     ProductRepository[&quot;ProductRepository&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
-  subgraph L_External[&quot;外部套件&quot;]
-    direction TB
-    X_Firebase[&quot;Firebase&quot;]:::ext
-  end
   AddEventView --&gt; AddEventViewModel
   AddEventView --&gt; ProductRepository
   AddEventView --&gt; TransactionRepository
@@ -618,7 +549,6 @@ a { color: var(--accent); }
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; TransactionRepository
-  EventRepository -.-&gt; X_Firebase
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
   EventWorkspaceView --&gt; InventoryChangeRepository
@@ -665,7 +595,6 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
-  ProductRepository -.-&gt; X_Firebase
   ReportsViewModel --&gt; EventDataSource
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -721,10 +650,6 @@ a { color: var(--accent); }
     QRCodeRepository[&quot;QRCodeRepository&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
-  subgraph L_External[&quot;外部套件&quot;]
-    direction TB
-    X_Firebase[&quot;Firebase&quot;]:::ext
-  end
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
@@ -772,7 +697,6 @@ a { color: var(--accent); }
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; TransactionRepository
-  EventRepository -.-&gt; X_Firebase
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
@@ -795,10 +719,8 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
-  ProductRepository -.-&gt; X_Firebase
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
-  QRCodeRepository -.-&gt; X_Firebase
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -851,10 +773,6 @@ a { color: var(--accent); }
     ProductRepository[&quot;ProductRepository&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
-  subgraph L_External[&quot;外部套件&quot;]
-    direction TB
-    X_Firebase[&quot;Firebase&quot;]:::ext
-  end
   AddNewProductView --&gt; AddNewProductViewModel
   AddNewProductView --&gt; ProductRepository
   AddNewProductView --&gt; TransactionRepository
@@ -888,7 +806,6 @@ a { color: var(--accent); }
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; TransactionRepository
-  EventRepository -.-&gt; X_Firebase
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
@@ -919,7 +836,6 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
-  ProductRepository -.-&gt; X_Firebase
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -978,10 +894,6 @@ a { color: var(--accent); }
     ProductRepository[&quot;ProductRepository&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
-  subgraph L_External[&quot;外部套件&quot;]
-    direction TB
-    X_Firebase[&quot;Firebase&quot;]:::ext
-  end
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
@@ -1003,7 +915,6 @@ a { color: var(--accent); }
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; TransactionRepository
-  EventRepository -.-&gt; X_Firebase
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
@@ -1019,7 +930,6 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
-  ProductRepository -.-&gt; X_Firebase
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; ReportTimeRangeSelector
   ReportsView --&gt; ReportsViewModel
@@ -1061,7 +971,6 @@ a { color: var(--accent); }
     MyView[&quot;MyView&quot;]
     ProfileEditView[&quot;ProfileEditView&quot;]
     QRCodeView[&quot;QRCodeView&quot;]
-    SignInView[&quot;SignInView&quot;]
     TilliProSheetView[&quot;TilliProSheetView&quot;]
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
@@ -1071,54 +980,25 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
-    AuthenticationManager[&quot;AuthenticationManager&quot;]
-    CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
-    CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
-    CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
-    LocalDataManager[&quot;LocalDataManager&quot;]
     Persistence[&quot;Persistence&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
-    SyncStatus[&quot;SyncStatus&quot;]
     UserRepository[&quot;UserRepository&quot;]
   end
-  subgraph L_External[&quot;外部套件&quot;]
-    direction TB
-    X_Firebase[&quot;Firebase&quot;]:::ext
-    X_GoogleSignIn[&quot;GoogleSignIn&quot;]:::ext
-  end
-  AuthenticationManager --&gt; LocalDataManager
-  AuthenticationManager --&gt; UserRepository
-  AuthenticationManager -.-&gt; X_Firebase
-  AuthenticationManager -.-&gt; X_GoogleSignIn
-  LocalDataManager --&gt; CDEventEntity_CoreDataClass
-  LocalDataManager --&gt; CDQRCodeEntity_CoreDataClass
-  LocalDataManager --&gt; CDTransactionEntity_CoreDataClass
-  LocalDataManager --&gt; CDTransactionVoidEntity_CoreDataClass
-  LocalDataManager --&gt; CDUserProfileEntity_CoreDataClass
-  LocalDataManager --&gt; Persistence
-  LocalDataManager --&gt; SyncStatus
-  MyView --&gt; AuthenticationManager
   MyView --&gt; ProfileEditView
+  MyView --&gt; ProfileEditViewModel
   MyView --&gt; QRCodeView
-  MyView --&gt; SignInView
   MyView --&gt; TilliProSheetView
-  ProfileEditView --&gt; AuthenticationManager
   ProfileEditView --&gt; ProfileEditViewModel
-  ProfileEditViewModel --&gt; AuthenticationManager
+  ProfileEditViewModel --&gt; UserRepository
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
-  QRCodeRepository -.-&gt; X_Firebase
   QRCodeView --&gt; QRCodeRepository
   QRCodeView --&gt; QRCodeViewModel
   QRCodeViewModel --&gt; QRCodeRepository
-  SignInView --&gt; AuthenticationManager
-  TilliProSheetView --&gt; AuthenticationManager
   UserRepository --&gt; CDUserProfileEntity_CoreDataClass
   UserRepository --&gt; Persistence
-  UserRepository --&gt; SyncStatus
-  UserRepository -.-&gt; X_Firebase
   classDef ext stroke-dasharray: 4 3</pre></div></section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>
@@ -1181,19 +1061,11 @@ a { color: var(--accent); }
     String userId &quot;optional&quot;
   }
   CDUserProfileEntity {
-    String uid
-    String email
+    UUID id
     String name
-    String photoURL &quot;optional&quot;
     Binary imageData &quot;optional&quot;
-    String provider
-    String accountStatus
-    String membership
-    Date expiryDate &quot;optional&quot;
     Date createdAt
-    String currentDeviceId &quot;optional&quot;
     Date updatedAt
-    String syncStatus
   }
   CDEventEntity {
     Date createdAt &quot;optional&quot;
@@ -1239,7 +1111,7 @@ a { color: var(--accent); }
   </section>
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
-    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（現況：硬刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動與登入狀態（現況，第 1 批移除）</a></li></ul>
+    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（現況：硬刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li></ul>
     <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
@@ -1368,24 +1240,16 @@ a { color: var(--accent); }
             EventRepository-&gt;&gt;EventRepository: fetchEvents，更新列表
         end
     end
-</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動與登入狀態（現況，第 1 批移除）</h2><p>目前啟動時會設定 Firebase 並監聽登入狀態。<code>FEATURE_PLAN_V2.md</code> 第 1 批移除登入後， App 會直接進場次列表，這張圖要跟著改。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時只設定 Firebase（Analytics、Crashlytics），建立各 Repository 放進 environment， 然後直接顯示場次列表。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
-    participant AuthenticationManager
-    participant FB as Firebase Auth
+    participant FB as Firebase
     participant RootTabView
     participant EventsView
-    participant ProfileEditView
 
     App-&gt;&gt;FB: FirebaseApp.configure()
-    App-&gt;&gt;AuthenticationManager: 建立，連同各 Repository 放進 environment
-    AuthenticationManager-&gt;&gt;FB: addStateDidChangeListener
-    FB--&gt;&gt;AuthenticationManager: 目前登入的使用者（或沒有）
-    AuthenticationManager--&gt;&gt;RootTabView: authState：loading → guest／needsSetup／ready
-    RootTabView-&gt;&gt;EventsView: 載入完成後顯示場次列表
-    alt needsSetup（已登入但沒填名字）
-        RootTabView-&gt;&gt;ProfileEditView: 全螢幕「建立個人資料」，不能關閉
-    end
-    Note over App,AuthenticationManager: App 回到前景時 checkDeviceId，帳號在別台登入就跳出衝突提醒
+    App-&gt;&gt;App: 建立各 Repository，放進 environment
+    App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
+    RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
 </pre></div></section>
   </section>
 </main>

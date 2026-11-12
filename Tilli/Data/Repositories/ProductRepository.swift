@@ -7,7 +7,6 @@
 
 import CoreData
 import SwiftUI
-import FirebaseAuth
 
 class ProductRepository: ObservableObject {
     private let container: NSPersistentContainer
@@ -30,7 +29,7 @@ class ProductRepository: ObservableObject {
         productModel: ProductModel,
         imageChanged: Bool = false,
         initialChange: InventoryChangeModel? = nil,
-        userId: String = Auth.auth().currentUser?.uid ?? UserProfileModel.guestUserId
+        userId: String = "local"
     ) -> Bool {
         let categoryRequest: NSFetchRequest<CDCategoryEntity> = CDCategoryEntity.fetchRequest()
         categoryRequest.predicate = NSPredicate(format: "id == %@", categoryId as CVarArg)
@@ -174,7 +173,7 @@ class ProductRepository: ObservableObject {
                     // userId 只在要寫異動時才解析（nil = 目前登入者，未登入為訪客）
                     InventoryChangeRepository.insertChange(
                         stockChange, event: eventEntity, product: entity,
-                        userId: userId ?? Auth.auth().currentUser?.uid ?? UserProfileModel.guestUserId,
+                        userId: userId ?? "local",
                         at: now, in: context
                     )
                 }

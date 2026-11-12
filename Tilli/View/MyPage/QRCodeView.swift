@@ -34,12 +34,9 @@ struct QRCodeView: View {
                                     )
 
                                 if let qrCode = qrCodeDataManager.qrCode,
-                                   (qrCode.imageData != nil || qrCode.imageURL != nil) {
+                                   qrCode.imageData != nil {
                                     EntityImageView(
                                         imageData: qrCode.imageData,
-                                        imageURL: qrCode.imageURL,
-                                        entityId: qrCode.id,
-                                        entityType: .qrCode,
                                         contentMode: .fit
                                     )
                                     .frame(width: 280, height: 280)

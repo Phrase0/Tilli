@@ -7,7 +7,6 @@
 
 import CoreData
 import SwiftUI
-import FirebaseAuth
 
 class QRCodeRepository: ObservableObject {
 
@@ -54,7 +53,7 @@ class QRCodeRepository: ObservableObject {
 
         let entity = CDQRCodeEntity(context: context)
         entity.update(from: model, context: context)
-        entity.userId = Auth.auth().currentUser?.uid ?? UserProfileModel.guestUserId
+        entity.userId = "local"
         entity.markPendingSync()
 
         saveContext()

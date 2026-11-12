@@ -10,7 +10,6 @@ import FirebaseCore
 
 @main
 struct TilliApp: App {
-    @StateObject private var authenticationManager = AuthenticationManager()
     @StateObject private var eventDataManager = EventRepository()
     @StateObject private var transactionDataManager = TransactionRepository()
     @StateObject private var productRepository = ProductRepository()
@@ -19,7 +18,6 @@ struct TilliApp: App {
     let persistenceController = PersistenceController.shared
 
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
-    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         FirebaseApp.configure()
@@ -37,47 +35,11 @@ struct TilliApp: App {
             RootTabView()
                 .environment(\.locale, Locale(identifier: selectedLanguage))
                 .environment(\.managedObjectContext, persistenceController.container.viewContext)
-                .environmentObject(authenticationManager)
                 .environmentObject(eventDataManager)
                 .environmentObject(transactionDataManager)
                 .environmentObject(productRepository)
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
-                .onChange(of: scenePhase) { _, newPhase in
-                    if newPhase == .active {
-                        // App 回到前景時檢查 deviceId
-                        Task {
-                            await authenticationManager.checkDeviceId()
-                        }
-                    }
-                }
-                // 帳號已在其他裝置登入
-                .alert("deviceConflictTitle", isPresented: $authenticationManager.showDeviceConflictAlert) {
-                    // 取消
-                    Button("commonCancel", role: .cancel) {
-                        authenticationManager.signOut()
-                    }
-                    // 登出其他裝置
-                    Button("deviceConflictKickOther") {
-                        Task {
-                            await authenticationManager.kickOtherDevice()
-                        }
-                    }
-                } message: {
-                    // 您的帳號已在其他裝置登入。要登出其他裝置並繼續使用嗎？
-                    Text("deviceConflictMessage")
-                }
-                // 登出其他裝置失敗：衝突 alert 按下按鈕就會關閉，所以失敗原因用另一個 alert 顯示
-                .alert("commonReminder", isPresented: Binding(
-                    get: { authenticationManager.kickOtherDeviceErrorMessage != nil },
-                    set: { isPresented in
-                        if !isPresented { authenticationManager.kickOtherDeviceErrorMessage = nil }
-                    }
-                )) {
-                    Button("commonOK") { }
-                } message: {
-                    Text(authenticationManager.kickOtherDeviceErrorMessage ?? "")
-                }
         }
     }
 }

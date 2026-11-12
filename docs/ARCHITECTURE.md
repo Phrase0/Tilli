@@ -239,23 +239,15 @@ CoreData    8 個 entity、91 個屬性、10 個關聯（2026-11-04 依 model �
 
 ### CDUserProfileEntity
 
-> 資料類型：**文件**（singleton，以 `uid` 識別而非 UUID）
+> 資料類型：**文件**（singleton，本機個人資料，不含帳號資訊）
 
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
-| `uid` | R | 現有 | 主鍵。Firebase Auth 發的，不是自產 UUID |
-| `email` | L | 現有 | |
+| `id` | R | 現有 | 主鍵（UUID，首次儲存時自產） |
 | `name` | L | 現有 | |
-| `photoURL` | L | 現有 | ⚠️ 移除網址後綴的 `?t=timestamp`（多餘，害 Kingfisher 每次重下載） |
 | `imageData` | **X** | 現有 | 本機頭貼 |
-| `provider` | R | 現有 | google / apple |
-| `accountStatus` | L | 現有 | guest / member |
-| `membership` | **D** | 現有→降級 | ⚠️ 真相改為 StoreKit entitlement，此欄降為快取 |
-| `expiryDate` | **D** | 現有→降級 | 同上 |
-| `currentDeviceId` | L | 現有 | Device Handoff 用 |
 | `createdAt` | R | 現有 | |
 | `updatedAt` | M | 現有 | |
-| `syncStatus` | M·X | 現有 | |
 
 ---
 

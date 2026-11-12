@@ -9,9 +9,6 @@ import SwiftUI
 
 struct ProfileEditView: View {
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject var authManager: AuthenticationManager
-
-    let isNewUser: Bool
 
     @StateObject private var viewModel = ProfileEditViewModel()
     @State private var showingImagePicker = false
@@ -23,46 +20,16 @@ struct ProfileEditView: View {
 
             ScrollView {
                 VStack(spacing: DesignSystem.Spacing.lg) {
-                    if isNewUser {
-                        VStack(spacing: DesignSystem.Spacing.xs) {
-                            Text("profileEditSetupTitle")
-                                .font(DesignSystem.Typography.title2)
-
-                            Text("profileEditSetupSubtitle")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                        }
-                        .padding(.top, DesignSystem.Spacing.lg)
-                    }
-
                     Button {
                         showingImagePicker = true
                     } label: {
                         ZStack {
-                            if let image = viewModel.selectedImage {
+                            if let image = viewModel.displayImage {
                                 Image(uiImage: image)
                                     .resizable()
                                     .scaledToFill()
                                     .frame(width: 120, height: 120)
                                     .clipShape(Circle())
-                            } else if let localImage = authManager.localProfileImage {
-                                Image(uiImage: localImage)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 120, height: 120)
-                                    .clipShape(Circle())
-                            } else if authManager.currentUser?.imageData != nil || !(authManager.currentUser?.photoURL ?? "").isEmpty {
-                                // 本機持久化的頭貼快取 or 遠端圖（跟 Product／QRCode 同一套 EntityImageView）
-                                EntityImageView(
-                                    imageData: authManager.currentUser?.imageData,
-                                    imageURL: authManager.currentUser?.photoURL,
-                                    entityId: UUID(),
-                                    entityType: .profile,
-                                    contentMode: .fill,
-                                    profileUid: authManager.currentUser?.uid
-                                )
-                                .frame(width: 120, height: 120)
-                                .clipShape(Circle())
                             } else {
                                 placeholderWithCamera
                             }
@@ -99,10 +66,8 @@ struct ProfileEditView: View {
                     Spacer(minLength: 40)
 
                     Button {
-                        Task {
-                            if await viewModel.saveProfile(authManager: authManager) {
-                                dismiss()
-                            }
+                        if viewModel.saveProfile() {
+                            dismiss()
                         }
                     } label: {
                         HStack {
@@ -110,9 +75,7 @@ struct ProfileEditView: View {
                                 ProgressView()
                                     .tint(DesignSystem.ColorToken.onButtonFilled)
                             }
-                            Text(isNewUser
-                                 ? String.localized("profileEditDone")
-                                 : String.localized("profileEditSave"))
+                            Text("profileEditSave")
                                 .font(.system(size: 16, weight: .semibold))
                         }
                         .frame(maxWidth: .infinity)
@@ -127,30 +90,22 @@ struct ProfileEditView: View {
                 }
             }
         }
-        .navigationTitle(isNewUser
-                         ? String.localized("profileEditCreateTitle")
-                         : String.localized("profileEditEditTitle"))
+        .navigationTitle(String.localized("profileEditEditTitle"))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
-            if !isNewUser {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("commonCancel") {
-                        dismiss()
-                    }
-                    .disabled(viewModel.isSaving)
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button("commonCancel") {
+                    dismiss()
                 }
+                .disabled(viewModel.isSaving)
             }
         }
         .sheet(isPresented: $showingImagePicker) {
             CustomImagePicker(image: $viewModel.selectedImage, isPresented: $showingImagePicker)
         }
-        .onAppear {
-            if !isNewUser, let user = authManager.currentUser {
-                viewModel.loadExistingName(from: user)
-            }
-        }
-        .interactiveDismissDisabled(viewModel.isSaving || isNewUser)
+        .onAppear { viewModel.load() }
+        .interactiveDismissDisabled(viewModel.isSaving)
     }
 
     private var placeholderWithCamera: some View {

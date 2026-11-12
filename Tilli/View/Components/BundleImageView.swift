@@ -19,9 +19,6 @@ struct BundleImageView: View {
         } else {
             EntityImageView(
                 imageData: nil,
-                imageURL: nil,
-                entityId: bundleId,
-                entityType: .product,
                 contentMode: contentMode
             )
         }

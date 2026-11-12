@@ -7,7 +7,6 @@
 
 import CoreData
 import SwiftUI
-import FirebaseAuth
 
 /// 場次驗證結果
 enum EventValidationResult {
@@ -89,7 +88,7 @@ class EventRepository: ObservableObject {
 
         let entity = CDEventEntity(context: context)
         entity.update(from: model, context: context)
-        let currentUserId = Auth.auth().currentUser?.uid ?? UserProfileModel.guestUserId
+        let currentUserId = "local"
         entity.userId = currentUserId
         entity.markPendingSync()
 
@@ -235,7 +234,7 @@ class EventRepository: ObservableObject {
         }
 
         // 新增新的 categories
-        let currentUserId = Auth.auth().currentUser?.uid ?? UserProfileModel.guestUserId
+        let currentUserId = "local"
         for categoryModel in categoriesToAdd {
             let categoryEntity = CDCategoryEntity(context: context)
             categoryEntity.update(from: categoryModel, context: context)
@@ -326,7 +325,7 @@ class EventRepository: ObservableObject {
     func recordCheckout(
         _ record: CheckoutRecorder.Record,
         stockUpdates: [UUID: Int],
-        userId: String = Auth.auth().currentUser?.uid ?? UserProfileModel.guestUserId
+        userId: String = "local"
     ) -> Bool {
         guard let eventEntity = fetchEventEntity(by: record.transaction.eventId) else {
             print("找不到對應 event，無法寫入結帳")
@@ -355,7 +354,7 @@ class EventRepository: ObservableObject {
     func recordVoid(
         _ record: VoidRecorder.Record,
         stockUpdates: [UUID: Int],
-        userId: String = Auth.auth().currentUser?.uid ?? UserProfileModel.guestUserId
+        userId: String = "local"
     ) -> Bool {
         let existing: NSFetchRequest<CDTransactionVoidEntity> = CDTransactionVoidEntity.fetchRequest()
         existing.predicate = NSPredicate(format: "transactionId == %@", record.void.transactionId as CVarArg)
@@ -444,7 +443,7 @@ class EventRepository: ObservableObject {
             }
 
             // 創建新的 Event 實體
-            let copyUserId = Auth.auth().currentUser?.uid ?? UserProfileModel.guestUserId
+            let copyUserId = "local"
             let newEventEntity = CDEventEntity(context: context)
             newEventEntity.id = UUID()
             newEventEntity.title = newTitle

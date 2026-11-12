@@ -2590,70 +2590,6 @@
         }
       }
     },
-    "authKickOtherDeviceFailed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Failed to sign out the other device. Please try again later."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登出其他裝置失敗，請稍後再試一次"
-          }
-        }
-      }
-    },
-    "authKickOtherDeviceNoNetwork" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No network connection. Please check your connection and try again."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前沒有網路連線，請確認網路狀態後再試一次"
-          }
-        }
-      }
-    },
-    "authNetworkRequiredForDeleteAccount" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deleting your account requires a network connection. Please check your connection and try again."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刪除帳號需要網路連線，請確認網路狀態後再試一次"
-          }
-        }
-      }
-    },
-    "authNetworkRequiredForSignIn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signing in requires a network connection. Please check your connection and try again."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登入需要網路連線，請確認網路狀態後再試一次"
-          }
-        }
-      }
-    },
     "bundleReasonDisabled" : {
       "comment" : "套餐已下架",
       "localizations" : {
@@ -4472,54 +4408,6 @@
         }
       }
     },
-    "deviceConflictKickOther" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log Out Other Device"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登出其他裝置"
-          }
-        }
-      }
-    },
-    "deviceConflictMessage" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your account is already signed in on another device. Log out the other device and continue?"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您的帳號已在其他裝置登入。要登出其他裝置並繼續使用嗎？"
-          }
-        }
-      }
-    },
-    "deviceConflictTitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Account Signed In on Another Device"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帳號已在其他裝置登入"
-          }
-        }
-      }
-    },
     "discountAmountHeader" : {
       "localizations" : {
         "en" : {
@@ -5721,54 +5609,6 @@
         }
       }
     },
-    "myDeleteAccount" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete Account"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刪除帳號"
-          }
-        }
-      }
-    },
-    "myDeleteAccountMessage" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All data will be permanently deleted and cannot be recovered."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帳號刪除後所有資料將永久消失，且無法復原。"
-          }
-        }
-      }
-    },
-    "myDeleteAccountTitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confirm Account Deletion"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "確認刪除帳號"
-          }
-        }
-      }
-    },
     "myFreeLabel" : {
       "localizations" : {
         "en" : {
@@ -5797,22 +5637,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語言"
-          }
-        }
-      }
-    },
-    "myLoginHint" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in to sync data and use advanced features"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登入以同步資料並使用進階功能"
           }
         }
       }
@@ -5865,22 +5689,6 @@
         }
       }
     },
-    "myNotLoggedIn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not Logged In"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未登入"
-          }
-        }
-      }
-    },
     "myPageTitle" : {
       "localizations" : {
         "en" : {
@@ -5929,38 +5737,6 @@
         }
       }
     },
-    "mySignIn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign In / Sign Up"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登入 / 註冊"
-          }
-        }
-      }
-    },
-    "mySignOut" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign Out"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登出"
-          }
-        }
-      }
-    },
     "mySignOutAnyway" : {
       "localizations" : {
         "en" : {
@@ -5973,22 +5749,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仍要登出"
-          }
-        }
-      }
-    },
-    "mySignOutDataLossMessage %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No network connection, or %lld change(s) failed to sync. Signing out will clear local data and these changes will be permanently lost."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前無網路連線，或有 %lld 筆資料同步失敗。登出將清除本機資料，這些尚未上傳的異動會遺失且無法復原。"
           }
         }
       }

@@ -9,7 +9,8 @@ import SwiftUI
 
 struct MyView: View {
 
-    @EnvironmentObject var authManager: AuthenticationManager
+    @StateObject private var profileViewModel = ProfileEditViewModel()
+    @AppStorage("debugIsPro") private var isPro = false
 
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
     @AppStorage("calculatorEnabled") private var calculatorEnabled = true
@@ -17,7 +18,6 @@ struct MyView: View {
     @AppStorage("notificationsEnabled") private var notificationsEnabled = false
 
     @State private var showTilliProSheet = false
-    @State private var showDeleteAccountAlert = false
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
@@ -35,13 +35,6 @@ struct MyView: View {
                 .padding(.top, DesignSystem.Spacing.md)
                 .padding(.bottom, DesignSystem.Spacing.lg)
             }
-
-            if authManager.isLoggedIn {
-                signOutSection
-                    .padding(.horizontal, DesignSystem.Spacing.md)
-                    .padding(.vertical, DesignSystem.Spacing.md)
-                    .background(DesignSystem.ColorToken.paper)
-            }
         }
         .background(DesignSystem.ColorToken.paper)
         // 我的
@@ -49,31 +42,25 @@ struct MyView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                if authManager.isLoggedIn {
-                    NavigationLink {
-                        ProfileEditView(isNewUser: false)
-                            .environmentObject(authManager)
-                    } label: {
-                        Image(systemName: "pencil")
-                            .foregroundColor(DesignSystem.ColorToken.ink)
-                    }
+                NavigationLink {
+                    ProfileEditView()
+                } label: {
+                    Image(systemName: "pencil")
+                        .foregroundColor(DesignSystem.ColorToken.ink)
                 }
             }
         }
         .sheet(isPresented: $showTilliProSheet) {
             TilliProSheetView()
         }
+        .onAppear { profileViewModel.load() }
     }
 
     // MARK: - 用戶資訊卡片
 
     private var userInfoCard: some View {
         VStack(spacing: DesignSystem.Spacing.md) {
-            if authManager.isLoggedIn {
-                loggedInUserInfo
-            } else {
-                notLoggedInUserInfo
-            }
+            userInfo
         }
         .padding(DesignSystem.Spacing.md)
         .background(DesignSystem.ColorToken.cardSurface)
@@ -82,62 +69,18 @@ struct MyView: View {
                 x: DesignSystem.Shadow.cardX, y: DesignSystem.Shadow.cardY)
     }
 
-    private var loggedInUserInfo: some View {
+    private var userInfo: some View {
         HStack(spacing: DesignSystem.Spacing.md) {
             profileImageView
 
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs / 2) {
-                if let user = authManager.currentUser {
-                    Text(user.name.isEmpty ? String.localized("myNoName") : user.name)
-                        .font(DesignSystem.Typography.title2)
-                        .foregroundColor(DesignSystem.ColorToken.ink)
-
-                    Text(user.email)
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.muted)
-                }
+                let name = profileViewModel.profile?.name ?? ""
+                Text(name.isEmpty ? String.localized("myNoName") : name)
+                    .font(DesignSystem.Typography.title2)
+                    .foregroundColor(DesignSystem.ColorToken.ink)
             }
 
             Spacer()
-        }
-    }
-
-    private var notLoggedInUserInfo: some View {
-        VStack(spacing: DesignSystem.Spacing.sm) {
-            Circle()
-                .fill(DesignSystem.ColorToken.quietFill)
-                .frame(width: 60, height: 60)
-                .overlay(
-                    Image(systemName: "person.fill")
-                        .font(.title2)
-                        .foregroundColor(DesignSystem.ColorToken.muted)
-                )
-
-            // 尚未登入
-            Text("myNotLoggedIn")
-                .font(DesignSystem.Typography.title2)
-                .foregroundColor(DesignSystem.ColorToken.ink)
-
-            // 登入以同步資料並使用進階功能
-            Text("myLoginHint")
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.ColorToken.muted)
-                .multilineTextAlignment(.center)
-
-            NavigationLink {
-                SignInView()
-                    .environmentObject(authManager)
-            } label: {
-                // 登入 / 註冊
-                Text("mySignIn")
-                    .font(DesignSystem.Typography.body)
-                    .fontWeight(.semibold)
-                    .foregroundColor(DesignSystem.ColorToken.onButtonFilled)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DesignSystem.Spacing.md)
-                    .background(DesignSystem.ColorToken.buttonFilled)
-                    .cornerRadius(DesignSystem.Radius.md)
-            }
         }
     }
 
@@ -145,29 +88,14 @@ struct MyView: View {
 
     @ViewBuilder
     private var profileImageView: some View {
-        if let user = authManager.currentUser {
-            if let localImage = authManager.localProfileImage {
-                Image(uiImage: localImage)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 60, height: 60)
-                    .clipShape(Circle())
-            } else if user.imageData != nil || !(user.photoURL ?? "").isEmpty {
-                // 本機持久化的頭貼快取 or 遠端圖（跟 Product／QRCode 同一套 EntityImageView：
-                // 下載成功會回寫 CoreData，離線也看得到，不用只靠 Kingfisher 自己的快取）
-                EntityImageView(
-                    imageData: user.imageData,
-                    imageURL: user.photoURL,
-                    entityId: UUID(),
-                    entityType: .profile,
-                    contentMode: .fill,
-                    profileUid: user.uid
-                )
+        if let image = profileViewModel.displayImage {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
                 .frame(width: 60, height: 60)
                 .clipShape(Circle())
-            } else {
-                nameInitialsView(name: user.name)
-            }
+        } else {
+            nameInitialsView(name: profileViewModel.profile?.name ?? "")
         }
     }
 
@@ -190,18 +118,16 @@ struct MyView: View {
             // 會員方案
             Button(action: { showTilliProSheet = true }) {
                 menuRow(icon: "crown.fill", iconColor: .orange, titleKey: "myMembership") {
-                    if let user = authManager.currentUser {
-                        if user.membership == .pro {
-                            // Pro 會員
-                            Text("myProLabel")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(.orange)
-                        } else {
-                            // 免費版
-                            Text("myFreeLabel")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                        }
+                    if isPro {
+                        // Pro 會員
+                        Text("myProLabel")
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundColor(.orange)
+                    } else {
+                        // 免費版
+                        Text("myFreeLabel")
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundColor(DesignSystem.ColorToken.muted)
                     }
                     chevron
                 }
@@ -275,76 +201,6 @@ struct MyView: View {
         .cornerRadius(DesignSystem.Radius.md)
         .shadow(color: DesignSystem.Shadow.cardColor, radius: DesignSystem.Shadow.cardRadius,
                 x: DesignSystem.Shadow.cardX, y: DesignSystem.Shadow.cardY)
-    }
-
-    // MARK: - 登出區域
-
-    private var signOutSection: some View {
-        VStack(spacing: DesignSystem.Spacing.sm) {
-            // 登出
-            Button(action: { Task { await authManager.requestSignOut() } }) {
-                HStack(spacing: DesignSystem.Spacing.xs) {
-                    Image(systemName: "rectangle.portrait.and.arrow.right")
-                    // 登出
-                    Text("mySignOut")
-                }
-                .font(DesignSystem.Typography.body)
-                .fontWeight(.semibold)
-                .foregroundColor(DesignSystem.ColorToken.alertRed)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, DesignSystem.Spacing.md)
-                .background(DesignSystem.ColorToken.quietFill)
-                .cornerRadius(DesignSystem.Radius.md)
-            }
-            .disabled(authManager.isLoading)
-
-            // 刪除帳號
-            Button(action: {
-                // 離線時不進入確認流程，直接跳網路提示
-                if authManager.canAttemptDeleteAccount() {
-                    showDeleteAccountAlert = true
-                }
-            }) {
-                // 刪除帳號
-                Text("myDeleteAccount")
-                    .font(DesignSystem.Typography.caption)
-                    .foregroundColor(DesignSystem.ColorToken.alertRed.opacity(0.7))
-            }
-        }
-        // 確認刪除帳號
-        .alert("myDeleteAccountTitle", isPresented: $showDeleteAccountAlert) {
-            // 取消
-            Button("commonCancel", role: .cancel) { }
-            // 刪除
-            Button("commonDelete", role: .destructive) {
-                Task { await authManager.deleteAccount() }
-            }
-        } message: {
-            // 帳號刪除後所有資料將永久消失，且無法復原。
-            Text("myDeleteAccountMessage")
-        }
-        // 離線時無法刪除帳號的通知
-        .alert("commonReminder", isPresented: Binding(
-            get: { authManager.deleteAccountBlockedMessage != nil },
-            set: { isPresented in
-                if !isPresented { authManager.deleteAccountBlockedMessage = nil }
-            }
-        )) {
-            Button("commonOK") { }
-        } message: {
-            Text(authManager.deleteAccountBlockedMessage ?? "")
-        }
-        // 有資料尚未同步，登出前的警告
-        .alert("mySignOutDataLossTitle", isPresented: $authManager.showSignOutDataLossWarning) {
-            // 取消
-            Button("commonCancel", role: .cancel) { }
-            // 仍要登出
-            Button("mySignOutAnyway", role: .destructive) {
-                authManager.signOut()
-            }
-        } message: {
-            Text("mySignOutDataLossMessage \(authManager.pendingUnsyncedCount)")
-        }
     }
 
     // MARK: - 共用元件

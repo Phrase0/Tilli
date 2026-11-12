@@ -311,9 +311,6 @@ struct POSView: View {
         return HStack(alignment: .center, spacing: DesignSystem.Spacing.sm) {
             EntityImageView(
                 imageData: product.imageData,
-                imageURL: product.imageURL,
-                entityId: product.id,
-                entityType: .product,
                 contentMode: .fill
             )
             .frame(width: 70, height: 70)
@@ -383,9 +380,6 @@ struct POSView: View {
         return VStack(alignment: .leading, spacing: 0) {
             EntityImageView(
                 imageData: product.imageData,
-                imageURL: product.imageURL,
-                entityId: product.id,
-                entityType: .product,
                 contentMode: .fill
             )
             .aspectRatio(1, contentMode: .fill)
