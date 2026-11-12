@@ -1,7 +1,8 @@
-# 刪除場次（現況：硬刪除）
+# 刪除場次（軟刪除）
 
-目前是真的刪掉，不檢查有沒有交易。類別、商品、庫存異動由 CoreData Cascade 一起刪除；
-交易保留但不再屬於任何場次。改成軟刪除的規劃見 `FEATURE_PLAN_V2.md` §2.2。
+場次、底下尚未刪除的類別與商品只標 `deletedAt`（類別、商品另標 `deletedWithEvent`），不從資料庫移除。
+交易、作廢紀錄、庫存異動、商品圖片與套餐照片檔都不動（照片檔與圖片保留 30 天，之後由啟動清理處理）；
+有交易的場次也可以刪。所有畫面與報表查詢排除 `deletedAt != nil` 的資料。
 
 ```mermaid
 sequenceDiagram
@@ -9,18 +10,19 @@ sequenceDiagram
     participant EventsView
     participant EventsViewModel
     participant EventRepository
+    participant SoftDeleteOps
     participant DB as CoreData
-    participant BundleImageStore
 
     U->>EventsView: 刪除（單筆，或批次選取）並確認
     EventsView->>EventsViewModel: deleteEvent／deleteSelectedEvents
     loop 每個選取的場次
         EventsViewModel->>EventRepository: deleteEvent(id)
-        EventRepository->>DB: 刪除場次
-        Note right of DB: Cascade：類別、商品、庫存異動一起刪<br/>Nullify：交易保留，變成孤兒交易<br/>作廢紀錄不受影響
+        EventRepository->>SoftDeleteOps: deleteEvent(id, now)
+        SoftDeleteOps->>DB: 場次、未刪除的類別與商品標 deletedAt（updatedAt 同步更新）
+        Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
+        EventRepository->>DB: 存檔
         alt 存檔成功
-            EventRepository->>BundleImageStore: 刪除該場次的套餐照片檔
-            EventRepository->>EventRepository: fetchEvents，更新列表
+            EventRepository->>EventRepository: fetchEvents，更新列表（已刪除的不出現）
         end
     end
 ```

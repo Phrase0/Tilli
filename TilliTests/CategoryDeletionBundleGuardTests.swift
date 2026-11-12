@@ -2,7 +2,7 @@
 //  CategoryDeletionBundleGuardTests.swift
 //  TilliTests
 //
-//  刪除類別會連帶刪除底下商品（Cascade），所以類別內有商品被套餐／組合引用時，
+//  刪除類別會連帶刪除（軟刪除）底下商品，所以類別內有商品被套餐／組合引用時，
 //  類別也不可刪除，且要告訴使用者是哪些套餐。
 //
 
@@ -69,9 +69,10 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         return product
     }
 
+    /// 未刪除（`deletedAt == nil`）的筆數
     private func count<T: NSManagedObject>(_ type: T.Type, id: UUID) throws -> Int {
         let request = NSFetchRequest<T>(entityName: String(describing: type))
-        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", id as CVarArg))
         return try context.count(for: request)
     }
 

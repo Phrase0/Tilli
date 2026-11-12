@@ -21,7 +21,7 @@ extension CategoryModel {
         self.id = entity.id
         self.name = entity.name
         self.createdAt = entity.createdAt
-        self.products = (entity.products as? Set<CDProductEntity>)?.compactMap { $0.toModel() } ?? []
+        self.products = SoftDeleteOps.activeProducts(of: entity).map { $0.toModel() }
         self.isDisabled = entity.isDisabled
         self.sortOrder = Int(entity.sortOrder)
         self.eventId = entity.eventId ?? entity.event.id

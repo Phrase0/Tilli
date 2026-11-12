@@ -147,10 +147,13 @@ class TransactionRepository: ObservableObject {
             endOfDay as NSDate
         )
 
+        // 已刪除場次的交易不出現在跨場次查詢（孤兒交易 event == nil 照舊包含）
+        let eventNotDeleted = NSPredicate(format: "event == nil OR event.deletedAt == nil")
+
         let request: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
-        request.predicate = NSCompoundPredicate(orPredicateWithSubpredicates: [
-            timestampPredicate,
-            occurredAtPredicate
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSCompoundPredicate(orPredicateWithSubpredicates: [timestampPredicate, occurredAtPredicate]),
+            eventNotDeleted
         ])
 
         do {

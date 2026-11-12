@@ -88,9 +88,9 @@ final class BundleImageLifecycleTests: XCTestCase {
         XCTAssertNil(BundleImageStore.load(for: bundle.id))
     }
 
-    // MARK: - 刪除場次 → 套餐照片一起刪
+    // MARK: - 刪除場次 → 套餐照片保留（30 天後由啟動清理處理）
 
-    func testDeletingEventDeletesItsBundlePhotos() throws {
+    func testDeletingEventKeepsItsBundlePhotos() throws {
         let withPhoto = trackedBundle(name: "有照片")
         let otherEventBundle = trackedBundle(name: "別的場次")
         XCTAssertTrue(BundleImageStore.save(solidImage(.red), for: withPhoto.id))
@@ -114,7 +114,7 @@ final class BundleImageLifecycleTests: XCTestCase {
 
         EventRepository(container: container).deleteEvent(eventId)
 
-        XCTAssertNil(BundleImageStore.data(for: withPhoto.id))
+        XCTAssertNotNil(BundleImageStore.data(for: withPhoto.id), "跟著場次刪除的套餐照片保留 30 天")
         XCTAssertNotNil(BundleImageStore.data(for: otherEventBundle.id), "別的場次的照片不能被刪")
     }
 }

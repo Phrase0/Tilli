@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">133 個 Swift 檔、25 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">134 個 Swift 檔、25 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -533,6 +533,7 @@ a { color: var(--accent); }
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
+    SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
@@ -563,6 +564,7 @@ a { color: var(--accent); }
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
+  EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
   EventWorkspaceView --&gt; EventDataSource
@@ -612,7 +614,11 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
+  ProductRepository --&gt; SoftDelete
   ReportsViewModel --&gt; EventDataSource
+  SoftDelete --&gt; CDCategoryEntity_CoreDataClass
+  SoftDelete --&gt; CDEventEntity_CoreDataClass
+  SoftDelete --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -669,6 +675,7 @@ a { color: var(--accent); }
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
@@ -718,6 +725,7 @@ a { color: var(--accent); }
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
+  EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
@@ -743,8 +751,12 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
+  ProductRepository --&gt; SoftDelete
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
+  SoftDelete --&gt; CDCategoryEntity_CoreDataClass
+  SoftDelete --&gt; CDEventEntity_CoreDataClass
+  SoftDelete --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -799,6 +811,7 @@ a { color: var(--accent); }
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
+    SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
@@ -834,6 +847,7 @@ a { color: var(--accent); }
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
+  EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
@@ -867,6 +881,10 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
+  ProductRepository --&gt; SoftDelete
+  SoftDelete --&gt; CDCategoryEntity_CoreDataClass
+  SoftDelete --&gt; CDEventEntity_CoreDataClass
+  SoftDelete --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -927,6 +945,7 @@ a { color: var(--accent); }
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
+    SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
@@ -950,6 +969,7 @@ a { color: var(--accent); }
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
+  EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
@@ -968,6 +988,7 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
+  ProductRepository --&gt; SoftDelete
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; ReportTimeRangeSelector
   ReportsView --&gt; ReportsViewModel
@@ -981,6 +1002,9 @@ a { color: var(--accent); }
   SalesAnalyticsViewModel --&gt; CSVExporter
   SalesAnalyticsViewModel --&gt; EventDataSource
   SalesAnalyticsViewModel --&gt; SalesAnalyticsService
+  SoftDelete --&gt; CDCategoryEntity_CoreDataClass
+  SoftDelete --&gt; CDEventEntity_CoreDataClass
+  SoftDelete --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -1152,7 +1176,7 @@ a { color: var(--accent); }
   </section>
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
-    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（現況：硬刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li></ul>
+    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li></ul>
     <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
@@ -1262,23 +1286,24 @@ a { color: var(--accent); }
     EventDataSource-&gt;&gt;EventDataSource: 建 TransactionVoidIndex、TransactionIndex
     EventWorkspaceView-&gt;&gt;EventWorkspaceView: 同一份資料源交給 Inventory／POS／Reports 三個 ViewModel
     Note over EventWorkspaceView,EventDataSource: 場次被刪除時 isEventDeleted 變 true，工作區自動退回列表
-</pre></div></section><section class="seq" id="seq-05-delete-event"><h2>刪除場次（現況：硬刪除）</h2><p>目前是真的刪掉，不檢查有沒有交易。類別、商品、庫存異動由 CoreData Cascade 一起刪除； 交易保留但不再屬於任何場次。改成軟刪除的規劃見 <code>FEATURE_PLAN_V2.md</code> §2.2。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-05-delete-event"><h2>刪除場次（軟刪除）</h2><p>場次、底下尚未刪除的類別與商品只標 <code>deletedAt</code>（類別、商品另標 <code>deletedWithEvent</code>），不從資料庫移除。 交易、作廢紀錄、庫存異動、商品圖片與套餐照片檔都不動（照片檔與圖片保留 30 天，之後由啟動清理處理）； 有交易的場次也可以刪。所有畫面與報表查詢排除 <code>deletedAt != nil</code> 的資料。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant EventsView
     participant EventsViewModel
     participant EventRepository
+    participant SoftDeleteOps
     participant DB as CoreData
-    participant BundleImageStore
 
     U-&gt;&gt;EventsView: 刪除（單筆，或批次選取）並確認
     EventsView-&gt;&gt;EventsViewModel: deleteEvent／deleteSelectedEvents
     loop 每個選取的場次
         EventsViewModel-&gt;&gt;EventRepository: deleteEvent(id)
-        EventRepository-&gt;&gt;DB: 刪除場次
-        Note right of DB: Cascade：類別、商品、庫存異動一起刪&lt;br/&gt;Nullify：交易保留，變成孤兒交易&lt;br/&gt;作廢紀錄不受影響
+        EventRepository-&gt;&gt;SoftDeleteOps: deleteEvent(id, now)
+        SoftDeleteOps-&gt;&gt;DB: 場次、未刪除的類別與商品標 deletedAt（updatedAt 同步更新）
+        Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
+        EventRepository-&gt;&gt;DB: 存檔
         alt 存檔成功
-            EventRepository-&gt;&gt;BundleImageStore: 刪除該場次的套餐照片檔
-            EventRepository-&gt;&gt;EventRepository: fetchEvents，更新列表
+            EventRepository-&gt;&gt;EventRepository: fetchEvents，更新列表（已刪除的不出現）
         end
     end
 </pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時只設定 Firebase（Analytics、Crashlytics），建立各 Repository 放進 environment， 然後直接顯示場次列表。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram

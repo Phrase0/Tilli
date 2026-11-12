@@ -159,9 +159,9 @@ extension EventModel {
         self.deletedAt = entity.deletedAt
 
         // Categories 按 sortOrder 排序
-        self.categories = (entity.categories as? Set<CDCategoryEntity>)?
+        self.categories = SoftDeleteOps.activeCategories(of: entity)
             .sorted { $0.sortOrder < $1.sortOrder }
-            .map { CategoryModel(entity: $0) } ?? []
+            .map { CategoryModel(entity: $0) }
 
         // 解碼 discounts
         if let data = entity.discountsData,

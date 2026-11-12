@@ -11,12 +11,10 @@ import SwiftUI
 class ProductRepository: ObservableObject {
     private let container: NSPersistentContainer
     private let context: NSManagedObjectContext
-    private let inventoryChangeRepository: InventoryChangeRepository
 
     init(container: NSPersistentContainer = PersistenceController.shared.container) {
         self.container = container
         self.context = container.viewContext
-        self.inventoryChangeRepository = InventoryChangeRepository(container: container)
     }
 
     // MARK: - Product CRUD Operations
@@ -120,7 +118,7 @@ class ProductRepository: ObservableObject {
         deviceName: String = DeviceName.current()
     ) -> ProductUpdateResult {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
             if let entity = try context.fetch(request).first {
@@ -181,7 +179,7 @@ class ProductRepository: ObservableObject {
     /// 停用 Product
     func disableProduct(_ productId: UUID) {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
             if let entity = try context.fetch(request).first {
@@ -197,7 +195,7 @@ class ProductRepository: ObservableObject {
     /// 啟用 Product
     func enableProduct(_ productId: UUID) {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
             if let entity = try context.fetch(request).first {
@@ -210,14 +208,14 @@ class ProductRepository: ObservableObject {
         }
     }
 
-    /// 刪除 Product
+    /// 刪除 Product（軟刪除：標 `deletedAt`、清掉圖片，庫存異動保留）
     ///
     /// 有交易紀錄的商品**不可刪除**（刪掉再建同名商品會讓報表統計分裂成兩個 UUID）。
     /// 守衛保留，因為 repository 是最後一道防線（將來的批次刪除／匯入會需要），
     /// 但它**只拒絕、不偷偷做別的事**（不會自動改成下架），呼叫端收到的結果就是實際發生的事。
-    func deleteProduct(_ productId: UUID) -> ProductDeletionResult {
+    func deleteProduct(_ productId: UUID, now: Date = Date()) -> ProductDeletionResult {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
             guard let productEntity = try context.fetch(request).first else {
@@ -240,11 +238,11 @@ class ProductRepository: ObservableObject {
                 let names = referencing.map(\.name).joinedAsList()
                 return .failed(String.localized("productDeleteReferencedByBundles \(names)"))
             } else {
-                // 沒有 Transaction，可以硬刪除
-                // 先刪除該產品的所有庫存異動記錄
-                inventoryChangeRepository.deleteChanges(forProductId: productId)
-                context.delete(productEntity)
-                saveContext()
+                // 沒有 Transaction，可以刪除；庫存異動留在資料裡
+                SoftDeleteOps.deleteProduct(productEntity, now: now)
+                guard saveContext() else {
+                    return .failed(String.localized("productSaveFailed"))
+                }
                 return .deleted("Product deleted")
             }
         } catch {
@@ -294,7 +292,7 @@ class ProductRepository: ObservableObject {
     /// 取得指定 Category 下的所有 Product
     func fetchProducts(forCategoryId categoryId: UUID) -> [ProductModel] {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "category.id == %@", categoryId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "category.id == %@", categoryId as CVarArg))
         request.sortDescriptors = [NSSortDescriptor(key: "sortOrder", ascending: true)]
 
         do {
@@ -310,7 +308,7 @@ class ProductRepository: ObservableObject {
     /// 取得指定 Event 下的所有 Product
     func fetchProducts(forEventId eventId: UUID) -> [ProductModel] {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "eventId == %@", eventId as CVarArg))
         request.sortDescriptors = [NSSortDescriptor(key: "sortOrder", ascending: true)]
 
         do {
@@ -390,7 +388,7 @@ class ProductRepository: ObservableObject {
 // MARK: - Product Deletion Result
 
 enum ProductDeletionResult {
-    case deleted(String)   // 成功硬刪除
+    case deleted(String)   // 成功刪除（軟刪除）
     case failed(String)    // 刪除失敗（含「有交易紀錄不可刪除」）
 }
 

@@ -110,46 +110,6 @@ class InventoryChangeRepository: ObservableObject {
         }
     }
 
-    // MARK: - Delete
-
-    /// 刪除指定產品的所有庫存異動（本地 CoreData）
-    func deleteChanges(forProductId productId: UUID) {
-        let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "productId == %@", productId as CVarArg)
-
-        do {
-            let entities = try context.fetch(request)
-            for entity in entities {
-                context.delete(entity)
-            }
-
-            saveContext()
-            print("🗑️ 已刪除 \(entities.count) 筆庫存異動（productId: \(productId)）")
-        } catch {
-            print("刪除庫存異動失敗:", error)
-        }
-    }
-
-    /// 批次刪除指定多個產品的所有庫存異動（本地 CoreData）
-    func deleteChanges(forProductIds productIds: [UUID]) {
-        guard !productIds.isEmpty else { return }
-
-        let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "productId IN %@", productIds)
-
-        do {
-            let entities = try context.fetch(request)
-            for entity in entities {
-                context.delete(entity)
-            }
-
-            saveContext()
-            print("🗑️ 已批次刪除 \(entities.count) 筆庫存異動（\(productIds.count) 個產品）")
-        } catch {
-            print("批次刪除庫存異動失敗:", error)
-        }
-    }
-
     // MARK: - Save Context
 
     /// 儲存成功回傳 true；失敗時 rollback 並回傳 false

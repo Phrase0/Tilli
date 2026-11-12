@@ -125,9 +125,10 @@ final class ProductDeletionGuardTests: XCTestCase {
             return XCTFail("沒有交易的商品應可刪除，實際為 \(result)")
         }
 
+        XCTAssertNotNil(product.deletedAt, "商品只標記 deletedAt")
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
-        XCTAssertEqual(try context.fetch(request).count, 0)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
+        XCTAssertEqual(try context.fetch(request).count, 0, "一般讀取看不到已刪除的商品")
     }
 
     func testDeletingUnknownProductFails() {
@@ -160,9 +161,9 @@ final class ProductDeletionGuardTests: XCTestCase {
         }
     }
 
-    // MARK: - 連帶刪除庫存異動
+    // MARK: - 庫存異動保留
 
-    func testDeletingProductAlsoRemovesItsInventoryChanges() throws {
+    func testDeletingProductKeepsItsInventoryChanges() throws {
         let event = makeEvent()
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
@@ -180,6 +181,6 @@ final class ProductDeletionGuardTests: XCTestCase {
         _ = repository.deleteProduct(product.id)
 
         let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
-        XCTAssertEqual(try context.fetch(request).count, 0, "商品的庫存異動應一併消失，不留孤兒")
+        XCTAssertEqual(try context.fetch(request).count, 1, "庫存異動永遠不刪")
     }
 }
