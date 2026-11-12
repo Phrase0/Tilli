@@ -12,6 +12,8 @@ struct InventoryProductCard: View {
     let item: InventoryProductItem
     let filteredChanges: [InventoryChangeModel]
     let currency: String
+    /// 這個場次的異動來自兩台以上裝置時才顯示裝置名稱
+    let showsDeviceNames: Bool
     let onToggle: () -> Void
     let actionType: ProductActionType
     let onEdit: () -> Void
@@ -153,9 +155,15 @@ struct InventoryProductCard: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(DesignSystem.Typography.caption)
             }
-            // %lld 件
-            Text("inventoryChangePieceCount \(item.currentStock)")
-                .font(DesignSystem.Typography.caption)
+            if item.isOversold {
+                // 超賣 %lld 件
+                Text("inventoryOversoldBadge \(item.oversoldCount)")
+                    .font(DesignSystem.Typography.caption)
+            } else {
+                // %lld 件
+                Text("inventoryChangePieceCount \(item.currentStock)")
+                    .font(DesignSystem.Typography.caption)
+            }
         }
         .foregroundColor(showsLowStock ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
     }
@@ -205,8 +213,8 @@ struct InventoryProductCard: View {
             if !isDisabled {
                 HStack(spacing: DesignSystem.Spacing.xxs) {
                     Image(systemName: item.isLowStock ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    // 庫存不足 / 庫存正常
-                    Text(item.isLowStock ? "inventoryChangeLowStock" : "inventoryChangeNormalStock")
+                    // 超賣 / 庫存不足 / 庫存正常
+                    Text(item.isOversold ? "inventoryChangeOversold" : (item.isLowStock ? "inventoryChangeLowStock" : "inventoryChangeNormalStock"))
                 }
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(item.isLowStock ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
@@ -265,6 +273,14 @@ struct InventoryProductCard: View {
             }
 
             Spacer()
+
+            // 收銀裝置名稱（場次有兩台以上裝置時才顯示）
+            if showsDeviceNames, !change.deviceName.isEmpty {
+                Text(change.deviceName)
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+                    .lineLimit(1)
+            }
 
             // 時間
             Text(DateFormatter.dateTime.string(from: change.timestamp))

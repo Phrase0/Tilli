@@ -703,6 +703,22 @@
         }
       }
     },
+    "csvOversold" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超賣"
+          }
+        }
+      }
+    },
     "discountBreakdownComboGroups %@ %lld" : {
       "comment" : "組合優惠 %@ × %lld 組",
       "localizations" : {
@@ -733,6 +749,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來自〈%@〉"
+          }
+        }
+      }
+    },
+    "inventoryChangeOversold" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超賣"
+          }
+        }
+      }
+    },
+    "inventoryOversoldBadge %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld oversold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超賣 %1$lld 件"
           }
         }
       }

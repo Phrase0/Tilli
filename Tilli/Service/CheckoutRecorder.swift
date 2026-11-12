@@ -70,14 +70,14 @@ enum CheckoutRecorder {
         return Record(transaction: transaction, inventoryChanges: changes)
     }
 
-    /// 各商品結帳後的庫存。同一商品出現多列（例如單點＋套餐內）時累加扣除；找不到商品的列略過。
+    /// 各商品結帳後的庫存。同一商品出現多列（例如單點＋套餐內）時累加扣除；庫存可以變成負數（超賣）；找不到商品的列略過。
     static func stockUpdates(for items: [SummaryItemModel], currentStock: [UUID: Int]) -> [UUID: Int] {
         var sold: [UUID: Int] = [:]
         for item in items where currentStock[item.productId] != nil {
             sold[item.productId, default: 0] += item.quantity
         }
         return sold.reduce(into: [:]) { result, entry in
-            result[entry.key] = max((currentStock[entry.key] ?? 0) - entry.value, 0)
+            result[entry.key] = (currentStock[entry.key] ?? 0) - entry.value
         }
     }
 }

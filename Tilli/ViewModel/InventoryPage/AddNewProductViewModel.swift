@@ -163,17 +163,19 @@ class AddNewProductViewModel: ObservableObject {
         MoneyHelper.sanitizeInput(input, currency: currentCurrency, maxIntegerDigits: Self.priceMaxIntegerDigits)
     }
 
-    /// 驗證並格式化庫存數量輸入
+    /// 驗證並格式化庫存數量輸入。
+    /// 原本庫存為負數（超賣）時，開頭可以保留一個負號，讓使用者看到原值並改成實際數量。
     func validateAndFormatQuantity(_ input: String) -> String {
         // 只保留數字
         let digitsOnly = input.filter { $0.isNumber }
+        let sign = originalStock < 0 && input.hasPrefix("-") ? "-" : ""
 
         // 限制位數
         if digitsOnly.count > Self.stockMaxDigits {
-            return String(digitsOnly.prefix(Self.stockMaxDigits))
+            return sign + String(digitsOnly.prefix(Self.stockMaxDigits))
         }
 
-        return digitsOnly
+        return sign + digitsOnly
     }
     
     var isValid: Bool {

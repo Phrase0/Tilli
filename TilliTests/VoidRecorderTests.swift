@@ -57,6 +57,14 @@ final class VoidRecorderTests: XCTestCase {
         XCTAssertTrue(record.void.restocked)
     }
 
+    func testRestockChangesCarryVoidId() throws {
+        let tx = TransactionModel.mock(eventId: eventId)
+        let changes = [change(change: -2, transactionId: tx.id), change(change: -1, transactionId: tx.id)]
+        let record = try make(transaction: tx, changes: changes).get()
+        XCTAssertFalse(record.inventoryChanges.isEmpty)
+        XCTAssertTrue(record.inventoryChanges.allSatisfy { $0.voidId == record.void.id })
+    }
+
     func testRestockKeepsBundleIdAndName() throws {
         let tx = TransactionModel.mock(eventId: eventId)
         let bundleId = UUID()

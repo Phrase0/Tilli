@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">131 個 Swift 檔、25 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">133 個 Swift 檔、25 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -514,6 +514,7 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
+    InventoryLedger[&quot;InventoryLedger&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
@@ -532,6 +533,7 @@ a { color: var(--accent); }
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
+    StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
   AddEventView --&gt; AddEventViewModel
@@ -561,6 +563,7 @@ a { color: var(--accent); }
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
+  EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
@@ -589,6 +592,7 @@ a { color: var(--accent); }
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
+  InventoryLedger --&gt; TransactionVoidIndex
   InventoryViewModel --&gt; BundleAvailability
   InventoryViewModel --&gt; BundleImageStore
   InventoryViewModel --&gt; CSVExporter
@@ -609,6 +613,9 @@ a { color: var(--accent); }
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
   ReportsViewModel --&gt; EventDataSource
+  StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
+  StockRecalculator --&gt; CDProductEntity_CoreDataClass
+  StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -641,6 +648,7 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
+    InventoryLedger[&quot;InventoryLedger&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
@@ -661,6 +669,7 @@ a { color: var(--accent); }
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
   CartPricing --&gt; ComboApplier
@@ -709,11 +718,13 @@ a { color: var(--accent); }
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
+  EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
+  InventoryLedger --&gt; TransactionVoidIndex
   POSBundleSection --&gt; POSView
   POSBundleSection --&gt; POSViewModel
   POSView --&gt; CheckoutFlowView
@@ -734,6 +745,9 @@ a { color: var(--accent); }
   ProductRepository --&gt; Persistence
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
+  StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
+  StockRecalculator --&gt; CDProductEntity_CoreDataClass
+  StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -767,6 +781,7 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
+    InventoryLedger[&quot;InventoryLedger&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
     TransactionVoidIndex[&quot;TransactionVoidIndex&quot;]
@@ -784,6 +799,7 @@ a { color: var(--accent); }
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
+    StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
   AddNewProductView --&gt; AddNewProductViewModel
@@ -818,11 +834,13 @@ a { color: var(--accent); }
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
+  EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
+  InventoryLedger --&gt; TransactionVoidIndex
   InventoryProductCard --&gt; InventoryViewModel
   InventoryReorderView --&gt; EventDataSource
   InventoryReorderView --&gt; EventRepository
@@ -849,6 +867,9 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
+  StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
+  StockRecalculator --&gt; CDProductEntity_CoreDataClass
+  StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -885,6 +906,7 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
+    InventoryLedger[&quot;InventoryLedger&quot;]
     ProductPerformanceService[&quot;ProductPerformanceService&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     SalesAnalyticsService[&quot;SalesAnalyticsService&quot;]
@@ -905,6 +927,7 @@ a { color: var(--accent); }
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
+    StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
   CartPricing --&gt; ComboApplier
@@ -927,11 +950,13 @@ a { color: var(--accent); }
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
+  EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
+  InventoryLedger --&gt; TransactionVoidIndex
   ProductPerformanceView --&gt; ProductPerformanceComponents
   ProductPerformanceView --&gt; ProductPerformanceViewModel
   ProductPerformanceViewModel --&gt; CSVExporter
@@ -956,6 +981,9 @@ a { color: var(--accent); }
   SalesAnalyticsViewModel --&gt; CSVExporter
   SalesAnalyticsViewModel --&gt; EventDataSource
   SalesAnalyticsViewModel --&gt; SalesAnalyticsService
+  StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
+  StockRecalculator --&gt; CDProductEntity_CoreDataClass
+  StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionDetailView --&gt; EventDataSource
   TransactionDetailView --&gt; TransactionBreakdown
   TransactionDetailView --&gt; TransactionDetailViewModel
@@ -1147,7 +1175,7 @@ a { color: var(--accent); }
     CashPaymentViewModel-&gt;&gt;CheckoutRecorder: stockUpdates（算出結帳後各商品庫存）
     CashPaymentViewModel-&gt;&gt;CheckoutRecorder: makeRecord（RevenueAllocator 攤提折扣）
     CashPaymentViewModel-&gt;&gt;EventRepository: recordCheckout(交易, 庫存)
-    EventRepository-&gt;&gt;DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()）
+    EventRepository-&gt;&gt;DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()；庫存不夾 0，可為負數）
     alt 存檔失敗
         EventRepository--&gt;&gt;CashPaymentViewModel: false
         CashPaymentViewModel--&gt;&gt;U: 「結帳失敗」，留在付款頁
@@ -1173,7 +1201,7 @@ a { color: var(--accent); }
     VoidTransactionViewModel-&gt;&gt;VoidRecorder: makeRecord（已作廢、沒選原因或回流 → 拒絕）
     VoidTransactionViewModel-&gt;&gt;VoidRecorder: stockUpdates（回流後各商品庫存）
     VoidTransactionViewModel-&gt;&gt;EventRepository: recordVoid(作廢紀錄, 庫存)
-    EventRepository-&gt;&gt;DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()）
+    EventRepository-&gt;&gt;DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()；回流異動帶 voidId）
     alt 存檔失敗
         EventRepository--&gt;&gt;VoidTransactionViewModel: false
         VoidTransactionViewModel--&gt;&gt;U: 「作廢失敗」，留在視窗

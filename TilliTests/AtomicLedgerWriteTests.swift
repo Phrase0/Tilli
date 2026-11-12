@@ -101,6 +101,47 @@ final class AtomicLedgerWriteTests: XCTestCase {
         )
     }
 
+    func testCheckoutCanDriveStockNegative() {
+        let product = try! context.fetch(CDProductEntity.fetchRequest() as NSFetchRequest<CDProductEntity>).first!
+        product.stock = 1
+        try! context.save()
+        let record = checkoutRecord(quantity: 3)
+        let updates = CheckoutRecorder.stockUpdates(for: record.transaction.items, currentStock: [productId: 1])
+
+        let repository = EventRepository(container: container)
+        XCTAssertTrue(repository.recordCheckout(record, stockUpdates: updates))
+        XCTAssertEqual(stock(), -2)
+    }
+
+    func testRecomputeStockDerivesFromChangesAndEffectiveVoidOnly() {
+        let repository = EventRepository(container: container)
+        let checkout = checkoutRecord(quantity: 2)
+        XCTAssertTrue(repository.recordCheckout(checkout, stockUpdates: [productId: 8]))
+        // 初始庫存 10 不在異動裡：補一筆進貨 +10
+        let event = try! context.fetch(CDEventEntity.fetchRequest() as NSFetchRequest<CDEventEntity>).first!
+        let purchase = InventoryChangeModel(productId: productId, change: 10, reason: .purchase,
+                                            customReason: nil, timestamp: Date(timeIntervalSince1970: 1), eventId: eventId)
+        InventoryChangeRepository.insertChange(purchase, event: event, product: nil, at: Date(), in: context)
+        try! context.save()
+
+        XCTAssertTrue(repository.recomputeStock(productIds: [productId]))
+        XCTAssertEqual(stock(), 8)
+
+        // 兩台各作廢一次、各回補一次：只算有效作廢（最早）的那一次
+        let first = voidRecord(for: checkout, restock: true)
+        XCTAssertTrue(repository.recordVoid(first, stockUpdates: [productId: 10]))
+        let second = voidRecord(for: checkout, restock: true)
+        let duplicateVoid = CDTransactionVoidEntity(context: context)
+        duplicateVoid.update(from: second.void, context: context)
+        for restock in second.inventoryChanges {
+            InventoryChangeRepository.insertChange(restock, event: event, product: nil, at: Date(), in: context)
+        }
+        try! context.save()
+
+        XCTAssertTrue(repository.recomputeStock(productIds: [productId]))
+        XCTAssertEqual(stock(), 10)
+    }
+
     // MARK: - 收銀裝置名稱
 
     func testCheckoutRecordsDeviceNameOnTransactionAndChanges() {

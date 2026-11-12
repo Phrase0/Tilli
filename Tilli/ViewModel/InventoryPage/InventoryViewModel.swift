@@ -20,9 +20,19 @@ struct InventoryProductItem: Identifiable {
         product.stock
     }
 
-    /// 是否低庫存（< 3）
+    /// 是否低庫存（< 3，含超賣）
     var isLowStock: Bool {
         currentStock < 3
+    }
+
+    /// 是否超賣（庫存為負）
+    var isOversold: Bool {
+        currentStock < 0
+    }
+
+    /// 超賣件數（未超賣為 0）
+    var oversoldCount: Int {
+        max(-currentStock, 0)
     }
 }
 
@@ -68,6 +78,11 @@ class InventoryViewModel: ObservableObject {
 
     /// ⭐ 一律從 dataSource 取，商品與類別是同一份快照
     var event: EventModel { dataSource.event }
+
+    /// 這個場次的異動來自兩台以上裝置時，異動紀錄才顯示裝置名稱
+    var showsDeviceNames: Bool {
+        DeviceName.showsDeviceNames(dataSource.inventoryChanges.map(\.deviceName))
+    }
 
     /// 交易索引（唯一的「有沒有賣過」答案來源）
     var transactionIndex: TransactionIndex { dataSource.transactionIndex }
@@ -205,7 +220,9 @@ class InventoryViewModel: ObservableObject {
             let unitPrice = MoneyHelper.toDisplayString(item.product.price, currency: currency)
             let currentStock = "\(item.currentStock)"
             // 庫存不足 / 庫存正常
-            let stockStatus = item.isLowStock ? String.localized("csvLowStock") : String.localized("csvInStock")
+            let stockStatus = item.isOversold
+                ? String.localized("csvOversold")
+                : (item.isLowStock ? String.localized("csvLowStock") : String.localized("csvInStock"))
             // 已下架 / 銷售中
             let productStatus = item.product.isDisabled ? String.localized("csvDisabled") : String.localized("csvActive")
 

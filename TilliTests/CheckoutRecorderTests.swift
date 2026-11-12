@@ -33,14 +33,14 @@ final class CheckoutRecorderTests: XCTestCase {
         XCTAssertEqual(result[daifuku], 6)
     }
 
-    func testStockUpdatesClampAtZeroAndSkipUnknownProducts() {
+    func testStockUpdatesCanGoNegativeAndSkipUnknownProducts() {
         let a = UUID()
         let items = [
             SummaryItemModel.mock(productId: a, quantity: 5),
             SummaryItemModel.mock(productId: UUID(), quantity: 1)
         ]
         let result = CheckoutRecorder.stockUpdates(for: items, currentStock: [a: 2])
-        XCTAssertEqual(result, [a: 0])
+        XCTAssertEqual(result, [a: -3])
     }
 
     func testDiscountsAreSanitizedAgainstSubtotalAfterBundleDeductions() {

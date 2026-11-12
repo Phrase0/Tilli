@@ -302,7 +302,7 @@ class EventRepository: ObservableObject {
 
     /// 結帳寫入：交易、銷售扣庫存異動、商品庫存在**同一次存檔**完成。
     /// 找不到場次或存檔失敗回傳 false，失敗時全部撤回（交易、異動、庫存都不留）。
-    /// `stockUpdates` 是各商品結帳後的庫存（`CheckoutRecorder.stockUpdates`），寫入時不低於 0。
+    /// `stockUpdates` 是各商品結帳後的庫存（`CheckoutRecorder.stockUpdates`），可以是負數（超賣）。
     func recordCheckout(
         _ record: CheckoutRecorder.Record,
         stockUpdates: [UUID: Int],
@@ -383,9 +383,15 @@ class EventRepository: ObservableObject {
         }
         for (productId, newStock) in stockUpdates {
             guard let product = products[productId] else { continue }
-            product.stock = Int32(max(newStock, 0))
+            product.stock = Int32(clamping: newStock)
             product.touch(at: date)
         }
+    }
+
+    /// 依庫存異動重算指定商品的 `stock` 並存檔（推導規則在 `InventoryLedger`）。存檔失敗回傳 false 並撤回。
+    func recomputeStock(productIds: Set<UUID>) -> Bool {
+        StockRecalculator.recompute(productIds: productIds, in: context)
+        return saveContext()
     }
 
     private func fetchEventEntity(by eventId: UUID) -> CDEventEntity? {

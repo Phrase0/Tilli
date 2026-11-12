@@ -26,7 +26,7 @@ sequenceDiagram
     CashPaymentViewModel->>CheckoutRecorder: stockUpdates（算出結帳後各商品庫存）
     CashPaymentViewModel->>CheckoutRecorder: makeRecord（RevenueAllocator 攤提折扣）
     CashPaymentViewModel->>EventRepository: recordCheckout(交易, 庫存)
-    EventRepository->>DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()）
+    EventRepository->>DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()；庫存不夾 0，可為負數）
     alt 存檔失敗
         EventRepository-->>CashPaymentViewModel: false
         CashPaymentViewModel-->>U: 「結帳失敗」，留在付款頁

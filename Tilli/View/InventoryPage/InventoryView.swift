@@ -207,6 +207,7 @@ struct InventoryView: View {
             item: item,
             filteredChanges: viewModel.filteredChanges(for: item),
             currency: event.currency,
+            showsDeviceNames: viewModel.showsDeviceNames,
             onToggle: { viewModel.toggleExpanded(for: item.id) },
             actionType: viewModel.getActionType(for: item.id),
             onEdit: {
