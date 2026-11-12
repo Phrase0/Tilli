@@ -31,7 +31,7 @@ struct QRCodeListView: View {
                 List {
                     ForEach(qrCodeDataManager.qrCodes) { code in
                         NavigationLink {
-                            QRCodeEditView(code: code, viewModel: viewModel)
+                            QRCodeEditView(code: code)
                         } label: {
                             row(code)
                         }
@@ -73,7 +73,7 @@ struct QRCodeListView: View {
         }
         .sheet(isPresented: $viewModel.showingNewCode) {
             NavigationStack {
-                QRCodeEditView(code: nil, viewModel: viewModel)
+                QRCodeEditView(code: nil)
             }
         }
         .onAppear {

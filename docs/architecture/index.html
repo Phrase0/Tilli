@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">140 個 Swift 檔、27 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">141 個 Swift 檔、27 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -356,7 +356,7 @@ a { color: var(--accent); }
   <dl>
     <dt>從哪裡進來</dt><dd><code>付款碼</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><code>QRCodeListViewModel</code></dd>
+    <dt>ViewModel</dt><dd><code>QRCodeEditViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>QRCodeRepository</code></dd>
     
   </dl>
@@ -1097,6 +1097,7 @@ a { color: var(--accent); }
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
     ProfileEditViewModel[&quot;ProfileEditViewModel&quot;]
+    QRCodeEditViewModel[&quot;QRCodeEditViewModel&quot;]
     QRCodeListViewModel[&quot;QRCodeListViewModel&quot;]
     RecentlyDeletedViewModel[&quot;RecentlyDeletedViewModel&quot;]
   end
@@ -1168,8 +1169,9 @@ a { color: var(--accent); }
   MyView --&gt; TilliProSheetView
   ProfileEditView --&gt; ProfileEditViewModel
   ProfileEditViewModel --&gt; UserRepository
-  QRCodeEditView --&gt; QRCodeListViewModel
+  QRCodeEditView --&gt; QRCodeEditViewModel
   QRCodeEditView --&gt; QRCodeRepository
+  QRCodeEditViewModel --&gt; QRCodeRepository
   QRCodeListView --&gt; QRCodeEditView
   QRCodeListView --&gt; QRCodeListViewModel
   QRCodeListView --&gt; QRCodeRepository

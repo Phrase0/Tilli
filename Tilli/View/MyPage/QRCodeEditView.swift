@@ -9,25 +9,12 @@ import SwiftUI
 
 struct QRCodeEditView: View {
 
-    let code: QRCodeModel?
-    @ObservedObject var viewModel: QRCodeListViewModel
-
     @EnvironmentObject var qrCodeDataManager: QRCodeRepository
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var viewModel: QRCodeEditViewModel
 
-    @State private var name: String
-    @State private var selectedImage: UIImage?
-    @State private var showingImagePicker = false
-
-    init(code: QRCodeModel?, viewModel: QRCodeListViewModel) {
-        self.code = code
-        self.viewModel = viewModel
-        _name = State(initialValue: code?.name ?? "")
-    }
-
-    private var hasImage: Bool { selectedImage != nil || code?.imageData != nil }
-    private var canSave: Bool {
-        hasImage && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    init(code: QRCodeModel?) {
+        _viewModel = StateObject(wrappedValue: QRCodeEditViewModel(code: code))
     }
 
     var body: some View {
@@ -37,60 +24,57 @@ struct QRCodeEditView: View {
 
             ScrollView {
                 VStack(spacing: DesignSystem.Spacing.lg) {
-                    // 名稱
-                    // 例如 Line Pay、街口
-                    TextField("qrCodeNamePlaceholder", text: $name)
+                    // 名稱，例如 Line Pay、街口
+                    TextField("qrCodeNamePlaceholder", text: $viewModel.name)
                         .font(DesignSystem.Typography.body)
                         .padding(DesignSystem.Spacing.md)
                         .background(DesignSystem.ColorToken.cardSurface)
                         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
 
                     Button {
-                        showingImagePicker = true
+                        viewModel.showingImagePicker = true
                     } label: {
                         imageArea
                     }
                     .buttonStyle(.plain)
 
-                    if let code {
+                    if viewModel.code != nil {
                         Button {
-                            viewModel.setDefault(code)
+                            viewModel.setDefault(in: qrCodeDataManager.qrCodes)
                         } label: {
-                            // 設為預設
-                            Text(viewModel.isDefault(code, in: qrCodeDataManager.qrCodes) ? "qrCodeDefaultTag" : "qrCodeSetDefault")
+                            // 預設／設為預設
+                            Text(viewModel.isDefault ? "qrCodeDefaultTag" : "qrCodeSetDefault")
                                 .font(DesignSystem.Typography.body)
                                 .frame(maxWidth: .infinity)
                                 .padding(DesignSystem.Spacing.md)
                                 .background(DesignSystem.ColorToken.cardSurface)
                                 .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
                         }
-                        .disabled(viewModel.isDefault(code, in: qrCodeDataManager.qrCodes))
+                        .disabled(viewModel.isDefault)
                     }
                 }
                 .padding(DesignSystem.Spacing.lg)
             }
         }
-        .navigationTitle(code?.name ?? String.localized("qrCodeAddTitle"))
+        // 加入收款 QR Code（新增時）／付款碼名稱（編輯時）
+        .navigationTitle(viewModel.code?.name ?? String.localized("qrCodeAddTitle"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("profileEditSave") {
-                    viewModel.save(existing: code, name: name, image: selectedImage, repository: qrCodeDataManager)
-                    viewModel.showingNewCode = false
-                    dismiss()
+                    if viewModel.save(repository: qrCodeDataManager) { dismiss() }
                 }
-                .disabled(!canSave)
+                .disabled(!viewModel.canSave)
             }
-            if code == nil {
+            if viewModel.code == nil {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("commonCancel") {
-                        viewModel.showingNewCode = false
-                    }
+                    Button("commonCancel") { dismiss() }
                 }
             }
         }
-        .sheet(isPresented: $showingImagePicker) {
-            CustomImagePicker(image: $selectedImage, isPresented: $showingImagePicker)
+        .onAppear { viewModel.refreshIsDefault(in: qrCodeDataManager.qrCodes) }
+        .sheet(isPresented: $viewModel.showingImagePicker) {
+            CustomImagePicker(image: $viewModel.selectedImage, isPresented: $viewModel.showingImagePicker)
         }
     }
 
@@ -100,12 +84,12 @@ struct QRCodeEditView: View {
                 .fill(DesignSystem.ColorToken.cardSurface)
                 .frame(width: 300, height: 300)
 
-            if let selectedImage {
+            if let selectedImage = viewModel.selectedImage {
                 Image(uiImage: selectedImage)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 280, height: 280)
-            } else if let data = code?.imageData {
+            } else if let data = viewModel.code?.imageData {
                 EntityImageView(imageData: data, contentMode: .fit)
                     .frame(width: 280, height: 280)
             } else {

@@ -163,18 +163,71 @@ final class PaymentQRCodeTests: XCTestCase {
         event.updatedAt = now
         try context.save()
 
-        let code = repository.add(name: "街口", imageData: nil, now: now)
+        let codes = addThree()
         var mockEvent = EventModel.mock()
         mockEvent.id = event.id
-        let checkout = CheckoutRecorder.makeRecord(
-            event: mockEvent, items: [SummaryItemModel.mock(quantity: 1)], bundleDeductions: [],
-            appliedDiscounts: [], totalAmount: 100, paymentMethod: .ePayment, occurredAt: nil,
-            paymentQRCode: code, now: now
-        )
-        let events = EventRepository(container: container)
-        XCTAssertTrue(events.recordCheckout(checkout, stockUpdates: [:]))
-        PaymentQRCodePreference.setLastUsed(code.id, eventId: event.id, defaults: defaults)
+        let viewModel = EPaymentViewModel(totalAmount: 100, event: mockEvent,
+                                          summaryItems: [SummaryItemModel.mock(quantity: 1)])
+        XCTAssertTrue(viewModel.performCheckout(
+            eventDataManager: EventRepository(container: container),
+            productRepository: ProductRepository(container: container),
+            paymentQRCode: codes[1],
+            defaults: defaults
+        ))
         context.refresh(event, mergeChanges: false)
         XCTAssertEqual(event.updatedAt, now)
+        XCTAssertEqual(PaymentQRCodePreference.lastUsedId(eventId: event.id, defaults: defaults), codes[1].id)
+    }
+
+    // MARK: - QRCodeEditViewModel
+
+    private func image() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { ctx in
+            UIColor.black.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+    }
+
+    func testEditCanSaveRequiresImageAndNonBlankName() {
+        let vm = QRCodeEditViewModel(code: nil, defaults: defaults)
+        vm.name = "街口"
+        XCTAssertFalse(vm.canSave)            // 沒圖片
+        vm.selectedImage = image()
+        XCTAssertTrue(vm.canSave)
+        vm.name = "   "
+        XCTAssertFalse(vm.canSave)
+        vm.name = "\u{3000}\u{3000}"          // 全形空白
+        XCTAssertFalse(vm.canSave)
+        XCTAssertFalse(vm.save(repository: repository))
+        XCTAssertTrue(repository.qrCodes.isEmpty)
+    }
+
+    func testEditSaveAddsNewCode() {
+        let vm = QRCodeEditViewModel(code: nil, defaults: defaults)
+        vm.name = " 街口 "
+        vm.selectedImage = image()
+        XCTAssertTrue(vm.save(repository: repository))
+        XCTAssertEqual(repository.qrCodes.map(\.name), ["街口"])
+        XCTAssertNotNil(repository.qrCodes.first?.imageData)
+    }
+
+    func testEditSaveUpdatesExistingCodeWithoutNewImage() {
+        let existing = repository.add(name: "A", imageData: Data([1]), now: now)
+        let vm = QRCodeEditViewModel(code: existing, defaults: defaults)
+        XCTAssertTrue(vm.canSave)             // 沿用原圖
+        vm.name = "Line Pay"
+        XCTAssertTrue(vm.save(repository: repository))
+        XCTAssertEqual(repository.qrCodes.count, 1)
+        XCTAssertEqual(repository.qrCodes.first?.name, "Line Pay")
+        XCTAssertEqual(repository.qrCodes.first?.imageData, Data([1]))
+    }
+
+    func testEditSetDefaultWritesUserDefaultsOnly() {
+        let codes = addThree()
+        let vm = QRCodeEditViewModel(code: codes[1], defaults: defaults)
+        vm.refreshIsDefault(in: codes)
+        XCTAssertFalse(vm.isDefault)
+        vm.setDefault(in: codes)
+        XCTAssertTrue(vm.isDefault)
+        XCTAssertEqual(PaymentQRCodePreference.defaultId(defaults: defaults), codes[1].id)
     }
 }

@@ -381,7 +381,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | `InventoryPage/` | InventoryView、AddNewProductView | InventoryViewModel、AddNewProductViewModel |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
-| `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView | ProfileEditViewModel（MyView 共用）、QRCodeListViewModel（QRCodeEditView 共用） |
+| `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView | ProfileEditViewModel（MyView 共用）、QRCodeListViewModel、QRCodeEditViewModel |
 | | TilliProSheetView | 無 |
 | `Root/` | RootTabView | 無 |
 
