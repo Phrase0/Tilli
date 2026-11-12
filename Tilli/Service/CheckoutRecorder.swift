@@ -24,6 +24,7 @@ enum CheckoutRecorder {
         totalAmount: Decimal,
         paymentMethod: PaymentMethod,
         occurredAt: Date?,
+        paymentQRCode: QRCodeModel? = nil,
         now: Date
     ) -> Record {
         // items.subtotal 是成員原價合計，所以套餐與組合差額都要扣
@@ -40,7 +41,7 @@ enum CheckoutRecorder {
             currency: event.currency
         )
 
-        let transaction = TransactionModel(
+        var transaction = TransactionModel(
             eventId: event.id,
             eventTitle: event.title,
             currency: event.currency,
@@ -51,6 +52,11 @@ enum CheckoutRecorder {
             occurredAt: occurredAt,
             appliedDiscounts: safeDiscounts
         )
+        // 付款碼快照只記電子支付；之後改名、刪除都不影響這筆
+        if paymentMethod == .ePayment {
+            transaction.paymentQRCodeId = paymentQRCode?.id
+            transaction.paymentQRCodeName = paymentQRCode?.name
+        }
 
         let changeTimestamp = occurredAt ?? now
         let changes = items.map { item in

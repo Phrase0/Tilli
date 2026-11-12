@@ -214,17 +214,17 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 
 ### CDQRCodeEntity
 
-> 資料類型：**文件**。將改名為 `CDPaymentQRCodeEntity` 並改為集合語意（多張收款碼）
+> 資料類型：**集合**（多個付款碼，軟刪除）。「這台」的預設付款碼與「場次上次用的」只存 `UserDefaults`，不在此表。
 
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
 | `id` | R | 現有 | 查找一律用 `id` |
 | `name` | L | 現有 | 使用者自訂：「Line Pay」「街口」 |
-| `sortOrder` | L | 現有 | 卡片順序，第一張 = 預設 |
+| `sortOrder` | L | 現有 | 清單順序；電子支付沒有其他偏好時顯示第一個 |
 | `imageData` | **X** | 現有 | 型別為 optional |
 | `createdAt` | R | 現有 | |
 | `updatedAt` | M | 現有 | |
-| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
+| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。刪除時 `imageData` 立刻清掉 |
 
 ### CDUserProfileEntity
 
@@ -498,3 +498,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-10-30 | §4 `CDProductEntity` 刪除 `note`（商品描述；使用者決定移除，尚未上架不需遷移） |
 | 2026-11-04 | §4 新增 `CDTransactionVoidEntity`（交易作廢紀錄，流水帳、無 relationship，10 個屬性）；§2 掃描基準 CoreData 行依 model 檔重算為 8 entity / 91 屬性 / 10 關聯 |
 | 2026-11-04 | §5 `BundleModel` 加回 `sortOrder`（只決定顯示順序；在 `bundlesData` 內，不改 CoreData schema）、補上既有的 `createdAt` 列 |
+| 2026-11-12 | 第 1 批 Task 8：`CDQRCodeEntity` 改為集合（多個付款碼、軟刪除）；預設與場次上次用的只存 UserDefaults，不在 §4 |

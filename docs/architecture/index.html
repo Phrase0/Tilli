@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">138 個 Swift 檔、26 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">140 個 Swift 檔、27 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -174,7 +174,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-EPaymentView">
   <header><h3>電子支付</h3><code class="type">EPaymentView</code></header>
-  <div class="desc"><p>顯示「我的 → 收款碼」設定的 QR code 給客人掃，確認收款後按「完成」寫入交易。沒有設定收款碼時提示去設定。</p></div>
+  <div class="desc"><p>顯示付款碼的 QR code 給客人掃，確認收款後按「完成」寫入交易，交易記下付款碼 id 與名稱。付款碼有 2 個以上時上方顯示切換列，預設是這個場次在這台上次用的 → 這台預設 → 排序第一個；結帳成功後記下這次用的。沒有付款碼時提示去設定。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -300,7 +300,7 @@ a { color: var(--accent); }
   <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、最近刪除、App 版本，以及設定：語言、計算機、深色模式、通知。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
-    <dt>會打開</dt><dd><code>收銀裝置名稱</code> <code>個人資料</code> <code>收款碼</code> <code>最近刪除</code> <code>Tilli Pro</code></dd>
+    <dt>會打開</dt><dd><code>收銀裝置名稱</code> <code>個人資料</code> <code>付款碼</code> <code>最近刪除</code> <code>Tilli Pro</code></dd>
     <dt>ViewModel</dt><dd><code>ProfileEditViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>UserRepository</code></dd>
     
@@ -339,13 +339,24 @@ a { color: var(--accent); }
     
   </dl>
 </article>
-<article class="card" id="page-QRCodeView">
-  <header><h3>收款碼</h3><code class="type">QRCodeView</code></header>
-  <div class="desc"><p>上傳、更換、刪除電子支付用的收款 QR code 圖片，結帳時在電子支付頁顯示。</p></div>
+<article class="card" id="page-QRCodeListView">
+  <header><h3>付款碼</h3><code class="type">QRCodeListView</code></header>
+  <div class="desc"><p>「我的」→ 付款碼清單：新增、拖曳排序、滑動刪除（軟刪除，圖片立刻清掉）、點進編輯；★ 標示這台的預設付款碼。預設與「場次上次用的」只存 <code>UserDefaults</code>。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>會打開</dt><dd><code>編輯付款碼</code></dd>
+    <dt>ViewModel</dt><dd><code>QRCodeListViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>QRCodeRepository</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-QRCodeEditView">
+  <header><h3>編輯付款碼</h3><code class="type">QRCodeEditView</code></header>
+  <div class="desc"><p>新增或編輯一個付款碼：名稱、圖片、「設為預設」（這台）。從付款碼清單進入。</p></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><code>付款碼</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><code>QRCodeViewModel</code></dd>
+    <dt>ViewModel</dt><dd><code>QRCodeListViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>QRCodeRepository</code></dd>
     
   </dl>
@@ -399,7 +410,8 @@ a { color: var(--accent); }
     DeviceNameEditView[&quot;收銀裝置名稱&lt;br/&gt;&lt;small&gt;DeviceNameEditView&lt;/small&gt;&quot;]
     MyView[&quot;我的&lt;br/&gt;&lt;small&gt;MyView&lt;/small&gt;&quot;]
     ProfileEditView[&quot;個人資料&lt;br/&gt;&lt;small&gt;ProfileEditView&lt;/small&gt;&quot;]
-    QRCodeView[&quot;收款碼&lt;br/&gt;&lt;small&gt;QRCodeView&lt;/small&gt;&quot;]
+    QRCodeEditView[&quot;編輯付款碼&lt;br/&gt;&lt;small&gt;QRCodeEditView&lt;/small&gt;&quot;]
+    QRCodeListView[&quot;付款碼&lt;br/&gt;&lt;small&gt;QRCodeListView&lt;/small&gt;&quot;]
     RecentlyDeletedView[&quot;最近刪除&lt;br/&gt;&lt;small&gt;RecentlyDeletedView&lt;/small&gt;&quot;]
     TilliProSheetView[&quot;Tilli Pro&lt;br/&gt;&lt;small&gt;TilliProSheetView&lt;/small&gt;&quot;]
   end
@@ -419,10 +431,11 @@ a { color: var(--accent); }
   EventsView --&gt; MyView
   MyView --&gt; DeviceNameEditView
   MyView --&gt; ProfileEditView
-  MyView --&gt; QRCodeView
+  MyView --&gt; QRCodeListView
   MyView --&gt; RecentlyDeletedView
   MyView --&gt; TilliProSheetView
   POSView --&gt; CheckoutFlowView
+  QRCodeListView --&gt; QRCodeEditView
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; SalesAnalyticsView
   ReportsView --&gt; TransactionHistoryView
@@ -779,6 +792,7 @@ a { color: var(--accent); }
   ProductRepository --&gt; SoftDelete
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
+  QRCodeRepository --&gt; SoftDelete
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
@@ -1075,14 +1089,15 @@ a { color: var(--accent); }
     DeviceNameEditView[&quot;DeviceNameEditView&quot;]
     MyView[&quot;MyView&quot;]
     ProfileEditView[&quot;ProfileEditView&quot;]
-    QRCodeView[&quot;QRCodeView&quot;]
+    QRCodeEditView[&quot;QRCodeEditView&quot;]
+    QRCodeListView[&quot;QRCodeListView&quot;]
     RecentlyDeletedView[&quot;RecentlyDeletedView&quot;]
     TilliProSheetView[&quot;TilliProSheetView&quot;]
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
     ProfileEditViewModel[&quot;ProfileEditViewModel&quot;]
-    QRCodeViewModel[&quot;QRCodeViewModel&quot;]
+    QRCodeListViewModel[&quot;QRCodeListViewModel&quot;]
     RecentlyDeletedViewModel[&quot;RecentlyDeletedViewModel&quot;]
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
@@ -1148,16 +1163,20 @@ a { color: var(--accent); }
   MyView --&gt; DeviceNameEditView
   MyView --&gt; ProfileEditView
   MyView --&gt; ProfileEditViewModel
-  MyView --&gt; QRCodeView
+  MyView --&gt; QRCodeListView
   MyView --&gt; RecentlyDeletedView
   MyView --&gt; TilliProSheetView
   ProfileEditView --&gt; ProfileEditViewModel
   ProfileEditViewModel --&gt; UserRepository
+  QRCodeEditView --&gt; QRCodeListViewModel
+  QRCodeEditView --&gt; QRCodeRepository
+  QRCodeListView --&gt; QRCodeEditView
+  QRCodeListView --&gt; QRCodeListViewModel
+  QRCodeListView --&gt; QRCodeRepository
+  QRCodeListViewModel --&gt; QRCodeRepository
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
-  QRCodeView --&gt; QRCodeRepository
-  QRCodeView --&gt; QRCodeViewModel
-  QRCodeViewModel --&gt; QRCodeRepository
+  QRCodeRepository --&gt; SoftDelete
   RecentlyDeletedView --&gt; EventRepository
   RecentlyDeletedView --&gt; RecentlyDeletedViewModel
   RecentlyDeletedView --&gt; TransactionBreakdown
@@ -1290,7 +1309,7 @@ a { color: var(--accent); }
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
     <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li></ul>
-    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時用 <code>PaymentQRCodePreference.resolve</code> 選付款碼（場次上次用的 → 這台預設 → 排序第一個，2 個以上可切換），<code>makeRecord</code> 把選中的付款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
     participant POSViewModel

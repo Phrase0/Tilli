@@ -20,6 +20,8 @@ class EPaymentViewModel: ObservableObject {
     @Published var showDateWarning: Bool = false
     @Published var showCheckoutFailed = false
     @Published var dateWarningMessage: String = ""
+    /// 目前顯示的付款碼 id；進頁面時由 `PaymentQRCodePreference.resolve` 決定
+    @Published var selectedQRCodeId: UUID?
 
     init(totalAmount: Decimal, event: EventModel, summaryItems: [SummaryItemModel], appliedDiscounts: [AppliedDiscount] = [], bundleDeductions: [RevenueAllocator.BundleDeduction] = [], occurredAt: Date? = nil) {
         self.totalAmount = totalAmount
@@ -28,6 +30,16 @@ class EPaymentViewModel: ObservableObject {
         self.appliedDiscounts = appliedDiscounts
         self.bundleDeductions = bundleDeductions
         self.occurredAt = occurredAt
+    }
+
+    /// 進頁面時選出預設付款碼（場次上次用的 → 這台預設 → 排序第一個）
+    func selectInitialQRCode(from codes: [QRCodeModel], defaults: UserDefaults = .standard) {
+        selectedQRCodeId = PaymentQRCodePreference.resolve(codes: codes, eventId: event.id, defaults: defaults)?.id
+    }
+
+    /// 目前選中的付款碼；選中的已不在清單裡就退回清單第一個
+    func selectedQRCode(in codes: [QRCodeModel]) -> QRCodeModel? {
+        codes.first { $0.id == selectedQRCodeId } ?? codes.first
     }
 
     /// 驗證交易日期是否在場次範圍內
@@ -46,7 +58,9 @@ class EPaymentViewModel: ObservableObject {
     /// 失敗時什麼都沒寫入，設定 `showCheckoutFailed` 並回傳 false，畫面留在付款頁讓使用者重試。
     func performCheckout(
         eventDataManager: EventRepository,
-        productRepository: ProductRepository
+        productRepository: ProductRepository,
+        paymentQRCode: QRCodeModel?,
+        defaults: UserDefaults = .standard
     ) -> Bool {
         // 同一商品多列會累加扣除
         let currentStock = Dictionary(
@@ -62,12 +76,16 @@ class EPaymentViewModel: ObservableObject {
             totalAmount: totalAmount,
             paymentMethod: .ePayment,
             occurredAt: occurredAt,
+            paymentQRCode: paymentQRCode,
             now: Date()
         )
 
         guard eventDataManager.recordCheckout(record, stockUpdates: stockUpdates) else {
             showCheckoutFailed = true
             return false
+        }
+        if let paymentQRCode {
+            PaymentQRCodePreference.setLastUsed(paymentQRCode.id, eventId: event.id, defaults: defaults)
         }
         return true
     }

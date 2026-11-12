@@ -32,8 +32,11 @@ extension CDQRCodeEntity: Identifiable {
 extension CDQRCodeEntity {
     func update(from model: QRCodeModel, context: NSManagedObjectContext) {
         self.id = model.id
+        self.name = model.name
         self.imageData = model.imageData
+        self.sortOrder = Int16(clamping: model.sortOrder)
         self.createdAt = model.createdAt
+        self.deletedAt = model.deletedAt
     }
 
     func toModel() -> QRCodeModel {

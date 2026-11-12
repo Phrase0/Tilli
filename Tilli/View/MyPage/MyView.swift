@@ -137,7 +137,7 @@ struct MyView: View {
 
             // 我的收款碼
             NavigationLink {
-                QRCodeView()
+                QRCodeListView()
             } label: {
                 menuRow(icon: "qrcode", titleKey: "myQrCode") {
                     chevron

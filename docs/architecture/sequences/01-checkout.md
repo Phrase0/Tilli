@@ -1,6 +1,6 @@
 # 結帳（現金）
 
-收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 `EPaymentView`／`EPaymentViewModel`。
+收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 `EPaymentView`／`EPaymentViewModel`：進頁面時用 `PaymentQRCodePreference.resolve` 選付款碼（場次上次用的 → 這台預設 → 排序第一個，2 個以上可切換），`makeRecord` 把選中的付款碼 id 與名稱快照進交易（現金不記），成功後 `PaymentQRCodePreference.setLastUsed` 記下這次用的（只寫 UserDefaults，不碰場次資料）。
 交易、銷售扣庫存的異動、商品庫存在**同一次存檔**完成，失敗時全部不留。
 
 ```mermaid

@@ -131,6 +131,11 @@ struct TransactionDetailView: View {
                 // 收銀裝置
                 infoRow("transactionDetailDevice", value: viewModel.deviceNameText)
             }
+
+            if let qrName = viewModel.paymentQRCodeNameText {
+                // 付款碼
+                infoRow("transactionDetailPaymentQRCode", value: qrName)
+            }
         }
     }
 

@@ -59,6 +59,12 @@ struct EPaymentView: View {
 
             // QR Code Section
             VStack(spacing: DesignSystem.Spacing.lg) {
+                // 付款碼 2 個以上才顯示切換
+                if qrCodeDataManager.qrCodes.count >= 2 {
+                    qrCodePicker
+                        .padding(.top, DesignSystem.Spacing.md)
+                }
+
                 Spacer()
 
                 ZStack {
@@ -72,7 +78,7 @@ struct EPaymentView: View {
                             y: DesignSystem.Shadow.cardY
                         )
 
-                    if let qrImage = qrCodeDataManager.qrCodeImage {
+                    if let qrImage = selectedQRCode?.image {
                         Image(uiImage: qrImage)
                             .resizable()
                             .aspectRatio(contentMode: .fit)
@@ -112,29 +118,61 @@ struct EPaymentView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, DesignSystem.Spacing.md)
-                        .background(qrCodeDataManager.qrCodeImage != nil
+                        .background(selectedQRCode?.image != nil
                                     ? DesignSystem.ColorToken.buttonFilled
                                     : DesignSystem.ColorToken.muted)
                         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
                 }
-                .disabled(qrCodeDataManager.qrCodeImage == nil)
+                .disabled(selectedQRCode?.image == nil)
             }
         }
         .padding()
         .background(DesignSystem.ColorToken.paper)
         .navigationTitle("")
         .checkoutFailedAlert(isPresented: $viewModel.showCheckoutFailed)
+        .onAppear {
+            qrCodeDataManager.load()
+            viewModel.selectInitialQRCode(from: qrCodeDataManager.qrCodes)
+        }
+    }
+
+    private var selectedQRCode: QRCodeModel? {
+        viewModel.selectedQRCode(in: qrCodeDataManager.qrCodes)
+    }
+
+    /// 付款碼切換列（名稱）
+    private var qrCodePicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DesignSystem.Spacing.xs) {
+                ForEach(qrCodeDataManager.qrCodes) { code in
+                    let isSelected = code.id == selectedQRCode?.id
+                    Button {
+                        viewModel.selectedQRCodeId = code.id
+                    } label: {
+                        Text(verbatim: code.name)
+                            .font(DesignSystem.Typography.body)
+                            .foregroundColor(isSelected ? DesignSystem.ColorToken.onButtonFilled : DesignSystem.ColorToken.ink)
+                            .padding(.horizontal, DesignSystem.Spacing.md)
+                            .padding(.vertical, DesignSystem.Spacing.xs)
+                            .background(isSelected ? DesignSystem.ColorToken.buttonFilled : DesignSystem.ColorToken.cardSurface)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     // MARK: - Helper Methods
 
     private func completePayment() {
-        guard qrCodeDataManager.qrCodeImage != nil else { return }
+        guard let code = selectedQRCode, code.image != nil else { return }
 
         // 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」，留在付款頁
         let saved = viewModel.performCheckout(
             eventDataManager: eventDataManager,
-            productRepository: productRepository
+            productRepository: productRepository,
+            paymentQRCode: code
         )
         if saved { closeFlow(viewModel.totalAmount) }
     }

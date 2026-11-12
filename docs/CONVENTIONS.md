@@ -154,6 +154,7 @@ struct POSView: View {
 | `TagLabel` | `View/Components/TagLabel.swift` | 各畫面自己畫的小標籤（4px 圓角、垂直內距 2，不符 DESIGN.md）（2026-10-29） | 自己用 `RoundedRectangle(cornerRadius: 4)`／`.padding(.vertical, 2)` 畫「已下架／套餐／含組合」這類中性標籤。⚠️ View 裡的 helper **不可命名為 `tag`**：會被解析成 SwiftUI 的 `View.tag(_:)`，把整個 View 包進自己而無限遞迴閃退 |
 | `TransactionBreakdown` | `Service/TransactionBreakdown.swift` | （新）交易明細／摘要的顯示資料 | 歷史畫面（明細頁、卡片）從場次設定重算套餐價或組合折抵；自己 `reduce` 算明細小計。**只准讀交易快照**（`bundleDiscount`、`bundleKind`、`appliedDiscounts`） |
 | `SectionedScrollView`／`SectionChipRow`／`SectionHighlight`／`SectionScrollState`／`onUserScroll` | `View/Components/SectionedScrollView.swift`、`SectionChipRow.swift` | 管理商品頁自己畫的 chip 列與收銀頁私有的捲動收合（2026-11-04） | 頁面自己做區塊 chip 列或捲動追蹤（一律用 `SectionedScrollView`）；chip 的身分（`ForEach` id 或 `.id`）與區塊 id 相同（點 chip 會捲動 chip 列而不是商品列表）；`ScrollViewReader` 同時包住 chip 列與商品列表；自己寫偵測手指捲動的手勢 |
+| `PaymentQRCodePreference` | `Utilities/PaymentQRCodePreference.swift` | （新）付款碼的「這台」偏好（2026-11-12 第 1 批）：預設付款碼、場次上次用的、`resolve`（上次用的 → 預設 → 第一個，指到已刪除的往下退） | 在 VM／View 自己讀寫付款碼預設或場次上次用的；把這些寫進 CoreData／場次資料（會讓每次結帳都更新場次 `updatedAt`、干擾合併）；自己決定電子支付預設顯示哪一個 |
 | `QuantityStepper` | `View/Components/QuantityStepper.swift` | 收銀頁列表／格狀卡片、套餐卡片各自的 `minus.circle.fill`／`plus.circle.fill` 增減列（2026-10-29） | 卡片或訂單摘要自己畫 ＋/− 按鈕列；自己管「哪一項展開」（一律用 `POSViewModel.expandedItem`／`increment`／`decrement`／`canIncrement`） |
 | `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動 CSV 各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
 | `DiscountBreakdownView` | `View/Components/DiscountBreakdownView.swift` | 交易明細頁與訂單摘要各自畫的「小計／組合／折扣／總計」（2026-10-29） | 自己排小計、組合優惠、折扣、總計與「共省」；自己寫 `"-" + 金額` 的折抵格式 |
@@ -380,7 +381,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | `InventoryPage/` | InventoryView、AddNewProductView | InventoryViewModel、AddNewProductViewModel |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
-| `MyPage/` | MyView、ProfileEditView、QRCodeView | ProfileEditViewModel（MyView 共用）、QRCodeViewModel |
+| `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView | ProfileEditViewModel（MyView 共用）、QRCodeListViewModel（QRCodeEditView 共用） |
 | | TilliProSheetView | 無 |
 | `Root/` | RootTabView | 無 |
 
@@ -495,3 +496,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-05 | 「共用計算元件」表新增一次存檔的寫入 API（`recordCheckout`／`recordVoid`／`addProduct(initialChange:)`／`updateProduct(stockChange:)`）與 `SuccessHUD`；原則新增第 4 條「庫存與庫存異動紀錄在同一次存檔完成」 |
 | 2026-11-05 | 多語言規則 3 補充：畫面金額整數不顯示小數、有分顯示兩位（`MoneyHelper.format`）；CSV 固定小數位數（`toDisplayString`） |
 | 2026-11-12 | 第 1 批 Task 4：「共用計算元件」表新增 `InventoryLedger`／`StockRecalculator`（庫存由異動推導、可超賣、重複作廢只回補一次） |
+| 2026-11-12 | 第 1 批 Task 8：「共用計算元件」表新增 `PaymentQRCodePreference`（付款碼預設與場次上次用的只存 UserDefaults） |

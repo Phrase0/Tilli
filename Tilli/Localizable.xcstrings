@@ -904,6 +904,91 @@
         }
       }
     },
+    "qrCodeAdd" : {
+      "comment" : "新增付款碼",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add QR Code"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增付款碼"
+          }
+        }
+      }
+    },
+    "qrCodeDefaultTag" : {
+      "comment" : "預設",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設"
+          }
+        }
+      }
+    },
+    "qrCodeListTitle" : {
+      "comment" : "我的收款碼",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My QR Codes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的收款碼"
+          }
+        }
+      }
+    },
+    "qrCodeNamePlaceholder" : {
+      "comment" : "名稱，例如 Line Pay、街口",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name, e.g. Line Pay"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱，例如 Line Pay、街口"
+          }
+        }
+      }
+    },
+    "qrCodeSetDefault" : {
+      "comment" : "設為預設",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set as Default"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設為預設"
+          }
+        }
+      }
+    },
     "quantityStepperDecrease" : {
       "comment" : "減少",
       "localizations" : {
@@ -1104,6 +1189,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "付款方式"
+          }
+        }
+      }
+    },
+    "transactionDetailPaymentQRCode" : {
+      "comment" : "付款碼",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment QR Code"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款碼"
           }
         }
       }

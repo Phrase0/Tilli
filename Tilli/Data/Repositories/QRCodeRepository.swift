@@ -2,7 +2,7 @@
 //  QRCodeRepository.swift
 //  Tilli
 //
-//  Created by Peiyun on 2025/9/18.
+//  付款碼的新增、改名換圖、排序、軟刪除。讀取只取未刪除的、依 `sortOrder` 排序。
 //
 
 import CoreData
@@ -10,93 +10,87 @@ import SwiftUI
 
 class QRCodeRepository: ObservableObject {
 
-    private let container: NSPersistentContainer
     private let context: NSManagedObjectContext
-    @Published var qrCode: QRCodeModel?
-
-    /// 便利屬性：取得 QR Code 圖片
-    var qrCodeImage: UIImage? {
-        return qrCode?.image
-    }
+    @Published private(set) var qrCodes: [QRCodeModel] = []
 
     init(container: NSPersistentContainer = PersistenceController.shared.container) {
-        self.container = container
         self.context = container.viewContext
-        loadQRCode()
-
+        load()
     }
 
-
-    // MARK: - QR Code Operations
-
-    /// 載入 QR Code
-    func loadQRCode() {
-        let request: NSFetchRequest<CDQRCodeEntity> = CDQRCodeEntity.fetchRequest()
-        request.fetchLimit = 1
-
-        do {
-            let result = try context.fetch(request)
-            if let qrEntity = result.first {
-                qrCode = qrEntity.toModel()
-            } else {
-                qrCode = nil
-            }
-        } catch {
-            print("Load QR Code failed:", error)
-            qrCode = nil
-        }
+    func load() {
+        qrCodes = fetchEntities().map { $0.toModel() }
     }
 
-    /// 儲存 QR Code（upsert：id 不變，內容覆蓋）
-    func saveQRCode(_ model: QRCodeModel) {
-        deleteAllQRCodes()
-
+    /// 新增付款碼，排在最後
+    @discardableResult
+    func add(name: String, imageData: Data?, now: Date = Date()) -> QRCodeModel {
+        let nextOrder = (fetchEntities().map { Int($0.sortOrder) }.max() ?? -1) + 1
+        let model = QRCodeModel(
+            name: name,
+            imageData: imageData,
+            sortOrder: nextOrder,
+            createdAt: now,
+            updatedAt: now
+        )
         let entity = CDQRCodeEntity(context: context)
         entity.update(from: model, context: context)
-        entity.touch()
-
+        entity.touch(at: now)
         saveContext()
-
-        DispatchQueue.main.async {
-            self.qrCode = model
-        }
+        load()
+        return model
     }
 
-
-    /// 刪除 QR Code
-    func deleteQRCode() {
-        deleteAllQRCodes()
+    /// 改名、換圖（不改排序與刪除狀態）
+    func update(_ model: QRCodeModel, now: Date = Date()) {
+        guard let entity = fetchEntities().first(where: { $0.id == model.id }) else { return }
+        entity.name = model.name
+        entity.imageData = model.imageData
+        entity.touch(at: now)
         saveContext()
-
-        DispatchQueue.main.async {
-            self.qrCode = nil
-        }
+        load()
     }
 
-    /// 刪除所有 QR Code（內部使用）
-    private func deleteAllQRCodes() {
+    /// 軟刪除，圖片立刻清掉
+    func delete(_ id: UUID, now: Date = Date()) {
+        guard let entity = fetchEntities().first(where: { $0.id == id }) else { return }
+        entity.deletedAt = now
+        entity.imageData = nil
+        entity.touch(at: now)
+        saveContext()
+        load()
+    }
+
+    /// 依傳入順序重排；沒列在 `orderedIds` 的維持原相對順序排在後面
+    func reorder(_ orderedIds: [UUID], now: Date = Date()) {
+        let entities = fetchEntities()
+        let rank = Dictionary(uniqueKeysWithValues: orderedIds.enumerated().map { ($1, $0) })
+        let sorted = entities.sorted {
+            (rank[$0.id] ?? Int.max, $0.sortOrder) < (rank[$1.id] ?? Int.max, $1.sortOrder)
+        }
+        for (index, entity) in sorted.enumerated() where Int(entity.sortOrder) != index {
+            entity.sortOrder = Int16(clamping: index)
+            entity.touch(at: now)
+        }
+        saveContext()
+        load()
+    }
+
+    // MARK: - Private
+
+    private func fetchEntities() -> [CDQRCodeEntity] {
         let request: NSFetchRequest<CDQRCodeEntity> = CDQRCodeEntity.fetchRequest()
-
-        do {
-            let result = try context.fetch(request)
-            for entity in result {
-                context.delete(entity)
-            }
-        } catch {
-            print("Delete QR Codes failed:", error)
-        }
+        request.predicate = SoftDelete.notDeleted
+        request.sortDescriptors = [
+            NSSortDescriptor(key: "sortOrder", ascending: true),
+            NSSortDescriptor(key: "createdAt", ascending: true)
+        ]
+        return (try? context.fetch(request)) ?? []
     }
 
-    /// 取得 QR Code Model
-    func getQRCode() -> QRCodeModel? {
-        return qrCode
-    }
-
-    // MARK: - Save Context
     private func saveContext() {
         do {
             try context.save()
-            print("QR Code data saved to CoreData")
         } catch {
             print("Core Data save failed:", error)
             context.rollback()

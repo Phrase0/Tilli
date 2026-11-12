@@ -53,6 +53,9 @@ final class TransactionDetailViewModel: ObservableObject {
 
     var deviceNameText: String { transaction.deviceName }
 
+    /// 電子支付當下的付款碼名稱；沒有記錄時為 nil
+    var paymentQRCodeNameText: String? { transaction.paymentQRCodeName }
+
     var transactionNumber: String { transaction.displayNumber }
     var paymentMethodText: String { transaction.paymentMethod.displayName }
     /// 交易當下的幣別
