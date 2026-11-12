@@ -116,7 +116,7 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 
 | 批次 | 內容 | 依賴 | 分支 | 狀態 |
 |------|------|------|------|------|
-| 第 1 批 | 移除 Firebase 雲端，保留 Crashlytics＋Analytics；修套餐照片 | — | `feature/RemoveFirebaseSync` | ⬜ |
+| 第 1 批 | 移除 Firebase 雲端，保留 Crashlytics＋Analytics；修套餐照片；軟刪除與最近刪除；裝置名稱；庫存由流水帳推導；多付款碼 | — | `feature/RemoveFirebaseSync` | 🟡 程式完成，手動測試 M1–M5 待執行 |
 | 第 2 批 | 備份檔匯出／匯入（覆蓋＋合併）、自動備份到 iCloud Drive（2026-11-12 與查看分析交換順序） | 第 1 批 | `feature/LocalBackup`（從 `feature/RemoveFirebaseSync` 開） | ⬜ |
 | 第 3 批 | 查看分析與 CSV：確認需要哪些資料、補欄位 | 第 1 批 | 待開 | ⬜ |
 | 第 4 批 | 會員收費（StoreKit 2、付費牆、功能權限） | 第 2、3 批 | 待開 | ⬜ |
@@ -133,14 +133,20 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 | # | 項目 | 狀態 |
 |---|------|------|
 | 1.1 | **盤點四項保險**（§1）目前的狀態：哪些 entity 缺穩定 id／`updatedAt`、哪些地方是硬刪除、`stock` 是否全由流水帳推導。只盤點，結果寫進本節，修正排進後續 | ✅ 2026-11-06（結果見下方「1.1 盤點結果」） |
-| 1.2 | 移除登入：`AuthenticationManager`、登入畫面、Google／Apple 登入、刪除帳號流程；App 開啟直接進主畫面。`UserProfile` 保留（本機個人資料），與帳號綁定的部分改為本機產生的識別 | ⬜ |
-| 1.3 | 移除 Firestore 與 Storage 的**呼叫**：Repository 內的 Firestore 讀寫、各 Model 的 `toFirestoreData`、圖片上傳；`NetworkMonitor` 若只為同步使用則移除 | ⬜ |
-| 1.4 | 同步相關欄位：**逐一列出給使用者確認**保留或刪除（`syncStatus`、`imageURL`、`updatedAt`…）；保留的在宣告處加註解「雲端預留、目前不使用」。`PendingSyncStamp`、`SYNC-PENDING` 標記與 V1 §14 登記表依確認結果處理 | ⬜ |
-| 1.5 | 移除套件：FirebaseAuth、FirebaseFirestore、FirebaseFunctions、FirebaseStorage、GoogleSignIn／GoogleSignInSwift；Alamofire、Kingfisher 若只為雲端圖片使用也一併評估 | ⬜ |
-| 1.6 | 加上 Crashlytics：保留 FirebaseCore、FirebaseAnalytics 與 `GoogleService-Info.plist`，加入 FirebaseCrashlytics 與上傳 dSYM 的建置步驟 | ⬜ |
-| 1.7 | `functions/` 移除（`CLOUD_FUNCTIONS.md` 已於 2026-11-06 移到 `docs/archive/`）；`project.pbxproj` 清掉相關設定 | ⬜ |
-| 1.8 | 文件：`ARCHITECTURE.md` §4 標註「預留（雲端）」欄位並跑 `scripts/check_field_classification.py`；`CONVENTIONS.md` 同步規則改為「暫緩」；`CLAUDE.md` 文件表更新 | ⬜ |
-| 1.9 | **套餐照片換了要馬上顯示**（§2.1）。建議：`BundleModel` 加 `imageUpdatedAt: Date?`（存在 `bundlesData` JSON 內，不用改 CoreData），換照片時更新，並傳進 `BundleImageView` 當輸入；日後雲端也能用它判斷要不要重傳。順便把 `CDQRCodeEntity.imageData` 改成 optional | ⬜ |
+| 1.2 | 移除登入：`AuthenticationManager`、登入畫面、Google／Apple 登入、刪除帳號流程；App 開啟直接進主畫面。`UserProfile` 保留（本機個人資料），與帳號綁定的部分改為本機產生的識別 | ✅ 2026-11-12 |
+| 1.3 | 移除 Firestore 與 Storage 的**呼叫**：Repository 內的 Firestore 讀寫、各 Model 的 `toFirestoreData`、圖片上傳；`NetworkMonitor` 若只為同步使用則移除 | ✅ 2026-11-12 |
+| 1.4 | 同步相關欄位：**逐一列出給使用者確認**保留或刪除（`syncStatus`、`imageURL`、`updatedAt`…）；保留的在宣告處加註解「雲端預留、目前不使用」。`PendingSyncStamp`、`SYNC-PENDING` 標記與 V1 §14 登記表依確認結果處理 | ✅ 2026-11-12 |
+| 1.5 | 移除套件：FirebaseAuth、FirebaseFirestore、FirebaseFunctions、FirebaseStorage、GoogleSignIn／GoogleSignInSwift；Alamofire、Kingfisher 若只為雲端圖片使用也一併評估 | ✅ 2026-11-12 |
+| 1.6 | 加上 Crashlytics：保留 FirebaseCore、FirebaseAnalytics 與 `GoogleService-Info.plist`，加入 FirebaseCrashlytics 與上傳 dSYM 的建置步驟 | ✅ 2026-11-12 |
+| 1.7 | `functions/` 移除（`CLOUD_FUNCTIONS.md` 已於 2026-11-06 移到 `docs/archive/`）；`project.pbxproj` 清掉相關設定 | ✅ 2026-11-12 |
+| 1.8 | 文件：`ARCHITECTURE.md` §4 標註「預留（雲端）」欄位並跑 `scripts/check_field_classification.py`；`CONVENTIONS.md` 同步規則改為「暫緩」；`CLAUDE.md` 文件表更新 | ✅ 2026-11-12 |
+| 1.9 | **套餐照片換了要馬上顯示**（§2.1）。建議：`BundleModel` 加 `imageUpdatedAt: Date?`（存在 `bundlesData` JSON 內，不用改 CoreData），換照片時更新，並傳進 `BundleImageView` 當輸入；日後雲端也能用它判斷要不要重傳。順便把 `CDQRCodeEntity.imageData` 改成 optional | ✅ 2026-11-12 |
+| 1.10 | 欄位清理與 `touch(at:)`：移除同步與帳號欄位，所有寫入點的 `updatedAt` 走 `touch(at:)` | ✅ 2026-11-12 |
+| 1.11 | 收銀裝置名稱 `DeviceName`：交易、作廢、庫存異動記下裝置名稱快照 | ✅ 2026-11-12 |
+| 1.12 | 庫存推導 `InventoryLedger`／`StockRecalculator`：`stock` = 異動加總，可為負（超賣） | ✅ 2026-11-12 |
+| 1.13 | 軟刪除：場次、類別、商品標 `deletedAt`；套餐、折扣（場次 JSON 內）軟刪除 | ✅ 2026-11-12 |
+| 1.14 | 最近刪除：列出 30 天內刪除的場次並可復原；超過 30 天啟動時清圖片 | ✅ 2026-11-12 |
+| 1.15 | 多付款碼：可新增多個、排序、預設；結帳可切換並記錄於交易（`PaymentQRCodePreference`） | ✅ 2026-11-12 |
 
 #### 1.1 盤點結果（2026-11-06）
 
@@ -169,6 +175,25 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 | 項目 | 原規劃 | 實際 | 原因 |
 |------|--------|------|------|
 | 清除過期圖片不更新 `updatedAt` | 設計文件 §4：所有修改都要更新 `updatedAt` | `EventRepository.purgeExpiredDeletedImages` 清 `imageData` 時**不** `touch()`（第 2 批合併要沿用這個例外） | 清圖是本機依 `deletedAt` 推導的整理動作；若更新 `updatedAt`，備份合併時，另一台尚未清圖、仍是刪除狀態的副本可能蓋過這台之後的復原 |
+| Task 1 改了 `CDUserProfileEntity` 的最終欄位 | 計畫在 Task 2 才改 | 在 Task 1 一併改完 | 移除登入時欄位已無用途，分兩次改只會多一輪 CoreData 變更 |
+| Tilli target 設 `ENABLE_USER_SCRIPT_SANDBOXING = NO` | 計畫沒列 | Task 1 設定 | Crashlytics 上傳 dSYM 的建置腳本需要讀寫沙盒外的檔案 |
+| 刪除 `firebase.json` 與 `Firebase/` 下的 Firestore／Storage 規則檔 | 計畫沒列 | Task 2 一併刪除 | 沒有 Firestore 與 Storage，規則檔沒有用途 |
+| 複製場次時負庫存不帶入 | 計畫沒有說明 | 新場次庫存為 0 | 負庫存是原場次的超賣結果，不該帶進新場次 |
+| 「已刪除套餐不擋守衛」的測試 | 計畫放在 Task 5 | 移到 Task 6 | 套餐軟刪除是 Task 6 才實作 |
+| 最近刪除列顯示刪除時間 | 計畫漏列（設計文件 §5.3 有） | 列上顯示刪除時間；重複刪除已刪除的場次不重設 `deletedAt` | 與設計文件一致，並避免 30 天倒數被重設 |
+| 付款碼編輯頁有自己的 `QRCodeEditViewModel` | 計畫沒列 | Task 8 新增 | 符合 MVVM 規則，編輯頁邏輯不放在 View |
+
+#### 手動測試紀錄
+
+> M1–M5 待使用者執行（腳本見 `docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md` §12.2）。測試前刪 App 重裝。
+
+| 腳本 | 內容 | 結果 | 日期 | 備註 |
+|------|------|------|------|------|
+| M1 | 移除登入後的首次啟動 | 待執行 | | |
+| M2 | 收銀裝置名稱 | 待執行 | | |
+| M3 | 多付款碼 | 待執行 | | |
+| M4 | 軟刪除與最近刪除 | 待執行 | | |
+| M5 | 30 天圖片清理 | 待執行 | | |
 
 ### 第 2 批 — 本機備份與 iCloud 自動備份（2026-11-12 與原第 2 批交換順序）
 
@@ -212,6 +237,7 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 | 匯出績效頁、銷售分析頁報表 | ✅ 不限 | 看一次廣告 → 可匯出一次 |
 | 商品績效 | ✅ 不限 | 看一次廣告 → 可查看 5 分鐘 |
 | 銷售分析 | ✅ 不限 | 看一次廣告 → 可查看 5 分鐘 |
+| 最近刪除（查看、復原） | ✅ | ✅ 免費（資料是使用者自己的，復原不設限） |
 | 其他（結帳、商品、場次、交易紀錄…） | ✅ | ✅ 免費 |
 
 其他適合放進會員的功能，之後再和使用者討論（候選：多日／永久場次、備份匯出匯入、iCloud 自動備份、組合／套餐成效報表）。

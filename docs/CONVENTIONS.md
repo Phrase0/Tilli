@@ -4,7 +4,9 @@
 
 ---
 
-## 資料同步規範
+## 資料同步規範（暫緩）
+
+> **暫緩**：2026-11-12 起沒有雲端同步（第 1 批移除 Firebase 同步與登入，第一版只做本機）。以下「頁面間資料同步」（`onAppear` + 重新載入）仍然有效；雲端同步規劃見 `docs/plans/SYNC_ARCHITECTURE_V2.md`。
 
 ### 核心原則
 
@@ -160,6 +162,9 @@ struct POSView: View {
 | `DiscountBreakdownView` | `View/Components/DiscountBreakdownView.swift` | 交易明細頁與訂單摘要各自畫的「小計／組合／折扣／總計」（2026-10-29） | 自己排小計、組合優惠、折扣、總計與「共省」；自己寫 `"-" + 金額` 的折抵格式 |
 | `EventRepository.recordCheckout`／`recordVoid`、`ProductRepository.addProduct(initialChange:)`／`updateProduct(stockChange:)`（內部共用 `InventoryChangeRepository.insertChange`） | `Data/Repositories/` | 結帳、作廢、商品存檔把庫存、異動紀錄、交易／作廢紀錄分成多次存檔（2026-11-05） | 另外呼叫一次 `save` 寫異動或庫存；新增「只寫異動」「只改庫存」的公開 API。庫存異動一律跟著造成它的那筆寫入**同一次存檔**，失敗時全部撤回並回報 |
 | `DeviceName`（`current`／`set`／`showsDeviceNames`） | `Utilities/DeviceName.swift` | （新）收銀裝置名稱：預設裝置型號，Repository 寫入交易、作廢、庫存異動時用 `deviceName: String = DeviceName.current()` 記下快照（2026-11-12） | 自己讀 `UserDefaults` 的 `deviceName`；自己判斷「要不要顯示裝置名稱」（同場次兩個以上不同名稱才顯示） |
+| `SoftDelete`／`SoftDeleteOps` | `Data/CoreData/SoftDelete.swift` | （新）軟刪除的唯一實作（2026-11-12 第 1 批）：`SoftDelete.and(_:)` 是「未刪除」predicate；`SoftDeleteOps.deleteEvent`／`restoreEvent` 等只改 context、不存檔，由 Repository 存檔 | 查詢自己漏掉 `deletedAt == nil`；`context.delete` 場次、類別、商品；刪交易、作廢紀錄、庫存異動 |
+| `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | （新）場次內套餐、折扣 JSON 的讀寫：JSON 內保留已刪除項目，寫入時比對標 `deletedAt`、有變更才更新 `updatedAt` | 自己 decode／encode `bundlesData`、`discountsData`；讀取端沒過濾 `deletedAt` |
+| `RecentlyDeleted` | `Service/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則：`isListed`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `SuccessHUD` | `View/Components/SuccessHUD.swift` | （新）畫面正中間的成功方塊（綠勾＋標題＋金額），目前用於 POS「付款完成」（2026-11-05） | 自己畫置中的成功提示；綠色勾勾只用於結帳完成（DESIGN.md 市集綠規則） |
 
 ### 四條原則

@@ -449,9 +449,9 @@ Tilli/Data/Repositories/QRCodeRepository.swift
 Tilli/Data/Repositories/AuthenticationManager.swift  ← 保留 Auth，只拔同步
 ```
 
-### 8.4 刪除後的狀態 ✅
+### 8.4 刪除後的狀態 ✅（歷史紀錄：2026-09-12 當時的狀態；登入與 `userId` 已在 2026-11-12 第 1 批移除）
 
-- `userId` 欄位照常填入（`Auth.auth().currentUser?.uid ?? guestUserId`），只是沒有東西會上傳
+- （歷史）當時 `userId` 欄位照常填入，只是沒有東西會上傳；現在 `userId` 欄位已移除
 - `syncStatus` 欄位保留，一律維持 `pending`（重建同步時才有意義）
 - `imageURL` 欄位保留但永遠是 nil（本機只用 `imageData`）
 - 登入 / 登出 / 刪除帳號流程**完整可用**（歸戶與清資料由 `LocalDataManager` 負責）
