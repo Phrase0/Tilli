@@ -385,7 +385,7 @@ class AddNewProductViewModel: ObservableObject {
                 )
                 : nil
             let updateResult = productRepository.updateProduct(
-                product.id, productModel: product, imageChanged: imageChanged, stockChange: stockChange
+                product.id, productModel: product, stockChange: stockChange
             )
             if case .failed(let message) = updateResult {
                 saveFailedMessage = message
@@ -405,7 +405,7 @@ class AddNewProductViewModel: ObservableObject {
                 )
                 : nil
             guard productRepository.addProduct(
-                to: product.categoryId, productModel: product, imageChanged: imageChanged, initialChange: initialChange
+                to: product.categoryId, productModel: product, initialChange: initialChange
             ) else {
                 // 儲存失敗，請再試一次
                 saveFailedMessage = String.localized("productSaveFailed")

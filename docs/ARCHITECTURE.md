@@ -276,6 +276,8 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `id` | R | 現有 |
 | `type` | L | 現有 |
 | `value` | L | 現有 |
+| `updatedAt` | L | **新增** | 新增、改內容、刪除時更新；舊 JSON 缺欄位時為 `.distantPast` |
+| `deletedAt` | L | **新增** | 軟刪除標記。JSON 內保留已刪除的折扣，`EventModel.discounts` 只含 `deletedAt == nil` 的；存檔時跟已存 JSON 比對決定誰被刪 |
 
 ### AppliedDiscount（存於 `CDTransactionEntity.appliedDiscountsData`）
 
@@ -305,6 +307,9 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `isDisabled` | L | 現有 | |
 | `createdAt` | L | 現有 | 建立時間；`sortOrder` 相同時依此排序 |
 | `sortOrder` | L | 現有 | 同一 kind 內的顯示順序（排序畫面寫入，新增時排在最後）。只影響顯示，組合的自動套用順序仍由系統決定（2026-11-04） |
+| `updatedAt` | L | **新增** | 新增、改內容、刪除時更新；舊 JSON 缺欄位時為 `.distantPast` |
+| `deletedAt` | L | **新增** | 軟刪除標記。JSON 內保留已刪除的套餐，`EventModel.bundles` 與所有守衛只看 `deletedAt == nil` 的（`EventJSONRecords`）；單獨刪套餐時照片檔立刻刪 |
+| `imageUpdatedAt` | L | **新增** | 套餐照片最後更換時間；`BundleImageView` 靠它在換照片後立即重讀檔 |
 
 ---
 

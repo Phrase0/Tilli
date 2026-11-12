@@ -356,4 +356,39 @@ final class SoftDeleteTests: XCTestCase {
 
         XCTAssertNotNil(category.deletedAt, "已刪除的商品不擋類別刪除")
     }
+
+    func testGuardsIgnoreDeletedBundles() throws {
+        let productId = UUID()
+        var bundle = BundleModel.fixedMock(name: "已刪套餐", price: 150, productIds: [productId, UUID()])
+        bundle.deletedAt = now
+        let event = try makeEvent(bundles: [bundle])
+        let category = makeCategory(in: event)
+        let product = makeProduct(in: category, event: event)
+        product.id = productId
+        product.price = NSDecimalNumber(decimal: 100)
+        try context.save()
+
+        // 改價：已刪除的套餐不擋
+        var priced = product.toModel()
+        priced.price = 500
+        let update = productRepository.updateProduct(productId, productModel: priced)
+        if case .failed = update { XCTFail("已刪除的套餐不該擋改價") }
+
+        // 刪商品：不擋
+        let delete = productRepository.deleteProduct(productId)
+        if case .failed = delete { XCTFail("已刪除的套餐不該擋刪商品") }
+        XCTAssertNotNil(product.deletedAt)
+
+        // 類別移除：不擋
+        let category2 = makeCategory(name: "第二類", in: event, sortOrder: 1)
+        let product2 = makeProduct(in: category2, event: event)
+        var bundle2 = bundle
+        bundle2.productIds = [product2.id, UUID()]
+        event.bundlesData = try JSONEncoder().encode([bundle2])
+        try context.save()
+        var model = EventModel(entity: event)
+        model.categories = model.categories.filter { $0.id != category2.id }
+        eventRepository.updateEvent(model)
+        XCTAssertNotNil(category2.deletedAt)
+    }
 }

@@ -21,7 +21,7 @@ struct InventoryBundleCard: View {
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.sm) {
             if isFixed {
-                BundleImageView(bundleId: bundle.id)
+                BundleImageView(bundleId: bundle.id, imageUpdatedAt: bundle.imageUpdatedAt)
                     .frame(width: 70, height: 70)
                     .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
                     .grayscale(bundle.isDisabled ? 1.0 : 0.0)

@@ -25,7 +25,6 @@ class ProductRepository: ObservableObject {
     func addProduct(
         to categoryId: UUID,
         productModel: ProductModel,
-        imageChanged: Bool = false,
         initialChange: InventoryChangeModel? = nil,
         deviceName: String = DeviceName.current()
     ) -> Bool {
@@ -113,7 +112,6 @@ class ProductRepository: ObservableObject {
     func updateProduct(
         _ productId: UUID,
         productModel: ProductModel,
-        imageChanged: Bool = false,
         stockChange: InventoryChangeModel? = nil,
         deviceName: String = DeviceName.current()
     ) -> ProductUpdateResult {
@@ -272,9 +270,7 @@ class ProductRepository: ObservableObject {
         guard let eventId else { return [] }
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
-        guard let data = (try? context.fetch(request))?.first?.bundlesData,
-              let decoded = try? JSONDecoder().decode([BundleModel].self, from: data) else { return [] }
-        return decoded
+        return (try? context.fetch(request))?.first?.activeBundles ?? []
     }
 
     private func eventProducts(forEventId eventId: UUID?) -> [ProductModel] {

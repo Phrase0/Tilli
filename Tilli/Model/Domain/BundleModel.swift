@@ -28,6 +28,12 @@ struct BundleModel: Identifiable, Codable, Hashable {
     var createdAt: Date = Date()
     /// 同一 kind（套餐／組合）內的顯示順序（排序畫面寫入；新增時排在最後）。不影響組合的自動套用順序
     var sortOrder: Int = 0
+    /// 最後一次異動時間（新增、改內容、刪除時更新）
+    var updatedAt: Date = Date()
+    /// 刪除標記；JSON 內保留已刪除的套餐，讀取端只看 `deletedAt == nil` 的
+    var deletedAt: Date?
+    /// 照片最後一次更換的時間；`BundleImageView` 靠它在換照片後重讀檔
+    var imageUpdatedAt: Date?
 
     /// 由 mode 推導，不另外存
     var kind: BundleKind {
@@ -48,7 +54,7 @@ struct BundleModel: Identifiable, Codable, Hashable {
 
 extension BundleModel {
     private enum CodingKeys: String, CodingKey {
-        case id, name, price, mode, productIds, isDisabled, createdAt, sortOrder
+        case id, name, price, mode, productIds, isDisabled, createdAt, sortOrder, updatedAt, deletedAt, imageUpdatedAt
     }
 
     /// 合成的 Decodable 不套用屬性預設值，缺 key 會整份解不出來，所以手寫。
@@ -62,6 +68,9 @@ extension BundleModel {
         isDisabled = try c.decodeIfPresent(Bool.self, forKey: .isDisabled) ?? false
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
         sortOrder = try c.decodeIfPresent(Int.self, forKey: .sortOrder) ?? 0
+        updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .distantPast
+        deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
+        imageUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .imageUpdatedAt)
     }
 }
 
@@ -88,6 +97,8 @@ extension BundleModel {
         }
         var copy = self
         copy.id = UUID()
+        copy.updatedAt = Date()
+        copy.deletedAt = nil
         copy.productIds = newProductIds
         return copy
     }

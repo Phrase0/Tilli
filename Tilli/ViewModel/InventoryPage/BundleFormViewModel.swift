@@ -124,6 +124,13 @@ final class BundleFormViewModel: ObservableObject {
         )
     }
 
+    /// 存檔用：套餐換了（或移除）照片時 `imageUpdatedAt = now`，其他情況沿用原值
+    private func draftForSave(now: Date) -> BundleModel {
+        var bundle = draft
+        bundle.imageUpdatedAt = (kind == .fixed && imageChanged) ? now : editing?.imageUpdatedAt
+        return bundle
+    }
+
     /// 新增時排在同一 kind 的最後
     private var nextSortOrder: Int {
         (event.bundles.filter { $0.kind == kind }.map(\.sortOrder).max() ?? -1) + 1
@@ -201,22 +208,22 @@ final class BundleFormViewModel: ObservableObject {
     // MARK: - 儲存
 
     /// 驗證通過才回傳要寫入的完整陣列（新增則 append，編輯則替換同 id）
-    func bundlesToSave() -> [BundleModel]? {
+    func bundlesToSave(now: Date = Date()) -> [BundleModel]? {
         guard errors.isEmpty else { return nil }
         var bundles = event.bundles
         if editing != nil {
             // 編輯中的套餐已被刪除：拒絕，不改成新增
             guard let index = bundles.firstIndex(where: { $0.id == bundleId }) else { return nil }
-            bundles[index] = draft
+            bundles[index] = draftForSave(now: now)
         } else {
-            bundles.append(draft)
+            bundles.append(draftForSave(now: now))
         }
         return bundles
     }
 
     /// 寫入場次並處理套餐照片。失敗時不關閉表單並顯示提示。
-    func save(using eventRepository: EventRepository) -> Bool {
-        guard let bundles = bundlesToSave() else { return false }
+    func save(using eventRepository: EventRepository, now: Date = Date()) -> Bool {
+        guard let bundles = bundlesToSave(now: now) else { return false }
 
         // 照片先寫：失敗就整個不存。寫之前備份原本的照片（新增時為 nil），
         // 資料存失敗時還原，編輯時換掉或移除的照片才不會遺失
@@ -234,7 +241,7 @@ final class BundleFormViewModel: ObservableObject {
             }
         }
 
-        guard eventRepository.saveBundles(bundles, forEventId: event.id) else {
+        guard eventRepository.saveBundles(bundles, forEventId: event.id, now: now) else {
             if changesImage { BundleImageStore.restore(previousImageData, for: bundleId) }
             showSaveFailedAlert = true
             return false

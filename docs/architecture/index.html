@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">134 個 Swift 檔、25 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">135 個 Swift 檔、25 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -529,6 +529,7 @@ a { color: var(--accent); }
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
+    EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -556,12 +557,14 @@ a { color: var(--accent); }
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
+  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventRepository --&gt; EventJSONRecords
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
@@ -670,6 +673,7 @@ a { color: var(--accent); }
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
+    EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -717,12 +721,14 @@ a { color: var(--accent); }
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
+  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventRepository --&gt; EventJSONRecords
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
@@ -807,6 +813,7 @@ a { color: var(--accent); }
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
+    EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -839,12 +846,14 @@ a { color: var(--accent); }
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
+  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventRepository --&gt; EventJSONRecords
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
@@ -941,6 +950,7 @@ a { color: var(--accent); }
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
+    EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -961,12 +971,14 @@ a { color: var(--accent); }
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
+  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventRepository --&gt; EventJSONRecords
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete

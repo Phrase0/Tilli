@@ -20,12 +20,32 @@ struct DiscountModel: Identifiable, Codable, Hashable {
     var id = UUID()
     var type: DiscountType
     var value: Decimal      // 5 = 5% 或 5元
+    /// 最後一次異動時間（新增、改內容、刪除時更新）
+    var updatedAt: Date = Date()
+    /// 刪除標記；JSON 內保留已刪除的折扣，讀取端只看 `deletedAt == nil` 的
+    var deletedAt: Date?
 
     /// 顯示文字，例如 "5%" 或 "NT$5"
     ///
     /// 實作在 `DiscountCalculator` —— 全專案的折扣 switch 只准出現在那一處。
     func displayText(currency: String = "") -> String {
         DiscountCalculator.displayText(type: type, value: value, currency: currency)
+    }
+}
+
+extension DiscountModel {
+    private enum CodingKeys: String, CodingKey {
+        case id, type, value, updatedAt, deletedAt
+    }
+
+    /// 缺 `updatedAt` 時為 `.distantPast`
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        type = try c.decode(DiscountType.self, forKey: .type)
+        value = try c.decode(Decimal.self, forKey: .value)
+        updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .distantPast
+        deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 }
 

@@ -163,20 +163,8 @@ extension EventModel {
             .sorted { $0.sortOrder < $1.sortOrder }
             .map { CategoryModel(entity: $0) }
 
-        // 解碼 discounts
-        if let data = entity.discountsData,
-           let decoded = try? JSONDecoder().decode([DiscountModel].self, from: data) {
-            self.discounts = decoded
-        } else {
-            self.discounts = []
-        }
-
-        // 解碼 bundles
-        if let data = entity.bundlesData,
-           let decoded = try? JSONDecoder().decode([BundleModel].self, from: data) {
-            self.bundles = decoded
-        } else {
-            self.bundles = []
-        }
+        // 只含未刪除的折扣、套餐（已刪除的留在 JSON 內）
+        self.discounts = entity.activeDiscounts
+        self.bundles = entity.activeBundles
     }
 }

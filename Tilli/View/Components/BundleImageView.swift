@@ -9,18 +9,23 @@ import SwiftUI
 
 struct BundleImageView: View {
     let bundleId: UUID
+    /// 換照片時會變；變了就重讀檔
+    var imageUpdatedAt: Date?
     var contentMode: SwiftUI.ContentMode = .fill
 
     var body: some View {
-        if let image = BundleImageStore.load(for: bundleId) {
-            Image(uiImage: image)
-                .resizable()
-                .aspectRatio(contentMode: contentMode)
-        } else {
-            EntityImageView(
-                imageData: nil,
-                contentMode: contentMode
-            )
+        Group {
+            if let image = BundleImageStore.load(for: bundleId) {
+                Image(uiImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: contentMode)
+            } else {
+                EntityImageView(
+                    imageData: nil,
+                    contentMode: contentMode
+                )
+            }
         }
+        .id(imageUpdatedAt)
     }
 }

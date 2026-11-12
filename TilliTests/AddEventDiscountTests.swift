@@ -172,6 +172,35 @@ final class AddEventDiscountTests: XCTestCase {
         }
     }
 
+    // MARK: - 軟刪除（寫入時比對已存 JSON）
+
+    func testRemovingDiscountMarksItDeletedInJSON() throws {
+        let container = TestStore.makeInMemoryContainer()
+        let repository = EventRepository(container: container)
+        let event = CDEventEntity(context: container.viewContext)
+        event.id = UUID()
+        event.title = "場次"
+        event.startDate = Date()
+        event.createdAt = Date()
+        event.currency = "TWD"
+        event.dateType = EventDateType.single.rawValue
+        let keep = DiscountModel.percentage(10)
+        let drop = DiscountModel.amount(20)
+        event.discountsData = try JSONEncoder().encode([keep, drop])
+        try container.viewContext.save()
+
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var model = EventModel(entity: event)
+        model.discounts = [keep]
+        repository.updateEvent(model, now: now)
+
+        let stored = event.storedDiscounts
+        XCTAssertEqual(stored.count, 2)
+        XCTAssertEqual(stored.first { $0.id == drop.id }?.deletedAt, now)
+        XCTAssertNil(stored.first { $0.id == keep.id }?.deletedAt)
+        XCTAssertEqual(EventModel(entity: event).discounts.map(\.id), [keep.id], "讀取端看不到已刪除的折扣")
+    }
+
     // MARK: - 類別（與折扣同一套輸入規則）
 
     func testCannotAddEmptyOrDuplicateCategory() {

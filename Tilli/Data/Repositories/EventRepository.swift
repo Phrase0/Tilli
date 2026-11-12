@@ -114,7 +114,7 @@ class EventRepository: ObservableObject {
     /// 儲存場次的組合與套餐。`updateEvent` 刻意不寫 `bundlesData`（避免設定頁的舊快照覆蓋），
     /// 套餐一律走這裡。找不到場次回傳 false。
     @discardableResult
-    func saveBundles(_ bundles: [BundleModel], forEventId eventId: UUID) -> Bool {
+    func saveBundles(_ active: [BundleModel], forEventId eventId: UUID, now: Date = Date()) -> Bool {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", eventId as CVarArg))
         guard let entity = try? context.fetch(request).first else {
@@ -122,19 +122,20 @@ class EventRepository: ObservableObject {
             return false
         }
         // 編碼失敗就不寫：寫入 nil 等於清空所有套餐，還會回報成功
-        guard let data = try? JSONEncoder().encode(bundles) else {
+        let merged = EventJSONRecords.merged(stored: entity.storedBundles, active: active, now: now)
+        guard let data = try? JSONEncoder().encode(merged) else {
             print("saveBundles: encode failed")
             return false
         }
         entity.bundlesData = data
-        entity.touch()
+        entity.touch(at: now)
         guard saveContext() else { return false }
         fetchEvents()
         return true
     }
 
     /// 更新 Event（包含 Category 的變更處理）
-    func updateEvent(_ model: EventModel) {
+    func updateEvent(_ model: EventModel, now: Date = Date()) {
         // 驗證場次資料
         let validationResult = validateEvent(model)
         guard validationResult.isValid else {
@@ -158,8 +159,9 @@ class EventRepository: ObservableObject {
             entity.endDate = model.endDate
             entity.dateType = model.dateType.rawValue
             entity.currency = model.currency
-            entity.discountsData = try? JSONEncoder().encode(model.discounts)
-            entity.touch()
+            let mergedDiscounts = EventJSONRecords.merged(stored: entity.storedDiscounts, active: model.discounts, now: now)
+            entity.discountsData = try? JSONEncoder().encode(mergedDiscounts)
+            entity.touch(at: now)
 
             // 處理 Categories 的變更
             updateCategoriesForEvent(entity: entity, newCategories: model.categories)
@@ -200,7 +202,7 @@ class EventRepository: ObservableObject {
         // 會先擋住並列出套餐名，這裡是最後一道防線。
         let now = Date()
         let index = transactionIndex(forEventId: entity.id)
-        let eventBundles = entity.bundlesData.flatMap { try? JSONDecoder().decode([BundleModel].self, from: $0) } ?? []
+        let eventBundles = entity.activeBundles
         for categoryEntity in categoriesToDelete {
             guard let index, !index.hasTransaction(categoryId: categoryEntity.id) else {
                 print("🔴 類別「\(categoryEntity.name)」已有交易紀錄（或索引建立失敗），不予刪除")
@@ -402,7 +404,7 @@ class EventRepository: ObservableObject {
             newEventEntity.endDate = newEndDate
             newEventEntity.createdAt = Date()
             newEventEntity.currency = originalEntity.currency
-            newEventEntity.discountsData = originalEntity.discountsData
+            newEventEntity.discountsData = try? JSONEncoder().encode(originalEntity.activeDiscounts)
             newEventEntity.touch()
 
             // 複製所有 Categories 和 Products（按 sortOrder 排序以保持順序）
@@ -455,8 +457,8 @@ class EventRepository: ObservableObject {
             }
 
             // 複製套餐與組合：成員換成新商品 id，照片帶到新套餐
-            if let data = originalEntity.bundlesData,
-               let originalBundles = try? JSONDecoder().decode([BundleModel].self, from: data) {
+            do {
+                let originalBundles = originalEntity.activeBundles
                 var newBundles: [BundleModel] = []
                 for original in originalBundles {
                     guard let copy = original.remapped(productIdMap: productIdMap) else {
