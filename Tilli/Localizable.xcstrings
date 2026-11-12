@@ -4643,13 +4643,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All categories and products will be permanently removed. This cannot be undone."
+            "value" : "You can restore them within 30 days from Me → Recently Deleted. Transactions are kept."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除後將同時移除所有類別、商品，且無法復原，是否確定？"
+            "value" : "刪除後可在「我的 → 最近刪除」於 30 天內復原，交易紀錄會保留。"
           }
         }
       }
@@ -4675,13 +4675,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All categories and products under this event will be permanently removed. This cannot be undone."
+            "value" : "You can restore it within 30 days from Me → Recently Deleted. Transactions are kept."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除後將同時移除底下的所有類別、商品，且無法復原，是否確定？"
+            "value" : "刪除後可在「我的 → 最近刪除」於 30 天內復原，交易紀錄會保留。"
           }
         }
       }

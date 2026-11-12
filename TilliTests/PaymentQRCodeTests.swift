@@ -109,6 +109,16 @@ final class PaymentQRCodeTests: XCTestCase {
         XCTAssertEqual(PaymentQRCodePreference.resolve(codes: remaining, eventId: UUID(), defaults: defaults)?.name, "A")
     }
 
+    func testEffectiveDefaultIdUsesDefaultWhenPresentElseFirst() {
+        let codes = addThree()
+        XCTAssertEqual(PaymentQRCodePreference.effectiveDefaultId(codes: codes, defaults: defaults), codes[0].id, "沒設預設 → 第一個")
+        PaymentQRCodePreference.setDefault(codes[2].id, defaults: defaults)
+        XCTAssertEqual(PaymentQRCodePreference.effectiveDefaultId(codes: codes, defaults: defaults), codes[2].id)
+        XCTAssertEqual(PaymentQRCodePreference.effectiveDefaultId(codes: [codes[0], codes[1]], defaults: defaults), codes[0].id,
+                       "預設已刪除 → 第一個")
+        XCTAssertNil(PaymentQRCodePreference.effectiveDefaultId(codes: [], defaults: defaults))
+    }
+
     func testResolveReturnsNilWhenNoCodes() {
         XCTAssertNil(PaymentQRCodePreference.resolve(codes: [], eventId: UUID(), defaults: defaults))
     }

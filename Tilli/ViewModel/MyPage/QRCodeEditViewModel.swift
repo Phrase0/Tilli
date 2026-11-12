@@ -50,9 +50,7 @@ class QRCodeEditViewModel: ObservableObject {
     /// 重新計算「是否為這台實際生效的預設」（預設已刪除時，生效的是排序第一個）
     func refreshIsDefault(in codes: [QRCodeModel]) {
         guard let code else { isDefault = false; return }
-        let defaultId = PaymentQRCodePreference.defaultId(defaults: defaults)
-        let effective = codes.first { $0.id == defaultId } ?? codes.first
-        isDefault = effective?.id == code.id
+        isDefault = PaymentQRCodePreference.effectiveDefaultId(codes: codes, defaults: defaults) == code.id
     }
 
     func setDefault(in codes: [QRCodeModel]) {

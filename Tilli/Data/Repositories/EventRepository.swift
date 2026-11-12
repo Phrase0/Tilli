@@ -398,8 +398,9 @@ class EventRepository: ObservableObject {
         }
         for (productId, newStock) in stockUpdates {
             guard let product = products[productId] else { continue }
+            // 只改 `stock` 不更新商品的 `updatedAt`：庫存由異動推導、合併後會重算；
+            // 若 `touch`，另一台帶著舊商品資料的副本在備份合併時可能因 `updatedAt` 較新而蓋掉擁有者改的名稱或價格。
             product.stock = Int32(clamping: newStock)
-            product.touch(at: date)
         }
     }
 
@@ -488,17 +489,18 @@ class EventRepository: ObservableObject {
 
                     // 若有庫存，建立「進貨入庫」記錄
                     if originalProduct.stock > 0 {
-                        let changeEntity = CDInventoryChangeEntity(context: context)
-                        changeEntity.id = UUID()
-                        changeEntity.productId = newProductEntity.id
-                        changeEntity.event = newEventEntity
-                        changeEntity.product = newProductEntity
-                        changeEntity.change = originalProduct.stock
-                        changeEntity.reason = InventoryChangeReason.purchase.rawValue
-                        changeEntity.customReason = nil
-                        changeEntity.transactionId = nil
-                        changeEntity.timestamp = Date()
-                        changeEntity.touch()
+                        let now = Date()
+                        InventoryChangeRepository.insertChange(
+                            InventoryChangeModel(
+                                productId: newProductEntity.id,
+                                change: Int(originalProduct.stock),
+                                reason: .purchase,
+                                customReason: nil,
+                                timestamp: now,
+                                eventId: newEventEntity.id
+                            ),
+                            event: newEventEntity, product: newProductEntity, at: now, in: context
+                        )
                     }
                 }
             }

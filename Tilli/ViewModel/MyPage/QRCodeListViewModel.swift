@@ -26,9 +26,7 @@ class QRCodeListViewModel: ObservableObject {
     }
 
     func isDefault(_ code: QRCodeModel, in codes: [QRCodeModel]) -> Bool {
-        // 預設已刪除時，實際生效的是排序第一個
-        let effective = codes.first { $0.id == defaultId } ?? codes.first
-        return effective?.id == code.id
+        PaymentQRCodePreference.effectiveDefaultId(codes: codes, defaults: defaults) == code.id
     }
 
     func move(from source: IndexSet, to destination: Int, repository: QRCodeRepository) {

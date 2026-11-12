@@ -44,6 +44,16 @@ final class TransactionVoidIndexTests: XCTestCase {
         XCTAssertEqual(TransactionVoidIndex(voids: [early, late]).voidRecord(for: tid)?.id, early.id)
     }
 
+    func testEqualVoidedAtTieBreaksBySmallerIdRegardlessOfOrder() {
+        let tid = UUID()
+        let at = Date(timeIntervalSince1970: 100)
+        let a = makeVoid(transactionId: tid, voidedAt: at)
+        let b = makeVoid(transactionId: tid, voidedAt: at)
+        let expected = [a, b].min { $0.id.uuidString < $1.id.uuidString }!.id
+        XCTAssertEqual(TransactionVoidIndex(voids: [a, b]).voidRecord(for: tid)?.id, expected)
+        XCTAssertEqual(TransactionVoidIndex(voids: [b, a]).voidRecord(for: tid)?.id, expected)
+    }
+
     func testEffectiveSummaryExcludesVoided() throws {
         let eventId = UUID()
         let a = TransactionModel.mock(eventId: eventId, totalAmount: 100)

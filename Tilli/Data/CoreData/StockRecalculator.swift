@@ -9,8 +9,10 @@ import CoreData
 
 enum StockRecalculator {
 
-    /// 重算指定商品所屬場次的庫存並寫回 `stock`（數值有變才 `touch`）。
+    /// 重算指定商品所屬場次的庫存並寫回 `stock`。
     /// 場次內沒有任何異動的商品庫存為 0。
+    /// 只改 `stock` 不更新商品的 `updatedAt`：庫存是從異動推導的，合併後會重算；
+    /// 若在此 `touch`，另一台帶著舊商品資料的副本在備份合併時可能因 `updatedAt` 較新而蓋掉擁有者改的名稱或價格。
     static func recompute(productIds: Set<UUID>, in context: NSManagedObjectContext) {
         guard !productIds.isEmpty else { return }
 
@@ -28,12 +30,10 @@ enum StockRecalculator {
         let voids = ((try? context.fetch(voidRequest)) ?? []).map { $0.toModel() }
 
         let stocks = InventoryLedger.stock(changes: changes, voidIndex: TransactionVoidIndex(voids: voids))
-        let now = Date()
         for product in products {
             let derived = Int32(clamping: stocks[product.id] ?? 0)
             guard product.stock != derived else { continue }
             product.stock = derived
-            product.touch(at: now)
         }
     }
 }

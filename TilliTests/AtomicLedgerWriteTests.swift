@@ -142,6 +142,37 @@ final class AtomicLedgerWriteTests: XCTestCase {
         XCTAssertEqual(stock(), 10)
     }
 
+    // MARK: - 只改庫存不動商品 updatedAt
+
+    func testCheckoutAndVoidChangeStockWithoutTouchingProductUpdatedAt() {
+        let stamp = Date(timeIntervalSince1970: 1_000)
+        let product = try! context.fetch(CDProductEntity.fetchRequest() as NSFetchRequest<CDProductEntity>).first!
+        product.updatedAt = stamp
+        try! context.save()
+
+        let repository = EventRepository(container: container)
+        let checkout = checkoutRecord(quantity: 2)
+        XCTAssertTrue(repository.recordCheckout(checkout, stockUpdates: [productId: 8]))
+        XCTAssertEqual(stock(), 8)
+        XCTAssertEqual(product.updatedAt, stamp)
+
+        XCTAssertTrue(repository.recordVoid(voidRecord(for: checkout, restock: true), stockUpdates: [productId: 10]))
+        XCTAssertEqual(stock(), 10)
+        XCTAssertEqual(product.updatedAt, stamp)
+    }
+
+    func testStockRecalculatorChangesStockWithoutTouchingProductUpdatedAt() {
+        let stamp = Date(timeIntervalSince1970: 1_000)
+        let product = try! context.fetch(CDProductEntity.fetchRequest() as NSFetchRequest<CDProductEntity>).first!
+        product.updatedAt = stamp
+        try! context.save()
+
+        StockRecalculator.recompute(productIds: [productId], in: context)
+
+        XCTAssertEqual(product.stock, 0, "沒有異動 → 推導為 0")
+        XCTAssertEqual(product.updatedAt, stamp)
+    }
+
     // MARK: - 收銀裝置名稱
 
     func testCheckoutRecordsDeviceNameOnTransactionAndChanges() {
@@ -389,5 +420,7 @@ extension AtomicLedgerWriteTests {
         let copiedNormal = try! XCTUnwrap(products.first { $0.name == "大福" })
         XCTAssertEqual(copiedNormal.stock, 10)
         XCTAssertEqual(changes.filter { $0.productId == copiedNormal.id }.map(\.change), [10])
+        XCTAssertTrue(changes.filter { $0.productId == copiedNormal.id }.allSatisfy { ($0.deviceName ?? "").isEmpty == false })
+        XCTAssertTrue(changes.filter { $0.productId == copiedNormal.id }.allSatisfy { $0.eventId == newEventId })
     }
 }
