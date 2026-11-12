@@ -353,3 +353,41 @@ final class AtomicLedgerWriteTests: XCTestCase {
         XCTAssertEqual(stock(), 10)
     }
 }
+
+// MARK: - 複製場次的庫存
+
+extension AtomicLedgerWriteTests {
+
+    func testDuplicateEventDoesNotCarryNegativeStockAndKeepsPositiveStockWithChange() {
+        let oversoldId = UUID()
+        let oversold = CDProductEntity(context: context)
+        oversold.id = oversoldId
+        oversold.eventId = eventId
+        oversold.categoryId = categoryId
+        oversold.name = "超賣品"
+        oversold.price = 50
+        oversold.stock = -2
+        let category = try! context.fetch(CDCategoryEntity.fetchRequest() as NSFetchRequest<CDCategoryEntity>).first!
+        oversold.category = category
+        try! context.save()
+
+        let repository = EventRepository(container: container)
+        let copy = repository.duplicateEvent(originalEventId: eventId, newTitle: "複本", newStartDate: Date(),
+                                             newEndDate: nil, newDateType: .single)
+        let newEventId = try! XCTUnwrap(copy).id
+
+        context.refreshAllObjects()
+        let products = try! context.fetch(CDProductEntity.fetchRequest() as NSFetchRequest<CDProductEntity>)
+            .filter { $0.eventId == newEventId }
+        let changes = try! context.fetch(CDInventoryChangeEntity.fetchRequest() as NSFetchRequest<CDInventoryChangeEntity>)
+            .filter { $0.event?.id == newEventId }
+
+        let copiedOversold = try! XCTUnwrap(products.first { $0.name == "超賣品" })
+        XCTAssertEqual(copiedOversold.stock, 0)
+        XCTAssertFalse(changes.contains { $0.productId == copiedOversold.id })
+
+        let copiedNormal = try! XCTUnwrap(products.first { $0.name == "大福" })
+        XCTAssertEqual(copiedNormal.stock, 10)
+        XCTAssertEqual(changes.filter { $0.productId == copiedNormal.id }.map(\.change), [10])
+    }
+}

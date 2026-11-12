@@ -463,7 +463,8 @@ class EventRepository: ObservableObject {
                             newProductEntity.eventId = newEventEntity.id
                             newProductEntity.name = originalProduct.name
                             newProductEntity.price = originalProduct.price
-                            newProductEntity.stock = originalProduct.stock
+                            // 只帶入正庫存（超賣的負數不帶進新場次），與下面建立的進貨異動一致
+                            newProductEntity.stock = max(originalProduct.stock, 0)
                             newProductEntity.categoryId = newCategoryEntity.id
                             newProductEntity.imageData = originalProduct.imageData
                             newProductEntity.isDisabled = originalProduct.isDisabled
