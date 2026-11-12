@@ -8136,6 +8136,23 @@
         }
       }
     },
+    "recentlyDeletedDeletedAt %@" : {
+      "comment" : "刪除時間：%@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除於 %@"
+          }
+        }
+      }
+    },
     "recentlyDeletedDaysLeft %lld" : {
       "comment" : "剩 %lld 天永久移除",
       "localizations" : {

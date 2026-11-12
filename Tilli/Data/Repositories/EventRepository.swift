@@ -290,6 +290,8 @@ class EventRepository: ObservableObject {
     }
 
     /// 刪除滿 30 天的場次：清掉底下商品圖片與所有套餐（含已刪除）的照片檔。可重複執行。
+    /// 不更新商品的 `updatedAt`：這是依 `deletedAt` 推導的本機整理，不是使用者的修改；
+    /// 若更新，備份合併時另一台尚未清圖、仍為刪除狀態的副本可能蓋過之後的復原。
     func purgeExpiredDeletedImages(now: Date = Date()) {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "deletedAt != nil")

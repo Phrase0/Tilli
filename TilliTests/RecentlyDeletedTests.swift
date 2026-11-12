@@ -199,6 +199,46 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertFalse(enabled.isDisabled)
     }
 
+    func testRestoreRecomputesStockOfRevivedProducts() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let product = makeProduct(in: category, event: event)
+        product.stock = 0
+        for (amount, reason) in [(10, InventoryChangeReason.purchase), (-3, .salesOut)] {
+            let change = CDInventoryChangeEntity(context: context)
+            change.id = UUID()
+            change.productId = product.id
+            change.eventId = event.id
+            change.change = Int32(amount)
+            change.reason = reason.rawValue
+            change.timestamp = Date()
+            change.event = event
+            change.product = product
+        }
+        try context.save()
+        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
+
+        XCTAssertTrue(eventRepository.restoreEvent(event.id, now: now))
+
+        XCTAssertEqual(product.stock, 7)
+    }
+
+    func testRestoreDoesNotUndeleteBundlesOrDiscounts() throws {
+        var bundle = BundleModel.fixedMock(name: "已刪套餐", price: 100, productIds: [UUID()])
+        bundle.deletedAt = now.addingTimeInterval(-60 * day)
+        var discount = DiscountModel.percentage(10)
+        discount.deletedAt = now.addingTimeInterval(-60 * day)
+        let event = try makeEvent(bundles: [bundle])
+        event.discountsData = try JSONEncoder().encode([discount])
+        try context.save()
+        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
+
+        XCTAssertTrue(eventRepository.restoreEvent(event.id, now: now))
+
+        XCTAssertEqual(event.storedBundles.first?.deletedAt, bundle.deletedAt)
+        XCTAssertEqual(event.storedDiscounts.first?.deletedAt, discount.deletedAt)
+    }
+
     func testRestoreDoesNothingForNonDeletedEvent() throws {
         let event = try makeEvent()
         try context.save()

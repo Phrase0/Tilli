@@ -13,6 +13,7 @@ final class RecentlyDeletedViewModel: ObservableObject {
         let id: UUID
         let title: String
         let dateText: String
+        let deletedAtText: String
         let daysLeft: Int
     }
 
@@ -24,6 +25,7 @@ final class RecentlyDeletedViewModel: ObservableObject {
                 id: event.id,
                 title: event.title,
                 dateText: event.displayDateRange,
+                deletedAtText: DateFormatter.dateTime.string(from: event.deletedAt ?? now),
                 daysLeft: RecentlyDeleted.daysRemaining(deletedAt: event.deletedAt ?? now, now: now)
             )
         }

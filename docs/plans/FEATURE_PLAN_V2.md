@@ -164,6 +164,12 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 
 **與先前討論的差異：** 原本寫「移除 Firebase 時，會員改用 StoreKit 2」。本批只移除登入，StoreKit 會員判斷放在第 4 批。同步欄位 2026-11-06 改為：逐一給使用者確認後才保留，保留的要在程式碼加註解。
 
+#### 實作與計畫的差異
+
+| 項目 | 原規劃 | 實際 | 原因 |
+|------|--------|------|------|
+| 清除過期圖片不更新 `updatedAt` | 設計文件 §4：所有修改都要更新 `updatedAt` | `EventRepository.purgeExpiredDeletedImages` 清 `imageData` 時**不** `touch()`（第 2 批合併要沿用這個例外） | 清圖是本機依 `deletedAt` 推導的整理動作；若更新 `updatedAt`，備份合併時，另一台尚未清圖、仍是刪除狀態的副本可能蓋過這台之後的復原 |
+
 ### 第 2 批 — 本機備份與 iCloud 自動備份（2026-11-12 與原第 2 批交換順序）
 
 設計：`docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md` §7–§9；實作計畫：`docs/superpowers/plans/2026-11-12-local-backup.md`（分支 `feature/LocalBackup`，從 `feature/RemoveFirebaseSync` 開）。
