@@ -160,6 +160,17 @@ struct MyView: View {
 
             rowDivider
 
+            // 最近刪除（會員功能，權限檢查於第 4 批加入）
+            NavigationLink {
+                RecentlyDeletedView()
+            } label: {
+                menuRow(icon: "trash", titleKey: "recentlyDeletedTitle") {
+                    chevron
+                }
+            }
+
+            rowDivider
+
             // App Version
             menuRow(icon: "info.circle", titleKey: "myAppVersion") {
                 Text(verbatim: appVersion)

@@ -32,6 +32,8 @@ enum SoftDeleteOps {
         request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
         request.fetchLimit = 1
         guard let event = (try? context.fetch(request))?.first else { return false }
+        // 已刪除的場次不重標，否則會重新起算 30 天
+        guard event.deletedAt == nil else { return true }
 
         for category in activeCategories(of: event) {
             for product in activeProducts(of: category) {
@@ -45,6 +47,52 @@ enum SoftDeleteOps {
         }
         event.deletedAt = now
         event.touch(at: now)
+        return true
+    }
+
+    /// 復原已刪除的場次（不存檔）。救回：
+    /// 1. 跟場次同一次被刪（`deletedWithEvent`）的類別、商品
+    /// 2. 這個場次裡有交易的已刪除商品、類別（判斷用 `TransactionIndex`），以及這些商品所屬的已刪除類別
+    /// 被救回的項目 `deletedWithEvent = false`、`touch(at: now)`；`isDisabled` 不動；最後重算這些商品的庫存。
+    /// 套餐、折扣不在此處理（它們從未被刪場次標記）。找不到場次、或場次沒被刪除回傳 false。
+    @discardableResult
+    static func restoreEvent(_ eventId: UUID, now: Date, in context: NSManagedObjectContext) -> Bool {
+        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
+        request.fetchLimit = 1
+        guard let event = (try? context.fetch(request))?.first, event.deletedAt != nil else { return false }
+
+        let transactionRequest: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
+        transactionRequest.predicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
+        guard let transactions = try? context.fetch(transactionRequest) else { return false }
+        let index = TransactionIndex(transactions: transactions.map { $0.toModel() })
+
+        func revive(_ entity: CDCategoryEntity) {
+            guard entity.deletedAt != nil else { return }
+            entity.deletedAt = nil
+            entity.deletedWithEvent = false
+            entity.touch(at: now)
+        }
+
+        var restoredProductIds = Set<UUID>()
+        for category in event.categories as? Set<CDCategoryEntity> ?? [] {
+            if category.deletedAt != nil, category.deletedWithEvent || index.hasTransaction(categoryId: category.id) {
+                revive(category)
+            }
+            for product in category.products as? Set<CDProductEntity> ?? [] {
+                guard product.deletedAt != nil,
+                      product.deletedWithEvent || index.hasTransaction(productId: product.id) else { continue }
+                product.deletedAt = nil
+                product.deletedWithEvent = false
+                product.touch(at: now)
+                restoredProductIds.insert(product.id)
+                revive(category)
+            }
+        }
+
+        event.deletedAt = nil
+        event.touch(at: now)
+        StockRecalculator.recompute(productIds: restoredProductIds, in: context)
         return true
     }
 

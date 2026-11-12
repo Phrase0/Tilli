@@ -178,13 +178,15 @@ class EventRepository: ObservableObject {
     private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel]) {
         let existingCategories = Set(SoftDeleteOps.activeCategories(of: entity))
         let existingCategoryIds = Set(existingCategories.map { $0.id })
+        // 已刪除的類別 id 也算「存在」：過期的 EventModel 帶著它時不可再建一個同 id 的類別
+        let allCategoryIds = Set((entity.categories as? Set<CDCategoryEntity> ?? []).map { $0.id })
         let newCategoryIds = Set(newCategories.map { $0.id })
 
         // 找出需要刪除的 categories
         let categoriesToDelete = existingCategories.filter { !newCategoryIds.contains($0.id) }
 
         // 找出需要新增的 categories
-        let categoriesToAdd = newCategories.filter { !existingCategoryIds.contains($0.id) }
+        let categoriesToAdd = newCategories.filter { !allCategoryIds.contains($0.id) }
 
         // 找出需要更新的 categories
         let categoriesToUpdate = newCategories.filter { existingCategoryIds.contains($0.id) }
@@ -264,6 +266,49 @@ class EventRepository: ObservableObject {
         if saveContext() {
             fetchEvents()
         }
+    }
+
+    // MARK: - 最近刪除（會員功能，權限檢查於第 4 批加入）
+
+    /// 刪除未滿 30 天的場次，刪除時間新到舊
+    func fetchRecentlyDeletedEvents(now: Date = Date()) -> [EventModel] {
+        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "deletedAt != nil")
+        let entities = (try? context.fetch(request)) ?? []
+        return entities
+            .filter { RecentlyDeleted.isListed(deletedAt: $0.deletedAt ?? now, now: now) }
+            .sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
+            .map { EventModel(entity: $0) }
+    }
+
+    /// 復原已刪除的場次（規則見 `SoftDeleteOps.restoreEvent`）。存檔失敗回傳 false 並撤回。
+    func restoreEvent(_ eventId: UUID, now: Date = Date()) -> Bool {
+        guard SoftDeleteOps.restoreEvent(eventId, now: now, in: context) else { return false }
+        guard saveContext() else { return false }
+        fetchEvents()
+        return true
+    }
+
+    /// 刪除滿 30 天的場次：清掉底下商品圖片與所有套餐（含已刪除）的照片檔。可重複執行。
+    func purgeExpiredDeletedImages(now: Date = Date()) {
+        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "deletedAt != nil")
+        let expired = ((try? context.fetch(request)) ?? []).filter {
+            RecentlyDeleted.isImageExpired(deletedAt: $0.deletedAt ?? now, now: now)
+        }
+        guard !expired.isEmpty else { return }
+
+        for event in expired {
+            for bundle in event.storedBundles {
+                BundleImageStore.delete(for: bundle.id)
+            }
+            let productRequest: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
+            productRequest.predicate = NSPredicate(format: "eventId == %@ AND imageData != nil", event.id as CVarArg)
+            for product in (try? context.fetch(productRequest)) ?? [] {
+                product.imageData = nil
+            }
+        }
+        if context.hasChanges { saveContext() }
     }
 
     // MARK: - Transaction Operations (僅允許新增)

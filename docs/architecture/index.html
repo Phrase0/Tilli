@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">135 個 Swift 檔、25 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">138 個 Swift 檔、26 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -297,12 +297,23 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>我的 <span class="muted">MyPage</span></h2><div class="cards">
 <article class="card" id="page-MyView">
   <header><h3>我的</h3><code class="type">MyView</code></header>
-  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、App 版本，以及設定：語言、計算機、深色模式、通知。</p></div>
+  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、最近刪除、App 版本，以及設定：語言、計算機、深色模式、通知。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
-    <dt>會打開</dt><dd><code>收銀裝置名稱</code> <code>個人資料</code> <code>收款碼</code> <code>Tilli Pro</code></dd>
+    <dt>會打開</dt><dd><code>收銀裝置名稱</code> <code>個人資料</code> <code>收款碼</code> <code>最近刪除</code> <code>Tilli Pro</code></dd>
     <dt>ViewModel</dt><dd><code>ProfileEditViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>UserRepository</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-RecentlyDeletedView">
+  <header><h3>最近刪除</h3><code class="type">RecentlyDeletedView</code></header>
+  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」。復原會救回跟場次一起刪的類別、商品，以及場次裡有交易的商品與類別，並重算庫存。超過 30 天不再列出（文字資料仍保留）。會員功能，權限檢查第 4 批加入。從「我的」進入。</p></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>會打開</dt><dd><span class="muted">—</span></dd>
+    <dt>ViewModel</dt><dd><code>RecentlyDeletedViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>RecentlyDeleted</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -389,6 +400,7 @@ a { color: var(--accent); }
     MyView[&quot;我的&lt;br/&gt;&lt;small&gt;MyView&lt;/small&gt;&quot;]
     ProfileEditView[&quot;個人資料&lt;br/&gt;&lt;small&gt;ProfileEditView&lt;/small&gt;&quot;]
     QRCodeView[&quot;收款碼&lt;br/&gt;&lt;small&gt;QRCodeView&lt;/small&gt;&quot;]
+    RecentlyDeletedView[&quot;最近刪除&lt;br/&gt;&lt;small&gt;RecentlyDeletedView&lt;/small&gt;&quot;]
     TilliProSheetView[&quot;Tilli Pro&lt;br/&gt;&lt;small&gt;TilliProSheetView&lt;/small&gt;&quot;]
   end
   CheckoutFlowView --&gt; CheckoutSummaryView
@@ -408,6 +420,7 @@ a { color: var(--accent); }
   MyView --&gt; DeviceNameEditView
   MyView --&gt; ProfileEditView
   MyView --&gt; QRCodeView
+  MyView --&gt; RecentlyDeletedView
   MyView --&gt; TilliProSheetView
   POSView --&gt; CheckoutFlowView
   ReportsView --&gt; ProductPerformanceView
@@ -462,6 +475,7 @@ a { color: var(--accent); }
   View_InventoryPage --&gt; View_ReportsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
   View_MyPage --&gt; Data_Repositories
+  View_MyPage --&gt; Service
   View_MyPage --&gt; ViewModel_MyPage
   View_POSPage --&gt; Data_Repositories
   View_POSPage --&gt; Service
@@ -475,6 +489,7 @@ a { color: var(--accent); }
   ViewModel_InventoryPage --&gt; Data_Repositories
   ViewModel_InventoryPage --&gt; Service
   ViewModel_MyPage --&gt; Data_Repositories
+  ViewModel_MyPage --&gt; Service
   ViewModel_POSPage --&gt; Data_Repositories
   ViewModel_POSPage --&gt; Service
   ViewModel_ReportsPage --&gt; Data_Repositories
@@ -515,6 +530,7 @@ a { color: var(--accent); }
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
@@ -622,6 +638,8 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
+  SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -658,6 +676,7 @@ a { color: var(--accent); }
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
@@ -763,6 +782,8 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
+  SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -800,6 +821,7 @@ a { color: var(--accent); }
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
     TransactionVoidIndex[&quot;TransactionVoidIndex&quot;]
@@ -894,6 +916,8 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
+  SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -935,6 +959,7 @@ a { color: var(--accent); }
     EventDataSource[&quot;EventDataSource&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     ProductPerformanceService[&quot;ProductPerformanceService&quot;]
+    RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     SalesAnalyticsService[&quot;SalesAnalyticsService&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
@@ -1017,6 +1042,8 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
+  SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -1049,25 +1076,80 @@ a { color: var(--accent); }
     MyView[&quot;MyView&quot;]
     ProfileEditView[&quot;ProfileEditView&quot;]
     QRCodeView[&quot;QRCodeView&quot;]
+    RecentlyDeletedView[&quot;RecentlyDeletedView&quot;]
     TilliProSheetView[&quot;TilliProSheetView&quot;]
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
     ProfileEditViewModel[&quot;ProfileEditViewModel&quot;]
     QRCodeViewModel[&quot;QRCodeViewModel&quot;]
+    RecentlyDeletedViewModel[&quot;RecentlyDeletedViewModel&quot;]
+  end
+  subgraph L_Service[&quot;共用計算 Service&quot;]
+    direction TB
+    BundleImageStore[&quot;BundleImageStore&quot;]
+    BundleValidator[&quot;BundleValidator&quot;]
+    CartPricing[&quot;CartPricing&quot;]
+    CheckoutRecorder[&quot;CheckoutRecorder&quot;]
+    ComboApplier[&quot;ComboApplier&quot;]
+    DiscountCalculator[&quot;DiscountCalculator&quot;]
+    InventoryLedger[&quot;InventoryLedger&quot;]
+    RecentlyDeleted[&quot;RecentlyDeleted&quot;]
+    RevenueAllocator[&quot;RevenueAllocator&quot;]
+    TransactionBreakdown[&quot;TransactionBreakdown&quot;]
+    TransactionIndex[&quot;TransactionIndex&quot;]
+    TransactionVoidIndex[&quot;TransactionVoidIndex&quot;]
+    VoidRecorder[&quot;VoidRecorder&quot;]
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
+    CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
+    CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
+    CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
+    CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
+    CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
+    EventJSONRecords[&quot;EventJSONRecords&quot;]
+    EventRepository[&quot;EventRepository&quot;]
+    InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    SoftDelete[&quot;SoftDelete&quot;]
+    StockRecalculator[&quot;StockRecalculator&quot;]
+    TransactionRepository[&quot;TransactionRepository&quot;]
     UserRepository[&quot;UserRepository&quot;]
   end
+  CartPricing --&gt; ComboApplier
+  CartPricing --&gt; DiscountCalculator
+  CartPricing --&gt; RevenueAllocator
+  CheckoutRecorder --&gt; CartPricing
+  CheckoutRecorder --&gt; DiscountCalculator
+  CheckoutRecorder --&gt; RevenueAllocator
+  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
+  EventRepository --&gt; CDCategoryEntity_CoreDataClass
+  EventRepository --&gt; CDEventEntity_CoreDataClass
+  EventRepository --&gt; CDInventoryChangeEntity_CoreDataClass
+  EventRepository --&gt; CDProductEntity_CoreDataClass
+  EventRepository --&gt; CDTransactionEntity_CoreDataClass
+  EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventRepository --&gt; EventJSONRecords
+  EventRepository --&gt; InventoryChangeRepository
+  EventRepository --&gt; Persistence
+  EventRepository --&gt; SoftDelete
+  EventRepository --&gt; StockRecalculator
+  EventRepository --&gt; TransactionRepository
+  InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
+  InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
+  InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
+  InventoryChangeRepository --&gt; Persistence
+  InventoryLedger --&gt; TransactionVoidIndex
   MyView --&gt; DeviceNameEditView
   MyView --&gt; ProfileEditView
   MyView --&gt; ProfileEditViewModel
   MyView --&gt; QRCodeView
+  MyView --&gt; RecentlyDeletedView
   MyView --&gt; TilliProSheetView
   ProfileEditView --&gt; ProfileEditViewModel
   ProfileEditViewModel --&gt; UserRepository
@@ -1076,8 +1158,27 @@ a { color: var(--accent); }
   QRCodeView --&gt; QRCodeRepository
   QRCodeView --&gt; QRCodeViewModel
   QRCodeViewModel --&gt; QRCodeRepository
+  RecentlyDeletedView --&gt; EventRepository
+  RecentlyDeletedView --&gt; RecentlyDeletedViewModel
+  RecentlyDeletedView --&gt; TransactionBreakdown
+  RecentlyDeletedViewModel --&gt; EventRepository
+  RecentlyDeletedViewModel --&gt; RecentlyDeleted
+  RecentlyDeletedViewModel --&gt; TransactionBreakdown
+  SoftDelete --&gt; CDCategoryEntity_CoreDataClass
+  SoftDelete --&gt; CDEventEntity_CoreDataClass
+  SoftDelete --&gt; CDProductEntity_CoreDataClass
+  SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; StockRecalculator
+  StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
+  StockRecalculator --&gt; CDProductEntity_CoreDataClass
+  StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
+  TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
+  TransactionRepository --&gt; Persistence
   UserRepository --&gt; CDUserProfileEntity_CoreDataClass
   UserRepository --&gt; Persistence
+  VoidRecorder --&gt; CheckoutRecorder
+  VoidRecorder --&gt; TransactionVoidIndex
   classDef ext stroke-dasharray: 4 3</pre></div></section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>
@@ -1318,16 +1419,18 @@ a { color: var(--accent); }
             EventRepository-&gt;&gt;EventRepository: fetchEvents，更新列表（已刪除的不出現）
         end
     end
-</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時只設定 Firebase（Analytics、Crashlytics），建立各 Repository 放進 environment， 然後直接顯示場次列表。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時只設定 Firebase（Analytics、Crashlytics），建立各 Repository 放進 environment， 然後直接顯示場次列表。根畫面出現時另外清理圖片：刪除滿 30 天的場次，其商品圖片與套餐照片檔會被清掉（文字資料保留）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
     participant FB as Firebase
     participant RootTabView
     participant EventsView
+    participant Repo as EventRepository
 
     App-&gt;&gt;FB: FirebaseApp.configure()
     App-&gt;&gt;App: 建立各 Repository，放進 environment
     App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
     RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
+    App-&gt;&gt;Repo: purgeExpiredDeletedImages()（.task）
 </pre></div></section>
   </section>
 </main>

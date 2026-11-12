@@ -40,6 +40,7 @@ struct TilliApp: App {
                 .environmentObject(productRepository)
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
+                .task { eventDataManager.purgeExpiredDeletedImages() }
         }
     }
 }

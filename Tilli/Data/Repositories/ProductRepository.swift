@@ -29,7 +29,7 @@ class ProductRepository: ObservableObject {
         deviceName: String = DeviceName.current()
     ) -> Bool {
         let categoryRequest: NSFetchRequest<CDCategoryEntity> = CDCategoryEntity.fetchRequest()
-        categoryRequest.predicate = NSPredicate(format: "id == %@", categoryId as CVarArg)
+        categoryRequest.predicate = SoftDelete.and(NSPredicate(format: "id == %@", categoryId as CVarArg))
 
         guard let categoryEntity = try? context.fetch(categoryRequest).first else {
             print("找不到對應 category，無法加入 product")
@@ -85,7 +85,7 @@ class ProductRepository: ObservableObject {
         guard !orderedProductIds.isEmpty else { return true }
 
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id IN %@", orderedProductIds)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id IN %@", orderedProductIds))
 
         do {
             let entities = try context.fetch(request)
@@ -326,7 +326,7 @@ class ProductRepository: ObservableObject {
 
         let productIds = productUpdates.map { $0.id }
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id IN %@", productIds)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id IN %@", productIds))
 
         do {
             let entities = try context.fetch(request)

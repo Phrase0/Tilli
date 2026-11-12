@@ -8119,6 +8119,74 @@
         }
       }
     },
+    "recentlyDeletedTitle" : {
+      "comment" : "最近刪除",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently Deleted"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近刪除"
+          }
+        }
+      }
+    },
+    "recentlyDeletedDaysLeft %lld" : {
+      "comment" : "剩 %lld 天永久移除",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permanently removed in %lld days"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天後永久移除"
+          }
+        }
+      }
+    },
+    "recentlyDeletedRestore" : {
+      "comment" : "復原",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復原"
+          }
+        }
+      }
+    },
+    "recentlyDeletedEmpty" : {
+      "comment" : "沒有最近刪除的場次",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recently deleted events"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有最近刪除的場次"
+          }
+        }
+      }
+    },
     "deviceNameEditHint" : {
       "comment" : "交易會記下是哪台手機收的",
       "localizations" : {

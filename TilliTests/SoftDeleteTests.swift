@@ -251,6 +251,44 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertNotNil(product.imageData, "跟著場次刪除的圖片保留 30 天")
     }
 
+    func testDeletingAlreadyDeletedEventKeepsOriginalDeletedAt() throws {
+        let event = try makeEvent()
+        try context.save()
+        eventRepository.deleteEvent(event.id, now: now)
+        let later = now.addingTimeInterval(10 * 86400)
+
+        eventRepository.deleteEvent(event.id, now: later)
+
+        XCTAssertEqual(event.deletedAt, now, "重複刪除不重新起算 30 天")
+        XCTAssertEqual(event.updatedAt, now)
+    }
+
+    func testStaleEventModelDoesNotDuplicateDeletedCategory() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        try context.save()
+        let stale = EventModel(entity: event)
+        category.deletedAt = now
+        try context.save()
+
+        eventRepository.updateEvent(stale)
+
+        XCTAssertEqual(try count(CDCategoryEntity.self), 1, "不可為已刪除的類別再建同 id 的新類別")
+        XCTAssertNotNil(category.deletedAt)
+    }
+
+    func testAddProductRefusedForDeletedCategory() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        category.deletedAt = now
+        try context.save()
+
+        let added = productRepository.addProduct(to: category.id, productModel: .mock(eventId: event.id, categoryId: category.id))
+
+        XCTAssertFalse(added)
+        XCTAssertEqual(try count(CDProductEntity.self), 0)
+    }
+
     // MARK: - 讀取排除已刪除
 
     func testDeletedItemsHiddenFromReads() throws {
@@ -306,10 +344,12 @@ final class SoftDeleteTests: XCTestCase {
         let matcha = makeProduct(name: "抹茶", in: category, event: event)
         try context.save()
 
-        _ = productRepository.deleteProduct(matcha.id, now: now)
-
         let viewModel = AddNewProductViewModel(event: EventModel(entity: event))
         viewModel.name = "抹茶"
+        XCTAssertTrue(viewModel.checkDuplicateName(using: productRepository), "刪除前同名會被偵測到")
+
+        _ = productRepository.deleteProduct(matcha.id, now: now)
+
         XCTAssertFalse(viewModel.checkDuplicateName(using: productRepository), "已刪除的商品不佔用名稱")
     }
 
