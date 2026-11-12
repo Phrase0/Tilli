@@ -101,6 +101,53 @@ final class AtomicLedgerWriteTests: XCTestCase {
         )
     }
 
+    // MARK: - 收銀裝置名稱
+
+    func testCheckoutRecordsDeviceNameOnTransactionAndChanges() {
+        let repository = EventRepository(container: container)
+        XCTAssertTrue(repository.recordCheckout(checkoutRecord(), stockUpdates: [productId: 8], deviceName: "主機"))
+
+        context.refreshAllObjects()
+        let transactions = try! context.fetch(CDTransactionEntity.fetchRequest() as NSFetchRequest<CDTransactionEntity>)
+        let changes = try! context.fetch(CDInventoryChangeEntity.fetchRequest() as NSFetchRequest<CDInventoryChangeEntity>)
+        XCTAssertEqual(transactions.map(\.deviceName), ["主機"])
+        XCTAssertFalse(changes.isEmpty)
+        XCTAssertTrue(changes.allSatisfy { $0.deviceName == "主機" })
+    }
+
+    func testVoidRecordsDeviceNameOnVoidAndRestockChanges() {
+        let repository = EventRepository(container: container)
+        let checkout = checkoutRecord()
+        XCTAssertTrue(repository.recordCheckout(checkout, stockUpdates: [productId: 8], deviceName: "主機"))
+        XCTAssertTrue(repository.recordVoid(voidRecord(for: checkout, restock: true),
+                                            stockUpdates: [productId: 10], deviceName: "幫手"))
+
+        context.refreshAllObjects()
+        let voids = try! context.fetch(CDTransactionVoidEntity.fetchRequest() as NSFetchRequest<CDTransactionVoidEntity>)
+        XCTAssertEqual(voids.map(\.deviceName), ["幫手"])
+        let restock = try! context.fetch(CDInventoryChangeEntity.fetchRequest() as NSFetchRequest<CDInventoryChangeEntity>)
+            .filter { $0.reason == InventoryChangeReason.voidRestock.rawValue }
+        XCTAssertFalse(restock.isEmpty)
+        XCTAssertTrue(restock.allSatisfy { $0.deviceName == "幫手" })
+    }
+
+    func testOldTransactionKeepsDeviceNameAfterRename() {
+        let name = "ledger-rename-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        DeviceName.set("舊名", defaults: defaults)
+
+        let repository = EventRepository(container: container)
+        XCTAssertTrue(repository.recordCheckout(checkoutRecord(), stockUpdates: [productId: 8],
+                                                deviceName: DeviceName.current(defaults: defaults)))
+        DeviceName.set("新名", defaults: defaults)
+
+        context.refreshAllObjects()
+        let transactions = try! context.fetch(CDTransactionEntity.fetchRequest() as NSFetchRequest<CDTransactionEntity>)
+        XCTAssertEqual(transactions.map(\.deviceName), ["舊名"])
+        XCTAssertEqual(DeviceName.current(defaults: defaults), "新名")
+    }
+
     // MARK: - 結帳
 
     func testRecordCheckoutSavesTransactionChangesAndStockTogether() {

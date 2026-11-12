@@ -25,11 +25,13 @@ class InventoryChangeRepository: ObservableObject {
         _ change: InventoryChangeModel,
         event: CDEventEntity,
         product: CDProductEntity?,
+        deviceName: String = DeviceName.current(),
         at date: Date,
         in context: NSManagedObjectContext
     ) {
         let entity = CDInventoryChangeEntity(context: context)
         entity.update(from: change, context: context)
+        entity.deviceName = deviceName
         entity.touch(at: date)
         entity.event = event
         entity.eventId = event.id

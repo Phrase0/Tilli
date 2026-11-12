@@ -157,6 +157,7 @@ struct POSView: View {
 | `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動 CSV 各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
 | `DiscountBreakdownView` | `View/Components/DiscountBreakdownView.swift` | 交易明細頁與訂單摘要各自畫的「小計／組合／折扣／總計」（2026-10-29） | 自己排小計、組合優惠、折扣、總計與「共省」；自己寫 `"-" + 金額` 的折抵格式 |
 | `EventRepository.recordCheckout`／`recordVoid`、`ProductRepository.addProduct(initialChange:)`／`updateProduct(stockChange:)`（內部共用 `InventoryChangeRepository.insertChange`） | `Data/Repositories/` | 結帳、作廢、商品存檔把庫存、異動紀錄、交易／作廢紀錄分成多次存檔（2026-11-05） | 另外呼叫一次 `save` 寫異動或庫存；新增「只寫異動」「只改庫存」的公開 API。庫存異動一律跟著造成它的那筆寫入**同一次存檔**，失敗時全部撤回並回報 |
+| `DeviceName`（`current`／`set`／`showsDeviceNames`） | `Utilities/DeviceName.swift` | （新）收銀裝置名稱：預設裝置型號，Repository 寫入交易、作廢、庫存異動時用 `deviceName: String = DeviceName.current()` 記下快照（2026-11-12） | 自己讀 `UserDefaults` 的 `deviceName`；自己判斷「要不要顯示裝置名稱」（同場次兩個以上不同名稱才顯示） |
 | `SuccessHUD` | `View/Components/SuccessHUD.swift` | （新）畫面正中間的成功方塊（綠勾＋標題＋金額），目前用於 POS「付款完成」（2026-11-05） | 自己畫置中的成功提示；綠色勾勾只用於結帳完成（DESIGN.md 市集綠規則） |
 
 ### 四條原則

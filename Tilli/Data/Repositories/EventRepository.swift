@@ -305,7 +305,8 @@ class EventRepository: ObservableObject {
     /// `stockUpdates` 是各商品結帳後的庫存（`CheckoutRecorder.stockUpdates`），寫入時不低於 0。
     func recordCheckout(
         _ record: CheckoutRecorder.Record,
-        stockUpdates: [UUID: Int]
+        stockUpdates: [UUID: Int],
+        deviceName: String = DeviceName.current()
     ) -> Bool {
         guard let eventEntity = fetchEventEntity(by: record.transaction.eventId) else {
             print("找不到對應 event，無法寫入結帳")
@@ -315,11 +316,12 @@ class EventRepository: ObservableObject {
 
         let transaction = CDTransactionEntity(context: context)
         transaction.update(from: record.transaction, context: context)
+        transaction.deviceName = deviceName
         transaction.touch(at: now)
         eventEntity.addToTransactions(transaction)
 
         insertLedgerChanges(record.inventoryChanges, stockUpdates: stockUpdates,
-                            event: eventEntity, at: now)
+                            event: eventEntity, deviceName: deviceName, at: now)
 
         guard saveContext() else { return false }
         TransactionRepository.shared.notifyTransactionsChanged()
@@ -331,7 +333,8 @@ class EventRepository: ObservableObject {
     /// `stockUpdates` 是各商品回流後的庫存（`VoidRecorder.stockUpdates`）。
     func recordVoid(
         _ record: VoidRecorder.Record,
-        stockUpdates: [UUID: Int]
+        stockUpdates: [UUID: Int],
+        deviceName: String = DeviceName.current()
     ) -> Bool {
         let existing: NSFetchRequest<CDTransactionVoidEntity> = CDTransactionVoidEntity.fetchRequest()
         existing.predicate = NSPredicate(format: "transactionId == %@", record.void.transactionId as CVarArg)
@@ -348,11 +351,12 @@ class EventRepository: ObservableObject {
                 return false
             }
             insertLedgerChanges(record.inventoryChanges, stockUpdates: stockUpdates,
-                                event: eventEntity, at: now)
+                                event: eventEntity, deviceName: deviceName, at: now)
         }
 
         let void = CDTransactionVoidEntity(context: context)
         void.update(from: record.void, context: context)
+        void.deviceName = deviceName
         void.touch(at: now)
 
         guard saveContext() else { return false }
@@ -365,6 +369,7 @@ class EventRepository: ObservableObject {
         _ changes: [InventoryChangeModel],
         stockUpdates: [UUID: Int],
         event: CDEventEntity,
+        deviceName: String,
         at date: Date
     ) {
         let productIds = Set(changes.map(\.productId)).union(stockUpdates.keys)
@@ -373,7 +378,7 @@ class EventRepository: ObservableObject {
         for change in changes {
             InventoryChangeRepository.insertChange(
                 change, event: event, product: products[change.productId],
-                at: date, in: context
+                deviceName: deviceName, at: date, in: context
             )
         }
         for (productId, newStock) in stockUpdates {

@@ -28,7 +28,8 @@ class ProductRepository: ObservableObject {
         to categoryId: UUID,
         productModel: ProductModel,
         imageChanged: Bool = false,
-        initialChange: InventoryChangeModel? = nil
+        initialChange: InventoryChangeModel? = nil,
+        deviceName: String = DeviceName.current()
     ) -> Bool {
         let categoryRequest: NSFetchRequest<CDCategoryEntity> = CDCategoryEntity.fetchRequest()
         categoryRequest.predicate = NSPredicate(format: "id == %@", categoryId as CVarArg)
@@ -53,7 +54,7 @@ class ProductRepository: ObservableObject {
             }
             InventoryChangeRepository.insertChange(
                 initialChange, event: eventEntity, product: productEntity,
-                at: now, in: context
+                deviceName: deviceName, at: now, in: context
             )
         }
 
@@ -115,7 +116,8 @@ class ProductRepository: ObservableObject {
         _ productId: UUID,
         productModel: ProductModel,
         imageChanged: Bool = false,
-        stockChange: InventoryChangeModel? = nil
+        stockChange: InventoryChangeModel? = nil,
+        deviceName: String = DeviceName.current()
     ) -> ProductUpdateResult {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
@@ -160,7 +162,7 @@ class ProductRepository: ObservableObject {
                     }
                     InventoryChangeRepository.insertChange(
                         stockChange, event: eventEntity, product: entity,
-                        at: now, in: context
+                        deviceName: deviceName, at: now, in: context
                     )
                 }
 

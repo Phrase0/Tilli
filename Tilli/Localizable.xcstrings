@@ -8053,6 +8053,57 @@
           }
         }
       }
+    },
+    "myDeviceName" : {
+      "comment" : "收銀裝置名稱",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cashier Device Name"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收銀裝置名稱"
+          }
+        }
+      }
+    },
+    "deviceNameEditHint" : {
+      "comment" : "交易會記下是哪台手機收的",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transactions record which device took the payment"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交易會記下是哪台手機收的"
+          }
+        }
+      }
+    },
+    "transactionDetailDevice" : {
+      "comment" : "收銀裝置",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cashier Device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收銀裝置"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

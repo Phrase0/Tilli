@@ -20,7 +20,7 @@ sequenceDiagram
     VoidTransactionViewModel->>VoidRecorder: makeRecord（已作廢、沒選原因或回流 → 拒絕）
     VoidTransactionViewModel->>VoidRecorder: stockUpdates（回流後各商品庫存）
     VoidTransactionViewModel->>EventRepository: recordVoid(作廢紀錄, 庫存)
-    EventRepository->>DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔
+    EventRepository->>DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()）
     alt 存檔失敗
         EventRepository-->>VoidTransactionViewModel: false
         VoidTransactionViewModel-->>U: 「作廢失敗」，留在視窗

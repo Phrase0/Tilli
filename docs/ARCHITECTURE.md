@@ -89,7 +89,6 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | 欄位 | 上傳嗎 | 說明 |
 |------|--------|------|
 | `updatedAt` | ✅ | LWW 依據 + pull cursor。同步時寫入 `serverTimestamp()` |
-| `userId` | ✅ | Firestore rules 與查詢用 |
 | `deletedAt`（計畫） | ✅ | tombstone |
 
 ---
@@ -347,14 +346,14 @@ python3 scripts/check_field_classification.py
 
 腳本確實抓得到漏掉的欄位，不是只會回報成功。
 
-### 目前的計畫中項目（7，2026-10-28 更新）
+### 目前的計畫中項目（0，2026-11-12 更新）
 
 | 類型 | 數量 | 內容 |
 |------|------|------|
-| ⏳ 待實作（表上有、CoreData 還沒有） | 7 | `paymentQRCodeId/Label`、PaymentQRCode 的 5 個新欄位 |
+| ⏳ 待實作（表上有、CoreData 還沒有） | 0 | 無（表上每一列 CoreData 都已有） |
 | ⏳ 待移除（CoreData 有、表上標刪除） | 0 | 原本 11 個（`CDPendingSyncOperation` 8 個、`Product.categoryName`、`Transaction.discountType/discountValue`）都已刪除，列已從表上移除 |
 
-數字校驗：82（CoreData）+ 7（待實作）= 89（分類表列數）✅
+數字校驗：81（CoreData）+ 0（待實作）= 81（分類表列數）✅
 
 > ⚠️ 欄位真的加進／刪出 CoreData 後，要同時把這裡的狀態改成「現有」或把整列刪掉，否則腳本會回報「表過期」。
 

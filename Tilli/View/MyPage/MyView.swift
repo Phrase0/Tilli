@@ -146,6 +146,20 @@ struct MyView: View {
 
             rowDivider
 
+            // 收銀裝置名稱
+            NavigationLink {
+                DeviceNameEditView()
+            } label: {
+                menuRow(icon: "iphone", titleKey: "myDeviceName") {
+                    Text(verbatim: DeviceName.current())
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.muted)
+                    chevron
+                }
+            }
+
+            rowDivider
+
             // App Version
             menuRow(icon: "info.circle", titleKey: "myAppVersion") {
                 Text(verbatim: appVersion)

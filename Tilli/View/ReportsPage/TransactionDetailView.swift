@@ -126,6 +126,11 @@ struct TransactionDetailView: View {
             infoRow("transactionDetailPaymentMethod", value: viewModel.paymentMethodText)
             // 場次
             infoRow("transactionDetailEvent", value: transaction.eventTitle)
+
+            if viewModel.showsDeviceName {
+                // 收銀裝置
+                infoRow("transactionDetailDevice", value: viewModel.deviceNameText)
+            }
         }
     }
 

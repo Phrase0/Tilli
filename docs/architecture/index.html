@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">129 個 Swift 檔、24 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">131 個 Swift 檔、25 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -297,12 +297,23 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>我的 <span class="muted">MyPage</span></h2><div class="cards">
 <article class="card" id="page-MyView">
   <header><h3>我的</h3><code class="type">MyView</code></header>
-  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、App 版本，以及設定：語言、計算機、深色模式、通知。</p></div>
+  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、App 版本，以及設定：語言、計算機、深色模式、通知。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
-    <dt>會打開</dt><dd><code>個人資料</code> <code>收款碼</code> <code>Tilli Pro</code></dd>
+    <dt>會打開</dt><dd><code>收銀裝置名稱</code> <code>個人資料</code> <code>收款碼</code> <code>Tilli Pro</code></dd>
     <dt>ViewModel</dt><dd><code>ProfileEditViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>UserRepository</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-DeviceNameEditView">
+  <header><h3>收銀裝置名稱</h3><code class="type">DeviceNameEditView</code></header>
+  <div class="desc"><p>編輯這台裝置的收銀名稱（預設為裝置型號，留空就回到預設）。交易、作廢、庫存異動寫入時會記下當下的名稱；改名不影響舊紀錄。從「我的」進入。</p></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>會打開</dt><dd><span class="muted">—</span></dd>
+    <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
+    <dt>共用計算／資料層</dt><dd><span class="muted">—</span></dd>
     
   </dl>
 </article>
@@ -374,6 +385,7 @@ a { color: var(--accent); }
     VoidTransactionView[&quot;作廢交易&lt;br/&gt;&lt;small&gt;VoidTransactionView&lt;/small&gt;&quot;]
   end
   subgraph F_MyPage[&quot;我的&quot;]
+    DeviceNameEditView[&quot;收銀裝置名稱&lt;br/&gt;&lt;small&gt;DeviceNameEditView&lt;/small&gt;&quot;]
     MyView[&quot;我的&lt;br/&gt;&lt;small&gt;MyView&lt;/small&gt;&quot;]
     ProfileEditView[&quot;個人資料&lt;br/&gt;&lt;small&gt;ProfileEditView&lt;/small&gt;&quot;]
     QRCodeView[&quot;收款碼&lt;br/&gt;&lt;small&gt;QRCodeView&lt;/small&gt;&quot;]
@@ -393,6 +405,7 @@ a { color: var(--accent); }
   EventsView --&gt; EventWorkspaceView
   EventsView --&gt; EventsCalendarView
   EventsView --&gt; MyView
+  MyView --&gt; DeviceNameEditView
   MyView --&gt; ProfileEditView
   MyView --&gt; QRCodeView
   MyView --&gt; TilliProSheetView
@@ -968,6 +981,7 @@ a { color: var(--accent); }
   classDef ext stroke-dasharray: 4 3</pre></div><h2>我的 <span class="muted">MyPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
+    DeviceNameEditView[&quot;DeviceNameEditView&quot;]
     MyView[&quot;MyView&quot;]
     ProfileEditView[&quot;ProfileEditView&quot;]
     QRCodeView[&quot;QRCodeView&quot;]
@@ -986,6 +1000,7 @@ a { color: var(--accent); }
     QRCodeRepository[&quot;QRCodeRepository&quot;]
     UserRepository[&quot;UserRepository&quot;]
   end
+  MyView --&gt; DeviceNameEditView
   MyView --&gt; ProfileEditView
   MyView --&gt; ProfileEditViewModel
   MyView --&gt; QRCodeView
@@ -1132,7 +1147,7 @@ a { color: var(--accent); }
     CashPaymentViewModel-&gt;&gt;CheckoutRecorder: stockUpdates（算出結帳後各商品庫存）
     CashPaymentViewModel-&gt;&gt;CheckoutRecorder: makeRecord（RevenueAllocator 攤提折扣）
     CashPaymentViewModel-&gt;&gt;EventRepository: recordCheckout(交易, 庫存)
-    EventRepository-&gt;&gt;DB: 交易＋銷售異動＋商品庫存，同一次存檔
+    EventRepository-&gt;&gt;DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()）
     alt 存檔失敗
         EventRepository--&gt;&gt;CashPaymentViewModel: false
         CashPaymentViewModel--&gt;&gt;U: 「結帳失敗」，留在付款頁
@@ -1158,7 +1173,7 @@ a { color: var(--accent); }
     VoidTransactionViewModel-&gt;&gt;VoidRecorder: makeRecord（已作廢、沒選原因或回流 → 拒絕）
     VoidTransactionViewModel-&gt;&gt;VoidRecorder: stockUpdates（回流後各商品庫存）
     VoidTransactionViewModel-&gt;&gt;EventRepository: recordVoid(作廢紀錄, 庫存)
-    EventRepository-&gt;&gt;DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔
+    EventRepository-&gt;&gt;DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()）
     alt 存檔失敗
         EventRepository--&gt;&gt;VoidTransactionViewModel: false
         VoidTransactionViewModel--&gt;&gt;U: 「作廢失敗」，留在視窗
