@@ -358,37 +358,43 @@ final class SoftDeleteTests: XCTestCase {
     }
 
     func testGuardsIgnoreDeletedBundles() throws {
-        let productId = UUID()
-        var bundle = BundleModel.fixedMock(name: "已刪套餐", price: 150, productIds: [productId, UUID()])
-        bundle.deletedAt = now
-        let event = try makeEvent(bundles: [bundle])
+        // 兩個真實商品（100 + 100）、套餐價 150：任一商品降到 10 → 上限 110 < 150，會違反
+        let event = try makeEvent()
         let category = makeCategory(in: event)
-        let product = makeProduct(in: category, event: event)
-        product.id = productId
-        product.price = NSDecimalNumber(decimal: 100)
+        let a = makeProduct(name: "A", in: category, event: event)
+        let b = makeProduct(name: "B", in: category, event: event)
+        var bundle = BundleModel.fixedMock(name: "雙拼套餐", price: 150, productIds: [a.id, b.id])
+        event.bundlesData = try JSONEncoder().encode([bundle])
         try context.save()
 
-        // 改價：已刪除的套餐不擋
-        var priced = product.toModel()
-        priced.price = 500
-        let update = productRepository.updateProduct(productId, productModel: priced)
-        if case .failed = update { XCTFail("已刪除的套餐不該擋改價") }
+        // 改價：套餐未刪除時必須拒絕（證明守衛真的在作用）
+        var cheaper = a.toModel()
+        cheaper.price = 10
+        XCTAssertEqual(
+            productRepository.updateProduct(a.id, productModel: cheaper),
+            .failed(String.localized("productPriceBreaksBundles \("雙拼套餐")")),
+            "未刪除的套餐會擋改價"
+        )
+        XCTAssertEqual(a.price.decimalValue, 100)
 
-        // 刪商品：不擋
-        let delete = productRepository.deleteProduct(productId)
-        if case .failed = delete { XCTFail("已刪除的套餐不該擋刪商品") }
-        XCTAssertNotNil(product.deletedAt)
+        // 刪商品、移除類別：未刪除時同樣被擋
+        if case .deleted = productRepository.deleteProduct(a.id) { XCTFail("未刪除的套餐會擋刪商品") }
+        XCTAssertNil(a.deletedAt)
+        var removeCategory = EventModel(entity: event)
+        removeCategory.categories = []
+        eventRepository.updateEvent(removeCategory)
+        XCTAssertNil(category.deletedAt, "未刪除的套餐會擋類別移除")
 
-        // 類別移除：不擋
-        let category2 = makeCategory(name: "第二類", in: event, sortOrder: 1)
-        let product2 = makeProduct(in: category2, event: event)
-        var bundle2 = bundle
-        bundle2.productIds = [product2.id, UUID()]
-        event.bundlesData = try JSONEncoder().encode([bundle2])
+        // 套餐軟刪除後：同樣的操作都放行
+        bundle.deletedAt = now
+        event.bundlesData = try JSONEncoder().encode([bundle])
         try context.save()
-        var model = EventModel(entity: event)
-        model.categories = model.categories.filter { $0.id != category2.id }
-        eventRepository.updateEvent(model)
-        XCTAssertNotNil(category2.deletedAt)
+
+        XCTAssertEqual(productRepository.updateProduct(a.id, productModel: cheaper), .updated)
+        XCTAssertEqual(a.price.decimalValue, 10)
+        if case .failed = productRepository.deleteProduct(a.id) { XCTFail("已刪除的套餐不該擋刪商品") }
+        XCTAssertNotNil(a.deletedAt)
+        eventRepository.updateEvent(removeCategory)
+        XCTAssertNotNil(category.deletedAt, "已刪除的套餐不該擋類別移除")
     }
 }

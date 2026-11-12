@@ -85,10 +85,11 @@ final class BundleModelPersistenceTests: XCTestCase {
     func testSaveBundlesPersistsAndEventModelReadsThemBack() {
         let event = makeEvent()
         let bundles = [BundleModel.fixedMock(), BundleModel.comboMock()]
+        let stamp = Date(timeIntervalSince1970: 1_800_000_000)
 
-        XCTAssertTrue(repository.saveBundles(bundles, forEventId: event.id))
+        XCTAssertTrue(repository.saveBundles(bundles, forEventId: event.id, now: stamp))
 
-        XCTAssertEqual(EventModel(entity: event).bundles.map(\.id), bundles.map(\.id))
+        XCTAssertEqual(EventModel(entity: event).bundles, bundles.map { var b = $0; b.updatedAt = stamp; return b })
         XCTAssertNotNil(event.updatedAt)
     }
 
@@ -98,21 +99,25 @@ final class BundleModelPersistenceTests: XCTestCase {
 
     func testSaveBundlesReturnsFalseAndKeepsExistingBundlesWhenEncodingFails() {
         let event = makeEvent()
-        let bundles = [BundleModel.fixedMock(name: "原本的套餐")]
-        XCTAssertTrue(repository.saveBundles(bundles, forEventId: event.id))
+        let stamp = Date(timeIntervalSince1970: 1_800_000_000)
+        var original = BundleModel.fixedMock(name: "原本的套餐")
+        original.updatedAt = stamp
+        XCTAssertTrue(repository.saveBundles([original], forEventId: event.id, now: stamp))
 
         // NaN 日期無法編成 JSON → encode 失敗
         var broken = BundleModel.fixedMock(name: "壞掉的套餐")
         broken.createdAt = Date(timeIntervalSinceReferenceDate: .nan)
 
         XCTAssertFalse(repository.saveBundles([broken], forEventId: event.id))
-        XCTAssertEqual(EventModel(entity: event).bundles.map(\.id), bundles.map(\.id), "編碼失敗不可清掉既有套餐")
+        XCTAssertEqual(EventModel(entity: event).bundles, [original], "編碼失敗不可清掉既有套餐")
     }
 
     func testUpdateEventDoesNotOverwriteBundles() {
         let event = makeEvent()
-        let bundles = [BundleModel.fixedMock()]
-        XCTAssertTrue(repository.saveBundles(bundles, forEventId: event.id))
+        let stamp = Date(timeIntervalSince1970: 1_800_000_000)
+        var original = BundleModel.fixedMock()
+        original.updatedAt = stamp
+        XCTAssertTrue(repository.saveBundles([original], forEventId: event.id, now: stamp))
 
         var stale = EventModel(entity: event)
         stale.bundles = []
@@ -120,7 +125,7 @@ final class BundleModelPersistenceTests: XCTestCase {
         repository.updateEvent(stale)
 
         XCTAssertEqual(event.title, "改名後", "updateEvent 必須真的執行過，否則這個測試沒意義")
-        XCTAssertEqual(EventModel(entity: event).bundles.map(\.id), bundles.map(\.id))
+        XCTAssertEqual(EventModel(entity: event).bundles, [original])
     }
 
     // MARK: - 軟刪除（比對已存 JSON）
