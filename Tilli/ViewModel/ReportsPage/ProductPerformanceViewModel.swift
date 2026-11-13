@@ -185,8 +185,8 @@ private extension ProductPerformanceViewModel {
                 if productStats[productId] == nil {
                     productStats[productId] = ProductSalesStats(
                         productId: productId,
-                        name: item.name,
-                        category: item.category,
+                        name: displayNames(for: item).product,
+                        category: displayNames(for: item).category,
                         categoryId: item.categoryId
                     )
                 }
@@ -288,7 +288,7 @@ private extension ProductPerformanceViewModel {
                 if categoryStats[categoryId] == nil {
                     categoryStats[categoryId] = CategorySalesStats(
                         categoryId: categoryId,
-                        name: item.category
+                        name: displayNames(for: item).category
                     )
                 }
 
@@ -380,6 +380,14 @@ private extension ProductPerformanceViewModel {
         )
     }
     
+    /// 報表顯示用的商品、類別名稱：商品或類別還在（未刪除）就用目前的名稱，
+    /// 已刪除的才用交易快照。交易明細與交易紀錄 CSV 不經過這裡，維持快照。
+    private func displayNames(for item: SummaryItemModel) -> (product: String, category: String) {
+        let product = dataSource.products.first { $0.id == item.productId }?.name ?? item.name
+        let category = dataSource.categories.first { $0.id == item.categoryId }?.name ?? item.category
+        return (product, category)
+    }
+
     /// 找出折扣最多的商品
     private func findHighestDiscountProduct(timeRange: ReportTimeRange? = nil) -> (name: String, averageDiscountRate: Int, isEmpty: Bool) {
         // 共用資料源，切換 timeRange 只在記憶體篩選，不查 DB
@@ -393,7 +401,7 @@ private extension ProductPerformanceViewModel {
                 let productId = item.productId
 
                 if productDiscountStats[productId] == nil {
-                    productDiscountStats[productId] = (name: item.name, totalOriginal: 0, totalDiscount: 0)
+                    productDiscountStats[productId] = (name: displayNames(for: item).product, totalOriginal: 0, totalDiscount: 0)
                 }
 
                 // 累計原價和折扣

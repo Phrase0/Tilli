@@ -235,3 +235,134 @@ final class ProductPerformanceSplitTests: XCTestCase {
         XCTAssertEqual(viewModel.topProducts.first?.averageUnitPrice, 100)
     }
 }
+
+// MARK: - 報表顯示商品與類別目前的名稱
+
+@MainActor
+final class ProductPerformanceCurrentNameTests: XCTestCase {
+
+    private var container: NSPersistentContainer!
+    private var eventId: UUID!
+    private var productId: UUID!
+    private var categoryId: UUID!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        container = TestStore.makeInMemoryContainer()
+    }
+
+    override func tearDown() async throws {
+        container = nil
+        try await super.tearDown()
+    }
+
+    /// 交易快照固定是「抹茶」／「甜點」；商品與類別的目前名稱、刪除狀態由參數決定。
+    private func makeViewModel(
+        currentProductName: String,
+        currentCategoryName: String,
+        productDeleted: Bool = false,
+        categoryDeleted: Bool = false,
+        discount: Decimal = 0
+    ) throws -> ProductPerformanceViewModel {
+        let context = container.viewContext
+
+        let event = CDEventEntity(context: context)
+        eventId = UUID()
+        event.id = eventId
+        event.title = "測試場次"
+        event.startDate = Date()
+        event.createdAt = Date()
+        event.currency = "TWD"
+        event.dateType = EventDateType.single.rawValue
+
+        let category = CDCategoryEntity(context: context)
+        categoryId = UUID()
+        category.id = categoryId
+        category.name = currentCategoryName
+        category.createdAt = Date()
+        category.isDisabled = false
+        category.sortOrder = 0
+        category.event = event
+        if categoryDeleted { category.deletedAt = Date() }
+
+        let product = CDProductEntity(context: context)
+        productId = UUID()
+        product.id = productId
+        product.eventId = eventId
+        product.name = currentProductName
+        product.price = NSDecimalNumber(value: 100)
+        product.stock = 10
+        product.categoryId = categoryId
+        product.isDisabled = false
+        product.sortOrder = 0
+        product.createdAt = Date()
+        product.category = category
+        if productDeleted { product.deletedAt = Date() }
+
+        var item = SummaryItemModel.mock(
+            productId: productId, name: "抹茶", price: 100,
+            categoryId: categoryId, category: "甜點", quantity: 2)
+        item.allocatedDiscount = discount
+
+        let transaction = CDTransactionEntity(context: context)
+        transaction.id = UUID()
+        transaction.eventId = eventId
+        transaction.eventTitle = event.title
+        transaction.currency = "TWD"
+        transaction.totalAmount = NSDecimalNumber(value: 200)
+        transaction.paymentMethod = PaymentMethod.cash.rawValue
+        transaction.timestamp = Date()
+        transaction.items = [item]
+        transaction.event = event
+
+        try context.save()
+
+        let model = EventRepository(container: container).fetchEvent(by: eventId)!
+        let dataSource = EventDataSource(event: model)
+        dataSource.attach(
+            eventRepository: EventRepository(container: container),
+            productRepository: ProductRepository(container: container),
+            transactionRepository: TransactionRepository(container: container),
+            inventoryChangeRepository: InventoryChangeRepository(container: container)
+        )
+        let viewModel = ProductPerformanceViewModel(dataSource: dataSource)
+        viewModel.loadData()
+        return viewModel
+    }
+
+    func testRankingShowsCurrentProductNameAfterRename() throws {
+        let viewModel = try makeViewModel(currentProductName: "抹茶大福", currentCategoryName: "甜點")
+
+        XCTAssertEqual(viewModel.topProducts.count, 1)
+        XCTAssertEqual(viewModel.topProducts.first?.name, "抹茶大福")
+        XCTAssertEqual(viewModel.topProducts.first?.salesCount, 2)
+    }
+
+    func testRankingShowsSnapshotNameForDeletedProduct() throws {
+        let viewModel = try makeViewModel(
+            currentProductName: "抹茶大福", currentCategoryName: "甜點", productDeleted: true)
+
+        XCTAssertEqual(viewModel.topProducts.first?.name, "抹茶")
+    }
+
+    func testCategoryRankingShowsCurrentCategoryName() throws {
+        let viewModel = try makeViewModel(currentProductName: "抹茶", currentCategoryName: "和菓子")
+
+        XCTAssertEqual(viewModel.categoryAnalysis.map(\.name), ["和菓子"])
+    }
+
+    func testCategoryRankingShowsSnapshotNameForDeletedCategory() throws {
+        let viewModel = try makeViewModel(
+            currentProductName: "抹茶", currentCategoryName: "和菓子", categoryDeleted: true)
+
+        XCTAssertEqual(viewModel.categoryAnalysis.map(\.name), ["甜點"])
+    }
+
+    func testHighestDiscountProductShowsCurrentName() throws {
+        let viewModel = try makeViewModel(
+            currentProductName: "抹茶大福", currentCategoryName: "甜點", discount: 20)
+
+        XCTAssertEqual(viewModel.salesInsights.discountDescription?.contains("抹茶大福"), true,
+                       "折扣洞察要用商品目前的名稱")
+    }
+}
