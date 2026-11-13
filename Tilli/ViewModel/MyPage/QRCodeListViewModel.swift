@@ -2,14 +2,14 @@
 //  QRCodeListViewModel.swift
 //  Tilli
 //
-//  付款碼清單：排序、刪除、哪一個是這台的預設。
+//  收款碼清單：排序、刪除、哪一個是這台的預設。
 //
 
 import SwiftUI
 
 class QRCodeListViewModel: ObservableObject {
 
-    /// 這台的預設付款碼 id（`PaymentQRCodePreference`，存 UserDefaults）
+    /// 這台的預設收款碼 id（`PaymentQRCodePreference`，存 UserDefaults）
     @Published private(set) var defaultId: UUID?
     @Published var pendingDelete: QRCodeModel?
     @Published var showingNewCode = false

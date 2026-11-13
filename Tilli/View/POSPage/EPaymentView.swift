@@ -59,7 +59,7 @@ struct EPaymentView: View {
 
             // QR Code Section
             VStack(spacing: DesignSystem.Spacing.lg) {
-                // 付款碼 2 個以上才顯示切換
+                // 收款碼 2 個以上才顯示切換
                 if qrCodeDataManager.qrCodes.count >= 2 {
                     qrCodePicker
                         .padding(.top, DesignSystem.Spacing.md)
@@ -140,7 +140,7 @@ struct EPaymentView: View {
         viewModel.selectedQRCode(in: qrCodeDataManager.qrCodes)
     }
 
-    /// 付款碼切換列（名稱）
+    /// 收款碼切換列（名稱）
     private var qrCodePicker: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DesignSystem.Spacing.xs) {

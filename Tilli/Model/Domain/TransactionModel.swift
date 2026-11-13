@@ -20,8 +20,8 @@ struct TransactionModel: Identifiable, Codable, Hashable {
     /// 每一筆都帶 `amount` 快照，改了場次的折扣設定也不會影響歷史交易。
     var appliedDiscounts: [AppliedDiscount] = []
     var deviceName: String = ""       // 收銀裝置名稱快照
-    var paymentQRCodeId: UUID? = nil  // 付款碼 id（現金為 nil）
-    var paymentQRCodeName: String? = nil // 付款碼名稱快照
+    var paymentQRCodeId: UUID? = nil  // 收款碼 id（現金為 nil）
+    var paymentQRCodeName: String? = nil // 收款碼名稱快照
 
     /// 小計（折扣前，所有項目的 total 相加）
     var subtotal: Decimal { items.subtotal }

@@ -20,7 +20,7 @@ class EPaymentViewModel: ObservableObject {
     @Published var showDateWarning: Bool = false
     @Published var showCheckoutFailed = false
     @Published var dateWarningMessage: String = ""
-    /// 目前顯示的付款碼 id；進頁面時由 `PaymentQRCodePreference.resolve` 決定
+    /// 目前顯示的收款碼 id；進頁面時由 `PaymentQRCodePreference.resolve` 決定
     @Published var selectedQRCodeId: UUID?
 
     init(totalAmount: Decimal, event: EventModel, summaryItems: [SummaryItemModel], appliedDiscounts: [AppliedDiscount] = [], bundleDeductions: [RevenueAllocator.BundleDeduction] = [], occurredAt: Date? = nil) {
@@ -32,12 +32,12 @@ class EPaymentViewModel: ObservableObject {
         self.occurredAt = occurredAt
     }
 
-    /// 進頁面時選出預設付款碼（場次上次用的 → 這台預設 → 排序第一個）
+    /// 進頁面時選出預設收款碼（場次上次用的 → 這台預設 → 排序第一個）
     func selectInitialQRCode(from codes: [QRCodeModel], defaults: UserDefaults = .standard) {
         selectedQRCodeId = PaymentQRCodePreference.resolve(codes: codes, eventId: event.id, defaults: defaults)?.id
     }
 
-    /// 目前選中的付款碼；選中的已不在清單裡就退回實際生效的預設付款碼
+    /// 目前選中的收款碼；選中的已不在清單裡就退回實際生效的預設收款碼
     func selectedQRCode(in codes: [QRCodeModel], defaults: UserDefaults = .standard) -> QRCodeModel? {
         if let match = codes.first(where: { $0.id == selectedQRCodeId }) { return match }
         let fallbackId = PaymentQRCodePreference.effectiveDefaultId(codes: codes, defaults: defaults)

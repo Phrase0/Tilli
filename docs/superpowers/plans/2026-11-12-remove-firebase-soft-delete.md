@@ -1,8 +1,8 @@
-# 第 1 批：移除 Firebase、軟刪除、多付款碼 Implementation Plan
+# 第 1 批：移除 Firebase、軟刪除、多收款碼 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** App 變成純本機（無登入、無 Firestore），欄位清乾淨，刪除改軟刪除並有「最近刪除」，庫存由異動推導（可超賣），交易記錄收銀裝置與付款碼，付款碼可有多個。
+**Goal:** App 變成純本機（無登入、無 Firestore），欄位清乾淨，刪除改軟刪除並有「最近刪除」，庫存由異動推導（可超賣），交易記錄收銀裝置與收款碼，收款碼可有多個。
 
 **Architecture:** 沿用現有分層（Data → Model → Service → ViewModel ↔ View）。新增的規則都做成無狀態的共用計算元件（`InventoryLedger`、`RecentlyDeleted`、`PaymentQRCodePreference.resolve`、`DeviceName`），Repository 只負責寫入邊界。軟刪除以 `deletedAt` 欄位＋集中的 `NSPredicate` 實作；場次 JSON 內的套餐、折扣以「存檔時比對差異」標記刪除，呼叫端不用改。
 
@@ -30,7 +30,7 @@
 
 1. **刪掉商品後再建同名商品**：「同類別不能同名」的檢查必須忽略已刪除的商品 → Task 5 加測試。
 2. **使用者把收銀裝置名稱清空**：空白（含全形空白）視為沒設定，退回預設 → Task 3 加測試。
-3. **刪掉被設為預設的付款碼**：電子支付要退回排序第一個，不能顯示空白 → Task 8 加測試。
+3. **刪掉被設為預設的收款碼**：電子支付要退回排序第一個，不能顯示空白 → Task 8 加測試。
 4. **庫存已是負數時編輯庫存**：從 −2 改成 5，差額 +7、原因清單是「增加」那組 → Task 4 加測試。
 5. **已刪除場次的交易出現在跨場次查詢**（`fetchTransactions(for:)`、`fetchTransactionsGroupedByEvent(for:)`）→ Task 5 加測試，必須排除。
 
@@ -382,7 +382,7 @@ func testDaysRemaining()                                                // 刪�
 
 ---
 
-### Task 8: 多個付款碼
+### Task 8: 多個收款碼
 
 **Files:**
 - Create: `Tilli/Utilities/PaymentQRCodePreference.swift`、`Tilli/View/MyPage/QRCodeListView.swift`、`Tilli/View/MyPage/QRCodeEditView.swift`（取代 `QRCodeView.swift`）、`Tilli/ViewModel/MyPage/QRCodeListViewModel.swift`（取代 `QRCodeViewModel.swift`）
@@ -395,7 +395,7 @@ func testDaysRemaining()                                                // 刪�
   - `QRCodeModel { id: UUID; name: String; imageData: Data?; sortOrder: Int; createdAt: Date; updatedAt: Date; deletedAt: Date? }`。
   - `QRCodeRepository`：`@Published private(set) var qrCodes: [QRCodeModel]`（未刪除、依 `sortOrder`）；`func load()`；`func add(name: String, imageData: Data?, now: Date = Date()) -> QRCodeModel`（排最後）；`func update(_ model: QRCodeModel, now: Date = Date())`；`func delete(_ id: UUID, now: Date = Date())`（軟刪除、`imageData = nil`）；`func reorder(_ orderedIds: [UUID])`。
   - `enum PaymentQRCodePreference { static func defaultId(defaults:) -> UUID?; static func setDefault(_ id: UUID?, defaults:); static func lastUsedId(eventId: UUID, defaults:) -> UUID?; static func setLastUsed(_ id: UUID, eventId: UUID, defaults:); static func resolve(codes: [QRCodeModel], eventId: UUID, defaults: UserDefaults = .standard) -> QRCodeModel? }` — 順序：這個場次上次用的 → 這台預設 → `codes.first`；指到不在 `codes` 裡的 id 時往下退。全部存 `UserDefaults`，不寫進 CoreData。
-  - `CheckoutRecorder.makeRecord(..., paymentQRCode: QRCodeModel? = nil, now:)`：電子支付時 `transaction.paymentQRCodeId/Name` 為付款碼快照；現金為 nil。
+  - `CheckoutRecorder.makeRecord(..., paymentQRCode: QRCodeModel? = nil, now:)`：電子支付時 `transaction.paymentQRCodeId/Name` 為收款碼快照；現金為 nil。
 
 - [ ] **Step 1: 寫失敗的測試**
 
@@ -416,10 +416,10 @@ func testCheckoutDoesNotTouchEventUpdatedAt()           // 結帳前後 CDEventE
 
 - [ ] **Step 2: 跑測試確認失敗**
 - [ ] **Step 3: 實作 model、Repository、Preference、CheckoutRecorder**
-- [ ] **Step 4: UI** — `QRCodeListView`：清單（★ 標預設）、新增、拖曳排序、滑動刪除、點進 `QRCodeEditView`（名稱、圖片、「設為預設」）。`EPaymentView`：付款碼 ≥ 2 個時上方顯示一排切換（名稱），初值 `PaymentQRCodePreference.resolve`；切換後結帳成功時 `setLastUsed`；沒有付款碼時維持現有「尚未設定」提示。交易明細顯示付款碼名稱。新 key：`qrCodeListTitle`、`qrCodeAdd`、`qrCodeNamePlaceholder`、`qrCodeSetDefault`、`qrCodeDefaultTag`、`transactionDetailPaymentQRCode`。
+- [ ] **Step 4: UI** — `QRCodeListView`：清單（★ 標預設）、新增、拖曳排序、滑動刪除、點進 `QRCodeEditView`（名稱、圖片、「設為預設」）。`EPaymentView`：收款碼 ≥ 2 個時上方顯示一排切換（名稱），初值 `PaymentQRCodePreference.resolve`；切換後結帳成功時 `setLastUsed`；沒有收款碼時維持現有「尚未設定」提示。交易明細顯示收款碼名稱。新 key：`qrCodeListTitle`、`qrCodeAdd`、`qrCodeNamePlaceholder`、`qrCodeSetDefault`、`qrCodeDefaultTag`、`transactionDetailPaymentQRCode`。
 - [ ] **Step 5: 跑全部測試** Expected: PASS
-- [ ] **Step 6: 文件** — `pages.md`：刪 `QRCodeView`，新增 `QRCodeListView`、`QRCodeEditView`，更新 `EPaymentView`；`sequences/01-checkout.md` 加付款碼快照。
-- [ ] **Step 7: Commit（先問使用者）** `"第 1 批：付款碼可新增多個，結帳可切換並記錄於交易"`
+- [ ] **Step 6: 文件** — `pages.md`：刪 `QRCodeView`，新增 `QRCodeListView`、`QRCodeEditView`，更新 `EPaymentView`；`sequences/01-checkout.md` 加收款碼快照。
+- [ ] **Step 7: Commit（先問使用者）** `"第 1 批：收款碼可新增多個，結帳可切換並記錄於交易"`
 
 ---
 
@@ -463,3 +463,61 @@ func testHighestDiscountProductShowsCurrentName()
 - [ ] **Step 4: 跑全部測試** Expected: PASS
 - [ ] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批 1.16 標完成、「實作與計畫的差異」加一列（計畫外追加）。
 - [ ] **Step 6: Commit（先問使用者）** `"第 1 批：商品績效顯示商品與類別目前的名稱"`
+
+---
+
+### Task 11: 刪除被套餐／組合使用的商品、類別（使用者 2026-11-13 選方案 B）＋確認後的結果提示被吞掉
+
+規則見 `docs/superpowers/specs/2026-10-27-bundles-design.md` §4.3（2026-11-13 修訂）。
+
+**現況問題（手動測試發現）：**
+1. 被套餐用到的商品按「刪除 → 確認」後什麼都沒發生：Repository 回傳「被套餐使用」，但 `InventoryViewModel.removeProduct` 在確認視窗的按鈕動作裡設 `showAlert = true`，SwiftUI 關閉視窗時又把它設回 false，提示被吞掉；之後的 alert 狀態也可能錯亂（看起來「重新上架沒反應」）。
+2. 規則改為方案 B：確認前列出影響、確認後一次完成。
+
+**Files:**
+- Create: `Tilli/Service/BundleDeletionImpact.swift`（純函式）
+- Modify: `Tilli/Data/CoreData/SoftDelete.swift`（`SoftDeleteOps` 加套餐／組合連帶處理）、`Tilli/Data/Repositories/ProductRepository.swift`（`deleteProduct`）、`Tilli/Data/Repositories/EventRepository.swift`（`updateCategoriesForEvent` 移除類別）、`Tilli/ViewModel/InventoryPage/InventoryViewModel.swift`、`Tilli/ViewModel/EventsPage/AddEventViewModel.swift`、對應 View、`Localizable.xcstrings`、`docs/CONVENTIONS.md`（共用計算元件）
+- Test: `TilliTests/BundleDeletionImpactTests.swift`、更新 `ProductDeletionGuardTests.swift`、`CategoryDeletionBundleGuardTests.swift`、`SoftDeleteTests.swift`
+
+**Interfaces:**
+- `struct BundleDeletionImpact: Equatable { let deletedBundles: [BundleModel]; let trimmedCombos: [BundleModel]; let deletedCombos: [BundleModel] }`；`static func impact(ofDeleting productIds: Set<UUID>, bundles: [BundleModel] /* 只傳未刪除的 */, activeProductIds: Set<UUID>) -> BundleDeletionImpact`
+  - 套餐（`.fixed`）只要含任何一個要刪的商品 → `deletedBundles`。
+  - 組合（`.chooseAny(N)`）：拿掉要刪的商品後，剩下仍在 `activeProductIds` 的候選數 ≥ N → `trimmedCombos`（`productIds` 已拿掉）；< N → `deletedCombos`。
+- `SoftDeleteOps.applyBundleImpact(_:to event: CDEventEntity, now:)`（不存檔）：照 `EventJSONRecords` 的方式寫回 JSON——刪除的套餐／組合 `deletedAt = now`、`updatedAt = now`；修剪的組合寫新 `productIds`、`updatedAt = now`。回傳要刪的套餐照片 id，Repository 存檔成功後才 `BundleImageStore.delete`。
+- `ProductRepository.deleteProduct(_:now:)`：守衛只剩「有交易」；被引用時連帶套用影響，與商品軟刪除同一次存檔。
+- 移除類別：同上，`productIds` = 類別內未刪除的商品；類別內有交易的商品照舊擋住。
+- ViewModel：點「刪除」時先算 `impact`，確認視窗文字依影響組出來；結果提示（失敗訊息）改成**確認視窗關閉之後**才顯示（例如設 `pendingResultMessage`，在 alert 的 `onDismiss`／下一個 run loop 再 `showAlert = true`），不在按鈕動作裡直接設 `showAlert`。
+
+**確認視窗文字（新 key，中文原文寫在註解）：**
+- 標題「刪除「%@」？」
+- 套餐列「套餐「%@」也會一起刪除。」；組合列「組合「%@」會移除這個商品。」；組合不足列「組合「%@」候選不足 %lld 件，也會一起刪除。」（多個名稱用頓號）
+- 類別版：「刪除類別「%@」和裡面的商品？」＋同樣三種列
+- 按鈕「刪除」「取消」
+
+- [ ] **Step 1: 寫失敗的測試**
+
+```swift
+// BundleDeletionImpactTests（純函式）
+func testFixedBundleContainingProductIsDeleted()
+func testComboKeepsWhenEnoughCandidatesRemain()      // 任選 2、候選 A B C，刪 A → trimmed，productIds [B, C]
+func testComboDeletedWhenCandidatesFallBelowN()      // 任選 2、候選 A B，刪 A → deletedCombos
+func testDeletedProductsDoNotCountAsCandidates()     // 候選 A B C，C 已刪除，刪 A → 剩 B < 2 → deletedCombos
+func testDisabledProductsStillCountAsCandidates()
+func testUnrelatedBundlesUntouched()
+// Repository
+func testDeleteProductCascadesToBundlesInOneSave()    // 商品 deletedAt、套餐 deletedAt、組合 productIds 修剪，三者 updatedAt == now
+func testDeleteProductDeletesBundlePhotoAfterSave()
+func testProductWithTransactionStillCannotBeDeleted()  // 有交易 → .failed，套餐不動
+func testRemoveCategoryCascadesToBundles()
+func testCategoryWithSoldProductStillBlocked()
+// ViewModel
+func testDeleteConfirmationListsImpact()              // 文字含套餐名、組合名
+func testFailureMessageShownAfterConfirmationCloses() // 失敗時 pendingResultMessage 有值，showAlert 不在按鈕動作中被設為 true
+```
+
+- [ ] **Step 2: 跑測試確認失敗**
+- [ ] **Step 3: 實作**
+- [ ] **Step 4: 跑全部測試** Expected: PASS
+- [ ] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批 1.17 標完成、差異表加一列；`CONVENTIONS.md` 共用計算元件加 `BundleDeletionImpact`；`docs/architecture/sequences/03-save-product.md` 若涉及刪除一併更新。
+- [ ] **Step 6: Commit（先問使用者）** `"第 1 批：刪除被套餐／組合使用的商品與類別改為確認後連帶處理，修正確認後提示被吞掉"`
+

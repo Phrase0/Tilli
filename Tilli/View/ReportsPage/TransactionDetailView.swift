@@ -133,7 +133,7 @@ struct TransactionDetailView: View {
             }
 
             if let qrName = viewModel.paymentQRCodeNameText {
-                // 付款碼
+                // 收款碼
                 infoRow("transactionDetailPaymentQRCode", value: qrName)
             }
         }

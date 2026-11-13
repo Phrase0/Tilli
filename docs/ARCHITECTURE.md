@@ -169,8 +169,8 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `timestamp` | S | 現有 | 記錄建立時間 |
 | `occurredAt` | S | 現有 | 補記帳的實際發生時間 |
 | `appliedDiscountsData` | S | 現有 | `[AppliedDiscount]` 的 JSON，含實際折抵金額快照 |
-| `paymentQRCodeId` | R | 現有 | 用哪一張付款碼（現金為 nil） |
-| `paymentQRCodeName` | S | 現有 | 付款碼名稱快照 |
+| `paymentQRCodeId` | R | 現有 | 用哪一張收款碼（現金為 nil） |
+| `paymentQRCodeName` | S | 現有 | 收款碼名稱快照 |
 | `deviceName` | S | 現有 | 記錄此筆的收銀裝置名稱快照 |
 | `updatedAt` | M | 現有 | ⚠️ **pull cursor 必需**。建立時寫入，之後不變 |
 
@@ -214,7 +214,7 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 
 ### CDQRCodeEntity
 
-> 資料類型：**集合**（多個付款碼，軟刪除）。「這台」的預設付款碼與「場次上次用的」只存 `UserDefaults`，不在此表。
+> 資料類型：**集合**（多個收款碼，軟刪除）。「這台」的預設收款碼與「場次上次用的」只存 `UserDefaults`，不在此表。
 
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
@@ -498,4 +498,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-10-30 | §4 `CDProductEntity` 刪除 `note`（商品描述；使用者決定移除，尚未上架不需遷移） |
 | 2026-11-04 | §4 新增 `CDTransactionVoidEntity`（交易作廢紀錄，流水帳、無 relationship，10 個屬性）；§2 掃描基準 CoreData 行依 model 檔重算為 8 entity / 91 屬性 / 10 關聯 |
 | 2026-11-04 | §5 `BundleModel` 加回 `sortOrder`（只決定顯示順序；在 `bundlesData` 內，不改 CoreData schema）、補上既有的 `createdAt` 列 |
-| 2026-11-12 | 第 1 批 Task 8：`CDQRCodeEntity` 改為集合（多個付款碼、軟刪除）；預設與場次上次用的只存 UserDefaults，不在 §4 |
+| 2026-11-12 | 第 1 批 Task 8：`CDQRCodeEntity` 改為集合（多個收款碼、軟刪除）；預設與場次上次用的只存 UserDefaults，不在 §4 |

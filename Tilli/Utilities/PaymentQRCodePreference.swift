@@ -2,7 +2,7 @@
 //  PaymentQRCodePreference.swift
 //  Tilli
 //
-//  付款碼的「這台」偏好：預設付款碼、每個場次上次用的付款碼。
+//  收款碼的「這台」偏好：預設收款碼、每個場次上次用的收款碼。
 //  只存 UserDefaults，不寫進 CoreData（不進備份、不改場次的 updatedAt）。
 //
 
@@ -35,7 +35,7 @@ enum PaymentQRCodePreference {
         defaults.set(id.uuidString, forKey: lastUsedKey(eventId))
     }
 
-    /// 實際生效的預設付款碼 id：這台設定的預設在 `codes` 裡就用它，否則（沒設或已刪除）用 `codes.first`。
+    /// 實際生效的預設收款碼 id：這台設定的預設在 `codes` 裡就用它，否則（沒設或已刪除）用 `codes.first`。
     /// 「哪一個是預設」只准由這個函式回答。
     static func effectiveDefaultId(codes: [QRCodeModel], defaults: UserDefaults = .standard) -> UUID? {
         if let id = defaultId(defaults: defaults), codes.contains(where: { $0.id == id }) { return id }

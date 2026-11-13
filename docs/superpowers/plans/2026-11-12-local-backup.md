@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 攤商可以匯出 `.tilli` 備份（整個 App 或單一場次＋選定付款碼），自動備份到 iCloud Drive，並在另一台以「覆蓋」或「合併」匯入；合併時別台刪除的資料先問、已刪除場次可選擇復原、超賣與「價格跟目前不同」會提示；共用中的場次改價時提醒重新匯出。
+**Goal:** 攤商可以匯出 `.tilli` 備份（整個 App 或單一場次＋選定收款碼），自動備份到 iCloud Drive，並在另一台以「覆蓋」或「合併」匯入；合併時別台刪除的資料先問、已刪除場次可選擇復原、超賣與「價格跟目前不同」會提示；共用中的場次改價時提醒重新匯出。
 
 **Architecture:** 三段式：`BackupExporter`（CoreData → `BackupSnapshot`）、`BackupMerger`（**純函式**：兩份 snapshot → 提案＋待決清單 → 依使用者決定產生結果）、`BackupImporter`（結果 → CoreData，**一次存檔**，失敗 rollback）。刪除、復原、重算庫存一律呼叫第 1 批的 `SoftDeleteOps`／`StockRecalculator`，不另寫一份。檔案存取與 iCloud 包在 `BackupStore`（可注入目錄，方便測試）。
 
@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md`（§7–§9、§12；§7.4、§9.5 為 2026-11-13 新增）
 
-**Branch:** 第 1 批計畫（`docs/superpowers/plans/2026-11-12-remove-firebase-soft-delete.md`）全部完成後，**從 `feature/RemoveFirebaseSync` 開 `feature/LocalBackup`**。本計畫依賴第 1 批的 `deletedAt`、`deletedWithEvent`、`SoftDeleteOps`、`StockRecalculator`、`InventoryLedger`、`DeviceName`、`PaymentQRCodePreference`、多付款碼。**兩批都完成後才一起併入 `develop`**（使用者 2026-11-12 決定；併之前先問使用者）。查看分析與 CSV 改為第 3 批，排在本批之後。
+**Branch:** 第 1 批計畫（`docs/superpowers/plans/2026-11-12-remove-firebase-soft-delete.md`）全部完成後，**從 `feature/RemoveFirebaseSync` 開 `feature/LocalBackup`**。本計畫依賴第 1 批的 `deletedAt`、`deletedWithEvent`、`SoftDeleteOps`、`StockRecalculator`、`InventoryLedger`、`DeviceName`、`PaymentQRCodePreference`、多收款碼。**兩批都完成後才一起併入 `develop`**（使用者 2026-11-12 決定；併之前先問使用者）。查看分析與 CSV 改為第 3 批，排在本批之後。
 
 ## Global Constraints
 
@@ -18,8 +18,8 @@
 - 副檔名 **`.tilli`**；格式版本 `BackupCodec.currentFormatVersion = 1`；比 App 新的版本拒絕匯入並提示更新 App。
 - 自動備份：App 切到背景、上次備份後有任何 `updatedAt` 較新、且距上次備份 **≥ 1 小時** 才備份；保留最近 **7** 份；iCloud 不可用時不報錯。
 - 任何還原開始前先自動備份目前資料一份（本機＋iCloud）。
-- 單一場次檔：一律合併，不提供覆蓋；保留所有 id；含該場次全部流水帳與匯出時勾選的付款碼（依勾選順序）；不含個人資料。
-- 匯入**永不靜默刪除**；付款碼只新增不取代；有交易的商品、類別不列入刪除清單、不自動下架。
+- 單一場次檔：一律合併，不提供覆蓋；保留所有 id；含該場次全部流水帳與匯出時勾選的收款碼（依勾選順序）；不含個人資料。
+- 匯入**永不靜默刪除**；收款碼只新增不取代；有交易的商品、類別不列入刪除清單、不自動下架。
 - 刪除確認清單：預設全勾，**B 有交易的場次預設不勾**；場次列在清單時其子項不另外列。復原清單：預設全勾。兩份清單都在寫入前決定，取消＝整個不寫入。
 - 結帳流程不得被備份或匯入擋住。
 - 「共用中的場次」紀錄只存 `UserDefaults`（key 以場次 id 區分），**不寫進場次資料、不進備份**；改價提醒**只提醒、不擋存檔**。
@@ -76,8 +76,8 @@ func testGarbageIsUnreadable()                   // Data("abc".utf8)、截斷的
 **Interfaces:**
 - Consumes: Task 1 型別；`BundleImageStore.load`（原始檔案 Data，新增 `static func data(for id: UUID) -> Data?` 若沒有）；`DeviceName.current()`。
 - Produces: `enum BackupExporter { static func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [], context: NSManagedObjectContext, deviceName: String, appVersion: String, now: Date) throws -> BackupSnapshot }`
-  - `.full`：所有 entity（含已刪除）、所有付款碼（含已刪除）、個人資料、所有套餐照片；忽略 `qrCodeIds`。
-  - `.event(id)`：該場次＋其類別、商品（含已刪除）、該場次全部交易／作廢／異動、該場次套餐照片、`qrCodeIds` 指定的付款碼**依傳入順序**；`profile == nil`。
+  - `.full`：所有 entity（含已刪除）、所有收款碼（含已刪除）、個人資料、所有套餐照片；忽略 `qrCodeIds`。
+  - `.event(id)`：該場次＋其類別、商品（含已刪除）、該場次全部交易／作廢／異動、該場次套餐照片、`qrCodeIds` 指定的收款碼**依傳入順序**；`profile == nil`。
 
 - [ ] **Step 1: 寫失敗的測試**
 
@@ -127,7 +127,7 @@ struct MergeProposal: Equatable {
 struct MergeDecision: Equatable { var delete: Set<MergeItemRef>; var restoreEventIds: Set<UUID> }
 struct MergeResult: Equatable {
     let snapshot: BackupSnapshot            // 已套用「保留」（updatedAt = now）
-    let deletions: [MergeItemRef]           // 只含 event／category／product，交給 Importer 用 SoftDeleteOps 套用（套餐、折扣、付款碼的刪除 resolve 已直接寫進 snapshot：deletedAt = now、付款碼 imageData = nil，套餐照片 id 列在 deletedBundleImageIds）
+    let deletions: [MergeItemRef]           // 只含 event／category／product，交給 Importer 用 SoftDeleteOps 套用（套餐、折扣、收款碼的刪除 resolve 已直接寫進 snapshot：deletedAt = now、收款碼 imageData = nil，套餐照片 id 列在 deletedBundleImageIds）
     let deletedBundleImageIds: [UUID]       // Importer 存檔成功後刪這些套餐照片檔
     let restoreEventIds: [UUID]             // 交給 Importer 用 SoftDeleteOps.restoreEvent
     let affectedProductIds: Set<UUID>       // 交給 StockRecalculator
@@ -152,7 +152,7 @@ enum PriceMismatchFinder {
 - A 在、B 已刪：一律維持刪除；若為**場次**且（A 的 `updatedAt` > B 的 `deletedAt`，或 A 帶來 B 沒有的該場次交易）→ `restores`（兩個原因分別填 `restoredElsewhere`、`newTransactionCount`）。
 - 兩邊都刪 → 維持刪除。
 - 套餐、折扣在場次 JSON 內逐筆照同樣規則（`bundle`／`discount` ref）。
-- 付款碼以 id 合併，永不取代 B 的其他付款碼。個人資料 `updatedAt` 新者勝（單一場次檔沒有個人資料，不動 B 的）。
+- 收款碼以 id 合併，永不取代 B 的其他收款碼。個人資料 `updatedAt` 新者勝（單一場次檔沒有個人資料，不動 B 的）。
 - `resolve`：未選刪除的 `deletions` 項目在 snapshot 裡 `updatedAt = now`；`affectedProductIds` = 有新異動或被刪除／復原的商品。
 
 - [ ] **Step 1: 寫失敗的測試**（每條對應 spec §12.1 的編號）
@@ -271,7 +271,7 @@ func testListIncludesNotDownloadedPlaceholder()  // Review Focus 2：目錄有 "
 **Files:**
 - Create:
   - `Tilli/ViewModel/MyPage/BackupViewModel.swift`、`Tilli/View/MyPage/BackupView.swift`（「我的」頁備份區進入：上次備份時間、iCloud 狀態、「匯出備份」、「從備份還原」清單＋「從檔案選擇」）
-  - `Tilli/ViewModel/EventsPage/ExportEventViewModel.swift`、`Tilli/View/EventsPage/ExportEventView.swift`（付款碼勾選清單，預設全勾）
+  - `Tilli/ViewModel/EventsPage/ExportEventViewModel.swift`、`Tilli/View/EventsPage/ExportEventView.swift`（收款碼勾選清單，預設全勾）
   - `Tilli/ViewModel/MyPage/ImportFlowViewModel.swift`、`Tilli/View/MyPage/ImportFlowView.swift`（步驟：選覆蓋／合併 → 刪除確認清單 → 復原清單 → 寫入 → 結果）
 - Modify: `Tilli/Info.plist`（`UTExportedTypeDeclarations`：`com.little.neroli.studio.tilli.backup`，conforms to `public.data`，副檔名 `tilli`；`CFBundleDocumentTypes` 指向它）、`Tilli/TilliApp.swift`（`.onOpenURL` → 開 `ImportFlowView`）、`Tilli/View/MyPage/MyView.swift`、`Tilli/View/EventsPage/EventsView.swift`（場次 ⋯ 選單加「匯出這個場次」）
 - Test: `TilliTests/ImportFlowViewModelTests.swift`、`TilliTests/ExportEventViewModelTests.swift`
@@ -279,7 +279,7 @@ func testListIncludesNotDownloadedPlaceholder()  // Review Focus 2：目錄有 "
 **Interfaces:**
 - Consumes: Task 1–5 全部。
 - Produces:
-  - `ImportFlowViewModel(data: Data, context:, backupStores:, now: @escaping () -> Date)`，狀態 `enum Step { case chooseMode, confirmDeletions, confirmRestores, finished(ImportSummary), failed(BackupError) }`；`var allowsOverwrite: Bool`（`scope == .full`）；`var deletionGroups: [(eventName: String?, items: [DeletionCandidate])]`（付款碼放最後一組）；`var selectedDeletions`、`var selectedRestores`（初值 `BackupMerger.defaultDecision`）；`func cancel()`（不寫入）；`func commit()`（先寫「還原前備份」到本機與 iCloud，再 overwrite／applyMerge）；`var shouldPromptDeviceName: Bool`（`!DeviceName.isCustomized()`）。
+  - `ImportFlowViewModel(data: Data, context:, backupStores:, now: @escaping () -> Date)`，狀態 `enum Step { case chooseMode, confirmDeletions, confirmRestores, finished(ImportSummary), failed(BackupError) }`；`var allowsOverwrite: Bool`（`scope == .full`）；`var deletionGroups: [(eventName: String?, items: [DeletionCandidate])]`（收款碼放最後一組）；`var selectedDeletions`、`var selectedRestores`（初值 `BackupMerger.defaultDecision`）；`func cancel()`（不寫入）；`func commit()`（先寫「還原前備份」到本機與 iCloud，再 overwrite／applyMerge）；`var shouldPromptDeviceName: Bool`（`!DeviceName.isCustomized()`）。
   - `struct ImportSummary { newTransactionCount: Int; newProductCount: Int; oversold: [OversoldItem]; priceMismatches: [PriceMismatch] }`
   - `ExportEventViewModel`：`qrCodes`、`selected: [UUID]`（預設全部、維持清單順序）、`func makeFile() throws -> URL`（暫存目錄，交給分享面板；成功後 `SharedEventRegistry.markShared(eventId, at: now)`）。
 - 畫面文字（新 key，中文原文寫在註解）：匯入結果「新增交易 N 筆」「新增商品 N 個」「賣超過庫存」＋「場次・商品　超賣 N 件」＋說明「可能是初始庫存數錯或補貨沒記。到「管理商品」編輯庫存即可修正。」；「價格跟目前不同」＋「場次・商品　以 X 元賣出 N 件（目前 Y 元，差 Z 元）」（負數寫「多收 Z 元」）＋說明「另一台收款時用的是舊價格。交易金額照實際收的記錄，報表不會錯；這裡只是讓你知道差多少。」；刪除清單標題「另一台刪除了這些資料」、說明「勾選的會在這台刪除；沒勾的保留」、有交易場次的警告「這台有 N 筆交易，刪除後畫面上看不到（30 天內可在「最近刪除」復原）」、「這台已有交易，不能刪，只能下架」、按鈕「全部保留」「刪除勾選的 (N)」；復原清單標題「這些場次在這台已刪除」、說明「要復原嗎？」、原因「另一台復原了它」「另一台有 N 筆新交易」、按鈕「復原勾選的 (N)」「都不用」；格式太新「請更新 App 後再匯入」；壞檔「檔案無法讀取」。

@@ -6171,7 +6171,7 @@
       }
     },
     "qrCodeAdd" : {
-      "comment" : "新增付款碼",
+      "comment" : "新增收款碼",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6182,7 +6182,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新增付款碼"
+            "value" : "新增收款碼"
           }
         }
       }
@@ -6208,7 +6208,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add Payment QR Code"
+            "value" : "Add Receiving QR Code"
           }
         },
         "zh-Hant" : {
@@ -7138,18 +7138,18 @@
       }
     },
     "transactionDetailPaymentQRCode" : {
-      "comment" : "付款碼",
+      "comment" : "收款碼",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Payment QR Code"
+            "value" : "Receiving QR Code"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "付款碼"
+            "value" : "收款碼"
           }
         }
       }

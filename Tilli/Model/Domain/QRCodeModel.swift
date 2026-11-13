@@ -2,7 +2,7 @@
 //  QRCodeModel.swift
 //  Tilli
 //
-//  付款碼（電子支付用的收款 QR code 圖片＋名稱）。
+//  收款碼（電子支付用的收款 QR code 圖片＋名稱）。
 //
 
 import SwiftUI

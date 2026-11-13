@@ -2,7 +2,7 @@
 //  QRCodeEditViewModel.swift
 //  Tilli
 //
-//  新增或編輯一個付款碼：名稱、圖片、儲存、設為這台預設。`code` 為 nil 表示新增。
+//  新增或編輯一個收款碼：名稱、圖片、儲存、設為這台預設。`code` 為 nil 表示新增。
 //
 
 import SwiftUI

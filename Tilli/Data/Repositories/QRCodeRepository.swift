@@ -2,7 +2,7 @@
 //  QRCodeRepository.swift
 //  Tilli
 //
-//  付款碼的新增、改名換圖、排序、軟刪除。讀取只取未刪除的、依 `sortOrder` 排序。
+//  收款碼的新增、改名換圖、排序、軟刪除。讀取只取未刪除的、依 `sortOrder` 排序。
 //
 
 import CoreData
@@ -22,7 +22,7 @@ class QRCodeRepository: ObservableObject {
         qrCodes = fetchEntities().map { $0.toModel() }
     }
 
-    /// 新增付款碼，排在最後
+    /// 新增收款碼，排在最後
     @discardableResult
     func add(name: String, imageData: Data?, now: Date = Date()) -> QRCodeModel {
         let nextOrder = (fetchEntities().map { Int($0.sortOrder) }.max() ?? -1) + 1

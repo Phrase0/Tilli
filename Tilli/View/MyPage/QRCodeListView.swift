@@ -2,7 +2,7 @@
 //  QRCodeListView.swift
 //  Tilli
 //
-//  付款碼清單：新增、拖曳排序、滑動刪除、點進編輯；★ 標示這台的預設。
+//  收款碼清單：新增、拖曳排序、滑動刪除、點進編輯；★ 標示這台的預設。
 //
 
 import SwiftUI
@@ -11,6 +11,8 @@ struct QRCodeListView: View {
 
     @EnvironmentObject var qrCodeDataManager: QRCodeRepository
     @StateObject private var viewModel = QRCodeListViewModel()
+    /// 排序模式（只影響畫面：顯示拖曳把手）
+    @State private var editMode: EditMode = .inactive
 
     var body: some View {
         ZStack {
@@ -50,6 +52,7 @@ struct QRCodeListView: View {
                     }
                 }
                 .scrollContentBackground(.hidden)
+                .environment(\.editMode, $editMode)
             }
         }
         // 我的收款碼
@@ -59,12 +62,18 @@ struct QRCodeListView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack {
                     if qrCodeDataManager.qrCodes.count >= 2 {
-                        EditButton()
+                        // 排序（與管理商品的排序按鈕同一個 icon）；排序中再按一次結束
+                        Button {
+                            editMode = editMode.isEditing ? .inactive : .active
+                        } label: {
+                            Image(systemName: editMode.isEditing ? "checkmark" : "arrow.up.arrow.down")
+                        }
+                        .accessibilityLabel(Text("inventoryReorderButton"))
                     }
                     Button {
                         viewModel.showingNewCode = true
                     } label: {
-                        // 新增付款碼
+                        // 新增收款碼
                         Image(systemName: "plus")
                             .accessibilityLabel(Text("qrCodeAdd"))
                     }

@@ -2,7 +2,7 @@
 //  QRCodeEditView.swift
 //  Tilli
 //
-//  新增或編輯一個付款碼：名稱、圖片、「設為預設」（這台）。`code` 為 nil 表示新增。
+//  新增或編輯一個收款碼：名稱、圖片、「設為預設」（這台）。`code` 為 nil 表示新增。
 //
 
 import SwiftUI
@@ -56,7 +56,7 @@ struct QRCodeEditView: View {
                 .padding(DesignSystem.Spacing.lg)
             }
         }
-        // 加入收款 QR Code（新增時）／付款碼名稱（編輯時）
+        // 加入收款 QR Code（新增時）／收款碼名稱（編輯時）
         .navigationTitle(viewModel.code?.name ?? String.localized("qrCodeAddTitle"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

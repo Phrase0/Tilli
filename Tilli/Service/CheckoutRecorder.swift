@@ -52,7 +52,7 @@ enum CheckoutRecorder {
             occurredAt: occurredAt,
             appliedDiscounts: safeDiscounts
         )
-        // 付款碼快照只記電子支付；之後改名、刪除都不影響這筆
+        // 收款碼快照只記電子支付；之後改名、刪除都不影響這筆
         if paymentMethod == .ePayment {
             transaction.paymentQRCodeId = paymentQRCode?.id
             transaction.paymentQRCodeName = paymentQRCode?.name
