@@ -433,3 +433,33 @@ func testCheckoutDoesNotTouchEventUpdatedAt()           // 結帳前後 CDEventE
 - [ ] **Step 3: 手動測試** — 依 spec §12.2 執行 **M1、M2、M3、M4、M5**，結果記進 `FEATURE_PLAN_V2.md` 第 1 批（格式比照 V1 的測試紀錄）。失敗項目回到對應 Task 修。
 - [ ] **Step 4: Commit（先問使用者）** `"第 1 批：文件更新與手動測試紀錄"`
 - [ ] **Step 5:** 告訴使用者第 1 批完成，接著從本分支開 `feature/LocalBackup` 執行第 2 批計畫；**不要併入 `develop`**（兩批都完成後才一起併）。
+
+---
+
+### Task 10: 商品績效顯示目前的名稱（使用者 2026-11-13 追加）
+
+匯出場次後改了商品或類別名稱，商品績效的排行、類別排行、「折扣最多的商品」目前顯示「最先讀到的那筆交易」裡的快照名稱，可能是舊名。統計本身（依 `productId`／`categoryId` 合併）不受影響。
+
+**Files:**
+- Modify: `Tilli/ViewModel/ReportsPage/ProductPerformanceViewModel.swift`（`calculateTopProducts` 約第 188–189 行、類別統計約第 291 行、`findHighestDiscountProduct` 約第 396 行）
+- Test: `TilliTests/ProductPerformanceViewModelTests.swift`（沒有就新增）
+
+**規則：**
+- 商品或類別在 `dataSource`（未刪除）裡找得到 → 顯示**目前**的名稱；找不到（已刪除）→ 用交易快照的名稱。
+- 只改報表的「顯示名稱」；交易明細、交易紀錄 CSV 維持快照（那是當時的紀錄）。
+- 查名稱集中在 ViewModel 的一個 private 函式，三處共用，不各寫一份。
+
+- [ ] **Step 1: 寫失敗的測試**
+
+```swift
+func testRankingShowsCurrentProductNameAfterRename()     // 交易快照「抹茶」、商品現在叫「抹茶大福」→ 排行顯示「抹茶大福」，銷量合在同一列
+func testRankingShowsSnapshotNameForDeletedProduct()     // 商品已刪除 → 顯示交易裡的名稱
+func testCategoryRankingShowsCurrentCategoryName()
+func testHighestDiscountProductShowsCurrentName()
+```
+
+- [ ] **Step 2: 跑測試確認失敗**
+- [ ] **Step 3: 實作**
+- [ ] **Step 4: 跑全部測試** Expected: PASS
+- [ ] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批 1.16 標完成、「實作與計畫的差異」加一列（計畫外追加）。
+- [ ] **Step 6: Commit（先問使用者）** `"第 1 批：商品績效顯示商品與類別目前的名稱"`

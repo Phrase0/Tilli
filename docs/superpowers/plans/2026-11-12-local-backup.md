@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 攤商可以匯出 `.tilli` 備份（整個 App 或單一場次＋選定付款碼），自動備份到 iCloud Drive，並在另一台以「覆蓋」或「合併」匯入；合併時別台刪除的資料先問、已刪除場次可選擇復原、超賣會提示。
+**Goal:** 攤商可以匯出 `.tilli` 備份（整個 App 或單一場次＋選定付款碼），自動備份到 iCloud Drive，並在另一台以「覆蓋」或「合併」匯入；合併時別台刪除的資料先問、已刪除場次可選擇復原、超賣與「價格跟目前不同」會提示；共用中的場次改價時提醒重新匯出。
 
 **Architecture:** 三段式：`BackupExporter`（CoreData → `BackupSnapshot`）、`BackupMerger`（**純函式**：兩份 snapshot → 提案＋待決清單 → 依使用者決定產生結果）、`BackupImporter`（結果 → CoreData，**一次存檔**，失敗 rollback）。刪除、復原、重算庫存一律呼叫第 1 批的 `SoftDeleteOps`／`StockRecalculator`，不另寫一份。檔案存取與 iCloud 包在 `BackupStore`（可注入目錄，方便測試）。
 
 **Tech Stack:** Swift / SwiftUI / CoreData / `JSONEncoder`（單一 JSON 檔，圖片為 base64）/ iCloud Documents（ubiquity container）/ `UIApplication.beginBackgroundTask` / XCTest。
 
-**Spec:** `docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md`（§7–§9、§12）
+**Spec:** `docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md`（§7–§9、§12；§7.4、§9.5 為 2026-11-13 新增）
 
 **Branch:** 第 1 批計畫（`docs/superpowers/plans/2026-11-12-remove-firebase-soft-delete.md`）全部完成後，**從 `feature/RemoveFirebaseSync` 開 `feature/LocalBackup`**。本計畫依賴第 1 批的 `deletedAt`、`deletedWithEvent`、`SoftDeleteOps`、`StockRecalculator`、`InventoryLedger`、`DeviceName`、`PaymentQRCodePreference`、多付款碼。**兩批都完成後才一起併入 `develop`**（使用者 2026-11-12 決定；併之前先問使用者）。查看分析與 CSV 改為第 3 批，排在本批之後。
 
@@ -22,6 +22,8 @@
 - 匯入**永不靜默刪除**；付款碼只新增不取代；有交易的商品、類別不列入刪除清單、不自動下架。
 - 刪除確認清單：預設全勾，**B 有交易的場次預設不勾**；場次列在清單時其子項不另外列。復原清單：預設全勾。兩份清單都在寫入前決定，取消＝整個不寫入。
 - 結帳流程不得被備份或匯入擋住。
+- 「共用中的場次」紀錄只存 `UserDefaults`（key 以場次 id 區分），**不寫進場次資料、不進備份**；改價提醒**只提醒、不擋存檔**。
+- 價格不一致只比對**新併入**的交易與合併**後**的商品價格；只提示、不改任何資料。
 
 ## Review Focus
 
@@ -135,6 +137,12 @@ enum BackupMerger {
     static func resolve(_ p: MergeProposal, local: BackupSnapshot, decision: MergeDecision, now: Date) -> MergeResult
     static func defaultDecision(for p: MergeProposal) -> MergeDecision   // 依 defaultSelected、restores 全勾
 }
+
+// spec §9.5：只比對新併入的交易；同場次、同商品、同快照單價合成一列；同價、已刪除商品不列
+struct PriceMismatch: Equatable { let eventName: String; let productName: String; let soldPrice: Decimal; let currentPrice: Decimal; let quantity: Int; var difference: Decimal /* (current − sold) × quantity，用 MoneyHelper */ }
+enum PriceMismatchFinder {
+    static func find(newTransactions: [TransactionModel], products: [ProductModel], eventNames: [UUID: String]) -> [PriceMismatch]
+}
 ```
 
 規則（spec §9，逐條對應測試）：
@@ -169,6 +177,9 @@ func testRestoreCandidateListsBothReasonsOnce_71b()
 func testBundleAndDiscountMergePerItem_72()
 func testQRCodesAddedNeverReplaced_73()
 func testProfileNewerWins_74()
+func testPriceMismatchListsOldPriceWithDifference_90()  // 60 元 3 件、目前 70 → difference 30；同價不列
+func testPriceMismatchSplitsByDistinctOldPrice_91()     // 60、65 → 兩列
+func testPriceMismatchIgnoresExistingAndDeleted_92()    // newTransactions 以外不比；已刪除商品不列
 func testMergingOwnBackupChangesNothing()            // Review Focus 1：propose(local: s, incoming: s) → 無 deletions/blocked/restores、newTransactionCount 0、merged == s
 func testMergingSameFileTwiceIsIdempotent_86()
 ```
@@ -190,6 +201,8 @@ func testMergingSameFileTwiceIsIdempotent_86()
 - Produces:
   - `enum BackupImporter { static func overwrite(with s: BackupSnapshot, context: NSManagedObjectContext) throws; static func applyMerge(_ r: MergeResult, incomingScope: BackupScope, incomingQRCodeIds: [UUID], context: NSManagedObjectContext, now: Date) throws -> [OversoldItem] }`
   - `struct OversoldItem: Equatable { let eventName: String; let productName: String; let count: Int }`（`count` = 超賣件數，正數）
+  - `applyMerge` 改回傳 `struct MergeReport: Equatable { let oversold: [OversoldItem]; let priceMismatches: [PriceMismatch] }`（存檔成功後，用 Task 3 `PriceMismatchFinder` 比對本次新併入的交易與合併後的商品）。
+  - `incomingScope == .event(id)` 匯入成功後呼叫 `SharedEventRegistry.markShared(id, at: now)`（Task 6b）。
   - `extension Notification.Name { static let localDataDidChange }`：匯入成功後發送；`EventDataSource` 收到就重新載入。
   - 兩個方法都是「全部寫進 context → 一次 `save()`」；任何錯誤 `rollback()` 並 throw `BackupError.writeFailed`；套餐照片檔在存檔成功後才寫入／刪除。
   - `applyMerge`：upsert snapshot 每筆 → `SoftDeleteOps` 套用 `deletions` 與 `restoreEventIds` → `StockRecalculator.recompute(affectedProductIds)` → 回傳 `stock < 0` 的商品。`incomingScope == .event(id)` 且 `incomingQRCodeIds` 非空時，`PaymentQRCodePreference.setLastUsed(incomingQRCodeIds[0], eventId: id)`。
@@ -205,6 +218,8 @@ func testMergeRecomputesStockAndReportsOversold() // 兩邊各賣 6、初始 10 
 func testFailureRollsBackEverything_78()          // 注入會在 save 失敗的情況（例如寫入違反驗證的 entity）→ context 無變更
 func testEventImportSetsLastUsedQRCode_79()
 func testImportPostsLocalDataDidChange()          // Review Focus 4
+func testMergeReportsPriceMismatchesAfterMerge()  // 合併後價格 70、新交易 60 → MergeReport.priceMismatches 一筆
+func testEventImportMarksEventShared_93()         // UserDefaults 有紀錄、場次 updatedAt 不變
 ```
 
 - [ ] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
@@ -265,9 +280,9 @@ func testListIncludesNotDownloadedPlaceholder()  // Review Focus 2：目錄有 "
 - Consumes: Task 1–5 全部。
 - Produces:
   - `ImportFlowViewModel(data: Data, context:, backupStores:, now: @escaping () -> Date)`，狀態 `enum Step { case chooseMode, confirmDeletions, confirmRestores, finished(ImportSummary), failed(BackupError) }`；`var allowsOverwrite: Bool`（`scope == .full`）；`var deletionGroups: [(eventName: String?, items: [DeletionCandidate])]`（付款碼放最後一組）；`var selectedDeletions`、`var selectedRestores`（初值 `BackupMerger.defaultDecision`）；`func cancel()`（不寫入）；`func commit()`（先寫「還原前備份」到本機與 iCloud，再 overwrite／applyMerge）；`var shouldPromptDeviceName: Bool`（`!DeviceName.isCustomized()`）。
-  - `struct ImportSummary { newTransactionCount: Int; newProductCount: Int; oversold: [OversoldItem] }`
-  - `ExportEventViewModel`：`qrCodes`、`selected: [UUID]`（預設全部、維持清單順序）、`func makeFile() throws -> URL`（暫存目錄，交給分享面板）。
-- 畫面文字（新 key，中文原文寫在註解）：匯入結果「新增交易 N 筆」「新增商品 N 個」「賣超過庫存」＋「場次・商品　超賣 N 件」＋說明「可能是初始庫存數錯或補貨沒記。到「管理商品」編輯庫存即可修正。」；刪除清單標題「另一台刪除了這些資料」、說明「勾選的會在這台刪除；沒勾的保留」、有交易場次的警告「這台有 N 筆交易，刪除後畫面上看不到（30 天內可在「最近刪除」復原）」、「這台已有交易，不能刪，只能下架」、按鈕「全部保留」「刪除勾選的 (N)」；復原清單標題「這些場次在這台已刪除」、說明「要復原嗎？」、原因「另一台復原了它」「另一台有 N 筆新交易」、按鈕「復原勾選的 (N)」「都不用」；格式太新「請更新 App 後再匯入」；壞檔「檔案無法讀取」。
+  - `struct ImportSummary { newTransactionCount: Int; newProductCount: Int; oversold: [OversoldItem]; priceMismatches: [PriceMismatch] }`
+  - `ExportEventViewModel`：`qrCodes`、`selected: [UUID]`（預設全部、維持清單順序）、`func makeFile() throws -> URL`（暫存目錄，交給分享面板；成功後 `SharedEventRegistry.markShared(eventId, at: now)`）。
+- 畫面文字（新 key，中文原文寫在註解）：匯入結果「新增交易 N 筆」「新增商品 N 個」「賣超過庫存」＋「場次・商品　超賣 N 件」＋說明「可能是初始庫存數錯或補貨沒記。到「管理商品」編輯庫存即可修正。」；「價格跟目前不同」＋「場次・商品　以 X 元賣出 N 件（目前 Y 元，差 Z 元）」（負數寫「多收 Z 元」）＋說明「另一台收款時用的是舊價格。交易金額照實際收的記錄，報表不會錯；這裡只是讓你知道差多少。」；刪除清單標題「另一台刪除了這些資料」、說明「勾選的會在這台刪除；沒勾的保留」、有交易場次的警告「這台有 N 筆交易，刪除後畫面上看不到（30 天內可在「最近刪除」復原）」、「這台已有交易，不能刪，只能下架」、按鈕「全部保留」「刪除勾選的 (N)」；復原清單標題「這些場次在這台已刪除」、說明「要復原嗎？」、原因「另一台復原了它」「另一台有 N 筆新交易」、按鈕「復原勾選的 (N)」「都不用」；格式太新「請更新 App 後再匯入」；壞檔「檔案無法讀取」。
 
 - [ ] **Step 1: 寫失敗的測試**
 
@@ -279,6 +294,8 @@ func testCommitWritesPreRestoreBackupFirst_75()     // 兩個 store 都多一份
 func testUnreadableAndNewerFormatSurfaceAsFailed()  // .failed(.unreadable) / .failed(.newerFormat(2))
 func testPromptsDeviceNameWhenNotCustomized()       // Review Focus 5
 func testExportEventDefaultsToAllQRCodesInListOrder()
+func testExportEventMarksEventShared_93()
+func testSummaryCarriesPriceMismatches()
 ```
 
 - [ ] **Step 2–4:** 跑測試確認失敗 → 實作 ViewModel → PASS
@@ -286,6 +303,35 @@ func testExportEventDefaultsToAllQRCodesInListOrder()
 - [ ] **Step 6: 文件** — `pages.md` 新增 `BackupView`、`ExportEventView`、`ImportFlowView`；新增 `docs/architecture/sequences/07-backup-merge.md`（匯出 → 傳送 → 匯入 → 清單 → 寫入）。
 - [ ] **Step 7: 跑全部測試** Expected: PASS
 - [ ] **Step 8: Commit（先問使用者）** `"第 2 批：備份、還原與合併畫面"`
+
+---
+
+### Task 6b: 共用中的場次：改價提醒（spec §7.4）
+
+**Files:**
+- Create: `Tilli/Utilities/SharedEventRegistry.swift`
+- Modify: `Tilli/ViewModel/InventoryPage/AddNewProductViewModel.swift`、`Tilli/View/InventoryPage/AddNewProductView.swift`、`Tilli/ViewModel/InventoryPage/BundleFormViewModel.swift` 與其 View、`Tilli/ViewModel/EventsPage/AddEventViewModel.swift` 與其 View（折扣）、`docs/CONVENTIONS.md`（列入共用計算元件）
+- Test: `TilliTests/SharedEventRegistryTests.swift`、相關 ViewModel 測試
+
+**Interfaces:**
+- Produces:
+  - `enum SharedEventRegistry { static func markShared(_ eventId: UUID, at: Date, defaults: UserDefaults = .standard); static func lastSharedAt(_ eventId: UUID, defaults:) -> Date?; static func isShared(_ event: EventModel, today: Date, defaults:) -> Bool }` — `isShared` = 有紀錄且（`endDate == nil` 或 今天 ≤ `endDate` 那天）。只存 `UserDefaults`。
+  - 三個 ViewModel 存檔成功後設 `@Published var showsRepriceReminder: Bool`：場次 `isShared` 且這次存檔改了商品單價／套餐價格／折扣（新增、修改、刪除）。改名、改圖、調庫存不觸發。
+  - 提示文字（新 key，中文原文寫在註解）：「這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？」按鈕「重新匯出」（開 `ExportEventView`）、「稍後」。
+
+- [ ] **Step 1: 寫失敗的測試**
+
+```swift
+func testIsSharedOnlyWhenMarkedAndNotEnded_94()   // 沒紀錄 false；有紀錄、endDate nil true；endDate 昨天 false；endDate 今天 true
+func testMarkSharedDoesNotTouchEvent_93()         // 場次 updatedAt 不變
+func testPriceChangeOnSharedEventShowsReminder_94()
+func testRenameOrStockChangeDoesNotShowReminder_94()
+func testBundlePriceAndDiscountChangesShowReminder_94()
+func testUnsharedEventNeverShowsReminder_94()
+```
+
+- [ ] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
+- [ ] **Step 5: Commit（先問使用者）** `"第 2 批：共用中場次改價提醒"`
 
 ---
 
@@ -309,5 +355,5 @@ func testDoubleVoidRestocksOnce()                     // M13 的自動版
 
 - [ ] **Step 2–4:** 跑測試確認失敗 → 修正前面 Task 的實作直到 PASS（這組測試不應需要新功能；若需要，回到對應 Task 補測試再修）
 - [ ] **Step 5: 文件** 更新上列檔案；`python3 scripts/build_docs.py --check` Expected: 通過。
-- [ ] **Step 6: 手動測試** 依 spec §12.2 執行 **M6–M15**（兩台實機或兩個模擬器），結果記進 `FEATURE_PLAN_V2.md` 第 2 批。
+- [ ] **Step 6: 手動測試** 依 spec §12.2 執行 **M6–M16**（兩台實機或兩個模擬器），結果記進 `FEATURE_PLAN_V2.md` 第 2 批。
 - [ ] **Step 7: Commit（先問使用者）** `"第 2 批：幫手來回整合測試、文件與手動測試紀錄"`
