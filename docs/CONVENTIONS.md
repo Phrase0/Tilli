@@ -65,6 +65,8 @@ struct POSView: View {
 }
 ```
 
+畫面只讀 ViewModel 的 `@Published` 結果：不在畫面裡直接讀 Repository 的清單（例如 `eventRepository.events`），也不在 `body` 裡呼叫 Repository 現算（例如每張卡片查一次交易摘要）。前者在別的 Repository 寫入時不會更新；後者在 Repository 傳入前算出空值且不會重畫，每次重畫也都重查資料庫。場次頁（`EventsViewModel.load()`）與收銀、交易紀錄、最近刪除都照這個寫法。
+
 **不要用的 pattern：**
 
 | 禁止 pattern | 原因 | 替代方式 |

@@ -7,8 +7,24 @@
 
 import SwiftUI
 
+/// 場次卡片上的有效交易筆數與金額（作廢的交易不算）
+struct EventSummary: Equatable {
+    let count: Int
+    let total: Decimal
+
+    static let empty = EventSummary(count: 0, total: 0)
+}
+
+/// 場次頁（列表與月曆兩種模式）的 ViewModel。
+///
+/// 畫面只讀這裡的 `events`、`summary(for:)`；資料在 `load()` 一次從 Repository 讀好，
+/// 頁面出現時與每次寫入場次後各讀一次，別的 Repository 改過的場次資料也會跟著更新。
 class EventsViewModel: ObservableObject {
     @Published var displayMode: EventsDisplayMode = .list
+
+    /// 未刪除的場次（Repository 讀出的順序）
+    @Published private(set) var events: [EventModel] = []
+    @Published private(set) var summaries: [UUID: EventSummary] = [:]
 
     // MARK: - 批次選取相關狀態
     @Published var isSelectionMode = false
@@ -23,15 +39,34 @@ class EventsViewModel: ObservableObject {
     @Published var duplicateEventDateType: EventDateType = .single
     @Published var hasEditedEventName = false
 
+    private var eventRepository: EventRepository?
     private var transactionDataManager: TransactionRepository?
     private var productRepository: ProductRepository?
 
     func updateDataManagers(
+        eventRepository: EventRepository,
         transactionDataManager: TransactionRepository,
         productRepository: ProductRepository
     ) {
+        self.eventRepository = eventRepository
         self.transactionDataManager = transactionDataManager
         self.productRepository = productRepository
+    }
+
+    /// 從 Repository 重新讀場次，並算好每個場次的有效交易筆數與金額
+    func load() {
+        guard let eventRepository, let transactionDataManager else { return }
+        eventRepository.fetchEvents()
+        events = eventRepository.events
+        summaries = Dictionary(uniqueKeysWithValues: events.map { event in
+            let summary = transactionDataManager.effectiveSummary(forEventId: event.id)
+            return (event.id, EventSummary(count: summary.count, total: summary.total))
+        })
+    }
+
+    /// 場次卡片顯示的交易摘要（只讀 `load()` 算好的結果）
+    func summary(for event: EventModel) -> EventSummary {
+        summaries[event.id] ?? .empty
     }
 
     /// 依場次目前的狀態，決定進入工作區時預設停在哪個分頁。
@@ -48,11 +83,6 @@ class EventsViewModel: ObservableObject {
         case .ongoing:   return .pos
         case .completed: return .reports
         }
-    }
-
-    func transactionSummary(for event: EventModel) -> (count: Int, total: Decimal) {
-        guard let manager = transactionDataManager else { return (0, 0) }
-        return manager.effectiveSummary(forEventId: event.id)
     }
 
     /// 結束日期的可選範圍（開始日期的隔天到 +30 天）
@@ -88,16 +118,19 @@ class EventsViewModel: ObservableObject {
         }
     }
 
-    func addEvent(_ newEvent: EventModel, using eventDataManager: EventRepository) {
-        eventDataManager.addEvent(newEvent)
+    func addEvent(_ newEvent: EventModel) {
+        eventRepository?.addEvent(newEvent)
+        load()
     }
 
-    func updateEvent(_ updatedEvent: EventModel, using eventDataManager: EventRepository) {
-        eventDataManager.updateEvent(updatedEvent)
+    func updateEvent(_ updatedEvent: EventModel) {
+        eventRepository?.updateEvent(updatedEvent)
+        load()
     }
 
-    func deleteEvent(_ event: EventModel, using eventDataManager: EventRepository) {
-        eventDataManager.deleteEvent(event.id)
+    func deleteEvent(_ event: EventModel) {
+        eventRepository?.deleteEvent(event.id)
+        load()
     }
 
     func duplicateEvent(
@@ -105,16 +138,16 @@ class EventsViewModel: ObservableObject {
         newTitle: String,
         newStartDate: Date,
         newEndDate: Date?,
-        newDateType: EventDateType,
-        using eventDataManager: EventRepository
+        newDateType: EventDateType
     ) -> EventModel? {
-        let duplicatedEvent = eventDataManager.duplicateEvent(
+        let duplicatedEvent = eventRepository?.duplicateEvent(
             originalEventId: originalEvent.id,
             newTitle: newTitle,
             newStartDate: newStartDate,
             newEndDate: newEndDate,
             newDateType: newDateType
         )
+        load()
         return duplicatedEvent
     }
 
@@ -147,7 +180,7 @@ class EventsViewModel: ObservableObject {
         hasEditedEventName = true
     }
 
-    func confirmDuplicateEvent(using eventDataManager: EventRepository) {
+    func confirmDuplicateEvent() {
         guard let eventToDuplicate = eventToDuplicate,
               !duplicateEventName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return
@@ -169,8 +202,7 @@ class EventsViewModel: ObservableObject {
             newTitle: duplicateEventName.trimmingCharacters(in: .whitespacesAndNewlines),
             newStartDate: duplicateEventDate,
             newEndDate: endDate,
-            newDateType: duplicateEventDateType,
-            using: eventDataManager
+            newDateType: duplicateEventDateType
         )
 
         closeDuplicateDialog()
@@ -230,10 +262,11 @@ class EventsViewModel: ObservableObject {
         selectedEventIds.isEmpty
     }
 
-    func deleteSelectedEvents(using eventDataManager: EventRepository) {
+    func deleteSelectedEvents() {
         for eventId in selectedEventIds {
-            eventDataManager.deleteEvent(eventId)
+            eventRepository?.deleteEvent(eventId)
         }
         exitSelectionMode()
+        load()
     }
 }

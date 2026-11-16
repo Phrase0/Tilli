@@ -31,7 +31,7 @@ struct EventsView: View {
     @State private var selectedEvent: EventModel? = nil
 
     private var displayedEvents: [EventModel] {
-        eventsVM.sortedFilteredEvents(by: searchText, from: eventDataManager.events)
+        eventsVM.sortedFilteredEvents(by: searchText, from: eventsVM.events)
     }
 
     private var ongoingEvents: [EventModel] {
@@ -57,6 +57,8 @@ struct EventsView: View {
                 case .calendar:
                     EventsCalendarView(
                         calendarVM: calendarVM,
+                        events: eventsVM.events,
+                        summary: eventsVM.summary(for:),
                         onSelectEvent: { event in
                             selectedEvent = event
                         },
@@ -119,15 +121,16 @@ struct EventsView: View {
             // 從場次頁以外的頁面返回時（下一頁、設定頁等），一律收起鍵盤
             isSearchFocused = false
             eventsVM.updateDataManagers(
+                eventRepository: eventDataManager,
                 transactionDataManager: transactionDataManager,
                 productRepository: productRepository
             )
-            calendarVM.updateDataManagers(transactionDataManager: transactionDataManager)
+            eventsVM.load()
         }
         .sheet(isPresented: $showAddEventSheet) {
             NavigationStack {
                 AddEventView(onSave: { newEvent in
-                    eventsVM.addEvent(newEvent, using: eventDataManager)
+                    eventsVM.addEvent(newEvent)
                     showAddEventSheet = false
                 })
             }
@@ -137,7 +140,7 @@ struct EventsView: View {
         .sheet(item: $editingEvent) { event in
             NavigationStack {
                 AddEventView(eventToEdit: event, onSave: { updateEvent in
-                    eventsVM.updateEvent(updateEvent, using: eventDataManager)
+                    eventsVM.updateEvent(updateEvent)
                     editingEvent = nil
                 })
             }
@@ -146,7 +149,7 @@ struct EventsView: View {
         }
         .alert("eventsDeleteConfirmTitle", isPresented: $showDeleteConfirmation, presenting: eventToDelete) { event in
             Button("commonDelete", role: .destructive) {
-                eventsVM.deleteEvent(event, using: eventDataManager)
+                eventsVM.deleteEvent(event)
             }
             Button("commonCancel", role: .cancel) { }
         } message: { _ in
@@ -154,7 +157,7 @@ struct EventsView: View {
         }
         .alert("eventsDeleteBatchTitle \(eventsVM.selectedCount)", isPresented: $showBatchDeleteConfirmation) {
             Button("commonDelete", role: .destructive) {
-                eventsVM.deleteSelectedEvents(using: eventDataManager)
+                eventsVM.deleteSelectedEvents()
             }
             Button("commonCancel", role: .cancel) { }
         } message: {
@@ -349,7 +352,7 @@ struct EventsView: View {
 
     @ViewBuilder
     private func eventCard(_ event: EventModel, style: EventCardStyle) -> some View {
-        let summary = eventsVM.transactionSummary(for: event)
+        let summary = eventsVM.summary(for: event)
         switch style {
         case .standard:
             EventCardView(
@@ -465,7 +468,7 @@ struct EventsView: View {
 
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("commonConfirm") {
-                        eventsVM.confirmDuplicateEvent(using: eventDataManager)
+                        eventsVM.confirmDuplicateEvent()
                     }
                     .disabled(eventsVM.isDuplicateButtonDisabled)
                 }

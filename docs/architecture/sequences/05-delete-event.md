@@ -21,8 +21,8 @@ sequenceDiagram
         SoftDeleteOps->>DB: 場次、未刪除的類別與商品標 deletedAt（updatedAt 同步更新）
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
         EventRepository->>DB: 存檔
-        alt 存檔成功
-            EventRepository->>EventRepository: fetchEvents，更新列表（已刪除的不出現）
-        end
     end
+    EventsViewModel->>EventRepository: load()：fetchEvents 重新讀場次
+    EventsViewModel->>EventsViewModel: 算好各場次交易摘要，更新 events／summaries
+    EventsViewModel-->>EventsView: @Published 更新列表（已刪除的不出現）
 ```

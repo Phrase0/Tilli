@@ -521,3 +521,34 @@ func testFailureMessageShownAfterConfirmationCloses() // 失敗時 pendingResult
 - [ ] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批 1.17 標完成、差異表加一列；`CONVENTIONS.md` 共用計算元件加 `BundleDeletionImpact`；`docs/architecture/sequences/03-save-product.md` 若涉及刪除一併更新。
 - [ ] **Step 6: Commit（先問使用者）** `"第 1 批：刪除被套餐／組合使用的商品與類別改為確認後連帶處理，修正確認後提示被吞掉"`
 
+
+### Task 12: 場次頁改用「onAppear → ViewModel 讀取 → @Published」（使用者 2026-11-16 追加）
+
+**現況問題（手動測試發現）：**
+1. 先刪商品（連帶刪掉組合），再到「編輯場次」刪類別，確認視窗仍列出已刪的組合。原因：`AddEventViewModel.deletionImpact` 用場次列表傳進來的 `EventModel.bundles`；場次列表直接讀 `EventRepository.events`，只有 `EventRepository` 自己寫入時才更新，`ProductRepository.deleteProduct` 寫套餐不會讓它更新。存檔本身用資料庫現值，資料沒有寫錯。
+2. 一打開 App，有交易的場次卡片筆數／金額顯示 0。原因：`EventsViewModel`／`EventsCalendarViewModel.transactionSummary` 在畫面裡現算，Repository 在 `onAppear` 才傳入且不觸發重畫；以前靠登入管理（`AuthenticationManager`）的狀態變動順便重畫，第 1 批移除後露出。另外每次重畫（含搜尋每打一個字）每張卡片都查兩次資料庫。
+3. 場次頁是全 App 唯一「畫面直接讀 Repository 清單、在畫面裡現算」的頁面，其他頁（收銀、交易紀錄、最近刪除）都是 `onAppear` → ViewModel 讀取 → `@Published`。
+
+**Files:**
+- Modify: `Tilli/ViewModel/EventsPage/EventsViewModel.swift`、`Tilli/View/EventsPage/EventsView.swift`、`Tilli/ViewModel/EventsPage/EventsCalendarViewModel.swift`、`Tilli/View/EventsPage/EventsCalendarView.swift`、`Tilli/ViewModel/EventsPage/AddEventViewModel.swift`、`Tilli/Data/Repositories/ProductRepository.swift`、`docs/CONVENTIONS.md`
+- Test: `TilliTests/EventsViewModelLoadTests.swift`、`TilliTests/CategoryDeletionImpactFreshnessTests.swift`
+
+**Interfaces:**
+- `EventsViewModel`：`@Published private(set) var events: [EventModel]`、`@Published private(set) var summaries: [UUID: EventSummary]`；`func load()` 從 Repository 重新讀場次並算好每個場次的有效交易筆數／金額（`TransactionRepository.effectiveSummary`）；`func summary(for:) -> EventSummary`（只讀已算好的結果）。新增、編輯、刪除、批次刪除、複製場次後呼叫 `load()`。`EventsView.onAppear` 呼叫 `updateDataManagers(...)` 後 `load()`。
+- 月曆是場次頁的一個模式：`EventsCalendarView` 改讀 `EventsViewModel` 的 `events` 與 `summary(for:)`；`EventsCalendarViewModel` 移除 `transactionDataManager`、`updateDataManagers`、`transactionSummary`。
+- `ProductRepository.fetchBundles(forEventId:) -> [BundleModel]`（未刪除的套餐／組合，取代原本 private 的 `bundles(forEventId:)`）；`AddEventViewModel.deletionImpact` 改用它，跟同頁 `hasProducts` 一樣從 Repository 讀最新資料。
+- `CONVENTIONS.md` 規則 2 補：畫面只讀 ViewModel 的 `@Published` 結果，不在畫面裡讀 Repository 的清單、也不呼叫 Repository 現算。
+
+- [ ] **Step 1: 寫失敗的測試**
+
+```swift
+func testLoadComputesSummariesExcludingVoids()
+func testLoadPicksUpChangesWrittenByOtherRepositories()   // 別的 Repository 寫入後 load() 拿到新資料
+func testCategoryImpactIgnoresBundleAlreadyDeletedWithProduct()
+```
+
+- [ ] **Step 2: 跑測試確認失敗**
+- [ ] **Step 3: 實作**
+- [ ] **Step 4: 跑全部測試** Expected: PASS
+- [ ] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批加 1.18 與差異表；`CONVENTIONS.md` 規則 2。
+- [ ] **Step 6: Commit（使用者 2026-11-16 已同意）** `"第 1 批：場次頁改為 onAppear 由 ViewModel 讀取，修正交易數字與刪類別確認視窗用到舊資料"`

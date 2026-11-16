@@ -10,7 +10,9 @@ import SwiftUI
 struct EventsCalendarView: View {
 
     @ObservedObject var calendarVM: EventsCalendarViewModel
-    @EnvironmentObject var eventDataManager: EventRepository
+    /// 場次頁 `EventsViewModel.load()` 讀好的場次與交易摘要
+    let events: [EventModel]
+    let summary: (EventModel) -> EventSummary
     var onSelectEvent: (EventModel) -> Void
     var onDuplicate: ((EventModel) -> Void)? = nil
     var onEdit: ((EventModel) -> Void)? = nil
@@ -96,7 +98,7 @@ struct EventsCalendarView: View {
     private var calendarGrid: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 0) {
             ForEach(calendarVM.daysInMonth(), id: \.self) { date in
-                let eventsForDate = calendarVM.eventsForDate(date, from: eventDataManager.events)
+                let eventsForDate = calendarVM.eventsForDate(date, from: events)
 
                 CalendarDayCell(
                     date: date,
@@ -138,8 +140,8 @@ struct EventsCalendarView: View {
     // MARK: - Event List
 
     private var calendarEventList: some View {
-        let realEvents = calendarVM.getAllEventsForDate(from: eventDataManager.events)
-        let permanentEvents = calendarVM.getPermanentEvents(from: eventDataManager.events)
+        let realEvents = calendarVM.getAllEventsForDate(from: events)
+        let permanentEvents = calendarVM.getPermanentEvents(from: events)
         let sortByCreatedAt: (EventModel, EventModel) -> Bool = { $0.createdAt < $1.createdAt }
 
         return Group {
@@ -166,12 +168,12 @@ struct EventsCalendarView: View {
     }
 
     private func calendarEventCard(_ event: EventModel) -> some View {
-        let summary = calendarVM.transactionSummary(for: event)
+        let eventSummary = summary(event)
         return EventCardView(
             event: event,
             style: .standard,
-            transactionCount: summary.count,
-            transactionTotal: summary.total,
+            transactionCount: eventSummary.count,
+            transactionTotal: eventSummary.total,
             onDuplicate: { onDuplicate?(event) },
             onEdit: { onEdit?(event) },
             onDelete: { onDelete?(event) }

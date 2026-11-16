@@ -121,7 +121,7 @@ class ProductRepository: ObservableObject {
         do {
             if let entity = try context.fetch(request).first {
                 if entity.price.decimalValue != productModel.price {
-                    let bundles = bundles(forEventId: entity.eventId)
+                    let bundles = fetchBundles(forEventId: entity.eventId)
                     let products = Dictionary(
                         uniqueKeysWithValues: eventProducts(forEventId: entity.eventId).map { ($0.id, $0) }
                     )
@@ -274,8 +274,8 @@ class ProductRepository: ObservableObject {
         }
     }
 
-    /// 讀取場次的套餐／組合設定（守衛用）
-    private func bundles(forEventId eventId: UUID?) -> [BundleModel] {
+    /// 讀取場次目前未刪除的套餐／組合（直接查資料庫，不經場次快照）
+    func fetchBundles(forEventId eventId: UUID?) -> [BundleModel] {
         guard let eventId else { return [] }
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)

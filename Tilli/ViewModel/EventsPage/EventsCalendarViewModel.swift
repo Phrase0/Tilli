@@ -13,15 +13,7 @@ class EventsCalendarViewModel: ObservableObject {
     @Published var selectedDate = Date()
     @Published var showingMonthYearPicker = false
 
-    private var transactionDataManager: TransactionRepository?
-
     private let calendar = Calendar.current
-
-    // MARK: - DataManager
-
-    func updateDataManagers(transactionDataManager: TransactionRepository) {
-        self.transactionDataManager = transactionDataManager
-    }
 
     // MARK: - Calendar
 
@@ -117,15 +109,5 @@ class EventsCalendarViewModel: ObservableObject {
     func getAllEventsForDate(from events: [EventModel]) -> [EventModel] {
         let allEvents = eventsForDate(selectedDate, from: events)
         return allEvents.filter { $0.dateType != .permanent }
-    }
-
-    // MARK: - Transaction Calculations
-
-    /// 計算 Event 的交易摘要（筆數 + 總金額）
-    func transactionSummary(for event: EventModel) -> (count: Int, total: Decimal) {
-        guard let transactionManager = transactionDataManager else {
-            return (count: 0, total: 0)
-        }
-        return transactionManager.effectiveSummary(forEventId: event.id)
     }
 }

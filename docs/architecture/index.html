@@ -97,8 +97,8 @@ a { color: var(--accent); }
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><code>EventsCalendarViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>TransactionRepository</code></dd>
+    <dt>ViewModel</dt><dd><code>EventsCalendarViewModel</code> <code>EventsViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>ProductRepository</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -608,9 +608,8 @@ a { color: var(--accent); }
   EventWorkspaceView --&gt; ReportsViewModel
   EventWorkspaceView --&gt; TransactionRepository
   EventsCalendarView --&gt; CalendarMonthYearPicker
-  EventsCalendarView --&gt; EventRepository
   EventsCalendarView --&gt; EventsCalendarViewModel
-  EventsCalendarViewModel --&gt; TransactionRepository
+  EventsCalendarView --&gt; EventsViewModel
   EventsView --&gt; AddEventView
   EventsView --&gt; EventRepository
   EventsView --&gt; EventWorkspaceView
@@ -1442,10 +1441,10 @@ a { color: var(--accent); }
         SoftDeleteOps-&gt;&gt;DB: 場次、未刪除的類別與商品標 deletedAt（updatedAt 同步更新）
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
         EventRepository-&gt;&gt;DB: 存檔
-        alt 存檔成功
-            EventRepository-&gt;&gt;EventRepository: fetchEvents，更新列表（已刪除的不出現）
-        end
     end
+    EventsViewModel-&gt;&gt;EventRepository: load()：fetchEvents 重新讀場次
+    EventsViewModel-&gt;&gt;EventsViewModel: 算好各場次交易摘要，更新 events／summaries
+    EventsViewModel--&gt;&gt;EventsView: @Published 更新列表（已刪除的不出現）
 </pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時只設定 Firebase（Analytics、Crashlytics），建立各 Repository 放進 environment， 然後直接顯示場次列表。根畫面出現時另外清理圖片：刪除滿 30 天的場次，其商品圖片與套餐照片檔會被清掉（文字資料保留）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
     participant FB as Firebase

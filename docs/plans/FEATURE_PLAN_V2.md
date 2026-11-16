@@ -149,6 +149,7 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 | 1.15 | 多收款碼：可新增多個、排序、預設；結帳可切換並記錄於交易（`PaymentQRCodePreference`） | ✅ 2026-11-12 |
 | 1.16 | **商品績效顯示目前的名稱**（2026-11-13 追加）：商品、類別改名後，商品績效的排行、類別排行、折扣最多的商品顯示目前名稱；已刪除的才用交易快照名稱。計畫 Task 10 | ✅ |
 | 1.17 | **刪除被套餐／組合使用的商品、類別**（2026-11-13 手測後追加，使用者選方案 B）：確認視窗先列出影響；套餐一併刪除、組合拿掉候選（不足 N 件則一併刪除），同一次存檔。順便修「確認後的結果提示被 SwiftUI 吞掉」。規則見套餐設計文件 §4.3（2026-11-13 修訂）；計畫 Task 11 | ✅ |
+| 1.18 | **場次頁改用「`onAppear` → ViewModel 讀取 → `@Published`」**（2026-11-16 手測後追加）：場次列表與月曆的場次、交易筆數／金額改由 `EventsViewModel.load()` 一次讀好；修「一打開 App 交易數字是 0」與「刪商品連帶刪的組合，刪類別時仍列在確認視窗」。計畫 Task 12 | ✅ |
 
 #### 1.1 盤點結果（2026-11-06）
 
@@ -187,6 +188,7 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 | 收款碼編輯頁有自己的 `QRCodeEditViewModel` | 計畫沒列 | Task 8 新增 | 符合 MVVM 規則，編輯頁邏輯不放在 View |
 | 商品績效顯示商品與類別目前的名稱（Task 10） | 計畫外追加 | 手動測試後（2026-11-13）追加：`ProductPerformanceViewModel` 的排行、類別排行、折扣最多的商品改用 `dataSource` 裡目前的名稱，已刪除才用交易快照；交易明細與交易紀錄 CSV 維持快照 | 匯出場次後改名，報表顯示最先讀到那筆交易的舊名稱 |
 | 刪除被套餐／組合使用的商品、類別（Task 11） | 計畫外追加；brief 列的確認文字三種列共用 | 手動測試後（2026-11-13）追加：`BundleDeletionImpact` 算影響，`SoftDeleteOps.applyBundleImpact` 經 `EventJSONRecords.merged` 寫回，與商品／類別軟刪除同一次存檔、存檔成功後才刪套餐照片；組合修剪列在類別版另用「會移除這個類別的商品」；設定頁同一張表單先後移除多個類別時，後面的確認視窗先扣掉前面已移除的影響；結果提示改為確認視窗關閉後（`InventoryViewModel.alertDidDismiss`）才顯示；移除 `BundleValidator.bundles(referencingAnyOf:)` 與兩個「被套餐使用」拒絕訊息 key | 原本被引用就拒絕，且拒絕訊息在 alert 按鈕動作裡設 `showAlert`，被 SwiftUI 關閉 alert 時蓋掉，看起來「什麼都沒發生」 |
+| 場次頁讀取方式統一（Task 12） | 計畫外追加 | 手動測試後（2026-11-16）追加：`EventsViewModel` 持有 `events`、`summaries`，`load()` 在 `onAppear` 與新增／編輯／刪除／複製場次後執行；月曆改讀 `EventsViewModel` 的資料，`EventsCalendarViewModel` 不再持有 Repository；`ProductRepository.fetchBundles(forEventId:)` 改為公開，編輯場次頁刪類別的影響改用它 | 場次頁原本是唯一「畫面直接讀 `EventRepository.events`、在畫面裡現算交易摘要」的頁面：別的 Repository 改場次資料時列表不更新；交易摘要靠登入管理的狀態變動順便重畫，第 1 批移除登入後一打開 App 顯示 0 |
 
 #### 手動測試紀錄
 
