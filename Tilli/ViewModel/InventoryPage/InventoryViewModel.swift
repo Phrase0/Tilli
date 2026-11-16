@@ -637,9 +637,12 @@ extension InventoryViewModel {
         guard let index = bundles.firstIndex(where: { $0.id == id }) else { return }
         bundles[index].isDisabled = disabled
         saveBundles(bundles)
+        // 從列上的按鈕觸發，沒有開著的確認視窗，失敗訊息直接顯示
+        alertDidDismiss()
     }
 
-    /// 刪除（不論有沒有交易紀錄都能刪；確認由 View 負責），連同本機照片
+    /// 刪除（不論有沒有交易紀錄都能刪；確認由 View 負責），連同本機照片。
+    /// 在確認視窗的按鈕動作裡呼叫：失敗訊息留在 `pendingResultMessage`，視窗關閉後由 View 呼叫 `alertDidDismiss` 顯示
     func deleteBundle(_ id: UUID) {
         let bundles = event.bundles.filter { $0.id != id }
         guard bundles.count != event.bundles.count else { return }
@@ -648,13 +651,13 @@ extension InventoryViewModel {
         }
     }
 
+    /// 失敗訊息放進 `pendingResultMessage`，由 `alertDidDismiss` 顯示
     @discardableResult
     private func saveBundles(_ bundles: [BundleModel]) -> Bool {
         guard let eventRepository else { return false }
         guard eventRepository.saveBundles(bundles, forEventId: event.id) else {
             // 儲存失敗，請再試一次
-            alertMessage = String.localized("bundleSaveFailed")
-            showAlert = true
+            pendingResultMessage = String.localized("bundleSaveFailed")
             return false
         }
         loadData()

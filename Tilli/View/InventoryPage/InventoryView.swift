@@ -105,6 +105,10 @@ struct InventoryView: View {
         } message: { bundle in
             Text("bundleDeleteConfirm \(bundle.name)")
         }
+        // 套餐刪除確認關閉後才顯示結果（例如存檔失敗）
+        .onChange(of: bundlePendingDeletion == nil) { _, isClosed in
+            if isClosed { viewModel.alertDidDismiss() }
+        }
         .shareSheet(
             isPresented: $showShareSheet,
             activityItems: { viewModel.currentShareItems },

@@ -205,4 +205,51 @@ final class InventoryDeletionFlowTests: XCTestCase {
         viewModel.confirmDeletionAction()
         XCTAssertTrue(daifuku.isDisabled, "下架成功")
     }
+
+    // MARK: - 套餐刪除失敗：同樣等確認視窗關閉後才顯示
+
+    func testFailedBundleDeleteShowsMessageAfterDialogClosesAndProductAlertStillPresents() async throws {
+        let viewModel = try makeViewModel()
+        let teaSet = try XCTUnwrap(viewModel.fixedBundles.first)
+        // 場次在別處被刪除 → saveBundles 找不到場次而失敗
+        event.deletedAt = Date()
+        try context.save()
+
+        viewModel.deleteBundle(teaSet.id)
+
+        XCTAssertFalse(viewModel.showAlert, "確認視窗按鈕動作裡不設 showAlert")
+        XCTAssertEqual(viewModel.pendingResultMessage, String.localized("bundleSaveFailed"))
+
+        // View：套餐刪除確認關閉 → alertDidDismiss
+        viewModel.alertDidDismiss()
+        let drained = expectation(description: "main queue drained")
+        DispatchQueue.main.async { drained.fulfill() }
+        await fulfillment(of: [drained], timeout: 1)
+        XCTAssertTrue(viewModel.showAlert, "視窗關閉後顯示失敗訊息")
+        XCTAssertEqual(viewModel.alertMessage, String.localized("bundleSaveFailed"))
+        await dismissAlert(viewModel)
+        XCTAssertFalse(viewModel.showAlert)
+
+        // 之後商品刪除確認仍可出現
+        event.deletedAt = nil
+        try context.save()
+        viewModel.handleDeleteAction(for: products["紅豆"]!.id)
+        XCTAssertTrue(viewModel.showAlert)
+        XCTAssertEqual(viewModel.productPendingDeletion, products["紅豆"]!.id)
+    }
+
+    func testFailedBundleDisableShowsMessageDirectly() async throws {
+        let viewModel = try makeViewModel()
+        let teaSet = try XCTUnwrap(viewModel.fixedBundles.first)
+        event.deletedAt = Date()
+        try context.save()
+
+        viewModel.setBundleDisabled(teaSet.id, true)
+        let drained = expectation(description: "main queue drained")
+        DispatchQueue.main.async { drained.fulfill() }
+        await fulfillment(of: [drained], timeout: 1)
+
+        XCTAssertTrue(viewModel.showAlert, "沒有開著的確認視窗，失敗訊息直接顯示")
+        XCTAssertNil(viewModel.pendingResultMessage)
+    }
 }
