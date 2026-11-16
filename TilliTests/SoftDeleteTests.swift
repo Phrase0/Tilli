@@ -417,15 +417,7 @@ final class SoftDeleteTests: XCTestCase {
         )
         XCTAssertEqual(a.price.decimalValue, 100)
 
-        // 刪商品、移除類別：未刪除時同樣被擋
-        if case .deleted = productRepository.deleteProduct(a.id) { XCTFail("未刪除的套餐會擋刪商品") }
-        XCTAssertNil(a.deletedAt)
-        var removeCategory = EventModel(entity: event)
-        removeCategory.categories = []
-        eventRepository.updateEvent(removeCategory)
-        XCTAssertNil(category.deletedAt, "未刪除的套餐會擋類別移除")
-
-        // 套餐軟刪除後：同樣的操作都放行
+        // 套餐軟刪除後：改價放行；刪商品、移除類別不會再動到已刪除的套餐
         bundle.deletedAt = now
         event.bundlesData = try JSONEncoder().encode([bundle])
         try context.save()
@@ -434,7 +426,36 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertEqual(a.price.decimalValue, 10)
         if case .failed = productRepository.deleteProduct(a.id) { XCTFail("已刪除的套餐不該擋刪商品") }
         XCTAssertNotNil(a.deletedAt)
+        var removeCategory = EventModel(entity: event)
+        removeCategory.categories = []
         eventRepository.updateEvent(removeCategory)
         XCTAssertNotNil(category.deletedAt, "已刪除的套餐不該擋類別移除")
+        XCTAssertEqual(event.storedBundles, [bundle], "已刪除的套餐不重標")
+    }
+
+    // MARK: - 套餐／組合連帶處理（不存檔）
+
+    func testApplyBundleImpactWritesJSONWithoutSaving() throws {
+        let a = UUID(), b = UUID(), c = UUID()
+        let teaSet = BundleModel.fixedMock(name: "下午茶套餐", productIds: [a, b])
+        let combo = BundleModel.comboMock(name: "任選 2 件", count: 2, productIds: [a, b, c])
+        let tooFew = BundleModel.comboMock(name: "雙拼", count: 2, productIds: [a, b])
+        let event = try makeEvent(bundles: [teaSet, combo, tooFew])
+        try context.save()
+        let impact = BundleDeletionImpact.impact(
+            ofDeleting: [a], bundles: event.activeBundles, activeProductIds: [a, b, c]
+        )
+
+        let deletedIds = try XCTUnwrap(SoftDeleteOps.applyBundleImpact(impact, to: event, now: now))
+
+        XCTAssertTrue(context.hasChanges, "ops 不存檔")
+        XCTAssertEqual(Set(deletedIds), [teaSet.id, tooFew.id])
+        let stored = Dictionary(uniqueKeysWithValues: event.storedBundles.map { ($0.id, $0) })
+        XCTAssertEqual(stored.count, 3, "已刪除的留在 JSON")
+        XCTAssertEqual(stored[teaSet.id]?.deletedAt, now)
+        XCTAssertEqual(stored[tooFew.id]?.deletedAt, now)
+        XCTAssertEqual(stored[combo.id]?.productIds, [b, c])
+        XCTAssertEqual(stored[combo.id]?.updatedAt, now)
+        XCTAssertEqual(event.updatedAt, now)
     }
 }

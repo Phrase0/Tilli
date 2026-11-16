@@ -2,7 +2,7 @@
 //  BundleGuardTests.swift
 //  TilliTests
 //
-//  商品被套餐／組合引用時：禁止刪除、禁止改成會讓套餐比原價貴的價格。
+//  商品被套餐／組合引用時：刪除會連帶刪除套餐；禁止改成會讓套餐比原價貴的價格。
 //
 
 import XCTest
@@ -70,7 +70,8 @@ final class BundleGuardTests: XCTestCase {
 
     // MARK: - 刪除守衛
 
-    func testDeletingProductUsedByBundleIsRejectedAndListsBundleNames() throws {
+    func testDeletingProductUsedByBundleDeletesTheBundleToo() throws {
+        // 規則見 BundleDeletionImpact；完整連帶處理測試在 ProductDeletionGuardTests
         let productId = UUID()
         let bundle = BundleModel.fixedMock(name: "雙拼套餐", price: 150, productIds: [productId, UUID()])
         let event = try makeEvent(bundles: [bundle])
@@ -81,14 +82,11 @@ final class BundleGuardTests: XCTestCase {
 
         let result = repository.deleteProduct(productId)
 
-        guard case .failed(let message) = result else {
-            return XCTFail("被套餐引用的商品應回傳 .failed，實際為 \(result)")
+        guard case .deleted = result else {
+            return XCTFail("被套餐引用的商品確認後可刪除，實際為 \(result)")
         }
-        XCTAssertTrue(message.contains("雙拼套餐"), "訊息應列出套餐名，實際為 \(message)")
-        XCTAssertFalse(product.isDeleted)
-        let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
-        XCTAssertEqual(try context.fetch(request).count, 1, "商品應仍存在")
+        XCTAssertNotNil(product.deletedAt)
+        XCTAssertNotNil(event.storedBundles.first?.deletedAt, "套餐一併刪除")
     }
 
     func testDeletingUnreferencedProductWithoutTransactionsStillSucceeds() throws {

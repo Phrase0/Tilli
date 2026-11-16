@@ -20,7 +20,7 @@ enum SoftDelete {
 }
 
 /// 軟刪除的寫入操作：只改 context、**都不存檔**，由呼叫端（Repository）存檔。
-/// 守衛（有交易、被套餐引用）不在這裡，留在 Repository。
+/// 守衛（有交易）不在這裡，留在 Repository。
 enum SoftDeleteOps {
 
     /// 場次、底下尚未刪除的類別與商品都標上 `deletedAt = now`（類別與商品另標 `deletedWithEvent = true`）。
@@ -111,6 +111,25 @@ enum SoftDeleteOps {
         entity.deletedAt = now
         entity.imageData = nil
         entity.touch(at: now)
+    }
+
+    /// 刪商品／類別時連帶處理套餐與組合（規則見 `BundleDeletionImpact`），寫回 `bundlesData`：
+    /// 一併刪除的標 `deletedAt = now`、`updatedAt = now`；修剪的組合寫新 `productIds`、`updatedAt = now`；
+    /// 有變動時場次 `touch(at: now)`。回傳一併刪除的套餐／組合 id，呼叫端**存檔成功後**才刪照片檔。
+    /// 編碼失敗回傳 nil，且不改動任何資料。
+    static func applyBundleImpact(_ impact: BundleDeletionImpact, to event: CDEventEntity, now: Date) -> [UUID]? {
+        guard !impact.isEmpty else { return [] }
+        let active = impact.applied(to: event.activeBundles)
+        let merged = EventJSONRecords.merged(stored: event.storedBundles, active: active, now: now)
+        guard let data = try? JSONEncoder().encode(merged) else { return nil }
+        event.bundlesData = data
+        event.touch(at: now)
+        return impact.deletedRecordIds
+    }
+
+    /// 場次內未刪除的商品 id（含已下架），`BundleDeletionImpact` 判斷組合剩下的候選用
+    static func activeProductIds(of event: CDEventEntity) -> Set<UUID> {
+        Set(activeCategories(of: event).flatMap { activeProducts(of: $0) }.map(\.id))
     }
 
     static func activeCategories(of event: CDEventEntity) -> [CDCategoryEntity] {

@@ -111,8 +111,8 @@ class EventRepository: ObservableObject {
         }
     }
 
-    /// 儲存場次的組合與套餐。`updateEvent` 刻意不寫 `bundlesData`（避免設定頁的舊快照覆蓋），
-    /// 套餐一律走這裡。找不到場次回傳 false。
+    /// 儲存場次的組合與套餐。`updateEvent` 不從 model 寫 `bundlesData`（避免設定頁的舊快照覆蓋），
+    /// 只在移除類別時依資料庫現值連帶處理；其餘套餐寫入一律走這裡。找不到場次回傳 false。
     @discardableResult
     func saveBundles(_ active: [BundleModel], forEventId eventId: UUID, now: Date = Date()) -> Bool {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
@@ -163,10 +163,11 @@ class EventRepository: ObservableObject {
             entity.discountsData = try? JSONEncoder().encode(mergedDiscounts)
             entity.touch(at: now)
 
-            // 處理 Categories 的變更
-            updateCategoriesForEvent(entity: entity, newCategories: model.categories)
+            // 處理 Categories 的變更（移除類別會連帶處理套餐／組合）
+            let deletedBundleIds = updateCategoriesForEvent(entity: entity, newCategories: model.categories, now: now)
 
             if saveContext() {
+                deletedBundleIds.forEach { BundleImageStore.delete(for: $0) }
                 fetchEvents()
             }
         } catch {
@@ -174,8 +175,8 @@ class EventRepository: ObservableObject {
         }
     }
     
-    /// 更新 Event 的 Categories
-    private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel]) {
+    /// 更新 Event 的 Categories（不存檔）。回傳連帶刪除的套餐／組合 id，存檔成功後才刪照片檔。
+    private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel], now: Date) -> [UUID] {
         let existingCategories = Set(SoftDeleteOps.activeCategories(of: entity))
         let existingCategoryIds = Set(existingCategories.map { $0.id })
         // 已刪除的類別 id 也算「存在」：過期的 EventModel 帶著它時不可再建一個同 id 的類別
@@ -199,24 +200,32 @@ class EventRepository: ObservableObject {
         // ⭐ 判斷一律用 `SummaryItem.categoryId` 快照（`TransactionIndex`），
         // 與 `AddEventViewModel.getSwipeAction` 用同一份答案；商品之後搬到別的類別，答案也不變。
         //
-        // 刪除類別會一併刪除（軟刪除）底下商品，所以底下有商品被套餐／組合引用時也不予刪除，
-        // 否則套餐會留下指向不存在商品的 productIds。設定頁（`AddEventViewModel.handleDeleteAction`）
-        // 會先擋住並列出套餐名，這裡是最後一道防線。
-        let now = Date()
+        // 刪除類別會一併刪除（軟刪除）底下商品；這些商品被套餐／組合使用時，同一次存檔連帶處理
+        // （規則見 `BundleDeletionImpact`，設定頁的確認視窗已先列出同一份影響）。
         let index = transactionIndex(forEventId: entity.id)
-        let eventBundles = entity.activeBundles
-        for categoryEntity in categoriesToDelete {
+        let removable = categoriesToDelete.filter { categoryEntity in
             guard let index, !index.hasTransaction(categoryId: categoryEntity.id) else {
                 print("🔴 類別「\(categoryEntity.name)」已有交易紀錄（或索引建立失敗），不予刪除")
-                continue
+                return false
             }
-            let productIds = SoftDeleteOps.activeProducts(of: categoryEntity).map(\.id)
-            let referencing = BundleValidator.bundles(referencingAnyOf: productIds, in: eventBundles)
-            guard referencing.isEmpty else {
-                print("🔴 類別「\(categoryEntity.name)」的商品被套餐／組合使用（\(referencing.map(\.name).joined(separator: "、"))），不予刪除")
-                continue
+            return true
+        }
+        var deletedBundleIds: [UUID] = []
+        if !removable.isEmpty {
+            let productIds = Set(removable.flatMap { SoftDeleteOps.activeProducts(of: $0) }.map(\.id))
+            let impact = BundleDeletionImpact.impact(
+                ofDeleting: productIds,
+                bundles: entity.activeBundles,
+                activeProductIds: SoftDeleteOps.activeProductIds(of: entity)
+            )
+            if let ids = SoftDeleteOps.applyBundleImpact(impact, to: entity, now: now) {
+                deletedBundleIds = ids
+                for categoryEntity in removable {
+                    SoftDeleteOps.deleteCategory(categoryEntity, now: now)
+                }
+            } else {
+                print("🔴 套餐資料編碼失敗，類別不予刪除")
             }
-            SoftDeleteOps.deleteCategory(categoryEntity, now: now)
         }
 
         // 新增新的 categories
@@ -255,6 +264,7 @@ class EventRepository: ObservableObject {
                 }
             }
         }
+        return deletedBundleIds
     }
 
     /// 刪除 Event（軟刪除）

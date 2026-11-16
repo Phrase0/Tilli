@@ -126,6 +126,10 @@ struct InventoryView: View {
         .alert(isPresented: $viewModel.showAlert) {
             viewModel.createAlert()
         }
+        // 確認視窗關閉後才顯示按鈕動作的結果（例如刪除失敗）
+        .onChange(of: viewModel.showAlert) { _, isShown in
+            if !isShown { viewModel.alertDidDismiss() }
+        }
         .onAppear {
             viewModel.updateRepositories(productRepository: productRepository, eventRepository: eventRepository)
         }

@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">141 個 Swift 檔、27 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">142 個 Swift 檔、27 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -110,7 +110,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>AddEventViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleValidator</code> <code>ProductRepository</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleDeletionImpact</code> <code>ProductRepository</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -122,7 +122,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleImageStore</code> <code>CSVExporter</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>TransactionBreakdown</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleImageStore</code> <code>CSVExporter</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>TransactionBreakdown</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -191,7 +191,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleImageStore</code> <code>CSVExporter</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ProductRepository</code> <code>TransactionIndex</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleImageStore</code> <code>CSVExporter</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ProductRepository</code> <code>TransactionIndex</code></dd>
     
   </dl>
 </article>
@@ -534,6 +534,7 @@ a { color: var(--accent); }
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
     BundleAvailability[&quot;BundleAvailability&quot;]
+    BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleImageStore[&quot;BundleImageStore&quot;]
     BundleValidator[&quot;BundleValidator&quot;]
     CSVExporter[&quot;CSVExporter&quot;]
@@ -570,7 +571,7 @@ a { color: var(--accent); }
   AddEventView --&gt; AddEventViewModel
   AddEventView --&gt; ProductRepository
   AddEventView --&gt; TransactionRepository
-  AddEventViewModel --&gt; BundleValidator
+  AddEventViewModel --&gt; BundleDeletionImpact
   AddEventViewModel --&gt; ProductRepository
   AddEventViewModel --&gt; TransactionIndex
   AddEventViewModel --&gt; TransactionRepository
@@ -627,6 +628,7 @@ a { color: var(--accent); }
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   InventoryViewModel --&gt; BundleAvailability
+  InventoryViewModel --&gt; BundleDeletionImpact
   InventoryViewModel --&gt; BundleImageStore
   InventoryViewModel --&gt; CSVExporter
   InventoryViewModel --&gt; EventDataSource
@@ -651,6 +653,7 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
@@ -680,6 +683,7 @@ a { color: var(--accent); }
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
     BundleAvailability[&quot;BundleAvailability&quot;]
+    BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleImageStore[&quot;BundleImageStore&quot;]
     BundleValidator[&quot;BundleValidator&quot;]
     CartPricing[&quot;CartPricing&quot;]
@@ -795,6 +799,7 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
@@ -824,6 +829,7 @@ a { color: var(--accent); }
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
     BundleAvailability[&quot;BundleAvailability&quot;]
+    BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleImageStore[&quot;BundleImageStore&quot;]
     BundleValidator[&quot;BundleValidator&quot;]
     CSVExporter[&quot;CSVExporter&quot;]
@@ -911,6 +917,7 @@ a { color: var(--accent); }
   InventoryView --&gt; InventoryViewModel
   InventoryView --&gt; ProductRepository
   InventoryViewModel --&gt; BundleAvailability
+  InventoryViewModel --&gt; BundleDeletionImpact
   InventoryViewModel --&gt; BundleImageStore
   InventoryViewModel --&gt; CSVExporter
   InventoryViewModel --&gt; EventDataSource
@@ -928,6 +935,7 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
@@ -960,6 +968,7 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleImageStore[&quot;BundleImageStore&quot;]
     BundleValidator[&quot;BundleValidator&quot;]
     CSVExporter[&quot;CSVExporter&quot;]
@@ -1053,6 +1062,7 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
@@ -1099,8 +1109,8 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleImageStore[&quot;BundleImageStore&quot;]
-    BundleValidator[&quot;BundleValidator&quot;]
     CartPricing[&quot;CartPricing&quot;]
     CheckoutRecorder[&quot;CheckoutRecorder&quot;]
     ComboApplier[&quot;ComboApplier&quot;]
@@ -1184,6 +1194,7 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
+  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass

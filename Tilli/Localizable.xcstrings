@@ -23,6 +23,108 @@
     "+%lld" : {
 
     },
+    "productDeleteImpactTitle %@" : {
+      "comment" : "刪除「%@」？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete “%@”?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除「%@」？"
+          }
+        }
+      }
+    },
+    "categoryDeleteImpactTitle %@" : {
+      "comment" : "刪除類別「%@」和裡面的商品？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete category “%@” and its products?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除類別「%@」和裡面的商品？"
+          }
+        }
+      }
+    },
+    "bundleDeletionImpactFixed %@" : {
+      "comment" : "套餐「%@」也會一起刪除。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bundle “%@” will also be deleted."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐「%@」也會一起刪除。"
+          }
+        }
+      }
+    },
+    "bundleDeletionImpactComboTrimmed %@" : {
+      "comment" : "組合「%@」會移除這個商品。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This product will be removed from combo “%@”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合「%@」會移除這個商品。"
+          }
+        }
+      }
+    },
+    "bundleDeletionImpactComboTrimmedCategory %@" : {
+      "comment" : "組合「%@」會移除這個類別的商品。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This category’s products will be removed from combo “%@”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合「%@」會移除這個類別的商品。"
+          }
+        }
+      }
+    },
+    "bundleDeletionImpactComboDeleted %@ %lld" : {
+      "comment" : "組合「%@」候選不足 %lld 件，也會一起刪除。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combo “%@” will have fewer than %lld items to choose from and will also be deleted."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合「%@」候選不足 %lld 件，也會一起刪除。"
+          }
+        }
+      }
+    },
     "～" : {
       "localizations" : {
         "en" : {
@@ -163,23 +265,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "類別名稱"
-          }
-        }
-      }
-    },
-    "addEventCategoryReferencedByBundles %@" : {
-      "comment" : "此類別的商品被以下套餐／組合使用：%@。請先修改或刪除它們。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Products in this category are used by these bundles/combos: %@. Edit or delete them first."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此類別的商品被以下套餐／組合使用：%@。請先修改或刪除它們。"
           }
         }
       }
@@ -5889,23 +5974,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "找不到要刪除的商品"
-          }
-        }
-      }
-    },
-    "productDeleteReferencedByBundles %@" : {
-      "comment" : "此商品被以下套餐／組合使用：%@。請先修改或刪除它們。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This product is used by these bundles/combos: %@. Edit or delete them first."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此商品被以下套餐／組合使用：%@。請先修改或刪除它們。"
           }
         }
       }

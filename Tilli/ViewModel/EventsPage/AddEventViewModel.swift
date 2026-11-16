@@ -32,6 +32,8 @@ class AddEventViewModel: ObservableObject {
     // Alert 相關狀態
     @Published var showAlert = false
     @Published var alertMessage = ""
+    /// 刪除確認視窗的標題；nil 用預設的「確認刪除」
+    @Published var alertTitle: String?
     @Published var categoryPendingDeletion: UUID?
     @Published var categoryPendingRestore: UUID?
     @Published var isDisableAction = false
@@ -449,27 +451,38 @@ class AddEventViewModel: ObservableObject {
         showAlert = true
     }
     
-    /// 類別底下的商品被哪些套餐／組合引用（刪除類別會連帶刪除商品，所以要擋）
-    func bundlesReferencing(categoryId: UUID) -> [BundleModel] {
-        guard let event = editingEvent, let productRepo = productRepository else { return [] }
-        let productIds = productRepo.fetchProducts(forEventId: event.id)
-            .filter { $0.categoryId == categoryId }
-            .map(\.id)
-        return BundleValidator.bundles(referencingAnyOf: productIds, in: event.bundles)
+    /// 刪除類別對套餐／組合的影響（與 `EventRepository` 移除類別時同一份規則）。
+    /// 這張表單裡已移除、尚未儲存的類別先套用，避免同一個套餐／組合重複列出、候選數算錯。
+    func deletionImpact(forCategoryId categoryId: UUID) -> BundleDeletionImpact {
+        guard let event = editingEvent, let productRepo = productRepository else { return .none }
+        let products = productRepo.fetchProducts(forEventId: event.id)
+        let keptCategoryIds = Set(categories.map(\.id))
+        let removedEarlier = Set(products.filter { !keptCategoryIds.contains($0.categoryId) }.map(\.id))
+        let allIds = Set(products.map(\.id))
+
+        let earlier = BundleDeletionImpact.impact(
+            ofDeleting: removedEarlier, bundles: event.bundles, activeProductIds: allIds
+        )
+        return BundleDeletionImpact.impact(
+            ofDeleting: Set(products.filter { $0.categoryId == categoryId }.map(\.id)),
+            bundles: earlier.applied(to: event.bundles),
+            activeProductIds: allIds.subtracting(removedEarlier)
+        )
     }
 
     /// 處理刪除操作
     func handleDeleteAction(for category: CategoryModel) {
-        let referencing = bundlesReferencing(categoryId: category.id)
-        if !referencing.isEmpty {
-            // 拒絕：只提醒、不刪除（與 EventRepository 的守衛同一份判斷）
-            // 此類別的商品被以下套餐／組合使用：%@。請先修改或刪除它們。
-            let names = referencing.map(\.name).joinedAsList()
-            alertMessage = String.localized("addEventCategoryReferencedByBundles \(names)")
-            resetDeletionState()
+        let impact = deletionImpact(forCategoryId: category.id)
+        if !impact.isEmpty {
+            // 刪除類別「%@」和裡面的商品？
+            alertTitle = String.localized("categoryDeleteImpactTitle \(category.name)")
+            alertMessage = impact.confirmationMessage(for: .category)
+            categoryPendingDeletion = category.id
+            isDisableAction = false
             showAlert = true
         } else if hasProducts(for: category.id) {
             // 有商品 → 警告後再刪除
+            alertTitle = nil
             // 此類別仍有產品，確定要刪除嗎？
             alertMessage = String.localized("addEventCategoryHasProducts")
             categoryPendingDeletion = category.id
@@ -521,6 +534,7 @@ class AddEventViewModel: ObservableObject {
     private func resetDeletionState() {
         categoryPendingDeletion = nil
         isDisableAction = false
+        alertTitle = nil
     }
     
     /// 處理 Swipe Actions
@@ -744,7 +758,7 @@ class AddEventViewModel: ObservableObject {
                 // 刪除操作的警告
                 // 確認刪除 / 刪除 / 取消
                 return Alert(
-                    title: Text("addEventConfirmDeleteTitle"),
+                    title: alertTitle.map { Text($0) } ?? Text("addEventConfirmDeleteTitle"),
                     message: Text(alertMessage),
                     primaryButton: .destructive(Text("commonDelete")) { [weak self] in
                         self?.confirmDeletionAction()

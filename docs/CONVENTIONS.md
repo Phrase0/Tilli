@@ -145,7 +145,8 @@ struct POSView: View {
 | `[TransactionModel].summary` / `.total` | `Service/EventDataSource.swift` | 2 種不同的加總寫法 | `reduce { $0 + $1.totalAmount }`（原生 `+` 捨入可能不同） |
 | `[SummaryItemModel].subtotal` | `Model/Domain/SummaryItemModel.swift` | 3 處重複 reduce | 自己 reduce 算小計 |
 | `RevenueAllocator` | `Service/` | 報表端 3 處各自按比例攤提折扣（2026-10-08 第 4 批） | 報表裡用 `item.total / subtotal` 算比例；報表讀 `appliedDiscounts` 重算每項折扣 —— 一律讀 `item.actualRevenue`／`item.allocatedDiscount` |
-| `BundleValidator` | `Service/BundleValidator.swift` | （新）套餐／組合價格與欄位驗證；被引用守衛（`bundles(referencing:)`、`bundles(referencingAnyOf:)`） | 在 Form VM／Repository 各自算「成員原價合計」或價格上限；各處自己判斷「被套餐引用的商品／類別能不能刪、改價」 |
+| `BundleValidator` | `Service/BundleValidator.swift` | （新）套餐／組合價格與欄位驗證；改價守衛（`bundlesViolated(byPrice:)`、`bundles(referencing:)`） | 在 Form VM／Repository 各自算「成員原價合計」或價格上限；各處自己判斷改價會不會讓套餐比原價還貴 |
+| `BundleDeletionImpact`（`impact(ofDeleting:bundles:activeProductIds:)`、`applied(to:)`、`confirmationMessage(for:)`）＋`SoftDeleteOps.applyBundleImpact` | `Service/BundleDeletionImpact.swift`、`Data/CoreData/SoftDelete.swift` | 刪除商品／類別對套餐、組合的影響（2026-11-13 第 1 批 Task 11）：套餐一併刪除；組合拿掉候選，剩下未刪除的候選（含已下架）不足 N 時一併刪除。確認視窗文字與 Repository 的連帶處理用同一份答案，與商品／類別軟刪除同一次存檔 | 在 VM／Repository 自己判斷「被套餐引用的商品／類別能不能刪」或自己改 `bundlesData`；在 View 自己組影響文字；存檔前就刪套餐照片 |
 | `BundleAvailability`（`check`、`isListedOnPOS`、`remainingStock`、`invalidLines`、`comboWarning`、`BundleUnavailableReason.displayText`） | `Service/BundleAvailability.swift` | （新）套餐可用性、收銀頁要不要列出（下架就藏、缺貨就灰）、購物車庫存雙向佔用、管理頁警告文字 | 在 View／VM 自己展開套餐成員算庫存或可售；自己判斷收銀頁要不要顯示套餐；自己寫「缺貨／已下架」文字（一律用 `displayText`）；**組合**列的 ⚠️ 用套餐規則（組合要看可賣候選庫存合計，一律走 `comboWarning`） |
 | `ComboApplier` | `Service/ComboApplier.swift` | （新）`.chooseAny` 自動套用 | 在 View／VM 自己算組合折抵、自己挑「最貴的 N 個」；自己排序比較「單價／N」（用 `MoneyHelper.multiply` 交叉相乘，不做除法） |
 | `CartPricing` | `Service/CartPricing.swift` | （新）購物車定價：套餐列、商品列、組合、整筆折扣、總計、`summaryItems` | 在 POS／結帳 VM 自己累加小計、總計或「省多少」（省 = 小計 − 總計）；自己把套餐展開成成員 `SummaryItemModel`；折扣基準自己重算（一律用 `CartPricing.discountBase`／`CartPricing.discountBase(subtotal:deductions:)`；收銀頁折扣上限提示與 `CheckoutRecorder` 也走它） |
@@ -502,3 +503,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-05 | 多語言規則 3 補充：畫面金額整數不顯示小數、有分顯示兩位（`MoneyHelper.format`）；CSV 固定小數位數（`toDisplayString`） |
 | 2026-11-12 | 第 1 批 Task 4：「共用計算元件」表新增 `InventoryLedger`／`StockRecalculator`（庫存由異動推導、可超賣、重複作廢只回補一次） |
 | 2026-11-12 | 第 1 批 Task 8：「共用計算元件」表新增 `PaymentQRCodePreference`（收款碼預設與場次上次用的只存 UserDefaults） |
+| 2026-11-13 | 第 1 批 Task 11：「共用計算元件」表新增 `BundleDeletionImpact`／`SoftDeleteOps.applyBundleImpact`（刪除被套餐／組合使用的商品、類別改為確認後連帶處理）；移除 `BundleValidator.bundles(referencingAnyOf:)` |

@@ -211,6 +211,9 @@ class ProductRepository: ObservableObject {
     /// 有交易紀錄的商品**不可刪除**（刪掉再建同名商品會讓報表統計分裂成兩個 UUID）。
     /// 守衛保留，因為 repository 是最後一道防線（將來的批次刪除／匯入會需要），
     /// 但它**只拒絕、不偷偷做別的事**（不會自動改成下架），呼叫端收到的結果就是實際發生的事。
+    ///
+    /// 被套餐／組合使用時，與商品軟刪除**同一次存檔**連帶處理（規則見 `BundleDeletionImpact`，
+    /// 確認視窗已先列出同一份影響）；一併刪除的套餐照片在存檔成功後才刪檔。
     func deleteProduct(_ productId: UUID, now: Date = Date()) -> ProductDeletionResult {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
@@ -229,20 +232,26 @@ class ProductRepository: ObservableObject {
                 return .failed(String.localized("productDetailCannotDelete"))
             }
 
-            let referencing = BundleValidator.bundles(
-                referencing: productId, in: bundles(forEventId: productEntity.eventId)
-            )
-            if !referencing.isEmpty {
-                let names = referencing.map(\.name).joinedAsList()
-                return .failed(String.localized("productDeleteReferencedByBundles \(names)"))
-            } else {
-                // 沒有 Transaction，可以刪除；庫存異動留在資料裡
-                SoftDeleteOps.deleteProduct(productEntity, now: now)
-                guard saveContext() else {
+            var deletedBundleIds: [UUID] = []
+            if let eventEntity = fetchEventEntity(by: productEntity.eventId) {
+                let impact = BundleDeletionImpact.impact(
+                    ofDeleting: [productId],
+                    bundles: eventEntity.activeBundles,
+                    activeProductIds: SoftDeleteOps.activeProductIds(of: eventEntity)
+                )
+                guard let ids = SoftDeleteOps.applyBundleImpact(impact, to: eventEntity, now: now) else {
                     return .failed(String.localized("productSaveFailed"))
                 }
-                return .deleted("Product deleted")
+                deletedBundleIds = ids
             }
+
+            // 庫存異動留在資料裡
+            SoftDeleteOps.deleteProduct(productEntity, now: now)
+            guard saveContext() else {
+                return .failed(String.localized("productSaveFailed"))
+            }
+            deletedBundleIds.forEach { BundleImageStore.delete(for: $0) }
+            return .deleted("Product deleted")
         } catch {
             print("Delete product failed:", error)
             return .failed(String.localized("productDeleteFailed \(error.localizedDescription)"))

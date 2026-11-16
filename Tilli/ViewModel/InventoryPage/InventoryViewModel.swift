@@ -66,6 +66,11 @@ class InventoryViewModel: ObservableObject {
     // MARK: - Product Management Properties
     @Published var showAlert = false
     @Published var alertMessage = ""
+    /// 刪除確認視窗的標題；nil 用預設的「確認刪除」
+    @Published var alertTitle: String?
+    /// 確認視窗按鈕動作產生的結果訊息，等確認視窗關閉（`alertDidDismiss`）後才顯示。
+    /// SwiftUI 關閉 alert 時會把 `showAlert` 設回 false，在按鈕動作裡直接設 true 會被蓋掉。
+    private(set) var pendingResultMessage: String?
     @Published var productPendingDeletion: UUID?
     @Published var productPendingRestore: UUID?
     @Published var isDisableAction = false
@@ -405,9 +410,27 @@ class InventoryViewModel: ObservableObject {
             print(message)
             loadData()
         case .failed(let message):
-            alertMessage = message
-            showAlert = true
+            pendingResultMessage = message
         }
+    }
+
+    /// alert 關閉後由 View 呼叫：有待顯示的結果訊息就在下一輪 run loop 顯示
+    func alertDidDismiss() {
+        guard let message = pendingResultMessage else { return }
+        pendingResultMessage = nil
+        alertMessage = message
+        DispatchQueue.main.async { [weak self] in
+            self?.showAlert = true
+        }
+    }
+
+    /// 刪除商品對套餐／組合的影響（與 `ProductRepository.deleteProduct` 同一份規則）
+    func deletionImpact(for productId: UUID) -> BundleDeletionImpact {
+        BundleDeletionImpact.impact(
+            ofDeleting: [productId],
+            bundles: event.bundles,
+            activeProductIds: Set(dataSource.products.map(\.id))
+        )
     }
 
     func disableProduct(byId productId: UUID) {
@@ -429,10 +452,19 @@ class InventoryViewModel: ObservableObject {
         showAlert = true
     }
 
-    /// 處理刪除操作
+    /// 處理刪除操作：被套餐／組合使用時，確認視窗先列出影響
     func handleDeleteAction(for productId: UUID) {
-        // 確定要刪除此產品嗎？
-        alertMessage = String.localized("productDetailConfirmDelete")
+        let impact = deletionImpact(for: productId)
+        if impact.isEmpty {
+            alertTitle = nil
+            // 確定要刪除此產品嗎？
+            alertMessage = String.localized("productDetailConfirmDelete")
+        } else {
+            let name = dataSource.products.first { $0.id == productId }?.name ?? ""
+            // 刪除「%@」？
+            alertTitle = String.localized("productDeleteImpactTitle \(name)")
+            alertMessage = impact.confirmationMessage(for: .product)
+        }
         productPendingDeletion = productId
         isDisableAction = false
         showAlert = true
@@ -480,6 +512,7 @@ class InventoryViewModel: ObservableObject {
     private func resetDeletionState() {
         productPendingDeletion = nil
         isDisableAction = false
+        alertTitle = nil
     }
 
     /// 判斷商品動作類型（有交易記錄只能下架，否則可直接刪除）
@@ -520,7 +553,7 @@ class InventoryViewModel: ObservableObject {
                 // 刪除操作的警告
                 // 確認刪除 / 刪除 / 取消
                 return Alert(
-                    title: Text("productDetailConfirmDeleteTitle"),
+                    title: alertTitle.map { Text($0) } ?? Text("productDetailConfirmDeleteTitle"),
                     message: Text(alertMessage),
                     primaryButton: .destructive(Text("commonDelete")) { [weak self] in
                         self?.confirmDeletionAction()

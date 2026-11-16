@@ -2,8 +2,8 @@
 //  CategoryDeletionBundleGuardTests.swift
 //  TilliTests
 //
-//  刪除類別會連帶刪除（軟刪除）底下商品，所以類別內有商品被套餐／組合引用時，
-//  類別也不可刪除，且要告訴使用者是哪些套餐。
+//  刪除類別會連帶刪除（軟刪除）底下商品；類別內有商品被套餐／組合引用時，
+//  確認視窗先列出影響，確認後套餐一併刪除、組合拿掉候選（不足 N 時一併刪除），同一次存檔。
 //
 
 import XCTest
@@ -76,66 +76,141 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         return try context.count(for: request)
     }
 
-    /// 「甜點」底下的大福被雙拼套餐引用；「飲料」底下的商品沒有被引用
-    private func makeFixture() throws -> (event: CDEventEntity, referenced: CDCategoryEntity, free: CDCategoryEntity, productId: UUID) {
-        let productId = UUID()
-        let bundle = BundleModel.fixedMock(name: "雙拼套餐", price: 150, productIds: [productId, UUID()])
-        let event = try makeEvent(bundles: [bundle])
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// 「甜點」底下的大福被雙拼套餐引用、也是組合「任選 2 件」（大福、紅茶、綠茶）的候選；
+    /// 「飲料」底下的紅茶、綠茶沒有被套餐引用
+    private struct Fixture {
+        let event: CDEventEntity
+        let dessert: CDCategoryEntity
+        let drink: CDCategoryEntity
+        let daifukuId: UUID
+        let teaSet: BundleModel
+        let combo: BundleModel
+    }
+
+    private func makeFixture() throws -> Fixture {
+        let daifukuId = UUID()
+        let blackTeaId = UUID()
+        let greenTeaId = UUID()
+        let teaSet = BundleModel.fixedMock(name: "雙拼套餐", price: 150, productIds: [daifukuId, UUID()])
+        let combo = BundleModel.comboMock(name: "任選 2 件", price: 150, count: 2, productIds: [daifukuId, blackTeaId, greenTeaId])
+        let event = try makeEvent(bundles: [teaSet, combo])
         let dessert = makeCategory(name: "甜點", in: event)
-        makeProduct(id: productId, in: dessert, event: event)
+        makeProduct(id: daifukuId, in: dessert, event: event)
         let drink = makeCategory(name: "飲料", in: event)
-        makeProduct(in: drink, event: event)
+        makeProduct(id: blackTeaId, in: drink, event: event)
+        makeProduct(id: greenTeaId, in: drink, event: event)
         try context.save()
-        return (event, dessert, drink, productId)
+        return Fixture(event: event, dessert: dessert, drink: drink, daifukuId: daifukuId, teaSet: teaSet, combo: combo)
     }
 
-    // MARK: - Repository 守衛
+    private func makeTransaction(in event: CDEventEntity, productId: UUID, categoryId: UUID) {
+        let transaction = CDTransactionEntity(context: context)
+        transaction.id = UUID()
+        transaction.eventId = event.id
+        transaction.eventTitle = event.title
+        transaction.currency = "TWD"
+        transaction.totalAmount = NSDecimalNumber(value: 100)
+        transaction.paymentMethod = PaymentMethod.cash.rawValue
+        transaction.timestamp = Date()
+        transaction.items = [.mock(productId: productId, categoryId: categoryId, quantity: 1)]
+        transaction.event = event
+    }
 
-    func testUpdateEventKeepsCategoryWhoseProductIsUsedByBundle() throws {
+    // MARK: - Repository：移除類別連帶處理套餐／組合
+
+    func testRemoveCategoryCascadesToBundles() throws {
         let fixture = try makeFixture()
-        // 刪除後 entity 的屬性就讀不到了，先把 id 記下來
-        let referencedId = fixture.referenced.id
-        let freeId = fixture.free.id
+        let dessertId = fixture.dessert.id
         var model = EventModel(entity: fixture.event)
-        model.categories = []   // 使用者把兩個類別都刪了
+        model.categories.removeAll { $0.id == dessertId }
 
-        repository.updateEvent(model)
+        repository.updateEvent(model, now: now)
 
-        XCTAssertEqual(try count(CDCategoryEntity.self, id: referencedId), 1, "被引用的類別應保留")
-        XCTAssertEqual(try count(CDProductEntity.self, id: fixture.productId), 1, "被套餐引用的商品不可被連帶刪除")
-        XCTAssertEqual(try count(CDCategoryEntity.self, id: freeId), 0, "未被引用的類別照常刪除")
+        XCTAssertFalse(context.hasChanges, "類別、商品、套餐同一次存檔")
+        XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 0, "類別刪除")
+        XCTAssertEqual(try count(CDProductEntity.self, id: fixture.daifukuId), 0, "類別內商品刪除")
+        let stored = Dictionary(uniqueKeysWithValues: fixture.event.storedBundles.map { ($0.id, $0) })
+        XCTAssertEqual(stored[fixture.teaSet.id]?.deletedAt, now, "套餐一併刪除")
+        XCTAssertNil(stored[fixture.combo.id]?.deletedAt, "組合候選仍足夠，保留")
+        XCTAssertEqual(stored[fixture.combo.id]?.productIds, Array(fixture.combo.productIds.dropFirst()))
+        XCTAssertEqual(stored[fixture.combo.id]?.updatedAt, now)
     }
 
-    // MARK: - 設定頁回饋
-
-    func testDeleteActionOnCategoryUsedByBundleShowsBundleNamesAndDoesNotRemove() throws {
+    func testCategoryWithSoldProductStillBlocked() throws {
         let fixture = try makeFixture()
+        let dessertId = fixture.dessert.id
+        makeTransaction(in: fixture.event, productId: fixture.daifukuId, categoryId: dessertId)
+        try context.save()
+        var model = EventModel(entity: fixture.event)
+        model.categories.removeAll { $0.id == dessertId }
+
+        repository.updateEvent(model, now: now)
+
+        XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 1, "有交易的類別照舊擋住")
+        XCTAssertEqual(try count(CDProductEntity.self, id: fixture.daifukuId), 1)
+        XCTAssertEqual(fixture.event.storedBundles, [fixture.teaSet, fixture.combo], "套餐不動")
+    }
+
+    // MARK: - 設定頁：確認視窗先列出影響
+
+    private func makeViewModel(for fixture: Fixture) -> AddEventViewModel {
         let viewModel = AddEventViewModel(eventToEdit: EventModel(entity: fixture.event))
         viewModel.updateDataManagers(
             transactionDataManager: TransactionRepository(container: container),
             productRepository: ProductRepository(container: container)
         )
-        let category = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.referenced.id })
+        return viewModel
+    }
+
+    func testDeleteActionOnCategoryUsedByBundleListsImpactInConfirmation() throws {
+        let fixture = try makeFixture()
+        let viewModel = makeViewModel(for: fixture)
+        let category = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.dessert.id })
 
         viewModel.handleDeleteAction(for: category)
 
         XCTAssertTrue(viewModel.showAlert)
-        XCTAssertNil(viewModel.categoryPendingDeletion, "是拒絕提醒，不是刪除確認")
-        XCTAssertTrue(viewModel.alertMessage.contains("雙拼套餐"), "訊息應列出套餐名，實際為 \(viewModel.alertMessage)")
-        XCTAssertTrue(viewModel.categories.contains { $0.id == category.id }, "類別不可被移除")
+        XCTAssertEqual(viewModel.categoryPendingDeletion, category.id, "是刪除確認，不是拒絕")
+        XCTAssertTrue(viewModel.alertMessage.contains("雙拼套餐"), viewModel.alertMessage)
+        XCTAssertTrue(viewModel.alertMessage.contains("任選 2 件"), viewModel.alertMessage)
+        XCTAssertTrue(viewModel.alertTitle?.contains("甜點") == true, "\(String(describing: viewModel.alertTitle))")
+
+        viewModel.confirmDeletionAction()
+        XCTAssertFalse(viewModel.categories.contains { $0.id == category.id }, "確認後移除類別")
+        XCTAssertNil(viewModel.alertTitle)
     }
 
-    func testDeleteActionOnUnreferencedCategoryStillAsksForConfirmation() throws {
+    func testDeleteActionCountsCategoriesAlreadyRemovedInThisForm() throws {
+        // 先刪「飲料」（組合拿掉紅茶、綠茶 → 只剩大福，不足 2，組合一併刪除），
+        // 再刪「甜點」時組合已不在，不該再列一次
         let fixture = try makeFixture()
-        let viewModel = AddEventViewModel(eventToEdit: EventModel(entity: fixture.event))
-        viewModel.updateDataManagers(
-            transactionDataManager: TransactionRepository(container: container),
-            productRepository: ProductRepository(container: container)
-        )
-        let category = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.free.id })
+        let viewModel = makeViewModel(for: fixture)
+        let drink = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.drink.id })
+        viewModel.handleDeleteAction(for: drink)
+        XCTAssertTrue(viewModel.alertMessage.contains("任選 2 件"), viewModel.alertMessage)
+        viewModel.confirmDeletionAction()
+
+        let dessert = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.dessert.id })
+        viewModel.handleDeleteAction(for: dessert)
+
+        XCTAssertTrue(viewModel.alertMessage.contains("雙拼套餐"), viewModel.alertMessage)
+        XCTAssertFalse(viewModel.alertMessage.contains("任選 2 件"), viewModel.alertMessage)
+    }
+
+    func testDeleteActionOnUnreferencedCategoryKeepsPlainConfirmation() throws {
+        let fixture = try makeFixture()
+        // 把套餐、組合都清掉，飲料就沒有被引用
+        fixture.event.bundlesData = try JSONEncoder().encode([BundleModel]())
+        try context.save()
+        let viewModel = makeViewModel(for: fixture)
+        let category = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.drink.id })
 
         viewModel.handleDeleteAction(for: category)
 
         XCTAssertEqual(viewModel.categoryPendingDeletion, category.id, "有商品 → 照舊跳刪除確認")
+        XCTAssertNil(viewModel.alertTitle, "沒有被引用時維持原本的標題")
+        XCTAssertEqual(viewModel.alertMessage, String.localized("addEventCategoryHasProducts"))
     }
 }
