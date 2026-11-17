@@ -26,7 +26,7 @@
 
 | 項目 | 決策 | 理由 |
 |------|------|------|
-| 雲端同步（Firestore） | **移除程式碼，保留欄位** | 市集常沒有網路；`SYNC_ARCHITECTURE_V2.md` 本來就不做多台同時使用，剩下的「換機」「iPhone→iPad 匯入」用本機檔案也做得到。日後仍可能接 Firebase，所以 CoreData 欄位與登記表都留著 |
+| 雲端同步（Firestore） | **移除程式碼與雲端欄位**（2026-11-12 修訂，見下方「欄位保留原則」） | 市集常沒有網路；`SYNC_ARCHITECTURE_V2.md` 本來就不做多台同時使用，剩下的「換機」「iPhone→iPad 匯入」用本機檔案也做得到。資料結構仍保持日後能接雲端（穩定 id、`updatedAt`、軟刪除、庫存由流水帳推導），之後要用的欄位再新增 |
 | 登入（Firebase Auth、Google、Apple） | **移除** | 沒有雲端資料就不需要帳號；也就不必提供刪除帳號、維護 `functions/` 和 Apple 憑證 |
 | 會員判斷 | **StoreKit 2 訂閱**（綁 Apple ID） | 換機、在 iPad 上一樣認得，不需要自己的帳號系統 |
 | 換機 | iOS「快速開始」／iCloud 整機備份（系統本來就會搬 App 資料）＋ Tilli 備份檔 | 不需要伺服器 |
@@ -116,7 +116,7 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 
 | 批次 | 內容 | 依賴 | 分支 | 狀態 |
 |------|------|------|------|------|
-| 第 1 批 | 移除 Firebase 雲端，保留 Crashlytics＋Analytics；修套餐照片；軟刪除與最近刪除；裝置名稱；庫存由流水帳推導；多收款碼 | — | `feature/RemoveFirebaseSync` | 🟡 程式完成，手動測試 M1–M5 待執行 |
+| 第 1 批 | 移除 Firebase 雲端，保留 Crashlytics＋Analytics；修套餐照片；軟刪除與最近刪除；裝置名稱；庫存由流水帳推導；多收款碼 | — | `feature/RemoveFirebaseSync` | ✅ 2026-11-17（手動測試 M1–M5 通過） |
 | 第 2 批 | 備份檔匯出／匯入（覆蓋＋合併）、自動備份到 iCloud Drive（2026-11-12 與查看分析交換順序） | 第 1 批 | `feature/LocalBackup`（從 `feature/RemoveFirebaseSync` 開） | ⬜ |
 | 第 3 批 | 查看分析與 CSV：確認需要哪些資料、補欄位 | 第 1 批 | 待開 | ⬜ |
 | 第 4 批 | 會員收費（StoreKit 2、付費牆、功能權限） | 第 2、3 批 | 待開 | ⬜ |
@@ -135,7 +135,7 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 | 1.1 | **盤點四項保險**（§1）目前的狀態：哪些 entity 缺穩定 id／`updatedAt`、哪些地方是硬刪除、`stock` 是否全由流水帳推導。只盤點，結果寫進本節，修正排進後續 | ✅ 2026-11-06（結果見下方「1.1 盤點結果」） |
 | 1.2 | 移除登入：`AuthenticationManager`、登入畫面、Google／Apple 登入、刪除帳號流程；App 開啟直接進主畫面。`UserProfile` 保留（本機個人資料），與帳號綁定的部分改為本機產生的識別 | ✅ 2026-11-12 |
 | 1.3 | 移除 Firestore 與 Storage 的**呼叫**：Repository 內的 Firestore 讀寫、各 Model 的 `toFirestoreData`、圖片上傳；`NetworkMonitor` 若只為同步使用則移除 | ✅ 2026-11-12 |
-| 1.4 | 同步相關欄位：**逐一列出給使用者確認**保留或刪除（`syncStatus`、`imageURL`、`updatedAt`…）；保留的在宣告處加註解「雲端預留、目前不使用」。`PendingSyncStamp`、`SYNC-PENDING` 標記與 V1 §14 登記表依確認結果處理 | ✅ 2026-11-12 |
+| 1.4 | 同步相關欄位：與使用者確認後**全部刪除**雲端預留欄位（`syncStatus`、`imageURL`、`photoURL`、帳號欄位）；`updatedAt` 留作備份合併用；`userId` 改為「收銀裝置」。見 §4 #8 與設計文件 §4 | ✅ 2026-11-12 |
 | 1.5 | 移除套件：FirebaseAuth、FirebaseFirestore、FirebaseFunctions、FirebaseStorage、GoogleSignIn／GoogleSignInSwift；Alamofire、Kingfisher 若只為雲端圖片使用也一併評估 | ✅ 2026-11-12 |
 | 1.6 | 加上 Crashlytics：保留 FirebaseCore、FirebaseAnalytics 與 `GoogleService-Info.plist`，加入 FirebaseCrashlytics 與上傳 dSYM 的建置步驟 | ✅ 2026-11-12 |
 | 1.7 | `functions/` 移除（`CLOUD_FUNCTIONS.md` 已於 2026-11-06 移到 `docs/archive/`）；`project.pbxproj` 清掉相關設定 | ✅ 2026-11-12 |
@@ -172,7 +172,7 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 | `InventoryViewModel`（刪套餐／組合） | 從場次 JSON 移除 | — | 刪套餐照片檔 |
 | `LocalDataManager.clearAllLocalData`（登出） | 全部資料 | — | 1.2 移除登入時一併移除 |
 
-**與先前討論的差異：** 原本寫「移除 Firebase 時，會員改用 StoreKit 2」。本批只移除登入，StoreKit 會員判斷放在第 4 批。同步欄位 2026-11-06 改為：逐一給使用者確認後才保留，保留的要在程式碼加註解。
+**與先前討論的差異：** 原本寫「移除 Firebase 時，會員改用 StoreKit 2」。本批只移除登入，StoreKit 會員判斷放在第 4 批。同步欄位最後（2026-11-12）決定全部刪除，不保留雲端預留欄位（見 §4 #8）。
 
 #### 實作與計畫的差異
 
@@ -194,15 +194,15 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 
 #### 手動測試紀錄
 
-> M1–M5 待使用者執行（腳本見 `docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md` §12.2）。測試前刪 App 重裝。
+> 腳本見 `docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md` §12.2（2026-11-17 版，含 Task 11–13 的檢查）。每個腳本開始前刪 App 重裝。
 
 | 腳本 | 內容 | 結果 | 日期 | 備註 |
 |------|------|------|------|------|
-| M1 | 移除登入後的首次啟動 | 待執行 | | |
-| M2 | 收銀裝置名稱 | 待執行 | | |
-| M3 | 多收款碼 | 待執行 | | |
-| M4 | 軟刪除與最近刪除 | 待執行 | | |
-| M5 | 30 天圖片清理 | 待執行 | | |
+| M1 | 移除登入後的首次啟動 | ✅ 通過 | 2026-11-17 | |
+| M2 | 收銀裝置名稱與交易明細 | ✅ 通過 | 2026-11-17 | |
+| M3 | 多收款碼 | ✅ 通過 | 2026-11-17 | |
+| M4 | 軟刪除、連帶刪除與最近刪除 | ✅ 通過 | 2026-11-17 | |
+| M5 | 30 天圖片清理 | ✅ 通過 | 2026-11-17 | |
 
 ### 第 2 批 — 本機備份與 iCloud 自動備份（2026-11-12 與原第 2 批交換順序）
 
@@ -331,3 +331,4 @@ V1 §11 第 0–7 批全部完成並通過手動測試。以下是沒做、轉�
 | 2026-11-06 | 第 0 批完成：`scripts/build_docs.py` 產生 `docs/architecture/index.html`（頁面說明、頁面地圖、架構圖、資料結構、循序圖 6 張），pre-commit hook 自動更新與檢查。差異見第 0 批 |
 | 2026-11-06 | 文件整理：ARCHITECTURE、CONVENTIONS 移到 `docs/`；FEATURE_PLAN_V1／V2、SYNC_ARCHITECTURE_V2 移到 `docs/plans/`；`_archive/` 改為 `docs/archive/`，並歸檔 RESTRUCTURE_PLAN（實作已與計畫不同）與 CLOUD_FUNCTIONS；DESIGN、PRODUCT 留在根目錄（`.impeccable` 從根目錄讀）；CLAUDE.md 只能在根目錄 |
 | 2026-11-12 | 定案本機備份、軟刪除、多收款碼與 Firebase 清理的設計（`docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md`）：§4 #7、#8 結案；新增 #9「我的」頁重新設計、#10 最近刪除為會員功能。第 1、3 批項目待寫實作計畫時依設計文件更新 |
+| 2026-11-17 | 第 1 批完成：手測追加 1.16–1.19（商品績效目前名稱、刪除連帶處理套餐／組合、場次頁讀取方式統一、手測修正）；手動測試 M1–M5 通過；修正 §1 與 1.4 舊的「保留欄位」說法 |

@@ -430,7 +430,7 @@ func testCheckoutDoesNotTouchEventUpdatedAt()           // 結帳前後 CDEventE
 
 - [x] **Step 1:** 更新上列文件。Run: `python3 scripts/build_docs.py --check` 與 `python3 scripts/check_field_classification.py` Expected: 都通過。
 - [x] **Step 2: 跑全部測試** Expected: PASS
-- [ ] **Step 3: 手動測試** — 依 spec §12.2 執行 **M1、M2、M3、M4、M5**，結果記進 `FEATURE_PLAN_V2.md` 第 1 批（格式比照 V1 的測試紀錄）。失敗項目回到對應 Task 修。
+- [x] **Step 3: 手動測試** — 依 spec §12.2 執行 **M1、M2、M3、M4、M5**，結果記進 `FEATURE_PLAN_V2.md` 第 1 批（格式比照 V1 的測試紀錄）。失敗項目回到對應 Task 修。
 - [ ] **Step 4: Commit（先問使用者）** `"第 1 批：文件更新與手動測試紀錄"`
 - [ ] **Step 5:** 告訴使用者第 1 批完成，接著從本分支開 `feature/LocalBackup` 執行第 2 批計畫；**不要併入 `develop`**（兩批都完成後才一起併）。
 
