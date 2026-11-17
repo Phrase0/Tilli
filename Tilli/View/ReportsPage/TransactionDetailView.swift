@@ -2,7 +2,7 @@
 //  TransactionDetailView.swift
 //  Tilli
 //
-//  交易明細頁：（已作廢卡片）→ 資訊區 → 商品 → 優惠明細 →（作廢交易按鈕）。
+//  交易明細頁：（已作廢卡片）→ 資訊區（交易編號、時間、場次、收銀裝置、付款方式、收款碼）→ 商品 → 優惠明細 →（作廢交易按鈕）。
 //  商品與優惠區塊由 `TransactionBreakdown` 從交易快照還原，版面與訂單摘要相同；作廢後快照照常顯示。
 //  「作廢交易」開作廢視窗（`VoidTransactionView`）；視窗關閉後（onDismiss）重新讀取作廢狀態。
 //
@@ -122,8 +122,6 @@ struct TransactionDetailView: View {
                 infoRow("transactionDetailTime", value: DateFormatter.dateTime.string(from: transaction.timestamp))
             }
 
-            // 付款方式
-            infoRow("transactionDetailPaymentMethod", value: viewModel.paymentMethodText)
             // 場次
             infoRow("transactionDetailEvent", value: transaction.eventTitle)
 
@@ -131,6 +129,9 @@ struct TransactionDetailView: View {
                 // 收銀裝置
                 infoRow("transactionDetailDevice", value: viewModel.deviceNameText)
             }
+
+            // 付款方式
+            infoRow("transactionDetailPaymentMethod", value: viewModel.paymentMethodText)
 
             if let qrName = viewModel.paymentQRCodeNameText {
                 // 收款碼
@@ -162,7 +163,8 @@ struct TransactionDetailView: View {
                 ForEach(Array(breakdown.rows.enumerated()), id: \.offset) { _, row in
                     switch row {
                     case let .bundle(_, name, quantity, lineTotal, memberNames):
-                        bundleRow(name: name, quantity: quantity, lineTotal: lineTotal, memberNames: memberNames)
+                        bundleRow(name: name, quantity: quantity, unitPrice: row.unitPrice,
+                                  lineTotal: lineTotal, memberNames: memberNames)
                     case let .product(item, isInCombo):
                         productRow(item, isInCombo: isInCombo)
                     }
@@ -171,7 +173,7 @@ struct TransactionDetailView: View {
         }
     }
 
-    private func bundleRow(name: String, quantity: Int, lineTotal: Decimal, memberNames: [String]) -> some View {
+    private func bundleRow(name: String, quantity: Int, unitPrice: Decimal, lineTotal: Decimal, memberNames: [String]) -> some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
                 HStack(spacing: DesignSystem.Spacing.xs) {
@@ -182,10 +184,16 @@ struct TransactionDetailView: View {
                     TagLabel("transactionDetailBundleTag")
                 }
 
-                // × %lld
-                Text("transactionDetailQuantity \(quantity)")
-                    .font(DesignSystem.Typography.caption)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
+                HStack(spacing: DesignSystem.Spacing.xs) {
+                    // × %lld
+                    Text("transactionDetailQuantity \(quantity)")
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.muted)
+
+                    Text(viewModel.formatAmount(unitPrice))
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.muted)
+                }
 
                 Text(memberNames.joinedAsBundleMembers())
                     .font(DesignSystem.Typography.caption)

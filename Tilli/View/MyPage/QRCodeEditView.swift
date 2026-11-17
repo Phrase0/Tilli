@@ -2,7 +2,7 @@
 //  QRCodeEditView.swift
 //  Tilli
 //
-//  新增或編輯一個收款碼：名稱、圖片、「設為預設」（這台）。`code` 為 nil 表示新增。
+//  新增或編輯一個收款碼：名稱、圖片。`code` 為 nil 表示新增。
 //
 
 import SwiftUI
@@ -37,21 +37,6 @@ struct QRCodeEditView: View {
                         imageArea
                     }
                     .buttonStyle(.plain)
-
-                    if viewModel.code != nil {
-                        Button {
-                            viewModel.setDefault(in: qrCodeDataManager.qrCodes)
-                        } label: {
-                            // 預設／設為預設
-                            Text(viewModel.isDefault ? "qrCodeDefaultTag" : "qrCodeSetDefault")
-                                .font(DesignSystem.Typography.body)
-                                .frame(maxWidth: .infinity)
-                                .padding(DesignSystem.Spacing.md)
-                                .background(DesignSystem.ColorToken.cardSurface)
-                                .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-                        }
-                        .disabled(viewModel.isDefault)
-                    }
                 }
                 .padding(DesignSystem.Spacing.lg)
             }
@@ -72,7 +57,6 @@ struct QRCodeEditView: View {
                 }
             }
         }
-        .onAppear { viewModel.refreshIsDefault(in: qrCodeDataManager.qrCodes) }
         .sheet(isPresented: $viewModel.showingImagePicker) {
             CustomImagePicker(image: $viewModel.selectedImage, isPresented: $viewModel.showingImagePicker)
         }

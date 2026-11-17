@@ -2,7 +2,7 @@
 //  PaymentQRCodeTests.swift
 //  TilliTests
 //
-//  多個付款碼：新增、排序、軟刪除、這台預設與場次上次用的（UserDefaults）、結帳快照。
+//  多個付款碼：新增、排序、軟刪除、場次上次用的（UserDefaults，沒有紀錄用排序第一個）、結帳快照。
 //
 
 import XCTest
@@ -66,57 +66,25 @@ final class PaymentQRCodeTests: XCTestCase {
         XCTAssertEqual(repository.qrCodes.first?.updatedAt, now.addingTimeInterval(5))
     }
 
-    func testDefaultStoredInUserDefaultsNotCoreData() throws {
-        let codes = addThree()
-        PaymentQRCodePreference.setDefault(codes[1].id, defaults: defaults)
-        XCTAssertEqual(PaymentQRCodePreference.defaultId(defaults: defaults), codes[1].id)
-        // 設預設不改任何付款碼資料
-        let entities = try container.viewContext.fetch(CDQRCodeEntity.fetchRequest() as NSFetchRequest<CDQRCodeEntity>)
-        XCTAssertTrue(entities.allSatisfy { $0.updatedAt == now })
-        XCTAssertFalse(container.viewContext.hasChanges)
-        PaymentQRCodePreference.setDefault(nil, defaults: defaults)
-        XCTAssertNil(PaymentQRCodePreference.defaultId(defaults: defaults))
-    }
-
-    func testResolveOrder() {
+    func testResolveUsesLastUsedForEventElseFirstInOrder() {
         let codes = addThree()
         let event = UUID()
         let other = UUID()
         func resolved(_ id: UUID) -> String? {
             PaymentQRCodePreference.resolve(codes: codes, eventId: id, defaults: defaults)?.name
         }
-        XCTAssertEqual(resolved(event), "A")
-        PaymentQRCodePreference.setDefault(codes[1].id, defaults: defaults)
-        XCTAssertEqual(resolved(event), "B")
+        XCTAssertEqual(resolved(event), "A", "沒有紀錄 → 排序第一個")
         PaymentQRCodePreference.setLastUsed(codes[2].id, eventId: event, defaults: defaults)
         XCTAssertEqual(resolved(event), "C")
-        XCTAssertEqual(resolved(other), "B")
+        XCTAssertEqual(resolved(other), "A", "別的場次沒有紀錄 → 排序第一個")
     }
 
-    func testResolveFallsBackWhenLastUsedDeleted() {
+    func testResolveFallsBackToFirstWhenLastUsedDeleted() {
         let codes = addThree()
         let event = UUID()
-        PaymentQRCodePreference.setDefault(codes[1].id, defaults: defaults)
         PaymentQRCodePreference.setLastUsed(codes[2].id, eventId: event, defaults: defaults)
         let remaining = [codes[0], codes[1]]
-        XCTAssertEqual(PaymentQRCodePreference.resolve(codes: remaining, eventId: event, defaults: defaults)?.name, "B")
-    }
-
-    func testResolveFallsBackWhenDefaultDeleted() {
-        let codes = addThree()
-        PaymentQRCodePreference.setDefault(codes[2].id, defaults: defaults)
-        let remaining = [codes[0], codes[1]]
-        XCTAssertEqual(PaymentQRCodePreference.resolve(codes: remaining, eventId: UUID(), defaults: defaults)?.name, "A")
-    }
-
-    func testEffectiveDefaultIdUsesDefaultWhenPresentElseFirst() {
-        let codes = addThree()
-        XCTAssertEqual(PaymentQRCodePreference.effectiveDefaultId(codes: codes, defaults: defaults), codes[0].id, "沒設預設 → 第一個")
-        PaymentQRCodePreference.setDefault(codes[2].id, defaults: defaults)
-        XCTAssertEqual(PaymentQRCodePreference.effectiveDefaultId(codes: codes, defaults: defaults), codes[2].id)
-        XCTAssertEqual(PaymentQRCodePreference.effectiveDefaultId(codes: [codes[0], codes[1]], defaults: defaults), codes[0].id,
-                       "預設已刪除 → 第一個")
-        XCTAssertNil(PaymentQRCodePreference.effectiveDefaultId(codes: [], defaults: defaults))
+        XCTAssertEqual(PaymentQRCodePreference.resolve(codes: remaining, eventId: event, defaults: defaults)?.name, "A")
     }
 
     func testResolveReturnsNilWhenNoCodes() {
@@ -198,7 +166,7 @@ final class PaymentQRCodeTests: XCTestCase {
     }
 
     func testEditCanSaveRequiresImageAndNonBlankName() {
-        let vm = QRCodeEditViewModel(code: nil, defaults: defaults)
+        let vm = QRCodeEditViewModel(code: nil)
         vm.name = "街口"
         XCTAssertFalse(vm.canSave)            // 沒圖片
         vm.selectedImage = image()
@@ -212,7 +180,7 @@ final class PaymentQRCodeTests: XCTestCase {
     }
 
     func testEditSaveAddsNewCode() {
-        let vm = QRCodeEditViewModel(code: nil, defaults: defaults)
+        let vm = QRCodeEditViewModel(code: nil)
         vm.name = " 街口 "
         vm.selectedImage = image()
         XCTAssertTrue(vm.save(repository: repository))
@@ -222,22 +190,12 @@ final class PaymentQRCodeTests: XCTestCase {
 
     func testEditSaveUpdatesExistingCodeWithoutNewImage() {
         let existing = repository.add(name: "A", imageData: Data([1]), now: now)
-        let vm = QRCodeEditViewModel(code: existing, defaults: defaults)
+        let vm = QRCodeEditViewModel(code: existing)
         XCTAssertTrue(vm.canSave)             // 沿用原圖
         vm.name = "Line Pay"
         XCTAssertTrue(vm.save(repository: repository))
         XCTAssertEqual(repository.qrCodes.count, 1)
         XCTAssertEqual(repository.qrCodes.first?.name, "Line Pay")
         XCTAssertEqual(repository.qrCodes.first?.imageData, Data([1]))
-    }
-
-    func testEditSetDefaultWritesUserDefaultsOnly() {
-        let codes = addThree()
-        let vm = QRCodeEditViewModel(code: codes[1], defaults: defaults)
-        vm.refreshIsDefault(in: codes)
-        XCTAssertFalse(vm.isDefault)
-        vm.setDefault(in: codes)
-        XCTAssertTrue(vm.isDefault)
-        XCTAssertEqual(PaymentQRCodePreference.defaultId(defaults: defaults), codes[1].id)
     }
 }

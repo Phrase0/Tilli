@@ -78,6 +78,7 @@ final class TransactionBreakdownTests: XCTestCase {
         }
         XCTAssertEqual(quantity, 2)
         XCTAssertEqual(lineTotal, 200)
+        XCTAssertEqual(breakdown.rows.first?.unitPrice, 100, "套餐單價＝一份的套餐價")
     }
 
     // MARK: - 恆等式

@@ -37,11 +37,9 @@ class EPaymentViewModel: ObservableObject {
         selectedQRCodeId = PaymentQRCodePreference.resolve(codes: codes, eventId: event.id, defaults: defaults)?.id
     }
 
-    /// 目前選中的收款碼；選中的已不在清單裡就退回實際生效的預設收款碼
-    func selectedQRCode(in codes: [QRCodeModel], defaults: UserDefaults = .standard) -> QRCodeModel? {
-        if let match = codes.first(where: { $0.id == selectedQRCodeId }) { return match }
-        let fallbackId = PaymentQRCodePreference.effectiveDefaultId(codes: codes, defaults: defaults)
-        return codes.first { $0.id == fallbackId }
+    /// 目前選中的收款碼；選中的已不在清單裡就退回排序第一個
+    func selectedQRCode(in codes: [QRCodeModel]) -> QRCodeModel? {
+        codes.first { $0.id == selectedQRCodeId } ?? codes.first
     }
 
     /// 驗證交易日期是否在場次範圍內

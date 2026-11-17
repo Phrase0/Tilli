@@ -18,6 +18,8 @@ final class RecentlyDeletedViewModel: ObservableObject {
     }
 
     @Published private(set) var rows: [Row] = []
+    /// 等待確認復原的場次；有值時顯示確認視窗
+    @Published var pendingRestore: Row?
 
     func load(using repository: EventRepository, now: Date = Date()) {
         rows = repository.fetchRecentlyDeletedEvents(now: now).map { event in
@@ -31,8 +33,15 @@ final class RecentlyDeletedViewModel: ObservableObject {
         }
     }
 
-    func restore(_ eventId: UUID, using repository: EventRepository, now: Date = Date()) {
-        _ = repository.restoreEvent(eventId, now: now)
+    /// 按「復原」：先跳確認視窗，確認後才復原
+    func requestRestore(_ row: Row) {
+        pendingRestore = row
+    }
+
+    func confirmRestore(using repository: EventRepository, now: Date = Date()) {
+        guard let row = pendingRestore else { return }
+        pendingRestore = nil
+        _ = repository.restoreEvent(row.id, now: now)
         load(using: repository, now: now)
     }
 }

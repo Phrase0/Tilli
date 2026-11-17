@@ -117,6 +117,17 @@ struct TransactionBreakdown: Equatable {
 }
 
 extension TransactionBreakdown.Row {
+    /// 單價：套餐為一份的套餐價（小計 ÷ 份數），商品為交易當下的單價
+    var unitPrice: Decimal {
+        switch self {
+        case let .bundle(_, _, quantity, lineTotal, _):
+            guard quantity > 0 else { return lineTotal }
+            return MoneyHelper.divide(lineTotal, Decimal(quantity))
+        case let .product(item, _):
+            return item.price
+        }
+    }
+
     /// 這一行在小計裡的金額：套餐為套餐價小計，商品為原價小計
     var lineTotal: Decimal {
         switch self {

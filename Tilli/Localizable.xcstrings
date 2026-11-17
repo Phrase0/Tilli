@@ -125,6 +125,57 @@
         }
       }
     },
+    "recentlyDeletedEmptyMessage" : {
+      "comment" : "刪除的場次會保留 30 天，期間可以復原。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted events are kept for 30 days and can be restored during that time."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除的場次會保留 30 天，期間可以復原。"
+          }
+        }
+      }
+    },
+    "recentlyDeletedRestoreConfirmMessage" : {
+      "comment" : "場次和裡面的類別、商品會回到場次列表。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The event and its categories and products will return to your events list."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場次和裡面的類別、商品會回到場次列表。"
+          }
+        }
+      }
+    },
+    "recentlyDeletedRestoreConfirmTitle %@" : {
+      "comment" : "復原「%@」？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore \"%@\"?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復原「%@」？"
+          }
+        }
+      }
+    },
     "～" : {
       "localizations" : {
         "en" : {
@@ -6287,23 +6338,6 @@
         }
       }
     },
-    "qrCodeDefaultTag" : {
-      "comment" : "預設",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預設"
-          }
-        }
-      }
-    },
     "qrCodeDeleteAlert" : {
       "localizations" : {
         "en" : {
@@ -6366,23 +6400,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名稱，例如 Line Pay、街口"
-          }
-        }
-      }
-    },
-    "qrCodeSetDefault" : {
-      "comment" : "設為預設",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set as Default"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設為預設"
           }
         }
       }

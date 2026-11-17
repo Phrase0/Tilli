@@ -43,10 +43,10 @@
 - Modify: `Tilli.xcodeproj/project.pbxproj`（`PBXFileSystemSynchronizedBuildFileExceptionSet` 的 `membershipExceptions` 刪掉 13 行 `_Deprecated/…`，只留 `Info.plist`）、`CLAUDE.md`（刪「`_Deprecated/` 是不參與編譯的舊程式碼…」那句，`docs/archive/` 的說明保留）、`scripts/build_docs.py`（`EXCLUDED_DIRS` 拿掉 `"_Deprecated"`）
 - 不改：`docs/ARCHITECTURE.md`、`docs/CONVENTIONS.md` 裡提到 `_Deprecated` 的是歷史紀錄
 
-- [ ] **Step 1:** 確認沒有引用：`grep -rn "SessionsView\|EventDetailView\|InventoryTabView\|ProfileView\|TestDataGenerator\|CalendarView\b\|ContentView\|ProductDetailView\|SessionDetailFromCalendar" Tilli TilliTests --include='*.swift' | grep -v _Deprecated` Expected: 沒有輸出（`EventsCalendarView` 等名稱不同的不算）
-- [ ] **Step 2:** 刪除資料夾與上列設定
-- [ ] **Step 3:** 建置＋全部測試：`xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iOS Simulator,name=iPhone 17'` Expected: PASS；`python3 scripts/build_docs.py --check` Expected: 通過
-- [ ] **Step 4: Commit（先問使用者）** `"刪除 _Deprecated 舊程式碼"`
+- [x] **Step 1:** 確認沒有引用：`grep -rn "SessionsView\|EventDetailView\|InventoryTabView\|ProfileView\|TestDataGenerator\|CalendarView\b\|ContentView\|ProductDetailView\|SessionDetailFromCalendar" Tilli TilliTests --include='*.swift' | grep -v _Deprecated` Expected: 沒有輸出（`EventsCalendarView` 等名稱不同的不算）
+- [x] **Step 2:** 刪除資料夾與上列設定
+- [x] **Step 3:** 建置＋全部測試：`xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iOS Simulator,name=iPhone 17'` Expected: PASS；`python3 scripts/build_docs.py --check` Expected: 通過
+- [x] **Step 4: Commit（先問使用者）** `"刪除 _Deprecated 舊程式碼"`
 
 ---
 
@@ -61,7 +61,7 @@
 - Produces: `UserRepository`（純本機）：`func loadProfile() -> UserProfileModel?`、`func saveProfile(_ profile: UserProfileModel)`。`UserProfileModel` 只剩 `id: UUID`、`name: String`、`imageData: Data?`、`createdAt: Date`、`updatedAt: Date`。`EntityImageView` 不再有 `imageURL` 參數。
 - 個人資料改由「我的」頁的 ViewModel（`ProfileEditViewModel`）讀寫，不再有 `AuthenticationManager` environment object。
 
-- [ ] **Step 1: 寫失敗的測試** — 在 `TilliSmokeTests` 加：
+- [x] **Step 1: 寫失敗的測試** — 在 `TilliSmokeTests` 加：
 
 ```swift
 func testUserRepositorySavesAndLoadsProfileLocally() {
@@ -88,11 +88,11 @@ func testSourceHasNoFirebaseSyncImports() throws {
 }
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
+- [x] **Step 2: 跑測試確認失敗**
 Run: `xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:TilliTests/TilliSmokeTests`
 Expected: 編譯失敗（`loadProfile` 不存在）
 
-- [ ] **Step 3: 移除登入**
+- [x] **Step 3: 移除登入**
 - 刪除上列檔案。`TilliApp`：拿掉 `AuthenticationManager`、裝置衝突 alert、`scenePhase` 的 `checkDeviceId`；保留 `FirebaseApp.configure()`。
 - `RootTabView`：拿掉 loading／`needsSetup` 全螢幕建立個人資料，直接顯示場次列表。
 - `MyView`：拿掉登入提示、登入、登出、刪除帳號、`signOutSection`、未同步警告；會員狀態列暫時只顯示 Free/Pro 的 Debug 切換（`TilliProSheetView` 改讀本機 `@AppStorage("debugIsPro")`，第 4 批換 StoreKit）。
@@ -103,19 +103,19 @@ Expected: 編譯失敗（`loadProfile` 不存在）
 - 刪除 `functions/` 資料夾。
 - 清掉跟登入相關、已不再使用的 `Localizable.xcstrings` key（`mySignIn`、`mySignOut`、`myDeleteAccount*`、`deviceConflict*`、`auth*`、`mySignOutDataLossMessage`、`myNotLoggedIn`、`myLoginHint`）。
 
-- [ ] **Step 4: 加 Crashlytics**
+- [x] **Step 4: 加 Crashlytics**
 - `project.pbxproj`：同一個 firebase-ios-sdk package 加 product `FirebaseCrashlytics` 到 Tilli target。
 - 新增 Run Script build phase（放在最後）：`"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run"`，Input Files：`${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}`、`${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}`、`${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist`、`$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist`、`$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)`。
 - Debug 與 Release 的 `DEBUG_INFORMATION_FORMAT` 設 `dwarf-with-dsym`。
 
-- [ ] **Step 5: 跑全部測試**
+- [x] **Step 5: 跑全部測試**
 Run: `xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iOS Simulator,name=iPhone 17'`
 Expected: 全部 PASS（`LocalDataManagerTests` 已刪除）
 
-- [ ] **Step 6: 文件**
+- [x] **Step 6: 文件**
 `docs/architecture/pages.md`：刪 `SignInView` 段落、更新 `RootTabView`、`MyView`、`ProfileEditView`；`docs/architecture/sequences/06-app-launch.md` 改成無登入版本。跑 `python3 scripts/build_docs.py --check`，Expected: 無錯誤。
 
-- [ ] **Step 7: Commit（先問使用者）**
+- [x] **Step 7: Commit（先問使用者）**
 `git commit -m "第 1 批：移除登入、Firestore、Functions 與相關套件，加入 Crashlytics"`
 
 ---
@@ -148,7 +148,7 @@ Expected: 全部 PASS（`LocalDataManagerTests` 已刪除）
 - 關聯刪除規則：Event→categories、Category→products、Event→inventoryChanges、Product→inventoryChanges 全部改 **Nullify**。
 - Domain model 對應：`ProductModel`、`BundleModel` 刪 `imageURL`；`CategoryModel`、`InventoryChangeModel` 的 `eventId` 註解改成「所屬場次」；`InventoryChangeModel` 加 `deviceName: String = ""`、`voidId: UUID? = nil`；`TransactionModel` 加 `deviceName: String = ""`、`paymentQRCodeId: UUID? = nil`、`paymentQRCodeName: String? = nil`；`TransactionVoidModel` 加 `deviceName: String`（init 參數預設 `""`）；`EventModel` 加 `deletedAt: Date? = nil`；`QRCodeModel` 見 Task 8。
 
-- [ ] **Step 1: 寫失敗的測試** — `UpdatedAtStampTests`：
+- [x] **Step 1: 寫失敗的測試** — `UpdatedAtStampTests`：
 
 ```swift
 func testTouchSetsUpdatedAt() {
@@ -169,15 +169,15 @@ func testEveryEntityHasUpdatedAtAndNoSyncStatus() {
 }
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**（`-only-testing:TilliTests/UpdatedAtStampTests`）Expected: 編譯失敗
+- [x] **Step 2: 跑測試確認失敗**（`-only-testing:TilliTests/UpdatedAtStampTests`）Expected: 編譯失敗
 
-- [ ] **Step 3: 依上表改 model、entity 屬性檔、domain model、`update(from:)`／`toModel()`；建立 `UpdatedAtStamp.swift`；全專案 `markPendingSync(` → `touch(`；刪除所有 `TODO: [SYNC-PENDING]` 註解、「同步到 Firestore」註解，以及只為 enqueue 存在的變數（`savedModel`、`changeModels`、`deletedChangeIds`、`newEventId`、`updatedModels`、`CategoryChanges` 結構與回傳值）；刪 `EventRepository.debugAllTransactions`、`debugTransactionStatus` 及呼叫。Repository 的 `userId` 參數先暫時移除（Task 3 換成 `deviceName`）。更新 `TestHelpers.swift` 的 mock（刪 `imageURL` 參數）。
+- [x] **Step 3: 依上表改 model、entity 屬性檔、domain model、`update(from:)`／`toModel()`；建立 `UpdatedAtStamp.swift`；全專案 `markPendingSync(` → `touch(`；刪除所有 `TODO: [SYNC-PENDING]` 註解、「同步到 Firestore」註解，以及只為 enqueue 存在的變數（`savedModel`、`changeModels`、`deletedChangeIds`、`newEventId`、`updatedModels`、`CategoryChanges` 結構與回傳值）；刪 `EventRepository.debugAllTransactions`、`debugTransactionStatus` 及呼叫。Repository 的 `userId` 參數先暫時移除（Task 3 換成 `deviceName`）。更新 `TestHelpers.swift` 的 mock（刪 `imageURL` 參數）。
 
-- [ ] **Step 4: 跑全部測試** Expected: 全部 PASS
+- [x] **Step 4: 跑全部測試** Expected: 全部 PASS
 
-- [ ] **Step 5: 文件** — `ARCHITECTURE.md` §4、§5 依上表更新（`BundleModel` 的 `updatedAt`、`deletedAt`、`imageUpdatedAt` 在 Task 6 再加）。Run: `python3 scripts/check_field_classification.py` Expected: 通過。
+- [x] **Step 5: 文件** — `ARCHITECTURE.md` §4、§5 依上表更新（`BundleModel` 的 `updatedAt`、`deletedAt`、`imageUpdatedAt` 在 Task 6 再加）。Run: `python3 scripts/check_field_classification.py` Expected: 通過。
 
-- [ ] **Step 6: Commit（先問使用者）** `"第 1 批：刪除雲端預留欄位與 syncStatus，touch(at:) 取代 markPendingSync"`
+- [x] **Step 6: Commit（先問使用者）** `"第 1 批：刪除雲端預留欄位與 syncStatus，touch(at:) 取代 markPendingSync"`
 
 ---
 
@@ -194,7 +194,7 @@ func testEveryEntityHasUpdatedAtAndNoSyncStatus() {
   - `static func showsDeviceNames(_ names: [String]) -> Bool`（放 `DeviceName`）：非空且相異名稱 ≥ 2 時 true。
   - Repository 寫入參數一律 `deviceName: String = DeviceName.current()`（取代 `userId`）；`InventoryChangeRepository.insertChange(_:event:product:deviceName:at:in:)`。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 // DeviceNameTests
@@ -220,12 +220,12 @@ func testVoidRecordsDeviceNameOnVoidAndRestockChanges()       // recordVoid(...,
 func testOldTransactionKeepsDeviceNameAfterRename()           // 寫入後 DeviceName.set 改名，重讀交易仍是舊名
 ```
 
-- [ ] **Step 2: 跑測試確認失敗** Expected: 編譯失敗
-- [ ] **Step 3: 實作 `DeviceName`；把 Repository 的 `userId` 參數換成 `deviceName`，寫入 entity 與 model（`TransactionModel`、`TransactionVoidModel`、`InventoryChangeModel`）。**
-- [ ] **Step 4: UI** — `MyView` 加一列「收銀裝置名稱」→ `DeviceNameEditView`（TextField＋說明「交易會記下是哪台手機收的」，存檔呼叫 `DeviceName.set`）。`TransactionDetailViewModel` 加 `showsDeviceName: Bool`（用同場次全部交易的 `deviceName` 呼叫 `DeviceName.showsDeviceNames`），View 加一列「收銀裝置」。新 key：`myDeviceName`、`deviceNameEditHint`、`transactionDetailDevice`。
-- [ ] **Step 5: 跑全部測試** Expected: PASS
-- [ ] **Step 6: 文件** — `pages.md` 新增 `DeviceNameEditView`；`sequences/01-checkout.md`、`02-void-transaction.md` 加上寫入 `deviceName`。
-- [ ] **Step 7: Commit（先問使用者）** `"第 1 批：交易、作廢、庫存異動記錄收銀裝置名稱"`
+- [x] **Step 2: 跑測試確認失敗** Expected: 編譯失敗
+- [x] **Step 3: 實作 `DeviceName`；把 Repository 的 `userId` 參數換成 `deviceName`，寫入 entity 與 model（`TransactionModel`、`TransactionVoidModel`、`InventoryChangeModel`）。**
+- [x] **Step 4: UI** — `MyView` 加一列「收銀裝置名稱」→ `DeviceNameEditView`（TextField＋說明「交易會記下是哪台手機收的」，存檔呼叫 `DeviceName.set`）。`TransactionDetailViewModel` 加 `showsDeviceName: Bool`（用同場次全部交易的 `deviceName` 呼叫 `DeviceName.showsDeviceNames`），View 加一列「收銀裝置」。新 key：`myDeviceName`、`deviceNameEditHint`、`transactionDetailDevice`。
+- [x] **Step 5: 跑全部測試** Expected: PASS
+- [x] **Step 6: 文件** — `pages.md` 新增 `DeviceNameEditView`；`sequences/01-checkout.md`、`02-void-transaction.md` 加上寫入 `deviceName`。
+- [x] **Step 7: Commit（先問使用者）** `"第 1 批：交易、作廢、庫存異動記錄收銀裝置名稱"`
 
 ---
 
@@ -243,7 +243,7 @@ func testOldTransactionKeepsDeviceNameAfterRename()           // 寫入後 Devic
   - `enum StockRecalculator { static func recompute(productIds: Set<UUID>, in context: NSManagedObjectContext) }`（`Tilli/Data/CoreData/StockRecalculator.swift`，**不存檔**）：讀這些商品所屬場次的異動與作廢，用 `InventoryLedger` 重算並寫回 `stock`、`touch`。`EventRepository.recomputeStock(productIds:) -> Bool` 包一層並存檔。第 2 批合併與 Task 7 復原都用 `StockRecalculator`，讓它們能跟其他寫入同一次存檔。
   - `InventoryProductItem.isOversold: Bool`（`currentStock < 0`）、`oversoldCount: Int`（`-currentStock`）；`CONVENTIONS.md` 加「庫存一律由 `InventoryLedger` 推導」。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 // InventoryLedgerTests
@@ -262,11 +262,11 @@ func testCheckoutCanDriveStockNegative()            // stock 1，結帳 3 → st
 func testEditingNegativeStockComputesPositiveDelta() // originalStock -2，quantity "5" → stockDelta 7、availableReasons == [.purchase, .returnIn, .adjustment]
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
-- [ ] **Step 3: 實作 `InventoryLedger`、`voidId`、移除夾 0、`StockRecalculator`＋`recomputeStock`；`AddNewProductViewModel` 讓庫存欄位接受原本的負數初值（輸入框顯示 `-2`，可改成非負數）。**
-- [ ] **Step 4: 超賣畫面（spec §5.5）** — `InventoryProductCard`：`isOversold` 時收合顯示紅色「⚠︎ 超賣 N 件」（key `inventoryOversoldBadge`：「超賣 %lld 件」），展開狀態標籤顯示「超賣」（`inventoryChangeOversold`），大數字照實顯示負數。異動紀錄每列在 `InventoryViewModel.showsDeviceNames`（`DeviceName.showsDeviceNames(該場次異動的 deviceName)`）為 true 時顯示裝置名稱。CSV 庫存摘要狀態欄超賣時寫 `csvOversold`（「超賣」）。編輯商品的庫存區顯示「原本 −2」。POS 不改（`isOutOfStock` 已是 `stock <= 0`，補一個 `testNegativeStockIsOutOfStock`）。
-- [ ] **Step 5: 跑全部測試** Expected: PASS
-- [ ] **Step 6: Commit（先問使用者）** `"第 1 批：庫存由異動推導、可超賣，重複作廢只回補一次"`
+- [x] **Step 2: 跑測試確認失敗**
+- [x] **Step 3: 實作 `InventoryLedger`、`voidId`、移除夾 0、`StockRecalculator`＋`recomputeStock`；`AddNewProductViewModel` 讓庫存欄位接受原本的負數初值（輸入框顯示 `-2`，可改成非負數）。**
+- [x] **Step 4: 超賣畫面（spec §5.5）** — `InventoryProductCard`：`isOversold` 時收合顯示紅色「⚠︎ 超賣 N 件」（key `inventoryOversoldBadge`：「超賣 %lld 件」），展開狀態標籤顯示「超賣」（`inventoryChangeOversold`），大數字照實顯示負數。異動紀錄每列在 `InventoryViewModel.showsDeviceNames`（`DeviceName.showsDeviceNames(該場次異動的 deviceName)`）為 true 時顯示裝置名稱。CSV 庫存摘要狀態欄超賣時寫 `csvOversold`（「超賣」）。編輯商品的庫存區顯示「原本 −2」。POS 不改（`isOutOfStock` 已是 `stock <= 0`，補一個 `testNegativeStockIsOutOfStock`）。
+- [x] **Step 5: 跑全部測試** Expected: PASS
+- [x] **Step 6: Commit（先問使用者）** `"第 1 批：庫存由異動推導、可超賣，重複作廢只回補一次"`
 
 ---
 
@@ -286,7 +286,7 @@ func testEditingNegativeStockComputesPositiveDelta() // originalStock -2，quant
   - `ProductRepository.deleteProduct(_:now:)`：守衛不變；成功時 `deletedAt = now`、`imageData = nil`、`touch`；異動保留。
   - 所有讀取（場次、類別、商品、`EventDataSource` 經 Repository 取得的資料、`TransactionRepository.fetchTransactions(for:)`／`fetchTransactionsGroupedByEvent(for:)` 以 `event.deletedAt == nil` 過濾）排除已刪除。
 
-- [ ] **Step 1: 寫失敗的測試**（`SoftDeleteTests`，fixture 直接建 entity）
+- [x] **Step 1: 寫失敗的測試**（`SoftDeleteTests`，fixture 直接建 entity）
 
 ```swift
 func testDeleteProductKeepsInventoryChanges()           // 刪後 deletedAt != nil、異動筆數不變、imageData == nil
@@ -302,11 +302,11 @@ func testDuplicateEventSkipsDeletedItems()              // 複製場次不帶已
 func testGuardsIgnoreDeletedProductsAndBundles()       // 已刪除的商品不擋類別刪除；已刪除的套餐不擋商品刪除／改價
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
-- [ ] **Step 3: 實作**（套用 `SoftDelete.notDeleted` 到所有 fetch；`EventModel.init(entity:)` 帶出 `deletedAt` 並過濾子項；`BundleValidator`／`TransactionIndex` 的呼叫端只拿未刪除的商品）
-- [ ] **Step 4: 跑全部測試** Expected: PASS（既有守衛測試照舊通過）
-- [ ] **Step 5: 文件** — `sequences/05-delete-event.md` 改成軟刪除；`sequences/03-save-product.md` 若涉及刪除一併更新；`FEATURE_PLAN_V2.md` §2.2 表格標註已改軟刪除。
-- [ ] **Step 6: Commit（先問使用者）** `"第 1 批：場次、類別、商品改為軟刪除，異動不再連帶刪除"`
+- [x] **Step 2: 跑測試確認失敗**
+- [x] **Step 3: 實作**（套用 `SoftDelete.notDeleted` 到所有 fetch；`EventModel.init(entity:)` 帶出 `deletedAt` 並過濾子項；`BundleValidator`／`TransactionIndex` 的呼叫端只拿未刪除的商品）
+- [x] **Step 4: 跑全部測試** Expected: PASS（既有守衛測試照舊通過）
+- [x] **Step 5: 文件** — `sequences/05-delete-event.md` 改成軟刪除；`sequences/03-save-product.md` 若涉及刪除一併更新；`FEATURE_PLAN_V2.md` §2.2 表格標註已改軟刪除。
+- [x] **Step 6: Commit（先問使用者）** `"第 1 批：場次、類別、商品改為軟刪除，異動不再連帶刪除"`
 
 ---
 
@@ -323,7 +323,7 @@ func testGuardsIgnoreDeletedProductsAndBundles()       // 已刪除的商品不�
   - `EventRepository.saveBundles(_ active: [BundleModel], forEventId:, now: Date = Date())`、`updateEvent(_:now:)` 寫折扣時：**跟已存 JSON 比對**——新清單沒有的 id 標 `deletedAt = now`、`updatedAt = now` 並保留在 JSON；內容有變的 `updatedAt = now`；已刪除的原樣保留。呼叫端（`InventoryViewModel.deleteBundle`、`AddEventViewModel.deleteDiscount`）不用改。單獨刪套餐時 `BundleImageStore.delete` 照舊立刻刪檔。
   - `BundleImageView(bundleId:imageUpdatedAt:contentMode:)`，`imageUpdatedAt` 變了就重讀檔（修 V2 §2.1 的 bug）。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testRemovingBundleMarksItDeletedInJSON()        // saveBundles([b2]) 後 JSON 仍有 b1 且 deletedAt == now；EventModel.bundles == [b2]
@@ -334,11 +334,11 @@ func testChangingBundlePhotoUpdatesImageUpdatedAt()  // BundleFormViewModel 存�
 func testDeletingBundleDeletesPhotoFileImmediately() // 既有行為保持
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
-- [ ] **Step 3: 實作**
-- [ ] **Step 4: 跑全部測試** Expected: PASS
-- [ ] **Step 5: 文件** — `ARCHITECTURE.md` §5 的 `BundleModel`、`DiscountModel` 加三個欄位；跑 `check_field_classification.py`。
-- [ ] **Step 6: Commit（先問使用者）** `"第 1 批：套餐與折扣軟刪除，套餐換照片立即顯示"`
+- [x] **Step 2: 跑測試確認失敗**
+- [x] **Step 3: 實作**
+- [x] **Step 4: 跑全部測試** Expected: PASS
+- [x] **Step 5: 文件** — `ARCHITECTURE.md` §5 的 `BundleModel`、`DiscountModel` 加三個欄位；跑 `check_field_classification.py`。
+- [x] **Step 6: Commit（先問使用者）** `"第 1 批：套餐與折扣軟刪除，套餐換照片立即顯示"`
 
 ---
 
@@ -357,7 +357,7 @@ func testDeletingBundleDeletesPhotoFileImmediately() // 既有行為保持
   - `SoftDeleteOps.restoreEvent(_ eventId: UUID, now: Date, in context: NSManagedObjectContext) -> Bool`（不存檔，結尾呼叫 `StockRecalculator.recompute`）；`EventRepository.restoreEvent(_ eventId: UUID, now: Date = Date()) -> Bool` 包一層後存檔。規則：清掉場次 `deletedAt`；清掉 `deletedWithEvent == true` 的子項；**另外**清掉這個場次裡有交易（`TransactionIndex`）的已刪除商品、類別，以及這些商品所屬的已刪除類別；被救回的項目 `deletedWithEvent = false`、`touch(at: now)`；`isDisabled` 不動；最後重算這些商品的庫存。
   - `EventRepository.purgeExpiredDeletedImages(now: Date = Date())`：對 `isImageExpired` 的已刪除場次，清掉其商品 `imageData` 與套餐照片檔（`BundleImageStore.delete`）；可重複執行。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testListsOnlyEventsDeletedWithin30DaysNewestFirst()
@@ -373,12 +373,12 @@ func testPurgeIgnoresNonDeletedEvents()
 func testDaysRemaining()                                                // 刪除 10 天 → 20
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
-- [ ] **Step 3: 實作 Service 與 Repository**
-- [ ] **Step 4: UI** — `MyView` 加「最近刪除」列 → `RecentlyDeletedView`：清單列出場次名稱、日期、「N 天後永久移除」，每列「復原」按鈕；空狀態文字。`TilliApp` 在 `.task` 呼叫 `purgeExpiredDeletedImages()`。新 key：`recentlyDeletedTitle`、`recentlyDeletedDaysLeft %lld`、`recentlyDeletedRestore`、`recentlyDeletedEmpty`。程式碼註解註明「會員功能，權限檢查於第 4 批加入」。
-- [ ] **Step 5: 跑全部測試** Expected: PASS
-- [ ] **Step 6: 文件** — `pages.md` 新增 `RecentlyDeletedView`；`sequences/06-app-launch.md` 加上圖片清理。
-- [ ] **Step 7: Commit（先問使用者）** `"第 1 批：最近刪除與場次復原，刪除超過 30 天清除圖片"`
+- [x] **Step 2: 跑測試確認失敗**
+- [x] **Step 3: 實作 Service 與 Repository**
+- [x] **Step 4: UI** — `MyView` 加「最近刪除」列 → `RecentlyDeletedView`：清單列出場次名稱、日期、「N 天後永久移除」，每列「復原」按鈕；空狀態文字。`TilliApp` 在 `.task` 呼叫 `purgeExpiredDeletedImages()`。新 key：`recentlyDeletedTitle`、`recentlyDeletedDaysLeft %lld`、`recentlyDeletedRestore`、`recentlyDeletedEmpty`。程式碼註解註明「會員功能，權限檢查於第 4 批加入」。
+- [x] **Step 5: 跑全部測試** Expected: PASS
+- [x] **Step 6: 文件** — `pages.md` 新增 `RecentlyDeletedView`；`sequences/06-app-launch.md` 加上圖片清理。
+- [x] **Step 7: Commit（先問使用者）** `"第 1 批：最近刪除與場次復原，刪除超過 30 天清除圖片"`
 
 ---
 
@@ -397,7 +397,7 @@ func testDaysRemaining()                                                // 刪�
   - `enum PaymentQRCodePreference { static func defaultId(defaults:) -> UUID?; static func setDefault(_ id: UUID?, defaults:); static func lastUsedId(eventId: UUID, defaults:) -> UUID?; static func setLastUsed(_ id: UUID, eventId: UUID, defaults:); static func resolve(codes: [QRCodeModel], eventId: UUID, defaults: UserDefaults = .standard) -> QRCodeModel? }` — 順序：這個場次上次用的 → 這台預設 → `codes.first`；指到不在 `codes` 裡的 id 時往下退。全部存 `UserDefaults`，不寫進 CoreData。
   - `CheckoutRecorder.makeRecord(..., paymentQRCode: QRCodeModel? = nil, now:)`：電子支付時 `transaction.paymentQRCodeId/Name` 為收款碼快照；現金為 nil。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testAddReorderAndListOrder()                       // 加 A、B、C → reorder([B, A, C]) → qrCodes 名稱 == ["B","A","C"]
@@ -414,12 +414,12 @@ func testRenamingQRCodeKeepsOldTransactionName()
 func testCheckoutDoesNotTouchEventUpdatedAt()           // 結帳前後 CDEventEntity.updatedAt 相同
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
-- [ ] **Step 3: 實作 model、Repository、Preference、CheckoutRecorder**
-- [ ] **Step 4: UI** — `QRCodeListView`：清單（★ 標預設）、新增、拖曳排序、滑動刪除、點進 `QRCodeEditView`（名稱、圖片、「設為預設」）。`EPaymentView`：收款碼 ≥ 2 個時上方顯示一排切換（名稱），初值 `PaymentQRCodePreference.resolve`；切換後結帳成功時 `setLastUsed`；沒有收款碼時維持現有「尚未設定」提示。交易明細顯示收款碼名稱。新 key：`qrCodeListTitle`、`qrCodeAdd`、`qrCodeNamePlaceholder`、`qrCodeSetDefault`、`qrCodeDefaultTag`、`transactionDetailPaymentQRCode`。
-- [ ] **Step 5: 跑全部測試** Expected: PASS
-- [ ] **Step 6: 文件** — `pages.md`：刪 `QRCodeView`，新增 `QRCodeListView`、`QRCodeEditView`，更新 `EPaymentView`；`sequences/01-checkout.md` 加收款碼快照。
-- [ ] **Step 7: Commit（先問使用者）** `"第 1 批：收款碼可新增多個，結帳可切換並記錄於交易"`
+- [x] **Step 2: 跑測試確認失敗**
+- [x] **Step 3: 實作 model、Repository、Preference、CheckoutRecorder**
+- [x] **Step 4: UI** — `QRCodeListView`：清單（★ 標預設）、新增、拖曳排序、滑動刪除、點進 `QRCodeEditView`（名稱、圖片、「設為預設」）。`EPaymentView`：收款碼 ≥ 2 個時上方顯示一排切換（名稱），初值 `PaymentQRCodePreference.resolve`；切換後結帳成功時 `setLastUsed`；沒有收款碼時維持現有「尚未設定」提示。交易明細顯示收款碼名稱。新 key：`qrCodeListTitle`、`qrCodeAdd`、`qrCodeNamePlaceholder`、`qrCodeSetDefault`、`qrCodeDefaultTag`、`transactionDetailPaymentQRCode`。
+- [x] **Step 5: 跑全部測試** Expected: PASS
+- [x] **Step 6: 文件** — `pages.md`：刪 `QRCodeView`，新增 `QRCodeListView`、`QRCodeEditView`，更新 `EPaymentView`；`sequences/01-checkout.md` 加收款碼快照。
+- [x] **Step 7: Commit（先問使用者）** `"第 1 批：收款碼可新增多個，結帳可切換並記錄於交易"`
 
 ---
 
@@ -428,8 +428,8 @@ func testCheckoutDoesNotTouchEventUpdatedAt()           // 結帳前後 CDEventE
 **Files:**
 - Modify: `PRODUCT.md`（「雲端同步」「認證」改成本機＋備份）、`docs/CONVENTIONS.md`（資料同步規範標「暫緩」、加 `touch(at:)`、`SoftDelete`、`InventoryLedger`、`RecentlyDeleted`、`PaymentQRCodePreference`、`DeviceName`）、`CLAUDE.md`（共用計算元件舉例）、`docs/plans/FEATURE_PLAN_V2.md`（第 1 批表格：1.1–1.9 狀態、新增項目、「實作與計畫的差異」表；第 4 批功能權限表加「最近刪除」）
 
-- [ ] **Step 1:** 更新上列文件。Run: `python3 scripts/build_docs.py --check` 與 `python3 scripts/check_field_classification.py` Expected: 都通過。
-- [ ] **Step 2: 跑全部測試** Expected: PASS
+- [x] **Step 1:** 更新上列文件。Run: `python3 scripts/build_docs.py --check` 與 `python3 scripts/check_field_classification.py` Expected: 都通過。
+- [x] **Step 2: 跑全部測試** Expected: PASS
 - [ ] **Step 3: 手動測試** — 依 spec §12.2 執行 **M1、M2、M3、M4、M5**，結果記進 `FEATURE_PLAN_V2.md` 第 1 批（格式比照 V1 的測試紀錄）。失敗項目回到對應 Task 修。
 - [ ] **Step 4: Commit（先問使用者）** `"第 1 批：文件更新與手動測試紀錄"`
 - [ ] **Step 5:** 告訴使用者第 1 批完成，接著從本分支開 `feature/LocalBackup` 執行第 2 批計畫；**不要併入 `develop`**（兩批都完成後才一起併）。
@@ -449,7 +449,7 @@ func testCheckoutDoesNotTouchEventUpdatedAt()           // 結帳前後 CDEventE
 - 只改報表的「顯示名稱」；交易明細、交易紀錄 CSV 維持快照（那是當時的紀錄）。
 - 查名稱集中在 ViewModel 的一個 private 函式，三處共用，不各寫一份。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testRankingShowsCurrentProductNameAfterRename()     // 交易快照「抹茶」、商品現在叫「抹茶大福」→ 排行顯示「抹茶大福」，銷量合在同一列
@@ -458,11 +458,11 @@ func testCategoryRankingShowsCurrentCategoryName()
 func testHighestDiscountProductShowsCurrentName()
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
-- [ ] **Step 3: 實作**
-- [ ] **Step 4: 跑全部測試** Expected: PASS
-- [ ] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批 1.16 標完成、「實作與計畫的差異」加一列（計畫外追加）。
-- [ ] **Step 6: Commit（先問使用者）** `"第 1 批：商品績效顯示商品與類別目前的名稱"`
+- [x] **Step 2: 跑測試確認失敗**
+- [x] **Step 3: 實作**
+- [x] **Step 4: 跑全部測試** Expected: PASS
+- [x] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批 1.16 標完成、「實作與計畫的差異」加一列（計畫外追加）。
+- [x] **Step 6: Commit（先問使用者）** `"第 1 批：商品績效顯示商品與類別目前的名稱"`
 
 ---
 
@@ -494,7 +494,7 @@ func testHighestDiscountProductShowsCurrentName()
 - 類別版：「刪除類別「%@」和裡面的商品？」＋同樣三種列
 - 按鈕「刪除」「取消」
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 // BundleDeletionImpactTests（純函式）
@@ -515,11 +515,11 @@ func testDeleteConfirmationListsImpact()              // 文字含套餐名、�
 func testFailureMessageShownAfterConfirmationCloses() // 失敗時 pendingResultMessage 有值，showAlert 不在按鈕動作中被設為 true
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
-- [ ] **Step 3: 實作**
-- [ ] **Step 4: 跑全部測試** Expected: PASS
-- [ ] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批 1.17 標完成、差異表加一列；`CONVENTIONS.md` 共用計算元件加 `BundleDeletionImpact`；`docs/architecture/sequences/03-save-product.md` 若涉及刪除一併更新。
-- [ ] **Step 6: Commit（先問使用者）** `"第 1 批：刪除被套餐／組合使用的商品與類別改為確認後連帶處理，修正確認後提示被吞掉"`
+- [x] **Step 2: 跑測試確認失敗**
+- [x] **Step 3: 實作**
+- [x] **Step 4: 跑全部測試** Expected: PASS
+- [x] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批 1.17 標完成、差異表加一列；`CONVENTIONS.md` 共用計算元件加 `BundleDeletionImpact`；`docs/architecture/sequences/03-save-product.md` 若涉及刪除一併更新。
+- [x] **Step 6: Commit（先問使用者）** `"第 1 批：刪除被套餐／組合使用的商品與類別改為確認後連帶處理，修正確認後提示被吞掉"`
 
 
 ### Task 12: 場次頁改用「onAppear → ViewModel 讀取 → @Published」（使用者 2026-11-16 追加）
@@ -539,7 +539,7 @@ func testFailureMessageShownAfterConfirmationCloses() // 失敗時 pendingResult
 - `ProductRepository.fetchBundles(forEventId:) -> [BundleModel]`（未刪除的套餐／組合，取代原本 private 的 `bundles(forEventId:)`）；`AddEventViewModel.deletionImpact` 改用它，跟同頁 `hasProducts` 一樣從 Repository 讀最新資料。
 - `CONVENTIONS.md` 規則 2 補：畫面只讀 ViewModel 的 `@Published` 結果，不在畫面裡讀 Repository 的清單、也不呼叫 Repository 現算。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testLoadComputesSummariesExcludingVoids()
@@ -547,8 +547,27 @@ func testLoadPicksUpChangesWrittenByOtherRepositories()   // 別的 Repository �
 func testCategoryImpactIgnoresBundleAlreadyDeletedWithProduct()
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
-- [ ] **Step 3: 實作**
-- [ ] **Step 4: 跑全部測試** Expected: PASS
-- [ ] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批加 1.18 與差異表；`CONVENTIONS.md` 規則 2。
-- [ ] **Step 6: Commit（使用者 2026-11-16 已同意）** `"第 1 批：場次頁改為 onAppear 由 ViewModel 讀取，修正交易數字與刪類別確認視窗用到舊資料"`
+- [x] **Step 2: 跑測試確認失敗**
+- [x] **Step 3: 實作**
+- [x] **Step 4: 跑全部測試** Expected: PASS
+- [x] **Step 5: 文件** — `FEATURE_PLAN_V2.md` 第 1 批加 1.18 與差異表；`CONVENTIONS.md` 規則 2。
+- [x] **Step 6: Commit（使用者 2026-11-16 已同意）** `"第 1 批：場次頁改為 onAppear 由 ViewModel 讀取，修正交易數字與刪類別確認視窗用到舊資料"`
+
+### Task 13: 手測修正：最近刪除、交易明細、拿掉預設收款碼（使用者 2026-11-17 追加）
+
+**使用者要求：**
+1. 最近刪除按「復原」先跳確認視窗；頁面照 DESIGN.md（白色卡片＋陰影、「復原」改灰底黑字次要按鈕、空狀態用 `EmptyStateView`）。
+2. 交易明細資訊區順序：交易編號、時間、場次、收銀裝置、付款方式、收款碼。
+3. 交易明細的套餐列顯示單價（同商品列：「× 數量　單價」）。
+4. 場次已記住上次用的收款碼 → 拿掉「設為預設」與 ★ 標示；電子支付改為「場次上次用的 → 排序第一個」。
+5. 交易明細一律顯示收銀裝置（只有一台收銀也顯示）。
+
+**Files:**
+- Modify: `RecentlyDeletedView/ViewModel`、`TransactionDetailView/ViewModel`、`TransactionBreakdown`（`Row.unitPrice`）、`PaymentQRCodePreference`、`EPaymentViewModel`、`QRCodeListView/ViewModel`、`QRCodeEditView/ViewModel`、`Localizable.xcstrings`
+- Docs: spec §4、§6、§12.1 F、§12.2 M2–M4；`ARCHITECTURE.md`、`CONVENTIONS.md`、`docs/architecture/pages.md`、`sequences/01-checkout.md`、`FEATURE_PLAN_V2.md`
+- Test: `RecentlyDeletedTests`、`TransactionDetailViewModelTests`、`TransactionBreakdownTests`、`PaymentQRCodeTests`
+
+- [x] **Step 1: 實作與測試**
+- [x] **Step 2: 跑全部測試** Expected: PASS
+- [x] **Step 3: 文件與手動測試腳本**
+- [x] **Step 4: Commit（使用者 2026-11-17 同意）** `"第 1 批：手測修正：最近刪除確認與版面、交易明細順序與套餐單價、拿掉預設收款碼"`

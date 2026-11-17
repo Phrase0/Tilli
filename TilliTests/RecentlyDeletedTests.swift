@@ -114,6 +114,24 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertEqual(eventRepository.fetchRecentlyDeletedEvents(now: now).map(\.title), ["新", "舊"])
     }
 
+    func testRestoreWaitsForConfirmation() throws {
+        let event = try makeEvent(title: "花博")
+        event.deletedAt = now.addingTimeInterval(-day)
+        try context.save()
+        let viewModel = RecentlyDeletedViewModel()
+        viewModel.load(using: eventRepository, now: now)
+        let row = try XCTUnwrap(viewModel.rows.first)
+
+        viewModel.requestRestore(row)
+        XCTAssertEqual(viewModel.pendingRestore?.id, row.id)
+        XCTAssertNotNil(event.deletedAt, "按「復原」只跳確認，還沒復原")
+
+        viewModel.confirmRestore(using: eventRepository, now: now)
+        XCTAssertNil(viewModel.pendingRestore)
+        XCTAssertNil(event.deletedAt)
+        XCTAssertTrue(viewModel.rows.isEmpty)
+    }
+
     func testEventDeleted31DaysAgoNotListedButTombstoneRemains() throws {
         let event = try makeEvent()
         event.deletedAt = now.addingTimeInterval(-31 * day)

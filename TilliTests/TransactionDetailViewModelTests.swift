@@ -130,6 +130,15 @@ final class TransactionDetailViewModelTests: XCTestCase {
         XCTAssertEqual(makeViewModel(transaction()).transactionNumber, "TXNABCDEF12")
     }
 
+    func testDeviceNameShownEvenWhenEventHasOnlyOneDevice() {
+        var single = transaction()
+        single.deviceName = "我的 iPhone"
+        let viewModel = makeViewModel(single)
+        XCTAssertTrue(viewModel.showsDeviceName)
+        XCTAssertEqual(viewModel.deviceNameText, "我的 iPhone")
+        XCTAssertFalse(makeViewModel(transaction()).showsDeviceName, "沒有記錄裝置名稱時不顯示")
+    }
+
     func testPaymentMethodTextIsLocalized() {
         XCTAssertEqual(makeViewModel(transaction(paymentMethod: .cash)).paymentMethodText,
                        String.localized("transactionPaymentCash"))

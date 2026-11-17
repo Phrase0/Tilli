@@ -2,7 +2,7 @@
 //  QRCodeListView.swift
 //  Tilli
 //
-//  收款碼清單：新增、拖曳排序、滑動刪除、點進編輯；★ 標示這台的預設。
+//  收款碼清單：新增、拖曳排序、滑動刪除、點進編輯。排在最上面的是新場次電子支付預設顯示的收款碼。
 //
 
 import SwiftUI
@@ -62,20 +62,20 @@ struct QRCodeListView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack {
                     if qrCodeDataManager.qrCodes.count >= 2 {
-                        // 排序（與管理商品的排序按鈕同一個 icon）；排序中再按一次結束
-                        Button {
-                            editMode = editMode.isEditing ? .inactive : .active
-                        } label: {
-                            Image(systemName: editMode.isEditing ? "checkmark" : "arrow.up.arrow.down")
-                        }
-                        .accessibilityLabel(Text("inventoryReorderButton"))
+                    // 排序（與管理商品的排序按鈕同一個 icon）；排序中再按一次結束
+                    Button {
+                        editMode = editMode.isEditing ? .inactive : .active
+                    } label: {
+                        Image(systemName: editMode.isEditing ? "checkmark" : "arrow.up.arrow.down")
+                    }
+                    .accessibilityLabel(Text("inventoryReorderButton"))
                     }
                     Button {
-                        viewModel.showingNewCode = true
+                    viewModel.showingNewCode = true
                     } label: {
-                        // 新增收款碼
-                        Image(systemName: "plus")
-                            .accessibilityLabel(Text("qrCodeAdd"))
+                    // 新增收款碼
+                    Image(systemName: "plus")
+                        .accessibilityLabel(Text("qrCodeAdd"))
                     }
                 }
             }
@@ -87,7 +87,6 @@ struct QRCodeListView: View {
         }
         .onAppear {
             qrCodeDataManager.load()
-            viewModel.refreshDefault()
         }
         // 確定要刪除此收款碼嗎？
         .alert("qrCodeDeleteAlert", isPresented: Binding(
@@ -117,17 +116,6 @@ struct QRCodeListView: View {
                 .foregroundColor(DesignSystem.ColorToken.ink)
 
             Spacer()
-
-            if viewModel.isDefault(code, in: qrCodeDataManager.qrCodes) {
-                // 預設
-                Label {
-                    Text("qrCodeDefaultTag")
-                } icon: {
-                    Image(systemName: "star.fill")
-                }
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.ColorToken.muted)
-            }
         }
     }
 }

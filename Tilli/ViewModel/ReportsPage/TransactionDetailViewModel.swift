@@ -46,10 +46,8 @@ final class TransactionDetailViewModel: ObservableObject {
             : String.localized("voidedNotRestocked")
     }
 
-    /// 同場次有兩台以上裝置收銀時才顯示「收銀裝置」列
-    var showsDeviceName: Bool {
-        DeviceName.showsDeviceNames(dataSource.allTransactions.map(\.deviceName))
-    }
+    /// 交易明細一律顯示收銀裝置（有記錄時）；只有一台的場次也顯示，方便對帳
+    var showsDeviceName: Bool { !transaction.deviceName.isEmpty }
 
     var deviceNameText: String { transaction.deviceName }
 

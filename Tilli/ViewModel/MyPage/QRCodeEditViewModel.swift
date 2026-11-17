@@ -2,7 +2,7 @@
 //  QRCodeEditViewModel.swift
 //  Tilli
 //
-//  新增或編輯一個收款碼：名稱、圖片、儲存、設為這台預設。`code` 為 nil 表示新增。
+//  新增或編輯一個收款碼：名稱、圖片、儲存。`code` 為 nil 表示新增。
 //
 
 import SwiftUI
@@ -13,14 +13,10 @@ class QRCodeEditViewModel: ObservableObject {
     @Published var name: String
     @Published var selectedImage: UIImage?
     @Published var showingImagePicker = false
-    @Published private(set) var isDefault = false
 
-    private let defaults: UserDefaults
-
-    init(code: QRCodeModel?, defaults: UserDefaults = .standard) {
+    init(code: QRCodeModel?) {
         self.code = code
         self.name = code?.name ?? ""
-        self.defaults = defaults
     }
 
     var hasImage: Bool { selectedImage != nil || code?.imageData != nil }
@@ -45,17 +41,5 @@ class QRCodeEditViewModel: ObservableObject {
             repository.update(model)
         }
         return true
-    }
-
-    /// 重新計算「是否為這台實際生效的預設」（預設已刪除時，生效的是排序第一個）
-    func refreshIsDefault(in codes: [QRCodeModel]) {
-        guard let code else { isDefault = false; return }
-        isDefault = PaymentQRCodePreference.effectiveDefaultId(codes: codes, defaults: defaults) == code.id
-    }
-
-    func setDefault(in codes: [QRCodeModel]) {
-        guard let code else { return }
-        PaymentQRCodePreference.setDefault(code.id, defaults: defaults)
-        refreshIsDefault(in: codes)
     }
 }

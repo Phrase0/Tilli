@@ -174,7 +174,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-EPaymentView">
   <header><h3>電子支付</h3><code class="type">EPaymentView</code></header>
-  <div class="desc"><p>顯示收款碼的 QR code 給客人掃，確認收款後按「完成」寫入交易，交易記下收款碼 id 與名稱。收款碼有 2 個以上時上方顯示切換列，預設是這個場次在這台上次用的 → 這台預設 → 排序第一個；結帳成功後記下這次用的。沒有收款碼時提示去設定。</p></div>
+  <div class="desc"><p>顯示收款碼的 QR code 給客人掃，確認收款後按「完成」寫入交易，交易記下收款碼 id 與名稱。收款碼有 2 個以上時上方顯示切換列，預設是這個場次在這台上次用的 → 排序第一個；結帳成功後記下這次用的。沒有收款碼時提示去設定。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -275,7 +275,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-TransactionDetailView">
   <header><h3>交易明細</h3><code class="type">TransactionDetailView</code></header>
-  <div class="desc"><p>一筆交易的完整內容：資訊區、商品、優惠明細，由交易當下的快照還原（之後改商品不影響）。已作廢會在最上方顯示作廢卡片；未作廢可按「作廢交易」。</p></div>
+  <div class="desc"><p>一筆交易的完整內容：資訊區（交易編號、時間、場次、收銀裝置、付款方式、收款碼）、商品（套餐與商品都顯示數量與單價）、優惠明細，由交易當下的快照還原（之後改商品不影響）。已作廢會在最上方顯示作廢卡片；未作廢可按「作廢交易」。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>作廢交易</code></dd>
@@ -308,7 +308,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-RecentlyDeletedView">
   <header><h3>最近刪除</h3><code class="type">RecentlyDeletedView</code></header>
-  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」。復原會救回跟場次一起刪的類別、商品，以及場次裡有交易的商品與類別，並重算庫存。超過 30 天不再列出（文字資料仍保留）。會員功能，權限檢查第 4 批加入。從「我的」進入。</p></div>
+  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」，按下先跳確認視窗。復原會救回跟場次一起刪的類別、商品，以及場次裡有交易的商品與類別，並重算庫存。超過 30 天不再列出（文字資料仍保留）。會員功能，權限檢查第 4 批加入。從「我的」進入。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -341,7 +341,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-QRCodeListView">
   <header><h3>收款碼</h3><code class="type">QRCodeListView</code></header>
-  <div class="desc"><p>「我的」→ 收款碼清單：新增、拖曳排序、滑動刪除（軟刪除，圖片立刻清掉）、點進編輯；★ 標示這台的預設收款碼。預設與「場次上次用的」只存 <code>UserDefaults</code>。</p></div>
+  <div class="desc"><p>「我的」→ 收款碼清單：新增、拖曳排序、滑動刪除（軟刪除，圖片立刻清掉）、點進編輯。排在最上面的是新場次電子支付預設顯示的收款碼；「場次上次用的」只存 <code>UserDefaults</code>。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><code>編輯收款碼</code></dd>
@@ -352,7 +352,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-QRCodeEditView">
   <header><h3>編輯收款碼</h3><code class="type">QRCodeEditView</code></header>
-  <div class="desc"><p>新增或編輯一個收款碼：名稱、圖片、「設為預設」（這台）。從收款碼清單進入。</p></div>
+  <div class="desc"><p>新增或編輯一個收款碼：名稱、圖片。從收款碼清單進入。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>收款碼</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -1316,7 +1316,7 @@ a { color: var(--accent); }
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
     <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li></ul>
-    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 這台預設 → 排序第一個，2 個以上可切換），<code>makeRecord</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>makeRecord</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
     participant POSViewModel
