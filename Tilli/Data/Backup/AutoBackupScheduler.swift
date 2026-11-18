@@ -1,0 +1,108 @@
+//
+//  AutoBackupScheduler.swift
+//  Tilli
+//
+//  App 切到背景時的自動備份：開關打開、iCloud 可用、有新資料且距上次滿一小時，
+//  才在背景 context 匯出整份資料寫進 iCloud 並保留最近 7 份。
+//  全程在背景執行，不擋結帳；任何失敗都只略過，不拋錯。
+//
+
+import Foundation
+import CoreData
+import UIKit
+
+enum AutoBackupScheduler {
+    static let lastBackupKey = "lastAutoBackupAt"
+
+    static func lastBackupAt(defaults: UserDefaults = .standard) -> Date? {
+        defaults.object(forKey: lastBackupKey) as? Date
+    }
+
+    /// 所有有 `updatedAt` 的 entity 裡最大的 `updatedAt`（資料與帳本都算）
+    static func latestChangeAt(context: NSManagedObjectContext) -> Date? {
+        guard let model = context.persistentStoreCoordinator?.managedObjectModel else { return nil }
+        var latest: Date?
+        for entity in model.entities where entity.attributesByName["updatedAt"] != nil {
+            guard let name = entity.name else { continue }
+            let request = NSFetchRequest<NSDictionary>(entityName: name)
+            request.resultType = .dictionaryResultType
+            let expression = NSExpressionDescription()
+            expression.name = "maxUpdatedAt"
+            expression.expression = NSExpression(forFunction: "max:",
+                arguments: [NSExpression(forKeyPath: "updatedAt")])
+            expression.expressionResultType = .dateAttributeType
+            request.propertiesToFetch = [expression]
+            if let date = (try? context.fetch(request))?.first?["maxUpdatedAt"] as? Date,
+               latest == nil || date > latest! {
+                latest = date
+            }
+        }
+        return latest
+    }
+
+    /// 需要時備份一次。回傳是否真的寫了備份。
+    /// `store` 傳 nil 時才解析 iCloud 容器（開關關閉時不會碰 iCloud）。
+    @discardableResult
+    static func runIfNeeded(now: Date = Date(),
+                            container: NSPersistentContainer = PersistenceController.shared.container,
+                            store: BackupStore? = nil,
+                            defaults: UserDefaults = .standard) async -> Bool {
+        guard AutoBackupSetting.isEnabled(defaults: defaults) else { return false }
+        let store = await resolve(store)
+        guard store.isAvailable else { return false }
+
+        let context = container.newBackgroundContext()
+        let lastBackup = lastBackupAt(defaults: defaults)
+        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let deviceName = DeviceName.current()
+
+        let data: Data? = await context.perform {
+            guard AutoBackupPolicy.shouldBackup(isEnabled: true, lastBackupAt: lastBackup,
+                                                latestChangeAt: latestChangeAt(context: context),
+                                                now: now) else { return nil }
+            do {
+                let snapshot = try BackupExporter.snapshot(scope: .full, qrCodeIds: [], context: context,
+                                                           deviceName: deviceName,
+                                                           appVersion: appVersion, now: now)
+                return try BackupCodec.encode(snapshot)
+            } catch {
+                return nil
+            }
+        }
+        guard let data else { return false }
+
+        do {
+            try store.write(data, createdAt: now)
+        } catch {
+            return false
+        }
+        store.prune(keep: AutoBackupPolicy.keepCount)
+        defaults.set(now, forKey: lastBackupKey)
+        return true
+    }
+
+    private static func resolve(_ store: BackupStore?) async -> BackupStore {
+        if let store { return store }
+        return await BackupStore.iCloud()
+    }
+
+    /// App 進背景時呼叫：包在 beginBackgroundTask 內，系統回收時間前盡量寫完
+    @MainActor
+    static func runInBackgroundTask() {
+        guard AutoBackupSetting.isEnabled() else { return }
+        var taskId = UIBackgroundTaskIdentifier.invalid
+        taskId = UIApplication.shared.beginBackgroundTask(withName: "AutoBackup") {
+            UIApplication.shared.endBackgroundTask(taskId)
+            taskId = .invalid
+        }
+        Task.detached(priority: .utility) {
+            await runIfNeeded()
+            await MainActor.run {
+                if taskId != .invalid {
+                    UIApplication.shared.endBackgroundTask(taskId)
+                    taskId = .invalid
+                }
+            }
+        }
+    }
+}

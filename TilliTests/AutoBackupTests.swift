@@ -1,0 +1,147 @@
+//
+//  AutoBackupTests.swift
+//  TilliTests
+//
+//  自動備份：開關、時機判斷、排程（含 iCloud 不可用）。
+//
+
+import XCTest
+import CoreData
+@testable import Tilli
+
+final class AutoBackupTests: XCTestCase {
+
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private var defaults: UserDefaults!
+    private var suiteName: String!
+    private var dir: URL!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "AutoBackupTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
+        dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("AutoBackupTests-\(UUID().uuidString)")
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: dir)
+        super.tearDown()
+    }
+
+    private func makeQR(_ context: NSManagedObjectContext, updatedAt: Date) {
+        let qr = CDQRCodeEntity(context: context)
+        qr.id = UUID()
+        qr.name = "QR"
+        qr.imageData = Data([1])
+        qr.sortOrder = 0
+        qr.createdAt = now
+        qr.updatedAt = updatedAt
+    }
+
+    func testDisabledByDefaultAndNeverBacksUpWhenOff_80b() {
+        XCTAssertFalse(AutoBackupSetting.isEnabled(defaults: defaults))
+        XCTAssertFalse(AutoBackupPolicy.shouldBackup(
+            isEnabled: false, lastBackupAt: nil, latestChangeAt: now, now: now))
+    }
+
+    func testTurningOffKeepsExistingBackups_80b() async throws {
+        let store = BackupStore(directory: dir)
+        _ = try store.write(Data([1]), createdAt: now)
+        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        AutoBackupSetting.setEnabled(false, defaults: defaults)
+        XCTAssertFalse(AutoBackupSetting.isEnabled(defaults: defaults))
+        let ran = await AutoBackupScheduler.runIfNeeded(
+            now: now.addingTimeInterval(7200), container: TestStore.makeInMemoryContainer(),
+            store: store, defaults: defaults)
+        XCTAssertFalse(ran)
+        XCTAssertEqual(store.list().count, 1)
+    }
+
+    func testBacksUpWhenNewerChangeAndIntervalElapsed_80() {
+        let last = now
+        XCTAssertTrue(AutoBackupPolicy.shouldBackup(
+            isEnabled: true, lastBackupAt: last,
+            latestChangeAt: last.addingTimeInterval(10), now: last.addingTimeInterval(3600)))
+        XCTAssertTrue(AutoBackupPolicy.shouldBackup(
+            isEnabled: true, lastBackupAt: nil, latestChangeAt: now, now: now))
+    }
+
+    func testSkipsWhenNoNewChanges_80() {
+        XCTAssertFalse(AutoBackupPolicy.shouldBackup(
+            isEnabled: true, lastBackupAt: now,
+            latestChangeAt: now.addingTimeInterval(-5), now: now.addingTimeInterval(7200)))
+        XCTAssertFalse(AutoBackupPolicy.shouldBackup(
+            isEnabled: true, lastBackupAt: nil, latestChangeAt: nil, now: now))
+    }
+
+    func testSkipsWithinOneHour_81() {
+        let change = now.addingTimeInterval(1)
+        XCTAssertFalse(AutoBackupPolicy.shouldBackup(
+            isEnabled: true, lastBackupAt: now, latestChangeAt: change,
+            now: now.addingTimeInterval(59 * 60)))
+        XCTAssertTrue(AutoBackupPolicy.shouldBackup(
+            isEnabled: true, lastBackupAt: now, latestChangeAt: change,
+            now: now.addingTimeInterval(60 * 60)))
+    }
+
+    func testUnavailableStoreDoesNotThrow_83() async {
+        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        let ran = await AutoBackupScheduler.runIfNeeded(
+            now: now, container: TestStore.makeInMemoryContainer(),
+            store: BackupStore(directory: nil), defaults: defaults)
+        XCTAssertFalse(ran)
+        XCTAssertNil(defaults.object(forKey: AutoBackupScheduler.lastBackupKey))
+    }
+
+    func testRunWritesBackupAndRecordsTime() async throws {
+        let container = TestStore.makeInMemoryContainer()
+        let context = container.viewContext
+        makeQR(context, updatedAt: now.addingTimeInterval(-100))
+        try context.save()
+        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        let store = BackupStore(directory: dir)
+
+        let ran = await AutoBackupScheduler.runIfNeeded(
+            now: now, container: container, store: store, defaults: defaults)
+        XCTAssertTrue(ran)
+        XCTAssertEqual(store.list().count, 1)
+        XCTAssertEqual(AutoBackupScheduler.lastBackupAt(defaults: defaults), now)
+
+        // 沒有新變更：不再備份
+        let again = await AutoBackupScheduler.runIfNeeded(
+            now: now.addingTimeInterval(7200), container: container, store: store, defaults: defaults)
+        XCTAssertFalse(again)
+        XCTAssertEqual(store.list().count, 1)
+    }
+
+    func testLatestChangeIsMaxUpdatedAtAcrossEntities() throws {
+        let container = TestStore.makeInMemoryContainer()
+        let context = container.viewContext
+        XCTAssertNil(AutoBackupScheduler.latestChangeAt(context: context))
+        makeQR(context, updatedAt: now)
+        let event = CDEventEntity(context: context)
+        event.id = UUID()
+        event.title = "E"
+        event.startDate = now
+        event.endDate = now
+        event.dateType = EventDateType.multi.rawValue
+        event.createdAt = now
+        event.currency = "TWD"
+        event.updatedAt = now.addingTimeInterval(500)
+        try context.save()
+        XCTAssertEqual(AutoBackupScheduler.latestChangeAt(context: context),
+                       now.addingTimeInterval(500))
+    }
+
+    func testBackupStatusText() {
+        XCTAssertEqual(BackupStatus.make(defaults: defaults, iCloudAvailable: true).isEnabled, false)
+        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        defaults.set(now, forKey: AutoBackupScheduler.lastBackupKey)
+        let s = BackupStatus.make(defaults: defaults, iCloudAvailable: false)
+        XCTAssertTrue(s.isEnabled)
+        XCTAssertEqual(s.lastBackupAt, now)
+        XCTAssertFalse(s.iCloudAvailable)
+    }
+}

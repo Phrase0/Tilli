@@ -17,6 +17,8 @@ struct TilliApp: App {
     @StateObject private var qRCodeDataManager = QRCodeRepository()
     let persistenceController = PersistenceController.shared
 
+    @Environment(\.scenePhase) private var scenePhase
+
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
 
     init() {
@@ -41,6 +43,9 @@ struct TilliApp: App {
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
                 .task { eventDataManager.purgeExpiredDeletedImages() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .background { AutoBackupScheduler.runInBackgroundTask() }
+                }
         }
     }
 }

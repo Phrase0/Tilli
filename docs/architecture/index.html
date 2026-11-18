@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">149 個 Swift 檔、27 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">152 個 Swift 檔、27 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -475,6 +475,7 @@ a { color: var(--accent); }
   Data_Backup --&gt; Data_CoreData
   Data_Repositories --&gt; Data_CoreData
   Service --&gt; Data_Repositories
+  Service_Backup --&gt; Data_Backup
   Service_Backup --&gt; Service
   View_EventsPage --&gt; Data_Repositories
   View_EventsPage --&gt; Service
