@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">152 個 Swift 檔、27 個畫面、8 個 CoreData entity、6 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">162 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -82,12 +82,12 @@ a { color: var(--accent); }
 <article class="card" id="page-EventsView">
   <header><h3>場次列表</h3><code class="type">EventsView</code></header>
   <div class="desc"><p>打開 App 第一個看到的畫面，列出所有場次。</p>
-<ul><li>可切換「列表」與「日曆」兩種顯示；列表分成今天、即將到來、已結束，可搜尋。</li><li>新增、編輯、複製場次；單筆或批次刪除（目前是真的刪掉，見 <code>FEATURE_PLAN_V2.md</code> §2.2）。</li><li>點場次進入場次工作區，預設分頁依場次狀態決定：沒有商品或未開始 → 管理商品、進行中 → 收銀、已結束 → 報表。</li><li>右上角進「我的」。</li></ul></div>
+<ul><li>可切換「列表」與「日曆」兩種顯示；列表分成今天、即將到來、已結束，可搜尋。</li><li>新增、編輯、複製、匯出場次；單筆或批次刪除（目前是真的刪掉，見 <code>FEATURE_PLAN_V2.md</code> §2.2）。</li><li>點場次進入場次工作區，預設分頁依場次狀態決定：沒有商品或未開始 → 管理商品、進行中 → 收銀、已結束 → 報表。</li><li>右上角進「我的」。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>根畫面</code></dd>
-    <dt>會打開</dt><dd><code>新增／編輯場次</code> <code>場次工作區</code> <code>場次日曆</code> <code>我的</code></dd>
+    <dt>會打開</dt><dd><code>新增／編輯場次</code> <code>場次工作區</code> <code>場次日曆</code> <code>匯出這個場次</code> <code>我的</code></dd>
     <dt>ViewModel</dt><dd><code>EventsCalendarViewModel</code> <code>EventsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>ProductRepository</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -99,6 +99,17 @@ a { color: var(--accent); }
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>EventsCalendarViewModel</code> <code>EventsViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>ProductRepository</code> <code>TransactionRepository</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-ExportEventView">
+  <header><h3>匯出這個場次</h3><code class="type">ExportEventView</code></header>
+  <div class="desc"><p>場次 ⋯ →「匯出這個場次」：「要一起帶上哪些收款碼？」清單（列出這台所有收款碼，預設全勾，可全部不帶），按「匯出」產生 <code>Tilli-&lt;場次名稱&gt;-yyyyMMdd.tilli</code>、跳分享面板，並把這個場次記為「共用中」（<code>UserDefaults</code>）。</p></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
+    <dt>會打開</dt><dd><span class="muted">—</span></dd>
+    <dt>ViewModel</dt><dd><code>ExportEventViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BackupCodec</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupSnapshot</code> <code>Persistence</code></dd>
     
   </dl>
 </article>
@@ -297,12 +308,36 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>我的 <span class="muted">MyPage</span></h2><div class="cards">
 <article class="card" id="page-MyView">
   <header><h3>我的</h3><code class="type">MyView</code></header>
-  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、最近刪除、App 版本，以及設定：語言、計算機、深色模式、通知。</p></div>
+  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、備份與還原、最近刪除、App 版本，以及設定：語言、計算機、深色模式、通知。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
-    <dt>會打開</dt><dd><code>收銀裝置名稱</code> <code>個人資料</code> <code>收款碼</code> <code>最近刪除</code> <code>Tilli Pro</code></dd>
+    <dt>會打開</dt><dd><code>備份與還原</code> <code>收銀裝置名稱</code> <code>個人資料</code> <code>收款碼</code> <code>最近刪除</code> <code>Tilli Pro</code></dd>
     <dt>ViewModel</dt><dd><code>ProfileEditViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>UserRepository</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-BackupView">
+  <header><h3>備份與還原</h3><code class="type">BackupView</code></header>
+  <div class="desc"><p>「我的」→ 備份與還原。</p>
+<ul><li>「自動備份到 iCloud」開關（預設關，存 <code>UserDefaults</code>）；下方狀態：關閉時「自動備份已關閉」，打開時「上次備份：時間」，iCloud 不可用時「iCloud 未開啟」。</li><li>「匯出備份」：整個 App 產生 <code>Tilli-全部-yyyyMMdd.tilli</code>，跳分享面板。</li><li>「從備份還原」：列出本機的還原前備份與 iCloud 備份（新到舊，iCloud 未下載的點了先下載）；或「從檔案選擇」一個 <code>.tilli</code>。選了就開匯入流程。</li></ul></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>會打開</dt><dd><code>匯入備份</code></dd>
+    <dt>ViewModel</dt><dd><code>BackupViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupCodec</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupStore</code> <code>Persistence</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-ImportFlowView">
+  <header><h3>匯入備份</h3><code class="type">ImportFlowView</code></header>
+  <div class="desc"><p>匯入 <code>.tilli</code> 檔的流程視窗（從備份與還原，或從其他 App 點開 <code>.tilli</code>，冷啟動也可）。</p>
+<ul><li>先顯示檔案資訊（整個 App／場次名稱、來源裝置與時間、場次與交易數），選「合併」或「覆蓋」（兩種範圍都可覆蓋）。</li><li>覆蓋：先跳確認視窗。整個 App 列出會被取代的範圍；單一場次寫明只換這個場次，這台有檔案裡沒有的交易時加一行筆數。</li><li>合併：另一台刪除、這台還在的資料列成「另一台刪除了這些資料」清單（依場次分組，收款碼最後；有交易的場次預設不勾），下面提示有交易不能刪的商品、類別；接著「這些場次在這台已刪除，要復原嗎？」清單。沒有要問的就跳過。</li><li>寫入前任何一步取消都不寫入；寫入前先備份目前資料（本機，自動備份打開時也存 iCloud）。</li><li>結果：新增交易、商品數，「賣超過庫存」「價格跟目前不同」提示；這台還沒設定收銀裝置名稱時提醒去設定。</li><li>讀不懂的檔案顯示「檔案無法讀取」，格式比 App 新顯示「請更新 App 後再匯入」。</li><li>各步驟畫面在 <code>ImportFlowSteps.swift</code>。</li></ul></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><code>備份與還原</code></dd>
+    <dt>會打開</dt><dd><span class="muted">—</span></dd>
+    <dt>ViewModel</dt><dd><code>ImportFlowViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupCodec</code> <code>BackupExporter</code> <code>BackupImporter</code> <code>BackupMerger</code> <code>BackupSnapshot</code> <code>BackupStore</code> <code>CDProductEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataClass</code> <code>Persistence</code> <code>PriceMismatchFinder</code></dd>
     
   </dl>
 </article>
@@ -384,6 +419,7 @@ a { color: var(--accent); }
     EventWorkspaceView[&quot;場次工作區&lt;br/&gt;&lt;small&gt;EventWorkspaceView&lt;/small&gt;&quot;]
     EventsCalendarView[&quot;場次日曆&lt;br/&gt;&lt;small&gt;EventsCalendarView&lt;/small&gt;&quot;]
     EventsView[&quot;場次列表&lt;br/&gt;&lt;small&gt;EventsView&lt;/small&gt;&quot;]
+    ExportEventView[&quot;匯出這個場次&lt;br/&gt;&lt;small&gt;ExportEventView&lt;/small&gt;&quot;]
   end
   subgraph F_POSPage[&quot;收銀&quot;]
     CashPaymentView[&quot;現金付款&lt;br/&gt;&lt;small&gt;CashPaymentView&lt;/small&gt;&quot;]
@@ -407,7 +443,9 @@ a { color: var(--accent); }
     VoidTransactionView[&quot;作廢交易&lt;br/&gt;&lt;small&gt;VoidTransactionView&lt;/small&gt;&quot;]
   end
   subgraph F_MyPage[&quot;我的&quot;]
+    BackupView[&quot;備份與還原&lt;br/&gt;&lt;small&gt;BackupView&lt;/small&gt;&quot;]
     DeviceNameEditView[&quot;收銀裝置名稱&lt;br/&gt;&lt;small&gt;DeviceNameEditView&lt;/small&gt;&quot;]
+    ImportFlowView[&quot;匯入備份&lt;br/&gt;&lt;small&gt;ImportFlowView&lt;/small&gt;&quot;]
     MyView[&quot;我的&lt;br/&gt;&lt;small&gt;MyView&lt;/small&gt;&quot;]
     ProfileEditView[&quot;個人資料&lt;br/&gt;&lt;small&gt;ProfileEditView&lt;/small&gt;&quot;]
     QRCodeEditView[&quot;編輯收款碼&lt;br/&gt;&lt;small&gt;QRCodeEditView&lt;/small&gt;&quot;]
@@ -415,6 +453,7 @@ a { color: var(--accent); }
     RecentlyDeletedView[&quot;最近刪除&lt;br/&gt;&lt;small&gt;RecentlyDeletedView&lt;/small&gt;&quot;]
     TilliProSheetView[&quot;Tilli Pro&lt;br/&gt;&lt;small&gt;TilliProSheetView&lt;/small&gt;&quot;]
   end
+  BackupView --&gt; ImportFlowView
   CheckoutFlowView --&gt; CheckoutSummaryView
   CheckoutSummaryView --&gt; CashPaymentView
   CheckoutSummaryView --&gt; EPaymentView
@@ -428,7 +467,9 @@ a { color: var(--accent); }
   EventsView --&gt; AddEventView
   EventsView --&gt; EventWorkspaceView
   EventsView --&gt; EventsCalendarView
+  EventsView --&gt; ExportEventView
   EventsView --&gt; MyView
+  MyView --&gt; BackupView
   MyView --&gt; DeviceNameEditView
   MyView --&gt; ProfileEditView
   MyView --&gt; QRCodeListView
@@ -492,8 +533,10 @@ a { color: var(--accent); }
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; View_ReportsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
+  View_MyPage --&gt; Data_Backup
   View_MyPage --&gt; Data_Repositories
   View_MyPage --&gt; Service
+  View_MyPage --&gt; Service_Backup
   View_MyPage --&gt; ViewModel_MyPage
   View_POSPage --&gt; Data_Repositories
   View_POSPage --&gt; Service
@@ -502,12 +545,19 @@ a { color: var(--accent); }
   View_ReportsPage --&gt; Service
   View_ReportsPage --&gt; ViewModel_ReportsPage
   View_Root --&gt; View_EventsPage
+  ViewModel_EventsPage --&gt; Data_Backup
+  ViewModel_EventsPage --&gt; Data_CoreData
   ViewModel_EventsPage --&gt; Data_Repositories
   ViewModel_EventsPage --&gt; Service
+  ViewModel_EventsPage --&gt; Service_Backup
   ViewModel_InventoryPage --&gt; Data_Repositories
   ViewModel_InventoryPage --&gt; Service
+  ViewModel_MyPage --&gt; Data_Backup
+  ViewModel_MyPage --&gt; Data_CoreData
   ViewModel_MyPage --&gt; Data_Repositories
   ViewModel_MyPage --&gt; Service
+  ViewModel_MyPage --&gt; Service_Backup
+  ViewModel_MyPage --&gt; ViewModel_EventsPage
   ViewModel_POSPage --&gt; Data_Repositories
   ViewModel_POSPage --&gt; Service
   ViewModel_ReportsPage --&gt; Data_Repositories
@@ -526,18 +576,22 @@ a { color: var(--accent); }
     EventWorkspaceView[&quot;EventWorkspaceView&quot;]
     EventsCalendarView[&quot;EventsCalendarView&quot;]
     EventsView[&quot;EventsView&quot;]
+    ExportEventView[&quot;ExportEventView&quot;]
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
     AddEventViewModel[&quot;AddEventViewModel&quot;]
     EventsCalendarViewModel[&quot;EventsCalendarViewModel&quot;]
     EventsViewModel[&quot;EventsViewModel&quot;]
+    ExportEventViewModel[&quot;ExportEventViewModel&quot;]
     InventoryViewModel[&quot;InventoryViewModel&quot;]
     POSViewModel[&quot;POSViewModel&quot;]
     ReportsViewModel[&quot;ReportsViewModel&quot;]
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    BackupCodec[&quot;BackupCodec&quot;]
+    BackupSnapshot[&quot;BackupSnapshot&quot;]
     BundleAvailability[&quot;BundleAvailability&quot;]
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleImageStore[&quot;BundleImageStore&quot;]
@@ -558,17 +612,22 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    BackupExporter[&quot;BackupExporter&quot;]
+    BackupFileIO[&quot;BackupFileIO&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
+    CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
+    CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
     EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
+    QRCodeRepository[&quot;QRCodeRepository&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
@@ -580,6 +639,16 @@ a { color: var(--accent); }
   AddEventViewModel --&gt; ProductRepository
   AddEventViewModel --&gt; TransactionIndex
   AddEventViewModel --&gt; TransactionRepository
+  BackupCodec --&gt; BackupSnapshot
+  BackupExporter --&gt; CDCategoryEntity_CoreDataClass
+  BackupExporter --&gt; CDEventEntity_CoreDataClass
+  BackupExporter --&gt; CDInventoryChangeEntity_CoreDataClass
+  BackupExporter --&gt; CDProductEntity_CoreDataClass
+  BackupExporter --&gt; CDQRCodeEntity_CoreDataClass
+  BackupExporter --&gt; CDTransactionEntity_CoreDataClass
+  BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
+  BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
+  BackupSnapshot --&gt; BackupCodec
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
@@ -621,11 +690,19 @@ a { color: var(--accent); }
   EventsView --&gt; EventsCalendarView
   EventsView --&gt; EventsCalendarViewModel
   EventsView --&gt; EventsViewModel
+  EventsView --&gt; ExportEventView
   EventsView --&gt; ProductRepository
+  EventsView --&gt; QRCodeRepository
   EventsView --&gt; TransactionRepository
   EventsViewModel --&gt; EventRepository
   EventsViewModel --&gt; ProductRepository
   EventsViewModel --&gt; TransactionRepository
+  ExportEventView --&gt; ExportEventViewModel
+  ExportEventViewModel --&gt; BackupCodec
+  ExportEventViewModel --&gt; BackupExporter
+  ExportEventViewModel --&gt; BackupFileIO
+  ExportEventViewModel --&gt; BackupSnapshot
+  ExportEventViewModel --&gt; Persistence
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
@@ -652,6 +729,9 @@ a { color: var(--accent); }
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
   ProductRepository --&gt; SoftDelete
+  QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
+  QRCodeRepository --&gt; Persistence
+  QRCodeRepository --&gt; SoftDelete
   ReportsViewModel --&gt; EventDataSource
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
@@ -1096,7 +1176,10 @@ a { color: var(--accent); }
   classDef ext stroke-dasharray: 4 3</pre></div><h2>我的 <span class="muted">MyPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
+    BackupView[&quot;BackupView&quot;]
     DeviceNameEditView[&quot;DeviceNameEditView&quot;]
+    ImportFlowSteps[&quot;ImportFlowSteps&quot;]
+    ImportFlowView[&quot;ImportFlowView&quot;]
     MyView[&quot;MyView&quot;]
     ProfileEditView[&quot;ProfileEditView&quot;]
     QRCodeEditView[&quot;QRCodeEditView&quot;]
@@ -1106,6 +1189,8 @@ a { color: var(--accent); }
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
+    BackupViewModel[&quot;BackupViewModel&quot;]
+    ImportFlowViewModel[&quot;ImportFlowViewModel&quot;]
     ProfileEditViewModel[&quot;ProfileEditViewModel&quot;]
     QRCodeEditViewModel[&quot;QRCodeEditViewModel&quot;]
     QRCodeListViewModel[&quot;QRCodeListViewModel&quot;]
@@ -1113,6 +1198,10 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    AutoBackupPolicy[&quot;AutoBackupPolicy&quot;]
+    BackupCodec[&quot;BackupCodec&quot;]
+    BackupMerger[&quot;BackupMerger&quot;]
+    BackupSnapshot[&quot;BackupSnapshot&quot;]
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleImageStore[&quot;BundleImageStore&quot;]
     CartPricing[&quot;CartPricing&quot;]
@@ -1120,6 +1209,7 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
@@ -1129,6 +1219,11 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AutoBackupScheduler[&quot;AutoBackupScheduler&quot;]
+    BackupExporter[&quot;BackupExporter&quot;]
+    BackupFileIO[&quot;BackupFileIO&quot;]
+    BackupImporter[&quot;BackupImporter&quot;]
+    BackupStore[&quot;BackupStore&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
@@ -1147,6 +1242,42 @@ a { color: var(--accent); }
     TransactionRepository[&quot;TransactionRepository&quot;]
     UserRepository[&quot;UserRepository&quot;]
   end
+  AutoBackupPolicy --&gt; AutoBackupScheduler
+  AutoBackupScheduler --&gt; BackupExporter
+  AutoBackupScheduler --&gt; BackupStore
+  AutoBackupScheduler --&gt; Persistence
+  BackupCodec --&gt; BackupSnapshot
+  BackupExporter --&gt; CDCategoryEntity_CoreDataClass
+  BackupExporter --&gt; CDEventEntity_CoreDataClass
+  BackupExporter --&gt; CDInventoryChangeEntity_CoreDataClass
+  BackupExporter --&gt; CDProductEntity_CoreDataClass
+  BackupExporter --&gt; CDQRCodeEntity_CoreDataClass
+  BackupExporter --&gt; CDTransactionEntity_CoreDataClass
+  BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
+  BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
+  BackupImporter --&gt; CDCategoryEntity_CoreDataClass
+  BackupImporter --&gt; CDEventEntity_CoreDataClass
+  BackupImporter --&gt; CDInventoryChangeEntity_CoreDataClass
+  BackupImporter --&gt; CDProductEntity_CoreDataClass
+  BackupImporter --&gt; CDQRCodeEntity_CoreDataClass
+  BackupImporter --&gt; CDTransactionEntity_CoreDataClass
+  BackupImporter --&gt; CDTransactionVoidEntity_CoreDataClass
+  BackupImporter --&gt; CDUserProfileEntity_CoreDataClass
+  BackupImporter --&gt; SoftDelete
+  BackupImporter --&gt; StockRecalculator
+  BackupMerger --&gt; BackupSnapshot
+  BackupMerger --&gt; TransactionIndex
+  BackupSnapshot --&gt; BackupCodec
+  BackupView --&gt; BackupFileIO
+  BackupView --&gt; BackupStore
+  BackupView --&gt; BackupViewModel
+  BackupView --&gt; ImportFlowView
+  BackupViewModel --&gt; AutoBackupPolicy
+  BackupViewModel --&gt; BackupCodec
+  BackupViewModel --&gt; BackupExporter
+  BackupViewModel --&gt; BackupFileIO
+  BackupViewModel --&gt; BackupStore
+  BackupViewModel --&gt; Persistence
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
@@ -1165,17 +1296,37 @@ a { color: var(--accent); }
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
+  ImportFlowSteps --&gt; BackupCodec
+  ImportFlowSteps --&gt; BackupMerger
+  ImportFlowSteps --&gt; DeviceNameEditView
+  ImportFlowSteps --&gt; ImportFlowViewModel
+  ImportFlowSteps --&gt; PriceMismatchFinder
+  ImportFlowView --&gt; ImportFlowSteps
+  ImportFlowView --&gt; ImportFlowViewModel
+  ImportFlowViewModel --&gt; AutoBackupPolicy
+  ImportFlowViewModel --&gt; BackupCodec
+  ImportFlowViewModel --&gt; BackupExporter
+  ImportFlowViewModel --&gt; BackupImporter
+  ImportFlowViewModel --&gt; BackupMerger
+  ImportFlowViewModel --&gt; BackupSnapshot
+  ImportFlowViewModel --&gt; BackupStore
+  ImportFlowViewModel --&gt; CDProductEntity_CoreDataClass
+  ImportFlowViewModel --&gt; CDTransactionEntity_CoreDataClass
+  ImportFlowViewModel --&gt; Persistence
+  ImportFlowViewModel --&gt; PriceMismatchFinder
   InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
+  MyView --&gt; BackupView
   MyView --&gt; DeviceNameEditView
   MyView --&gt; ProfileEditView
   MyView --&gt; ProfileEditViewModel
   MyView --&gt; QRCodeListView
   MyView --&gt; RecentlyDeletedView
   MyView --&gt; TilliProSheetView
+  PriceMismatchFinder --&gt; BackupSnapshot
   ProfileEditView --&gt; ProfileEditViewModel
   ProfileEditViewModel --&gt; UserRepository
   QRCodeEditView --&gt; QRCodeEditViewModel
@@ -1321,7 +1472,7 @@ a { color: var(--accent); }
   </section>
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
-    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li></ul>
+    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li></ul>
     <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>makeRecord</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
@@ -1463,6 +1614,56 @@ a { color: var(--accent); }
     App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
     RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
     App-&gt;&gt;Repo: purgeExpiredDeletedImages()（.task）
+</pre></div></section><section class="seq" id="seq-07-backup-merge"><h2>備份與合併匯入</h2><p>擁有者「匯出這個場次」→ 用 LINE／AirDrop 傳給另一台 → 另一台點開 <code>.tilli</code> → 選合併 → 刪除確認清單、復原清單（都在寫入前決定，取消就不寫）→ 先備份目前資料 → 一次存檔寫入 → 結果畫面。 覆蓋（整個 App 或單一場次）走同一個視窗：確認視窗後呼叫 <code>BackupImporter.overwrite</code>／<code>overwriteEvent</code>。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    actor A as 擁有者
+    participant ExportEventView
+    participant ExportEventViewModel
+    participant BackupExporter
+    participant SharedEventRegistry
+    actor B as 另一台
+    participant TilliApp
+    participant ImportFlowView
+    participant ImportFlowViewModel
+    participant BackupCodec
+    participant BackupMerger
+    participant BackupStore
+    participant BackupImporter
+    participant DB as CoreData
+
+    A-&gt;&gt;ExportEventView: 場次 ⋯ → 匯出這個場次，勾選收款碼，按「匯出」
+    ExportEventView-&gt;&gt;ExportEventViewModel: makeFile()
+    ExportEventViewModel-&gt;&gt;BackupExporter: snapshot(scope: .event(id), qrCodeIds)
+    BackupExporter-&gt;&gt;DB: 讀場次、類別、商品、全部流水帳、勾選的收款碼
+    ExportEventViewModel-&gt;&gt;BackupCodec: encode → 暫存檔 Tilli-&lt;場次&gt;-yyyyMMdd.tilli
+    ExportEventViewModel-&gt;&gt;SharedEventRegistry: markShared(eventId, now)
+    ExportEventView--&gt;&gt;A: 分享面板（LINE、AirDrop…）
+    A--&gt;&gt;B: 傳送 .tilli
+
+    B-&gt;&gt;TilliApp: 點開檔案（冷啟動也可）
+    TilliApp-&gt;&gt;TilliApp: onOpenURL：security-scoped 讀檔
+    TilliApp-&gt;&gt;ImportFlowView: 開啟匯入視窗
+    ImportFlowView-&gt;&gt;ImportFlowViewModel: init(data)
+    ImportFlowViewModel-&gt;&gt;BackupCodec: decode（壞檔／格式太新 → 顯示錯誤，不寫入）
+    B-&gt;&gt;ImportFlowView: 選「合併」
+    ImportFlowViewModel-&gt;&gt;BackupExporter: snapshot(.full)（這台目前的資料）
+    ImportFlowViewModel-&gt;&gt;BackupMerger: propose(local, incoming)
+    opt 另一台刪除、這台還在
+        ImportFlowView--&gt;&gt;B: 「另一台刪除了這些資料」清單
+        B-&gt;&gt;ImportFlowView: 全部保留／刪除勾選的
+    end
+    opt 這台已刪除的場次有新交易或被另一台復原
+        ImportFlowView--&gt;&gt;B: 「這些場次在這台已刪除」清單
+        B-&gt;&gt;ImportFlowView: 復原勾選的／都不用
+    end
+    Note over ImportFlowView: 任何一步取消 → 什麼都不寫
+    ImportFlowViewModel-&gt;&gt;BackupStore: 還原前備份（本機；自動備份打開時也寫 iCloud）
+    ImportFlowViewModel-&gt;&gt;BackupMerger: resolve(proposal, decision)
+    ImportFlowViewModel-&gt;&gt;BackupImporter: applyMerge(result)
+    BackupImporter-&gt;&gt;DB: upsert、刪除／復原（SoftDeleteOps）、重算庫存，一次存檔（失敗 rollback）
+    BackupImporter-&gt;&gt;SharedEventRegistry: markShared（單一場次檔）
+    BackupImporter--&gt;&gt;ImportFlowViewModel: MergeReport（超賣、價格不同）
+    Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼、個人資料重新載入
+    ImportFlowView--&gt;&gt;B: 結果：新增交易／商品數、賣超過庫存、價格跟目前不同
 </pre></div></section>
   </section>
 </main>

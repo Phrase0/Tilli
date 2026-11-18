@@ -21,6 +21,8 @@ struct EventCardView: View {
     var onDuplicate: (() -> Void)? = nil
     var onEdit: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
+    /// 有值時選單多一項「匯出這個場次」
+    var onExport: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
@@ -92,6 +94,15 @@ struct EventCardView: View {
                     onDuplicate()
                 } label: {
                     Label("eventsDuplicateTitle", systemImage: "doc.on.doc")
+                }
+
+                if let onExport {
+                    Button {
+                        onExport()
+                    } label: {
+                        // 匯出這個場次
+                        Label("exportEventMenu", systemImage: "square.and.arrow.up")
+                    }
                 }
 
                 Button(role: .destructive) {

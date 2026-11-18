@@ -7,15 +7,22 @@
 
 import CoreData
 import SwiftUI
+import Combine
 
 class QRCodeRepository: ObservableObject {
 
     private let context: NSManagedObjectContext
     @Published private(set) var qrCodes: [QRCodeModel] = []
 
+    /// 匯入寫入後（`localDataDidChange`）重新載入
+    private var localDataObserver: AnyCancellable?
+
     init(container: NSPersistentContainer = PersistenceController.shared.container) {
         self.context = container.viewContext
         load()
+        localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.load() }
     }
 
     func load() {

@@ -160,6 +160,17 @@ struct MyView: View {
 
             rowDivider
 
+            // 備份與還原
+            NavigationLink {
+                BackupView()
+            } label: {
+                menuRow(icon: "externaldrive", titleKey: "backupTitle") {
+                    chevron
+                }
+            }
+
+            rowDivider
+
             // 最近刪除（會員功能，權限檢查於第 4 批加入）
             NavigationLink {
                 RecentlyDeletedView()

@@ -17,6 +17,7 @@ struct EventsView: View {
     @EnvironmentObject var eventDataManager: EventRepository
     @EnvironmentObject var transactionDataManager: TransactionRepository
     @EnvironmentObject var productRepository: ProductRepository
+    @EnvironmentObject var qrCodeRepository: QRCodeRepository
     @StateObject private var eventsVM = EventsViewModel()
     @StateObject private var calendarVM = EventsCalendarViewModel()
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
@@ -29,6 +30,7 @@ struct EventsView: View {
     @State private var showDeleteConfirmation = false
     @State private var showBatchDeleteConfirmation = false
     @State private var selectedEvent: EventModel? = nil
+    @State private var exportingEvent: EventModel? = nil
 
     private var displayedEvents: [EventModel] {
         eventsVM.sortedFilteredEvents(by: searchText, from: eventsVM.events)
@@ -71,6 +73,9 @@ struct EventsView: View {
                         onDelete: { event in
                             eventToDelete = event
                             showDeleteConfirmation = true
+                        },
+                        onExport: { event in
+                            exportingEvent = event
                         }
                     )
                 }
@@ -165,6 +170,9 @@ struct EventsView: View {
         }
         .sheet(isPresented: $eventsVM.showDuplicateEventDialog) {
             duplicateEventView
+        }
+        .sheet(item: $exportingEvent) { event in
+            ExportEventView(event: event, qrCodes: qrCodeRepository.qrCodes)
         }
     }
 
@@ -372,6 +380,10 @@ struct EventsView: View {
                     isSearchFocused = false
                     eventToDelete = event
                     showDeleteConfirmation = true
+                },
+                onExport: {
+                    isSearchFocused = false
+                    exportingEvent = event
                 }
             )
         case .simple:

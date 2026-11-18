@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Combine
 
 /// 「我的」頁與個人資料編輯頁共用的個人資料 ViewModel（純本機讀寫）
 class ProfileEditViewModel: ObservableObject {
@@ -18,8 +19,14 @@ class ProfileEditViewModel: ObservableObject {
 
     private let repository: UserRepository
 
+    /// 匯入寫入後（`localDataDidChange`）重新載入個人資料
+    private var localDataObserver: AnyCancellable?
+
     init(repository: UserRepository = UserRepository()) {
         self.repository = repository
+        localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.load() }
     }
 
     var isNameValid: Bool {

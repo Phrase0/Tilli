@@ -17,6 +17,7 @@ struct EventsCalendarView: View {
     var onDuplicate: ((EventModel) -> Void)? = nil
     var onEdit: ((EventModel) -> Void)? = nil
     var onDelete: ((EventModel) -> Void)? = nil
+    var onExport: ((EventModel) -> Void)? = nil
 
     private let calendar = Calendar.current
 
@@ -176,7 +177,8 @@ struct EventsCalendarView: View {
             transactionTotal: eventSummary.total,
             onDuplicate: { onDuplicate?(event) },
             onEdit: { onEdit?(event) },
-            onDelete: { onDelete?(event) }
+            onDelete: { onDelete?(event) },
+            onExport: { onExport?(event) }
         )
     }
 }
