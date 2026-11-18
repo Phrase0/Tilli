@@ -4,9 +4,10 @@
 //
 //  把備份快照／合併結果寫進 CoreData（備份匯入的唯一實作）。
 //  - `overwrite`：整個 App 覆蓋，清空所有 entity 與 BundleImages/ 後寫入快照（含 tombstone）
-//  - `overwriteEvent`：單一場次覆蓋，只取代同 id 的場次（含已刪除的）與底下的資料；收款碼依 id 新增或更新、不刪；
+//  - `overwriteEvent`：單一場次覆蓋，只取代同 id 的場次（含已刪除的）與底下的資料；收款碼依 id 新增或取較新者、不刪；
 //    個人資料與其他場次不動
-//  - `applyMerge`：寫入 `BackupMerger.resolve` 的結果，刪除、復原走 SoftDeleteOps，庫存走 StockRecalculator
+//  - `applyMerge`：寫入 `BackupMerger.resolve` 的結果，刪除、復原走 SoftDeleteOps（刪商品／類別連帶處理套餐），
+//    庫存走 StockRecalculator
 //  三者都是「全部寫進 context → 一次 save()」；任何錯誤 rollback 並 throw `BackupError.writeFailed`。
 //  套餐照片檔、UserDefaults 的紀錄、`localDataDidChange` 都在存檔成功後才處理。
 //  呼叫前 context 不應有未存的變更（失敗時會一起被 rollback，成功時會一起存檔）。
@@ -62,7 +63,8 @@ enum BackupImporter {
     // MARK: - 覆蓋（單一場次）
 
     /// 檔案裡沒有 `eventId` 這個場次 → throw `BackupError.eventNotInFile`，什麼都不寫。
-    /// 檔案裡的收款碼依 id 新增或更新（以檔案的版本為準），這台其他收款碼不刪。
+    /// 檔案裡的收款碼：這台沒有的新增；同 id 的以 updatedAt 較新者為準（毫秒），這台已刪除的不會被救回；
+    /// 這台的收款碼不刪。
     static func overwriteEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
                                context: NSManagedObjectContext, now: Date,
                                defaults: UserDefaults = .standard) throws {
@@ -76,8 +78,7 @@ enum BackupImporter {
             products: s.products.filter { $0.eventId == eventId },
             transactions: s.transactions.filter { $0.eventId == eventId },
             voids: s.voids.filter { $0.eventId == eventId },
-            inventoryChanges: s.inventoryChanges.filter { $0.eventId == eventId },
-            qrCodes: s.qrCodes)
+            inventoryChanges: s.inventoryChanges.filter { $0.eventId == eventId })
         var oldBundleIds: [UUID] = []
 
         try commit(context) {
@@ -97,6 +98,7 @@ enum BackupImporter {
 
             let writer = try Writer(context: context, loadExisting: true)
             try writer.write(scoped)
+            for model in s.qrCodes { writer.upsertKeepingNewer(model) }
             StockRecalculator.recompute(productIds: Set(scoped.products.map(\.id)), in: context)
         }
 
@@ -127,6 +129,7 @@ enum BackupImporter {
                            defaults: UserDefaults = .standard) throws -> MergeReport {
         let s = r.snapshot
         var report = MergeReport(oversold: [], priceMismatches: [])
+        var deletedBundleImageIds = r.deletedBundleImageIds
 
         try commit(context) {
             let writer = try Writer(context: context, loadExisting: true)
@@ -137,6 +140,10 @@ enum BackupImporter {
                 let entity = try context.fetch(request).first ?? CDUserProfileEntity(context: context)
                 entity.update(from: profile)
             }
+
+            // 刪除商品／類別前，先依 BundleDeletionImpact 連帶刪除或修剪同場次的套餐、組合
+            let impacted = try writer.applyBundleImpact(of: r.deletions, now: now)
+            deletedBundleImageIds += impacted
 
             for ref in r.deletions {
                 switch ref {
@@ -165,10 +172,13 @@ enum BackupImporter {
                                  priceMismatches: writer.priceMismatches(newTransactions: newTransactions))
         }
 
-        for id in r.deletedBundleImageIds {
+        let deletedImages = Set(deletedBundleImageIds)
+        for id in deletedImages {
             BundleImageStore.delete(for: id)
         }
-        writeBundleImages(s.bundleImages.filter { id, data in BundleImageStore.data(for: id) != data })
+        writeBundleImages(s.bundleImages.filter { id, data in
+            !deletedImages.contains(id) && BundleImageStore.data(for: id) != data
+        })
         if case .event(let eventId) = incomingScope {
             markEventImported(eventId, incomingQRCodeIds: incomingQRCodeIds, now: now, defaults: defaults)
         }
@@ -320,6 +330,49 @@ private final class Writer {
         q.update(from: model, context: context)
         q.touch(at: model.updatedAt)
         qrCodes[model.id] = q
+    }
+
+    /// 單一場次覆蓋的收款碼：這台沒有 → 新增；這台已刪除 → 不動；兩邊都在且檔案較新（毫秒）→ 更新；
+    /// 檔案標為已刪除的不會刪掉這台的
+    func upsertKeepingNewer(_ model: QRCodeModel) {
+        if let existing = qrCodes[model.id] {
+            guard existing.deletedAt == nil, model.deletedAt == nil,
+                  BackupTimestamp.isNewer(model.updatedAt, than: existing.updatedAt ?? existing.createdAt) else { return }
+        }
+        upsert(model)
+    }
+
+    /// 合併要刪的商品、類別對套餐與組合的影響（`BundleDeletionImpact`），依場次寫回 `bundlesData`。
+    /// 只算目前未刪除的商品；回傳一併刪除的套餐／組合 id（存檔成功後刪照片）。編碼失敗 throw。
+    func applyBundleImpact(of deletions: [MergeItemRef], now: Date) throws -> [UUID] {
+        var productIdsByEvent: [UUID: Set<UUID>] = [:]
+        func add(_ product: CDProductEntity) {
+            guard product.deletedAt == nil else { return }
+            productIdsByEvent[product.eventId, default: []].insert(product.id)
+        }
+        for ref in deletions {
+            switch ref {
+            case .category(let id):
+                if let category = categories[id], category.deletedAt == nil {
+                    SoftDeleteOps.activeProducts(of: category).forEach(add)
+                }
+            case .product(let id):
+                if let product = products[id] { add(product) }
+            case .event, .bundle, .discount, .qrCode:
+                break
+            }
+        }
+        var deletedIds: [UUID] = []
+        for (eventId, productIds) in productIdsByEvent {
+            guard let event = events[eventId] else { continue }
+            let impact = BundleDeletionImpact.impact(ofDeleting: productIds, bundles: event.activeBundles,
+                                                     activeProductIds: SoftDeleteOps.activeProductIds(of: event))
+            guard let ids = SoftDeleteOps.applyBundleImpact(impact, to: event, now: now) else {
+                throw BackupError.writeFailed
+            }
+            deletedIds += ids
+        }
+        return deletedIds
     }
 
     private func insert(_ model: TransactionModel) {
