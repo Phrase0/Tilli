@@ -1,0 +1,125 @@
+//
+//  BackupCodecTests.swift
+//  TilliTests
+//
+
+import XCTest
+@testable import Tilli
+
+final class BackupCodecTests: XCTestCase {
+
+    /// 毫秒精度的時間（備份檔的日期只保留到毫秒）
+    private func ms(_ t: TimeInterval) -> Date { Date(timeIntervalSince1970: (t * 1000).rounded() / 1000) }
+
+    private func fullSnapshot() -> BackupSnapshot {
+        let eventId = UUID(), catId = UUID(), prodId = UUID(), txId = UUID(), bundleId = UUID()
+        let t = ms(1_800_000_000.123)
+        let item = SummaryItemModel(
+            productId: prodId, name: "雞排", price: Decimal(string: "65.5")!, categoryId: catId,
+            category: "炸物", quantity: 2, timestamp: t,
+            allocatedDiscount: Decimal(string: "3.25")!, bundleId: bundleId, bundleName: "套餐",
+            bundleDiscount: Decimal(string: "1.1")!, bundleKind: .chooseAny, bundleGroupCount: 2)
+        let tx = TransactionModel(
+            id: txId, eventId: eventId, eventTitle: "夜市", currency: "TWD", items: [item],
+            totalAmount: Decimal(string: "127.75")!, paymentMethod: .ePayment, timestamp: t,
+            occurredAt: ms(1_800_000_100.456),
+            appliedDiscounts: [AppliedDiscount(discountId: UUID(), type: .percentage, value: 5, amount: Decimal(string: "6.55")!)],
+            deviceName: "iPhone", paymentQRCodeId: UUID(), paymentQRCodeName: "LINE Pay")
+        let bundle = BundleModel(name: "組合", price: Decimal(string: "99.9")!, mode: .chooseAny(count: 2),
+                                 productIds: [prodId], createdAt: t, sortOrder: 3, updatedAt: t, deletedAt: ms(1_800_000_200.5),
+                                 imageUpdatedAt: t)
+        let discount = DiscountModel(type: .amount, value: Decimal(string: "10.5")!, updatedAt: t, deletedAt: t)
+        let event = EventRecord(id: eventId, updatedAt: t, title: "夜市", currency: "TWD", dateType: "single",
+                                startDate: t, endDate: ms(1_800_086_400.001), createdAt: t,
+                                deletedAt: ms(1_800_000_300.789), purgedAt: ms(1_800_000_400.321),
+                                bundles: [bundle], discounts: [discount])
+        let cat = CategoryRecord(id: catId, updatedAt: t, name: "炸物", eventId: eventId, isDisabled: true,
+                                 sortOrder: 2, createdAt: t, deletedAt: t, deletedWithEvent: true)
+        let prod = ProductRecord(id: prodId, updatedAt: t, name: "雞排", categoryId: catId, eventId: eventId,
+                                 price: Decimal(string: "65.5")!, stock: -3, sortOrder: 1, isDisabled: true,
+                                 createdAt: t, imageData: Data([1, 2, 3]), deletedAt: t, deletedWithEvent: true)
+        let void = TransactionVoidModel(id: UUID(), transactionId: txId, eventId: eventId, voidedAt: t,
+                                        reason: .returned, note: "退貨", restocked: true, deviceName: "iPad")
+        let change = InventoryChangeModel(productId: prodId, change: -2, reason: .salesOut, transactionId: txId,
+                                          timestamp: t, eventId: eventId, bundleId: bundleId, bundleName: "組合",
+                                          deviceName: "iPhone", voidId: void.id)
+        let qr = QRCodeModel(name: "LINE Pay", imageData: Data([9, 8]), sortOrder: 1, createdAt: t, updatedAt: t, deletedAt: t)
+        let profile = UserProfileModel(id: UUID(), name: "攤主", imageData: Data([7]), createdAt: t, updatedAt: t)
+        let manifest = BackupManifest(formatVersion: 1, appVersion: "1.0", createdAt: t, deviceName: "iPhone",
+                                      scope: .event(eventId))
+        return BackupSnapshot(manifest: manifest, events: [event], categories: [cat], products: [prod],
+                              transactions: [tx], voids: [void], inventoryChanges: [change], qrCodes: [qr],
+                              profile: profile, bundleImages: [bundleId: Data([4, 5, 6]), UUID(): Data([0])])
+    }
+
+    func testRoundTripPreservesEverything() throws {
+        let s = fullSnapshot()
+        let decoded = try BackupCodec.decode(try BackupCodec.encode(s))
+        XCTAssertEqual(decoded, s)
+    }
+
+    func testFullScopeRoundTrips() throws {
+        let s = BackupSnapshot(manifest: BackupManifest(createdAt: ms(1_800_000_000.5)))
+        XCTAssertEqual(try BackupCodec.decode(try BackupCodec.encode(s)), s)
+    }
+
+    func testUnknownFieldsAreIgnored() throws {
+        let json = """
+        {"futureField":1,"manifest":{"formatVersion":1,"futureField":"x"},
+         "products":[{"id":"\(UUID().uuidString)","updatedAt":"2026-01-01T00:00:00.000Z","futureField":true}]}
+        """
+        let s = try BackupCodec.decode(Data(json.utf8))
+        XCTAssertEqual(s.products.count, 1)
+    }
+
+    func testMissingOptionalFieldsUseDefaults() throws {
+        let id = UUID()
+        let json = """
+        {"manifest":{"formatVersion":1},
+         "products":[{"id":"\(id.uuidString)","updatedAt":"2026-01-01T00:00:00.000Z"}]}
+        """
+        let p = try XCTUnwrap(try BackupCodec.decode(Data(json.utf8)).products.first)
+        XCTAssertEqual(p.id, id)
+        XCTAssertEqual(p.name, "")
+        XCTAssertEqual(p.stock, 0)
+        XCTAssertEqual(p.price, 0)
+        XCTAssertFalse(p.deletedWithEvent)
+        XCTAssertNil(p.deletedAt)
+        XCTAssertNil(p.imageData)
+    }
+
+    func testMissingRequiredDatesFallBackToUpdatedAt() throws {
+        let json = """
+        {"manifest":{"formatVersion":1},
+         "events":[{"id":"\(UUID().uuidString)","updatedAt":"2026-01-01T00:00:00.000Z"}],
+         "categories":[{"id":"\(UUID().uuidString)","updatedAt":"2026-01-01T00:00:00.000Z"}]}
+        """
+        let s = try BackupCodec.decode(Data(json.utf8))
+        XCTAssertEqual(s.events[0].startDate, s.events[0].updatedAt)
+        XCTAssertNil(s.events[0].purgedAt)
+        XCTAssertEqual(s.categories[0].createdAt, s.categories[0].updatedAt)
+    }
+
+    func testNewerFormatIsRejected() {
+        let json = #"{"manifest":{"formatVersion":2},"somethingNew":[1]}"#
+        XCTAssertThrowsError(try BackupCodec.decode(Data(json.utf8))) {
+            XCTAssertEqual($0 as? BackupError, .newerFormat(2))
+        }
+    }
+
+    func testGarbageIsUnreadable() throws {
+        XCTAssertThrowsError(try BackupCodec.decode(Data("abc".utf8))) {
+            XCTAssertEqual($0 as? BackupError, .unreadable)
+        }
+        let full = try BackupCodec.encode(fullSnapshot())
+        XCTAssertThrowsError(try BackupCodec.decode(full.prefix(full.count / 2))) {
+            XCTAssertEqual($0 as? BackupError, .unreadable)
+        }
+    }
+
+    func testMillisecondsSurviveEncoding() throws {
+        let t = ms(1_800_000_000.987)
+        let s = BackupSnapshot(manifest: BackupManifest(createdAt: t))
+        XCTAssertEqual(try BackupCodec.decode(try BackupCodec.encode(s)).manifest.createdAt, t)
+    }
+}

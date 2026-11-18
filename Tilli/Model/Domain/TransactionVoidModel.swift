@@ -23,7 +23,7 @@ enum VoidReason: String, Codable, CaseIterable {
 }
 
 // MARK: - 作廢紀錄（流水帳，只新增）
-struct TransactionVoidModel: Identifiable, Equatable {
+struct TransactionVoidModel: Identifiable, Equatable, Codable {
     let id: UUID
     let transactionId: UUID
     let eventId: UUID

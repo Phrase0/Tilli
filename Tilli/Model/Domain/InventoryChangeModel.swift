@@ -76,7 +76,7 @@ enum InventoryChangeReason: String, Codable, CaseIterable {
 }
 
 // MARK: - 庫存異動紀錄
-struct InventoryChangeModel: Identifiable, Codable {
+struct InventoryChangeModel: Identifiable, Codable, Equatable {
     var id = UUID()
     var productId: UUID
     var change: Int                        // +10 進貨，-3 銷售
