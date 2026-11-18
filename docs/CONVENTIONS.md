@@ -170,6 +170,8 @@ struct POSView: View {
 | `RecentlyDeleted` | `Service/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則：`isListed`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `BackupMerger`（`propose`／`resolve`／`defaultDecision`）＋`BackupTimestamp` | `Service/Backup/BackupMerger.swift` | （新）備份合併規則的唯一實作（2026-11-18 第 2 批）：純函式，兩份 `BackupSnapshot` 進、合併後快照與「另一台刪除了」「要復原嗎？」清單出；流水帳以 id 聯集，文件類依 spec §9.2；時間一律用 `BackupTimestamp` 比到毫秒 | 在 Importer／VM 自己比 `updatedAt`、`deletedAt` 決定誰勝或要不要問；直接用 `>` 比合併兩邊的時間（CoreData 微秒、檔案毫秒，會把同一份資料誤判成較新）；合併時自己刪資料（刪除、復原一律交給 `SoftDeleteOps`） |
 | `PriceMismatchFinder` | `Service/Backup/PriceMismatchFinder.swift` | （新）匯入結果的「價格跟目前不同」（spec §9.5）：只比新併入的交易，同場次、同商品、同快照單價合成一列，差額用 `MoneyHelper` | 在 VM／View 自己比對交易單價與商品價格、自己算差額；把已刪除商品或 B 原本就有的交易算進去 |
+| `BackupImporter`（`overwrite`／`overwriteEvent`／`localOnlyTransactionCount`／`applyMerge`） | `Data/Backup/BackupImporter.swift` | （新）備份匯入寫入的唯一實作（2026-11-18 第 2 批）：全部寫進 context → 一次 `save()`，失敗 `rollback` 並 throw `BackupError.writeFailed`；套餐照片檔、共用紀錄、`localDataDidChange` 都在存檔成功後才處理 | 匯入時分多次存檔；存檔前就寫入／刪除套餐照片；合併時自己刪資料或重算庫存（一律 `SoftDeleteOps`／`StockRecalculator`）；匯入後不發 `localDataDidChange` |
+| `SharedEventRegistry`（`markShared`／`lastSharedAt`／`isShared`） | `Utilities/SharedEventRegistry.swift` | （新）「共用中的場次」紀錄（spec §7.4）：場次 id → 最後一次匯出／匯入時間，只存 UserDefaults；共用中 = 有紀錄且今天 ≤ 結束日期（沒有結束日期 = 還沒結束） | 把共用紀錄寫進 CoreData／場次資料（會改 `updatedAt`、干擾合併）或放進備份；自己讀寫 UserDefaults 或自己判斷場次結束了沒 |
 | `SuccessHUD` | `View/Components/SuccessHUD.swift` | （新）畫面正中間的成功方塊（綠勾＋標題＋金額），目前用於 POS「付款完成」（2026-11-05） | 自己畫置中的成功提示；綠色勾勾只用於結帳完成（DESIGN.md 市集綠規則） |
 
 ### 四條原則
@@ -509,3 +511,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-12 | 第 1 批 Task 8：「共用計算元件」表新增 `PaymentQRCodePreference`（收款碼預設與場次上次用的只存 UserDefaults） |
 | 2026-11-13 | 第 1 批 Task 11：「共用計算元件」表新增 `BundleDeletionImpact`／`SoftDeleteOps.applyBundleImpact`（刪除被套餐／組合使用的商品、類別改為確認後連帶處理）；移除 `BundleValidator.bundles(referencingAnyOf:)` |
 | 2026-11-18 | 第 2 批 Task 3：「共用計算元件」表新增 `BackupMerger`（含 `BackupTimestamp` 毫秒比較）、`PriceMismatchFinder` |
+| 2026-11-18 | 第 2 批 Task 4：「共用計算元件」表新增 `BackupImporter`（匯入一次存檔、失敗撤回）、`SharedEventRegistry`（共用中的場次只存 UserDefaults） |

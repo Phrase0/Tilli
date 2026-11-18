@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import Combine
 
 /// 場次工作區的唯一資料源。
 ///
@@ -40,9 +41,17 @@ final class EventDataSource: ObservableObject {
     private var transactionRepository: TransactionRepository?
     private var inventoryChangeRepository: InventoryChangeRepository?
 
+    /// 匯入寫入後重新載入（存著才會持續收到；跟著這個物件釋放而取消）
+    private var localDataObserver: AnyCancellable?
+
     init(event: EventModel) {
         self.event = event
         self.categories = event.categories
+        localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.reload() }
+            }
     }
 
     // MARK: - 注入與載入
@@ -62,7 +71,7 @@ final class EventDataSource: ObservableObject {
         reload()
     }
 
-    /// 重新載入全部資料。
+    /// 重新載入全部資料。匯入（`localDataDidChange`）後也會自動呼叫。
     ///
     /// ⭐ `event`、`categories`、`products` 一定一起更新：
     /// 不可以只重載商品而讓類別留在舊的 `event` 快照上。

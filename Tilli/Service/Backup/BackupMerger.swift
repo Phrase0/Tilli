@@ -64,6 +64,8 @@ struct MergeProposal: Equatable {
     var keptWithEvent: [UUID: [MergeItemRef]] = [:]
     /// 復原清單上、A 的版本比 B 新的場次：勾選復原時採用 A 的欄位（套餐、折扣仍逐筆合併）
     var newerIncomingEvents: [UUID: EventRecord] = [:]
+    /// 刪除清單上、A 已永久刪除（`purgedAt`）的場次：勾選刪除時帶上 A 的 `purgedAt`
+    var purgedIncomingEvents: [UUID: Date] = [:]
 }
 
 struct MergeDecision: Equatable {
@@ -72,7 +74,8 @@ struct MergeDecision: Equatable {
 }
 
 struct MergeResult: Equatable {
-    /// 已套用「保留」（`updatedAt = now`）與套餐、折扣、收款碼的刪除
+    /// 已套用「保留」（`updatedAt = now`）與套餐、折扣、收款碼的刪除。
+    /// 勾選刪除、A 已永久刪除的場次在這裡帶 `purgedAt`、`deletedAt` 仍為 nil（由 Importer 的 SoftDeleteOps 標記）
     let snapshot: BackupSnapshot
     /// 只含 event／category／product，由 Importer 用 SoftDeleteOps 套用
     let deletions: [MergeItemRef]
@@ -138,8 +141,10 @@ enum BackupMerger {
 
         var listedEventIds = Set<UUID>()
         var newerIncomingEvents: [UUID: EventRecord] = [:]
+        var purgedIncomingEvents: [UUID: Date] = [:]
         for pair in events.askDelete {
             listedEventIds.insert(pair.local.id)
+            if let purgedAt = pair.incoming.purgedAt { purgedIncomingEvents[pair.local.id] = purgedAt }
             let count = localTransactionCount[pair.local.id] ?? 0
             askDelete.append(AskDelete(group: pair.local.id, kind: .event, candidate: DeletionCandidate(
                 ref: .event(pair.local.id), name: pair.local.title, eventId: pair.local.id,
@@ -273,7 +278,8 @@ enum BackupMerger {
 
         return MergeProposal(merged: merged, deletions: sortedDeletions, blocked: sortedBlocked, restores: restores,
                              newTransactionCount: newTransactions.count, newProductCount: newProductCount,
-                             keptWithEvent: keptWithEvent, newerIncomingEvents: newerIncomingEvents)
+                             keptWithEvent: keptWithEvent, newerIncomingEvents: newerIncomingEvents,
+                             purgedIncomingEvents: purgedIncomingEvents)
     }
 
     static func resolve(_ p: MergeProposal, local: BackupSnapshot, decision: MergeDecision, now: Date) -> MergeResult {
@@ -287,6 +293,9 @@ enum BackupMerger {
             case .event(let id):
                 if selected {
                     deletions.append(candidate.ref)
+                    if let purgedAt = p.purgedIncomingEvents[id] {
+                        updateEvent(id, in: &snapshot) { $0.purgedAt = purgedAt }
+                    }
                 } else {
                     updateEvent(id, in: &snapshot) { $0.updatedAt = now }
                     for child in p.keptWithEvent[id] ?? [] { touch(child, in: &snapshot, now: now) }

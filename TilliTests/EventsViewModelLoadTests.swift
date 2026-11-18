@@ -127,4 +127,28 @@ final class EventsViewModelLoadTests: XCTestCase {
         viewModel.load()
         XCTAssertEqual(viewModel.events.first { $0.id == eventId }?.bundles, [])
     }
+
+    func testReloadsWhenLocalDataDidChange() throws {
+        let viewModel = makeViewModel()
+        viewModel.load()
+        XCTAssertEqual(viewModel.events.count, 1)
+
+        // 匯入寫進另一個場次後發送 localDataDidChange：場次列表不必等 onAppear 就更新
+        let context = container.viewContext
+        let event = CDEventEntity(context: context)
+        event.id = UUID()
+        event.title = "匯入的場次"
+        event.startDate = Date()
+        event.createdAt = Date()
+        event.currency = "TWD"
+        event.dateType = EventDateType.single.rawValue
+        try context.save()
+        NotificationCenter.default.post(name: .localDataDidChange, object: nil)
+
+        let deadline = Date().addingTimeInterval(3)
+        while viewModel.events.count != 2, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        }
+        XCTAssertEqual(viewModel.events.count, 2)
+    }
 }

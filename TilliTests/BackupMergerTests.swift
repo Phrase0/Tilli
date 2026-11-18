@@ -225,6 +225,22 @@ final class BackupMergerTests: XCTestCase {
         XCTAssertEqual(BackupMerger.defaultDecision(for: p).delete, [.event(eventId)])
     }
 
+    /// R10：A 已永久刪除的場次，勾選刪除後帶上 A 的 purgedAt（交給 Importer 寫入）；保留則不帶
+    func testSelectedEventDeletionCarriesIncomingPurgedAt() {
+        let local = snapshot(events: [event(updatedAt: t(10))])
+        let incoming = snapshot(events: [event(updatedAt: t(20), deletedAt: t(20), purgedAt: t(30))])
+
+        let p = BackupMerger.propose(local: local, incoming: incoming)
+        let deleted = BackupMerger.resolve(p, local: local, decision: BackupMerger.defaultDecision(for: p), now: t(40))
+        let kept = BackupMerger.resolve(p, local: local, decision: MergeDecision(delete: [], restoreEventIds: []),
+                                        now: t(40))
+
+        XCTAssertEqual(deleted.deletions, [.event(eventId)])
+        XCTAssertEqual(deleted.snapshot.events.first?.purgedAt, t(30))
+        XCTAssertNil(deleted.snapshot.events.first?.deletedAt, "deletedAt 由 Importer 的 SoftDeleteOps 標記")
+        XCTAssertNil(kept.snapshot.events.first?.purgedAt)
+    }
+
     func testChildrenNotListedWhenEventListed_65() {
         let bundleId = UUID(), discountId = UUID()
         let local = snapshot(

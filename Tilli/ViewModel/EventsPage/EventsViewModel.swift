@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Combine
 
 /// 場次卡片上的有效交易筆數與金額（作廢的交易不算）
 struct EventSummary: Equatable {
@@ -18,7 +19,7 @@ struct EventSummary: Equatable {
 /// 場次頁（列表與月曆兩種模式）的 ViewModel。
 ///
 /// 畫面只讀這裡的 `events`、`summary(for:)`；資料在 `load()` 一次從 Repository 讀好，
-/// 頁面出現時與每次寫入場次後各讀一次，別的 Repository 改過的場次資料也會跟著更新。
+/// 頁面出現時、每次寫入場次後、匯入寫入後（`localDataDidChange`）各讀一次，別的 Repository 改過的場次資料也會跟著更新。
 class EventsViewModel: ObservableObject {
     @Published var displayMode: EventsDisplayMode = .list
 
@@ -42,6 +43,15 @@ class EventsViewModel: ObservableObject {
     private var eventRepository: EventRepository?
     private var transactionDataManager: TransactionRepository?
     private var productRepository: ProductRepository?
+
+    /// 匯入寫入後重新載入：匯入畫面蓋在場次頁上時不會觸發 onAppear（跟著這個物件釋放而取消）
+    private var localDataObserver: AnyCancellable?
+
+    init() {
+        localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.load() }
+    }
 
     func updateDataManagers(
         eventRepository: EventRepository,

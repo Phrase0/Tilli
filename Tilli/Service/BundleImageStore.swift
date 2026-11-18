@@ -67,6 +67,16 @@ enum BundleImageStore {
         try? FileManager.default.removeItem(at: url)
     }
 
+    /// 目前存在 BundleImages/ 的所有照片的套餐 id（整個 App 覆蓋時清掉不在備份裡的照片用）
+    static func storedBundleIds() -> [UUID] {
+        guard let directory = fileURL(for: UUID(), createDirectory: false)?.deletingLastPathComponent(),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return [] }
+        return names.compactMap { name in
+            guard name.hasSuffix(".jpg") else { return nil }
+            return UUID(uuidString: String(name.dropLast(4)))
+        }
+    }
+
     /// 複製場次時把照片帶到新套餐（來源沒有照片則不做事）
     static func copy(from source: UUID, to destination: UUID) {
         guard let sourceURL = fileURL(for: source, createDirectory: false),

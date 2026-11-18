@@ -11,6 +11,8 @@ enum BackupError: Error, Equatable {
     case unreadable
     case newerFormat(Int)
     case writeFailed
+    /// 單一場次覆蓋：檔案裡沒有要覆蓋的那個場次（不寫入任何東西）
+    case eventNotInFile
 }
 
 enum BackupCodec {

@@ -125,4 +125,20 @@ final class EventDataSourceVoidTests: XCTestCase {
         XCTAssertEqual(summary.total, dataSource.transactions.summary.total)
         XCTAssertEqual(summary.count, 1)
     }
+
+    func testReloadsWhenLocalDataDidChange() throws {
+        let context = container.viewContext
+        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+        let event = try XCTUnwrap(context.fetch(request).first { $0.id == eventId })
+        event.title = "匯入後的名稱"
+        try context.save()
+
+        NotificationCenter.default.post(name: .localDataDidChange, object: nil)
+
+        let deadline = Date().addingTimeInterval(3)
+        while dataSource.event.title != "匯入後的名稱", Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        }
+        XCTAssertEqual(dataSource.event.title, "匯入後的名稱")
+    }
 }
