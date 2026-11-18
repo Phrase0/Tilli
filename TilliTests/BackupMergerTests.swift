@@ -273,6 +273,73 @@ final class BackupMergerTests: XCTestCase {
         XCTAssertEqual(BackupMerger.defaultDecision(for: p).restoreEventIds, [eventId])
     }
 
+    /// R11：勾選復原、A 的版本較新 → 採用 A 的欄位；沒勾則維持 B 的版本
+    func testRestoredEventTakesNewerIncomingFields_66b() {
+        let bundleId = UUID()
+        let local = snapshot(events: [event(updatedAt: t(10), deletedAt: t(10),
+                                            bundles: [bundle(bundleId, name: "B 套餐", updatedAt: t(30))])])
+        let incoming = snapshot(events: [event(title: "南港改", updatedAt: t(20),
+                                               bundles: [bundle(bundleId, name: "A 套餐", updatedAt: t(15))])])
+        let p = BackupMerger.propose(local: local, incoming: incoming)
+
+        let restored = BackupMerger.resolve(p, local: local, decision: BackupMerger.defaultDecision(for: p), now: t(40))
+        let record = restored.snapshot.events.first
+        XCTAssertEqual(restored.restoreEventIds, [eventId])
+        XCTAssertEqual(record?.title, "南港改")
+        XCTAssertEqual(record?.updatedAt, t(20))
+        XCTAssertEqual(record?.deletedAt, t(10), "deletedAt 由 Importer 的 restoreEvent 清掉")
+        XCTAssertEqual(record?.bundles.map(\.name), ["B 套餐"], "套餐仍逐筆合併")
+
+        let notRestored = BackupMerger.resolve(p, local: local, decision: keepAll(p), now: t(40))
+        XCTAssertEqual(notRestored.snapshot.events.first?.title, "南港")
+    }
+
+    func testRestoredEventKeepsLocalFieldsWhenIncomingIsOlder_71() {
+        let local = snapshot(events: [event(title: "B 版", updatedAt: t(20), deletedAt: t(20))])
+        let incoming = snapshot(events: [event(title: "A 舊版", updatedAt: t(10))], transactions: [transaction()])
+        let p = BackupMerger.propose(local: local, incoming: incoming)
+
+        let r = BackupMerger.resolve(p, local: local, decision: BackupMerger.defaultDecision(for: p), now: t(40))
+
+        XCTAssertEqual(r.restoreEventIds, [eventId])
+        XCTAssertEqual(r.snapshot.events.first?.title, "B 版")
+    }
+
+    /// A 刪了場次、B 在那之後改過場次 → 場次不問就保留，A 跟著場次一起刪的子項也不列、不提示
+    func testChildrenDeletedWithEventNotListedWhenEventKeptSilently() {
+        let soloId = UUID()
+        let local = snapshot(events: [event(title: "南港改", updatedAt: t(25))],
+                             categories: [category(updatedAt: t(10))],
+                             products: [product(updatedAt: t(10)), product(soloId, name: "單獨刪", updatedAt: t(5))],
+                             transactions: [transaction()])
+        let incoming = snapshot(events: [event(updatedAt: t(20), deletedAt: t(20))],
+                                categories: [category(updatedAt: t(20), deletedAt: t(20), deletedWithEvent: true)],
+                                products: [product(updatedAt: t(20), deletedAt: t(20), deletedWithEvent: true),
+                                           product(soloId, name: "單獨刪", updatedAt: t(8), deletedAt: t(8))])
+
+        let p = BackupMerger.propose(local: local, incoming: incoming)
+
+        XCTAssertEqual(p.deletions.map(\.ref), [.product(soloId)], "只有 A 單獨刪的照一般規則列出")
+        XCTAssertTrue(p.blocked.isEmpty)
+        XCTAssertNil(p.merged.events.first?.deletedAt)
+    }
+
+    /// B 已刪除的場次：A 刪掉其中的套餐、折扣不列入刪除清單
+    func testBundleInLocallyDeletedEventNotListed() {
+        let bundleId = UUID(), discountId = UUID()
+        let local = snapshot(events: [event(updatedAt: t(10), deletedAt: t(10),
+                                            bundles: [bundle(bundleId, updatedAt: t(5))],
+                                            discounts: [discount(discountId, updatedAt: t(5))])])
+        let incoming = snapshot(events: [event(updatedAt: t(8),
+                                               bundles: [bundle(bundleId, updatedAt: t(8), deletedAt: t(8))],
+                                               discounts: [discount(discountId, updatedAt: t(8), deletedAt: t(8))])])
+
+        let p = BackupMerger.propose(local: local, incoming: incoming)
+
+        XCTAssertTrue(p.deletions.isEmpty)
+        XCTAssertTrue(p.restores.isEmpty)
+    }
+
     func testPurgedEventNeverRestoreCandidateButLedgerMerged() {
         let local = snapshot(events: [event(updatedAt: t(15), deletedAt: t(10), purgedAt: t(15))])
         let newTransaction = transaction()

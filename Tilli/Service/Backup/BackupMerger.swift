@@ -62,6 +62,8 @@ struct MergeProposal: Equatable {
     /// 列在刪除清單的場次底下、A 跟著場次一起刪掉（`deletedWithEvent`）的類別與商品。
     /// 場次沒勾刪除時，這些子項跟場次一起保留（`updatedAt = now`），下次合併不再問。
     var keptWithEvent: [UUID: [MergeItemRef]] = [:]
+    /// 復原清單上、A 的版本比 B 新的場次：勾選復原時採用 A 的欄位（套餐、折扣仍逐筆合併）
+    var newerIncomingEvents: [UUID: EventRecord] = [:]
 }
 
 struct MergeDecision: Equatable {
@@ -135,6 +137,7 @@ enum BackupMerger {
         let eventNames = Dictionary(merged.events.map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
 
         var listedEventIds = Set<UUID>()
+        var newerIncomingEvents: [UUID: EventRecord] = [:]
         for pair in events.askDelete {
             listedEventIds.insert(pair.local.id)
             let count = localTransactionCount[pair.local.id] ?? 0
@@ -148,8 +151,15 @@ enum BackupMerger {
             guard elsewhere || count > 0 else { continue }
             restores.append(RestoreCandidate(eventId: pair.local.id, eventName: pair.local.title,
                                              restoredElsewhere: elsewhere, newTransactionCount: count))
+            if BackupTimestamp.isNewer(pair.incoming.updatedAt, than: pair.local.updatedAt) {
+                newerIncomingEvents[pair.local.id] = pair.incoming
+            }
         }
 
+        // A 刪了場次、B 在那之後改過而不問就保留的場次：A 跟著場次一起刪的子項也一起保留
+        let keptEventIds = Set(local.events.filter {
+            $0.deletedAt == nil && incomingEvents[$0.id]?.deletedAt != nil && !listedEventIds.contains($0.id)
+        }.map(\.id))
         var keptWithEvent: [UUID: [MergeItemRef]] = [:]
 
         // 類別、商品
@@ -162,6 +172,7 @@ enum BackupMerger {
                 if pair.incoming.deletedWithEvent { keptWithEvent[eventId, default: []].append(ref) }
                 continue
             }
+            if let eventId, keptEventIds.contains(eventId), pair.incoming.deletedWithEvent { continue }
             let eventName = eventId.flatMap { eventNames[$0] }
             if index.hasTransaction(categoryId: pair.local.id) {
                 blocked.append((eventId, BlockedDeletion(ref: ref, name: pair.local.name, eventName: eventName ?? "")))
@@ -181,6 +192,7 @@ enum BackupMerger {
                 if pair.incoming.deletedWithEvent { keptWithEvent[eventId, default: []].append(ref) }
                 continue
             }
+            if keptEventIds.contains(eventId), pair.incoming.deletedWithEvent { continue }
             if index.hasTransaction(productId: pair.local.id) {
                 blocked.append((eventId, BlockedDeletion(ref: ref, name: pair.local.name,
                                                          eventName: eventNames[eventId] ?? "")))
@@ -191,8 +203,8 @@ enum BackupMerger {
             }
         }
 
-        // 套餐、折扣：場次列在清單上時不另外列
-        for localEvent in local.events where !listedEventIds.contains(localEvent.id) {
+        // 套餐、折扣：場次列在清單上、或這台已刪除場次時不另外列
+        for localEvent in local.events where !listedEventIds.contains(localEvent.id) && localEvent.deletedAt == nil {
             guard let incomingEvent = incomingEvents[localEvent.id] else { continue }
             let eventName = eventNames[localEvent.id]
             for pair in mergeDocuments(local: localEvent.bundles, incoming: incomingEvent.bundles).askDelete {
@@ -261,7 +273,7 @@ enum BackupMerger {
 
         return MergeProposal(merged: merged, deletions: sortedDeletions, blocked: sortedBlocked, restores: restores,
                              newTransactionCount: newTransactions.count, newProductCount: newProductCount,
-                             keptWithEvent: keptWithEvent)
+                             keptWithEvent: keptWithEvent, newerIncomingEvents: newerIncomingEvents)
     }
 
     static func resolve(_ p: MergeProposal, local: BackupSnapshot, decision: MergeDecision, now: Date) -> MergeResult {
@@ -310,6 +322,18 @@ enum BackupMerger {
         }
 
         let restoreEventIds = p.restores.map(\.eventId).filter { decision.restoreEventIds.contains($0) }
+        // 勾選復原、A 的版本較新：採用 A 的欄位；deletedAt 由 Importer 的 SoftDeleteOps.restoreEvent 清掉
+        for id in restoreEventIds {
+            guard let newer = p.newerIncomingEvents[id] else { continue }
+            updateEvent(id, in: &snapshot) { event in
+                var replaced = newer
+                replaced.deletedAt = event.deletedAt
+                replaced.purgedAt = event.purgedAt
+                replaced.bundles = event.bundles
+                replaced.discounts = event.discounts
+                event = replaced
+            }
+        }
 
         return MergeResult(snapshot: snapshot, deletions: deletions, deletedBundleImageIds: deletedBundleImageIds,
                            restoreEventIds: restoreEventIds,
