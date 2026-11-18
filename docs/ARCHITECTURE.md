@@ -116,6 +116,7 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `createdAt` | R | 現有 | |
 | `updatedAt` | M | 現有 | LWW + cursor |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
+| `purgedAt` | M | 現有 | 在「最近刪除」永久刪除的時間（2026-11-18）。有值 = 不再列出、不能復原、圖片已清；tombstone 照常保留，合併依 `updatedAt` 帶過去 |
 
 ### CDCategoryEntity
 

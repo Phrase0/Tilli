@@ -571,3 +571,16 @@ func testCategoryImpactIgnoresBundleAlreadyDeletedWithProduct()
 - [x] **Step 2: 跑全部測試** Expected: PASS
 - [x] **Step 3: 文件與手動測試腳本**
 - [x] **Step 4: Commit（使用者 2026-11-17 同意）** `"第 1 批：手測修正：最近刪除確認與版面、交易明細順序與套餐單價、拿掉預設收款碼"`
+
+### Task 14: 最近刪除：編輯選取、全部／選取的復原與永久刪除（使用者 2026-11-18 追加）
+
+規則見 spec §5.3「批次操作」「刪除（永久刪除）」。做法比照場次頁的選取模式（`EventsView.selectionActionBar`）。
+
+**Files:**
+- Modify: CoreData model（`CDEventEntity.purgedAt: Date?`）、`CDEventEntity+CoreDataProperties.swift`、`docs/ARCHITECTURE.md` §4、`EventRepository`（`fetchRecentlyDeletedEvents` 排除 `purgedAt`、`restoreEvents(_:now:)`、`permanentlyDeleteEvents(_:now:)`、清圖片與 30 天到期共用）、`SoftDeleteOps.restoreEvent`（`purgedAt` 有值時拒絕）、`RecentlyDeletedViewModel`、`RecentlyDeletedView`、`Localizable.xcstrings`
+- Test: `RecentlyDeletedTests`
+
+- [x] **Step 1: 實作與測試**
+- [x] **Step 2: 跑全部測試** Expected: PASS
+- [x] **Step 3: 文件**（spec §5.3、§9.3b、§12.1 29b–29c、M4 10b–10d；pages.md；FEATURE_PLAN_V2 1.20 與差異表）
+- [x] **Step 4: Commit（使用者 2026-11-18 同意）** `"第 1 批：最近刪除加編輯選取、全部／選取的復原與永久刪除"`

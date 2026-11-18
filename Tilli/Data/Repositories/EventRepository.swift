@@ -283,7 +283,7 @@ class EventRepository: ObservableObject {
     /// 刪除未滿 30 天的場次，刪除時間新到舊
     func fetchRecentlyDeletedEvents(now: Date = Date()) -> [EventModel] {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "deletedAt != nil")
+        request.predicate = NSPredicate(format: "deletedAt != nil AND purgedAt == nil")
         let entities = (try? context.fetch(request)) ?? []
         return entities
             .filter { RecentlyDeleted.isListed(deletedAt: $0.deletedAt ?? now, now: now) }
@@ -299,6 +299,39 @@ class EventRepository: ObservableObject {
         return true
     }
 
+    /// 一次復原多個場次（「最近刪除」的全部復原／復原勾選的），同一次存檔。
+    /// 任何一個不能復原（找不到、未刪除、已永久刪除）就全部撤回並回傳 false。
+    func restoreEvents(_ eventIds: [UUID], now: Date = Date()) -> Bool {
+        for id in eventIds {
+            guard SoftDeleteOps.restoreEvent(id, now: now, in: context) else {
+                context.rollback()
+                return false
+            }
+        }
+        guard saveContext() else { return false }
+        fetchEvents()
+        return true
+    }
+
+    /// 在「最近刪除」永久刪除場次：設 `purgedAt`、更新場次 `updatedAt`（使用者的動作，合併要帶過去），
+    /// 同一次存檔清掉商品圖片；存檔成功後刪套餐照片檔。tombstone 照常保留。
+    /// 只處理已刪除、尚未永久刪除的場次；其他 id 略過。存檔失敗回傳 false 並撤回。
+    func permanentlyDeleteEvents(_ eventIds: [UUID], now: Date = Date()) -> Bool {
+        guard !eventIds.isEmpty else { return true }
+        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id IN %@ AND deletedAt != nil AND purgedAt == nil", eventIds)
+        let events = (try? context.fetch(request)) ?? []
+        guard !events.isEmpty else { return true }
+        for event in events {
+            event.purgedAt = now
+            event.touch(at: now)
+        }
+        let bundleIds = clearImages(of: events)
+        guard saveContext() else { return false }
+        bundleIds.forEach { BundleImageStore.delete(for: $0) }
+        return true
+    }
+
     /// 刪除滿 30 天的場次：清掉底下商品圖片與所有套餐（含已刪除）的照片檔。可重複執行。
     /// 不更新商品的 `updatedAt`：這是依 `deletedAt` 推導的本機整理，不是使用者的修改；
     /// 若更新，備份合併時另一台尚未清圖、仍為刪除狀態的副本可能蓋過之後的復原。
@@ -310,17 +343,23 @@ class EventRepository: ObservableObject {
         }
         guard !expired.isEmpty else { return }
 
-        for event in expired {
-            for bundle in event.storedBundles {
-                BundleImageStore.delete(for: bundle.id)
-            }
+        let bundleIds = clearImages(of: expired)
+        if context.hasChanges { saveContext() }
+        bundleIds.forEach { BundleImageStore.delete(for: $0) }
+    }
+
+    /// 清掉場次底下商品的圖片（不存檔、不更新商品 `updatedAt`），回傳要刪照片檔的套餐 id（含已刪除的套餐）
+    private func clearImages(of events: [CDEventEntity]) -> [UUID] {
+        var bundleIds: [UUID] = []
+        for event in events {
+            bundleIds += event.storedBundles.map(\.id)
             let productRequest: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
             productRequest.predicate = NSPredicate(format: "eventId == %@ AND imageData != nil", event.id as CVarArg)
             for product in (try? context.fetch(productRequest)) ?? [] {
                 product.imageData = nil
             }
         }
-        if context.hasChanges { saveContext() }
+        return bundleIds
     }
 
     // MARK: - Transaction Operations (僅允許新增)

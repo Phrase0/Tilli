@@ -31,6 +31,7 @@ extension CDEventEntity {
 
     @NSManaged public var updatedAt: Date?       // 最後更新時間
     @NSManaged public var deletedAt: Date?       // 軟刪除時間（nil 表示未刪除）
+    @NSManaged public var purgedAt: Date?        // 在「最近刪除」永久刪除的時間（nil 表示沒有）；有值就不列出、不能復原
 
 }
 

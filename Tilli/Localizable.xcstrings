@@ -125,6 +125,74 @@
         }
       }
     },
+    "recentlyDeletedDeleteAll" : {
+      "comment" : "全部刪除",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete All"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部刪除"
+          }
+        }
+      }
+    },
+    "recentlyDeletedDeleteConfirmMessage" : {
+      "comment" : "刪除後無法復原。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This can’t be undone."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除後無法復原。"
+          }
+        }
+      }
+    },
+    "recentlyDeletedDeleteConfirmTitle %@" : {
+      "comment" : "永久刪除「%@」？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permanently delete \"%@\"?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久刪除「%@」？"
+          }
+        }
+      }
+    },
+    "recentlyDeletedDeleteManyTitle %lld" : {
+      "comment" : "永久刪除 %lld 個場次？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permanently delete %lld events?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久刪除 %lld 個場次？"
+          }
+        }
+      }
+    },
     "recentlyDeletedEmptyMessage" : {
       "comment" : "刪除的場次會保留 30 天，期間可以復原。",
       "localizations" : {
@@ -138,6 +206,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除的場次會保留 30 天，期間可以復原。"
+          }
+        }
+      }
+    },
+    "recentlyDeletedRestoreAll" : {
+      "comment" : "全部復原",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore All"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部復原"
           }
         }
       }
@@ -172,6 +257,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "復原「%@」？"
+          }
+        }
+      }
+    },
+    "recentlyDeletedRestoreManyTitle %lld" : {
+      "comment" : "復原 %lld 個場次？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore %lld events?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復原 %lld 個場次？"
           }
         }
       }

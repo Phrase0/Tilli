@@ -123,13 +123,105 @@ final class RecentlyDeletedTests: XCTestCase {
         let row = try XCTUnwrap(viewModel.rows.first)
 
         viewModel.requestRestore(row)
-        XCTAssertEqual(viewModel.pendingRestore?.id, row.id)
+        XCTAssertEqual(viewModel.pendingAction, .restore(ids: [row.id], title: String.localized("recentlyDeletedRestoreConfirmTitle \("花博")")))
         XCTAssertNotNil(event.deletedAt, "按「復原」只跳確認，還沒復原")
 
-        viewModel.confirmRestore(using: eventRepository, now: now)
-        XCTAssertNil(viewModel.pendingRestore)
+        viewModel.confirmPendingAction(using: eventRepository, now: now)
+        XCTAssertNil(viewModel.pendingAction)
         XCTAssertNil(event.deletedAt)
         XCTAssertTrue(viewModel.rows.isEmpty)
+    }
+
+    // MARK: - 編輯模式：全部／選取的復原與永久刪除
+
+    private func makeDeletedEvents(_ titles: [String]) throws -> [CDEventEntity] {
+        let events = try titles.map { try makeEvent(title: $0) }
+        for (index, event) in events.enumerated() {
+            event.deletedAt = now.addingTimeInterval(-Double(index + 1) * day)
+        }
+        try context.save()
+        return events
+    }
+
+    func testBottomButtonsTargetAllWhenNothingSelected() throws {
+        let events = try makeDeletedEvents(["一", "二"])
+        let viewModel = RecentlyDeletedViewModel()
+        viewModel.load(using: eventRepository, now: now)
+        viewModel.toggleEditing()
+        XCTAssertFalse(viewModel.hasSelection)
+
+        viewModel.requestRestoreTargets()
+        guard case let .restore(ids, _) = viewModel.pendingAction else { return XCTFail("應該是復原") }
+        XCTAssertEqual(Set(ids), Set(events.map(\.id)))
+
+        viewModel.confirmPendingAction(using: eventRepository, now: now)
+        XCTAssertTrue(events.allSatisfy { $0.deletedAt == nil })
+        XCTAssertTrue(viewModel.rows.isEmpty)
+        XCTAssertFalse(viewModel.isEditing, "清單空了就離開編輯模式")
+    }
+
+    func testBottomButtonsTargetOnlySelectedRows() throws {
+        let events = try makeDeletedEvents(["一", "二"])
+        let viewModel = RecentlyDeletedViewModel()
+        viewModel.load(using: eventRepository, now: now)
+        viewModel.toggleEditing()
+        viewModel.toggleSelection(events[0].id)
+        XCTAssertTrue(viewModel.hasSelection)
+
+        viewModel.requestDeleteTargets()
+        XCTAssertEqual(viewModel.pendingAction,
+                       .delete(ids: [events[0].id], title: String.localized("recentlyDeletedDeleteConfirmTitle \("一")")))
+        XCTAssertNil(events[0].purgedAt, "只跳確認，還沒刪除")
+
+        viewModel.confirmPendingAction(using: eventRepository, now: now)
+        XCTAssertEqual(events[0].purgedAt, now)
+        XCTAssertNil(events[1].purgedAt)
+        XCTAssertEqual(viewModel.rows.map(\.title), ["二"])
+        XCTAssertFalse(viewModel.hasSelection)
+    }
+
+    func testPermanentDeleteHidesEventClearsImagesAndKeepsTombstone() throws {
+        let photoBundle = BundleModel.fixedMock(name: "套餐", price: 90, productIds: [])
+        bundleIds.append(photoBundle.id)
+        let event = try makeEvent(title: "花博", bundles: [photoBundle])
+        let category = makeCategory(in: event)
+        let product = makeProduct(in: category, event: event)
+        let productUpdatedAt = now.addingTimeInterval(-5 * day)
+        product.updatedAt = productUpdatedAt
+        event.deletedAt = now.addingTimeInterval(-day)
+        try context.save()
+        XCTAssertTrue(BundleImageStore.save(solidImage(), for: photoBundle.id))
+        XCTAssertNotNil(BundleImageStore.load(for: photoBundle.id))
+
+        XCTAssertTrue(eventRepository.permanentlyDeleteEvents([event.id], now: now))
+
+        XCTAssertEqual(event.purgedAt, now)
+        XCTAssertEqual(event.updatedAt, now)
+        XCTAssertNotNil(event.deletedAt, "tombstone 保留")
+        XCTAssertNil(product.imageData)
+        XCTAssertEqual(product.updatedAt, productUpdatedAt, "清圖片不更新商品 updatedAt")
+        XCTAssertNil(BundleImageStore.load(for: photoBundle.id))
+        XCTAssertTrue(eventRepository.fetchRecentlyDeletedEvents(now: now).isEmpty)
+    }
+
+    func testPermanentlyDeletedEventCannotBeRestored() throws {
+        let event = try makeEvent(title: "花博")
+        event.deletedAt = now.addingTimeInterval(-day)
+        try context.save()
+        XCTAssertTrue(eventRepository.permanentlyDeleteEvents([event.id], now: now))
+
+        XCTAssertFalse(eventRepository.restoreEvent(event.id, now: now))
+        XCTAssertFalse(eventRepository.restoreEvents([event.id], now: now))
+        XCTAssertNotNil(event.deletedAt)
+    }
+
+    func testRestoreEventsIsAllOrNothing() throws {
+        let events = try makeDeletedEvents(["一"])
+        let alive = try makeEvent(title: "沒刪")
+        try context.save()
+
+        XCTAssertFalse(eventRepository.restoreEvents([events[0].id, alive.id], now: now))
+        XCTAssertNotNil(events[0].deletedAt, "其中一個不能復原 → 全部撤回")
     }
 
     func testEventDeleted31DaysAgoNotListedButTombstoneRemains() throws {

@@ -60,7 +60,8 @@ enum SoftDeleteOps {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
         request.fetchLimit = 1
-        guard let event = (try? context.fetch(request))?.first, event.deletedAt != nil else { return false }
+        // 永久刪除（`purgedAt`）的場次不能復原
+        guard let event = (try? context.fetch(request))?.first, event.deletedAt != nil, event.purgedAt == nil else { return false }
 
         let transactionRequest: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
         transactionRequest.predicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
