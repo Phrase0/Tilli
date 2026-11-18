@@ -16,9 +16,9 @@
 
 - 全部 Global Constraints 同第 1 批計畫（測試先寫、不准自行 commit、`MoneyHelper`、`Localizable.xcstrings`、文件同步、`check_field_classification.py`）。
 - 副檔名 **`.tilli`**；格式版本 `BackupCodec.currentFormatVersion = 1`；比 App 新的版本拒絕匯入並提示更新 App。
-- 自動備份：App 切到背景、上次備份後有任何 `updatedAt` 較新、且距上次備份 **≥ 1 小時** 才備份；保留最近 **7** 份；iCloud 不可用時不報錯。
-- 任何還原開始前先自動備份目前資料一份（本機＋iCloud）。
-- 單一場次檔：一律合併，不提供覆蓋；保留所有 id；含該場次全部流水帳與匯出時勾選的收款碼（依勾選順序）；不含個人資料。
+- 自動備份：**預設關閉**，使用者在「我的」備份區打開「自動備份到 iCloud」才會備份（開關存 `UserDefaults`，關掉不刪已有備份）。打開時：App 切到背景、上次備份後有任何 `updatedAt` 較新、且距上次備份 **≥ 1 小時** 才備份；保留最近 **7** 份；iCloud 不可用時不報錯。
+- 任何還原開始前先自動備份目前資料一份（一律本機；自動備份開關打開時也存 iCloud）。
+- 單一場次檔：可選覆蓋或合併（覆蓋只取代這個場次，其他場次、收款碼、個人資料不動）；這台已有資料也能覆蓋，覆蓋前確認；保留所有 id；含該場次全部流水帳與匯出時勾選的收款碼（依勾選順序）；不含個人資料。
 - 匯入**永不靜默刪除**；收款碼只新增不取代；有交易的商品、類別不列入刪除清單、不自動下架。
 - 刪除確認清單：預設全勾，**B 有交易的場次預設不勾**；場次列在清單時其子項不另外列。復原清單：預設全勾。兩份清單都在寫入前決定，取消＝整個不寫入。
 - 結帳流程不得被備份或匯入擋住。
@@ -199,7 +199,7 @@ func testMergingSameFileTwiceIsIdempotent_86()
 **Interfaces:**
 - Consumes: Task 2 `BackupExporter`、Task 3 `MergeResult`；第 1 批 `SoftDeleteOps`、`StockRecalculator`、`BundleImageStore`、`PaymentQRCodePreference.setLastUsed`。
 - Produces:
-  - `enum BackupImporter { static func overwrite(with s: BackupSnapshot, context: NSManagedObjectContext) throws; static func applyMerge(_ r: MergeResult, incomingScope: BackupScope, incomingQRCodeIds: [UUID], context: NSManagedObjectContext, now: Date) throws -> [OversoldItem] }`
+  - `enum BackupImporter { static func overwrite(with s: BackupSnapshot, context: NSManagedObjectContext) throws; static func overwriteEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID], context: NSManagedObjectContext, now: Date) throws; static func localOnlyTransactionCount(eventId: UUID, comparedWith s: BackupSnapshot, context: NSManagedObjectContext) -> Int  /* 確認視窗用 */; static func applyMerge(_ r: MergeResult, incomingScope: BackupScope, incomingQRCodeIds: [UUID], context: NSManagedObjectContext, now: Date) throws -> [OversoldItem] }`
   - `struct OversoldItem: Equatable { let eventName: String; let productName: String; let count: Int }`（`count` = 超賣件數，正數）
   - `applyMerge` 改回傳 `struct MergeReport: Equatable { let oversold: [OversoldItem]; let priceMismatches: [PriceMismatch] }`（存檔成功後，用 Task 3 `PriceMismatchFinder` 比對本次新併入的交易與合併後的商品）。
   - `incomingScope == .event(id)` 匯入成功後呼叫 `SharedEventRegistry.markShared(id, at: now)`（Task 6b）。
@@ -207,6 +207,7 @@ func testMergingSameFileTwiceIsIdempotent_86()
   - 兩個方法都是「全部寫進 context → 一次 `save()`」；任何錯誤 `rollback()` 並 throw `BackupError.writeFailed`；套餐照片檔在存檔成功後才寫入／刪除。
   - `applyMerge`：upsert snapshot 每筆 → `SoftDeleteOps` 套用 `deletions` 與 `restoreEventIds` → `StockRecalculator.recompute(affectedProductIds)` → 回傳 `stock < 0` 的商品。`incomingScope == .event(id)` 且 `incomingQRCodeIds` 非空時，`PaymentQRCodePreference.setLastUsed(incomingQRCodeIds[0], eventId: id)`。
   - `overwrite`：刪除所有 entity 與 `BundleImages/` 後寫入 snapshot（含 tombstone）。
+  - `overwriteEvent`：只刪除同 id 場次（含已刪除的）與它的類別、商品、交易、作廢、異動、套餐照片，寫入 snapshot 的這個場次，`StockRecalculator.recompute`；收款碼依 id upsert、不刪；不碰個人資料與其他場次。成功後 `SharedEventRegistry.markShared`、`setLastUsed(incomingQRCodeIds[0])`。同樣一次存檔、失敗全部撤回、套餐照片存檔成功後才寫入／刪除。
 
 - [ ] **Step 1: 寫失敗的測試**
 
@@ -215,6 +216,10 @@ func testOverwriteRoundTripIsIdentical_45_75()   // export(.full) → 另一 con
 func testOverwriteLeavesNothingFromBefore_76()   // 包含 tombstone、套餐照片檔
 func testMergeAppliesDeletionsAndRestores_70()
 func testMergeRecomputesStockAndReportsOversold() // 兩邊各賣 6、初始 10 → OversoldItem(count: 2)
+func testEventOverwriteReplacesOnlyThatEvent_77()      // 其他場次、收款碼、個人資料不變
+func testEventOverwriteAddsWhenEventMissing_77b()
+func testLocalOnlyTransactionCount_77b()
+func testOverwriteAllowedWhenDeviceHasData_77c()
 func testFailureRollsBackEverything_78()          // 注入會在 save 失敗的情況（例如寫入違反驗證的 entity）→ context 無變更
 func testEventImportSetsLastUsedQRCode_79()
 func testImportPostsLocalDataDidChange()          // Review Focus 4
@@ -236,15 +241,18 @@ func testEventImportMarksEventShared_93()         // UserDefaults 有紀錄、�
 
 **Interfaces:**
 - Produces:
-  - `enum AutoBackupPolicy { static let minInterval: TimeInterval = 3600; static let keepCount = 7; static func shouldBackup(lastBackupAt: Date?, latestChangeAt: Date?, now: Date) -> Bool }`
+  - `enum AutoBackupPolicy { static let minInterval: TimeInterval = 3600; static let keepCount = 7; static func shouldBackup(isEnabled: Bool, lastBackupAt: Date?, latestChangeAt: Date?, now: Date) -> Bool }`（`isEnabled == false` 一律 false）
+  - `enum AutoBackupSetting { static func isEnabled(defaults:) -> Bool  /* 沒設過 = false */; static func setEnabled(_:defaults:) }`（`UserDefaults`，不進備份）
   - `struct BackupFile: Equatable { let url: URL; let createdAt: Date; let isDownloaded: Bool }`
   - `final class BackupStore { init(directory: URL?, fileManager: FileManager = .default); static func iCloud() -> BackupStore  /* directory nil = iCloud 不可用 */; var isAvailable: Bool; func write(_ data: Data, createdAt: Date) throws -> URL; func list() -> [BackupFile]  /* 新到舊，含未下載的 .icloud 佔位檔 */; func read(_ file: BackupFile) async throws -> Data  /* 未下載時 startDownloadingUbiquitousItem 並等待 */; func prune(keep: Int) }` 檔名 `Tilli-yyyyMMdd-HHmmss.tilli`。另有本機目錄 `Application Support/Backups/`（還原前備份用、iCloud 不可用時也能救回），同一個 class 用不同 `directory` 建立。
-  - `AutoBackupScheduler.runIfNeeded(now:)`：讀 `UserDefaults` 的 `lastAutoBackupAt`、CoreData 所有 entity 的最大 `updatedAt`；`shouldBackup` 為真時在 `beginBackgroundTask` 內 export(.full) → write → prune(7)，成功才更新 `lastAutoBackupAt`。iCloud 不可用直接略過（不拋錯）。
-  - 「我的」頁備份區要的狀態：`BackupStatus { lastBackupAt: Date?; iCloudAvailable: Bool }`。
+  - `AutoBackupScheduler.runIfNeeded(now:)`：開關關閉直接略過；讀 `UserDefaults` 的 `lastAutoBackupAt`、CoreData 所有 entity 的最大 `updatedAt`；`shouldBackup` 為真時在 `beginBackgroundTask` 內 export(.full) → write → prune(7)，成功才更新 `lastAutoBackupAt`。iCloud 不可用直接略過（不拋錯）。
+  - 「我的」頁備份區要的狀態：`BackupStatus { isEnabled: Bool; lastBackupAt: Date?; iCloudAvailable: Bool }`（關閉 → 「自動備份已關閉」；打開 → 上次備份時間或「iCloud 未開啟」）。
 
 - [ ] **Step 1: 寫失敗的測試**
 
 ```swift
+func testDisabledByDefaultAndNeverBacksUpWhenOff_80b()   // 沒設過 isEnabled == false；關閉時有新資料也不備份
+func testTurningOffKeepsExistingBackups_80b()
 func testBacksUpWhenNewerChangeAndIntervalElapsed_80()
 func testSkipsWhenNoNewChanges_80()
 func testSkipsWithinOneHour_81()                 // 59 分 → false；60 分 → true
@@ -270,9 +278,9 @@ func testListIncludesNotDownloadedPlaceholder()  // Review Focus 2：目錄有 "
 
 **Files:**
 - Create:
-  - `Tilli/ViewModel/MyPage/BackupViewModel.swift`、`Tilli/View/MyPage/BackupView.swift`（「我的」頁備份區進入：上次備份時間、iCloud 狀態、「匯出備份」、「從備份還原」清單＋「從檔案選擇」）
+  - `Tilli/ViewModel/MyPage/BackupViewModel.swift`、`Tilli/View/MyPage/BackupView.swift`（「我的」頁備份區進入：「自動備份到 iCloud」開關（預設關）、上次備份時間、iCloud 狀態、「匯出備份」、「從備份還原」清單＋「從檔案選擇」）
   - `Tilli/ViewModel/EventsPage/ExportEventViewModel.swift`、`Tilli/View/EventsPage/ExportEventView.swift`（收款碼勾選清單，預設全勾）
-  - `Tilli/ViewModel/MyPage/ImportFlowViewModel.swift`、`Tilli/View/MyPage/ImportFlowView.swift`（步驟：選覆蓋／合併 → 刪除確認清單 → 復原清單 → 寫入 → 結果）
+  - `Tilli/ViewModel/MyPage/ImportFlowViewModel.swift`、`Tilli/View/MyPage/ImportFlowView.swift`（步驟：選覆蓋／合併（整個 App 與單一場次都有兩個選項）→ 覆蓋：確認視窗（範圍；單一場次加「這台有 N 筆交易不在檔案裡」）→ 寫入 → 結果；合併：刪除確認清單 → 復原清單 → 寫入 → 結果）
 - Modify: `Tilli/Info.plist`（`UTExportedTypeDeclarations`：`com.little.neroli.studio.tilli.backup`，conforms to `public.data`，副檔名 `tilli`；`CFBundleDocumentTypes` 指向它）、`Tilli/TilliApp.swift`（`.onOpenURL` → 開 `ImportFlowView`）、`Tilli/View/MyPage/MyView.swift`、`Tilli/View/EventsPage/EventsView.swift`（場次 ⋯ 選單加「匯出這個場次」）
 - Test: `TilliTests/ImportFlowViewModelTests.swift`、`TilliTests/ExportEventViewModelTests.swift`
 
