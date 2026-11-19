@@ -18,12 +18,16 @@ struct BundleFormView: View {
     private enum Field: Hashable { case name, price }
 
     var onSave: (() -> Void)?
+    /// 存檔成功且需要改價提醒時呼叫（表單隨即關閉，提醒由上一頁顯示）
+    var onRepriceReminder: (() -> Void)?
 
-    init(kind: BundleKind, editing: BundleModel? = nil, event: EventModel, products: [ProductModel], onSave: (() -> Void)? = nil) {
+    init(kind: BundleKind, editing: BundleModel? = nil, event: EventModel, products: [ProductModel],
+         onSave: (() -> Void)? = nil, onRepriceReminder: (() -> Void)? = nil) {
         _viewModel = StateObject(wrappedValue: BundleFormViewModel(
             kind: kind, editing: editing, event: event, products: products
         ))
         self.onSave = onSave
+        self.onRepriceReminder = onRepriceReminder
     }
 
     private var isFixed: Bool { viewModel.kind == .fixed }
@@ -111,6 +115,7 @@ struct BundleFormView: View {
         focusedField = nil
         if viewModel.save(using: eventRepository) {
             onSave?()
+            if viewModel.showsRepriceReminder { onRepriceReminder?() }
             dismiss()
         }
     }

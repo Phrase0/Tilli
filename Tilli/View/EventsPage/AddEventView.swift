@@ -11,6 +11,8 @@ struct AddEventView: View {
 
     @StateObject private var viewModel: AddEventViewModel
     var onSave: (EventModel) -> Void
+    /// 存檔後需要改價提醒時呼叫（表單隨即關閉，提醒由場次列表顯示）
+    var onRepriceReminder: ((EventModel) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var transactionDataManager: TransactionRepository
@@ -26,7 +28,9 @@ struct AddEventView: View {
 
     @FocusState private var focusedField: FocusField?
 
-    init(eventToEdit: EventModel? = nil, onSave: @escaping (EventModel) -> Void) {
+    init(eventToEdit: EventModel? = nil, onSave: @escaping (EventModel) -> Void,
+         onRepriceReminder: ((EventModel) -> Void)? = nil) {
+        self.onRepriceReminder = onRepriceReminder
         self._viewModel = StateObject(wrappedValue: AddEventViewModel(eventToEdit: eventToEdit))
         self.onSave = onSave
     }
@@ -289,6 +293,7 @@ struct AddEventView: View {
                     case .success:
                         let event = viewModel.save()
                         onSave(event)
+                        if viewModel.showsRepriceReminder { onRepriceReminder?(event) }
                         dismiss()
                     case .failure(let error):
                         viewModel.alertMessage = error

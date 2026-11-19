@@ -29,6 +29,7 @@ struct EventWorkspaceView: View {
     @EnvironmentObject private var productRepository: ProductRepository
     @EnvironmentObject private var transactionRepository: TransactionRepository
     @EnvironmentObject private var inventoryChangeRepository: InventoryChangeRepository
+    @EnvironmentObject private var qrCodeRepository: QRCodeRepository
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab: WorkspaceTab
@@ -48,6 +49,8 @@ struct EventWorkspaceView: View {
     @State private var selectedTransaction: TransactionModel?
     // 管理商品的排序畫面：「排序」按鈕在容器的 toolbar，呈現狀態也由容器持有
     @State private var isReordering = false
+    // 改價提醒「重新匯出」打開的匯出畫面
+    @State private var reexportingEvent: EventModel?
 
     init(event: EventModel, initialTab: WorkspaceTab) {
         self.event = event
@@ -105,6 +108,21 @@ struct EventWorkspaceView: View {
                 transactionRepository: transactionRepository,
                 inventoryChangeRepository: inventoryChangeRepository
             )
+            // 從商品／套餐表單返回：表單已關閉，顯示待處理的改價提醒
+            inventoryVM.presentPendingRepriceReminder()
+        }
+        .onChange(of: inventoryFormTarget) {
+            if inventoryFormTarget == nil { inventoryVM.presentPendingRepriceReminder() }
+        }
+        // 這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？
+        .alert("repriceReminderMessage", isPresented: $inventoryVM.showsRepriceReminder) {
+            // 重新匯出
+            Button("repriceReminderExport") { reexportingEvent = dataSource.event }
+            // 稍後
+            Button("repriceReminderLater", role: .cancel) { }
+        }
+        .sheet(item: $reexportingEvent) { event in
+            ExportEventView(event: event, qrCodes: qrCodeRepository.qrCodes)
         }
         .onChange(of: dataSource.isEventDeleted) {
             // 場次被刪除 → 整個工作區退回上一頁
@@ -120,22 +138,22 @@ struct EventWorkspaceView: View {
         .navigationDestination(item: $inventoryFormTarget) { target in
             switch target {
             case .new:
-                AddNewProductView(event: event) {
+                AddNewProductView(event: event, onSave: {
                     inventoryVM.loadData()
-                }
+                }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             case .edit(let product):
-                AddNewProductView(event: event, productToEdit: product) {
+                AddNewProductView(event: event, productToEdit: product, onSave: {
                     inventoryVM.loadData()
-                }
+                }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             // 套餐／組合表單讀 dataSource 的最新快照（現有套餐、商品），不用進場時的 event
             case .newBundle(let kind):
-                BundleFormView(kind: kind, event: dataSource.event, products: dataSource.products) {
+                BundleFormView(kind: kind, event: dataSource.event, products: dataSource.products, onSave: {
                     inventoryVM.loadData()
-                }
+                }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             case .editBundle(let bundle):
-                BundleFormView(kind: bundle.kind, editing: bundle, event: dataSource.event, products: dataSource.products) {
+                BundleFormView(kind: bundle.kind, editing: bundle, event: dataSource.event, products: dataSource.products, onSave: {
                     inventoryVM.loadData()
-                }
+                }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             }
         }
         // 交易紀錄卡片 → 交易明細頁（讀交易快照與 dataSource 的作廢狀態，可作廢）。

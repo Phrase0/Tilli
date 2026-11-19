@@ -46,6 +46,13 @@ class AddNewProductViewModel: ObservableObject {
     @Published var showSaveFailedAlert = false
     @Published var saveFailedMessage = ""
 
+    // MARK: - 共用中場次的改價提醒（spec §7.4）
+    /// 存檔成功後：場次共用中，且這次改了既有商品的單價。表單關閉後由上一頁負責顯示提醒。
+    @Published var showsRepriceReminder = false
+    /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
+    var sharedDefaults: UserDefaults = .standard
+    var today: () -> Date = { Date() }
+
     // MARK: - 庫存異動相關
     @Published var stockChangeReason: InventoryChangeReason = .purchase
     @Published var customChangeReason: String = ""
@@ -331,6 +338,14 @@ class AddNewProductViewModel: ObservableObject {
         }
     }
     
+    // MARK: - 改價提醒判斷
+
+    /// 編輯既有商品且單價與原本不同，並且這個場次共用中。新增商品、改名、改圖、調庫存都不算。
+    func repriceReminderNeeded(for saved: ProductModel) -> Bool {
+        guard let editing = editingProduct, saved.price != editing.price else { return false }
+        return SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
+    }
+
     // MARK: - 檢查產品名稱重複
     func checkDuplicateName(using productRepository: ProductRepository) -> Bool {
         guard let selectedCategory = selectedCategory,
@@ -392,6 +407,7 @@ class AddNewProductViewModel: ObservableObject {
                 showSaveFailedAlert = true
                 return false
             }
+            showsRepriceReminder = repriceReminderNeeded(for: product)
         } else {
             // 新增模式 → 新增產品；初始庫存記為「進貨入庫」
             let initialStock = Int(quantity) ?? 0

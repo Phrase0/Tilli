@@ -31,6 +31,9 @@ struct EventsView: View {
     @State private var showBatchDeleteConfirmation = false
     @State private var selectedEvent: EventModel? = nil
     @State private var exportingEvent: EventModel? = nil
+    // 改價提醒：編輯表單關閉後（sheet onDismiss）才顯示，避免提醒被關閉中的表單吞掉
+    @State private var pendingRepriceEvent: EventModel? = nil
+    @State private var repriceReminderEvent: EventModel? = nil
 
     private var displayedEvents: [EventModel] {
         eventsVM.sortedFilteredEvents(by: searchText, from: eventsVM.events)
@@ -142,11 +145,18 @@ struct EventsView: View {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
-        .sheet(item: $editingEvent) { event in
+        .sheet(item: $editingEvent, onDismiss: {
+            if let event = pendingRepriceEvent {
+                pendingRepriceEvent = nil
+                repriceReminderEvent = event
+            }
+        }) { event in
             NavigationStack {
                 AddEventView(eventToEdit: event, onSave: { updateEvent in
                     eventsVM.updateEvent(updateEvent)
                     editingEvent = nil
+                }, onRepriceReminder: { updated in
+                    pendingRepriceEvent = updated
                 })
             }
             .presentationDetents([.large])
@@ -170,6 +180,20 @@ struct EventsView: View {
         }
         .sheet(isPresented: $eventsVM.showDuplicateEventDialog) {
             duplicateEventView
+        }
+        // 這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？
+        .alert(
+            "repriceReminderMessage",
+            isPresented: Binding(
+                get: { repriceReminderEvent != nil },
+                set: { if !$0 { repriceReminderEvent = nil } }
+            ),
+            presenting: repriceReminderEvent
+        ) { event in
+            // 重新匯出
+            Button("repriceReminderExport") { exportingEvent = event }
+            // 稍後
+            Button("repriceReminderLater", role: .cancel) { }
         }
         .sheet(item: $exportingEvent) { event in
             ExportEventView(event: event, qrCodes: qrCodeRepository.qrCodes)

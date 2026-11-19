@@ -106,7 +106,7 @@ a { color: var(--accent); }
   <header><h3>匯出這個場次</h3><code class="type">ExportEventView</code></header>
   <div class="desc"><p>場次 ⋯ →「匯出這個場次」：「要一起帶上哪些收款碼？」清單（列出這台所有收款碼，預設全勾，可全部不帶），按「匯出」產生 <code>Tilli-&lt;場次名稱&gt;-yyyyMMdd.tilli</code>（編碼與寫檔在背景，畫面顯示進度）、跳分享面板；分享面板回報完成才把這個場次記為「共用中」（<code>UserDefaults</code>），取消分享不記。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
+    <dt>從哪裡進來</dt><dd><code>場次工作區</code> <code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>ExportEventViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupSnapshot</code> <code>Persistence</code></dd>
@@ -131,9 +131,9 @@ a { color: var(--accent); }
 <ul><li>建立一份 <code>EventDataSource</code>，三個分頁共用同一份資料。</li><li>右上角的按鈕依目前分頁切換（新增商品、排序、匯出等）。</li><li>場次被刪除時自動退回場次列表。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
-    <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
+    <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>匯出這個場次</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleImageStore</code> <code>CSVExporter</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>TransactionBreakdown</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleImageStore</code> <code>CSVExporter</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>TransactionBreakdown</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -459,6 +459,7 @@ a { color: var(--accent); }
   CheckoutSummaryView --&gt; EPaymentView
   EventWorkspaceView --&gt; AddNewProductView
   EventWorkspaceView --&gt; BundleFormView
+  EventWorkspaceView --&gt; ExportEventView
   EventWorkspaceView --&gt; InventoryReorderView
   EventWorkspaceView --&gt; InventoryView
   EventWorkspaceView --&gt; POSView
@@ -692,10 +693,12 @@ a { color: var(--accent); }
   EventRepository --&gt; TransactionRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
+  EventWorkspaceView --&gt; ExportEventView
   EventWorkspaceView --&gt; InventoryChangeRepository
   EventWorkspaceView --&gt; InventoryViewModel
   EventWorkspaceView --&gt; POSViewModel
   EventWorkspaceView --&gt; ProductRepository
+  EventWorkspaceView --&gt; QRCodeRepository
   EventWorkspaceView --&gt; ReportsViewModel
   EventWorkspaceView --&gt; TransactionRepository
   EventsCalendarView --&gt; CalendarMonthYearPicker
@@ -1569,6 +1572,11 @@ a { color: var(--accent); }
     else 成功
         AddNewProductView-&gt;&gt;EventWorkspaceView: 存檔成功回呼，返回管理商品頁
         EventWorkspaceView-&gt;&gt;InventoryViewModel: loadData（EventDataSource.reload）
+        opt 場次共用中且改了既有商品單價
+            AddNewProductView-&gt;&gt;EventWorkspaceView: 改價提醒回呼
+            EventWorkspaceView-&gt;&gt;InventoryViewModel: noteRepriceSaved
+            Note over EventWorkspaceView: 表單關閉、返回後才顯示「要重新傳給對方嗎？」，重新匯出開 ExportEventView
+        end
     end
 </pre></div></section><section class="seq" id="seq-04-open-workspace"><h2>進入場次工作區</h2><p>點場次後建立一份 <code>EventDataSource</code>，三個分頁共用。之後各分頁出現時（<code>onAppear</code>）呼叫 <code>reload</code> 取最新快照， 頁面之間不互相通知。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商

@@ -221,6 +221,20 @@ final class BundleFormViewModel: ObservableObject {
         return bundles
     }
 
+    // MARK: - 共用中場次的改價提醒（spec §7.4）
+
+    /// 存檔成功後：場次共用中，且這次改了既有套餐／組合的價格。表單關閉後由上一頁負責顯示提醒。
+    @Published var showsRepriceReminder = false
+    /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
+    var sharedDefaults: UserDefaults = .standard
+    var today: () -> Date = { Date() }
+
+    /// 編輯既有套餐／組合且價格與原本不同，並且這個場次共用中。新增、改名、改圖不算。
+    func repriceReminderNeeded(for saved: BundleModel) -> Bool {
+        guard let editing, saved.price != editing.price else { return false }
+        return SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
+    }
+
     /// 寫入場次並處理套餐照片。失敗時不關閉表單並顯示提示。
     func save(using eventRepository: EventRepository, now: Date = Date()) -> Bool {
         guard let bundles = bundlesToSave(now: now) else { return false }
@@ -245,6 +259,9 @@ final class BundleFormViewModel: ObservableObject {
             if changesImage { BundleImageStore.restore(previousImageData, for: bundleId) }
             showSaveFailedAlert = true
             return false
+        }
+        if let saved = bundles.first(where: { $0.id == bundleId }) {
+            showsRepriceReminder = repriceReminderNeeded(for: saved)
         }
         return true
     }

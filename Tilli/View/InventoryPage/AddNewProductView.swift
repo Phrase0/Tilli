@@ -22,16 +22,20 @@ struct AddNewProductView: View {
     @FocusState private var focusedField: FocusField?
 
     var onSave: (() -> Void)?
+    /// 存檔成功且需要改價提醒時呼叫（表單隨即關閉，提醒由上一頁顯示）
+    var onRepriceReminder: (() -> Void)?
 
     init(event: EventModel,
          productToEdit: ProductModel? = nil,
-         onSave: (() -> Void)? = nil) {
+         onSave: (() -> Void)? = nil,
+         onRepriceReminder: (() -> Void)? = nil) {
 
         _viewModel = StateObject(wrappedValue: AddNewProductViewModel(
             event: event,
             productToEdit: productToEdit
         ))
         self.onSave = onSave
+        self.onRepriceReminder = onRepriceReminder
     }
 
     var body: some View {
@@ -231,6 +235,7 @@ struct AddNewProductView: View {
                 Button("addProductSave") {
                     if viewModel.save(using: productRepository) {
                         onSave?()
+                        if viewModel.showsRepriceReminder { onRepriceReminder?() }
                         dismiss()
                     }
                 }

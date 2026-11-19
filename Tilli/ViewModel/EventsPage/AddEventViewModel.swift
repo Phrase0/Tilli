@@ -691,7 +691,31 @@ class AddEventViewModel: ObservableObject {
         return (minDate, maxDate)
     }
 
+    // MARK: - 共用中場次的改價提醒（spec §7.4）
+
+    /// `save()` 之後：場次共用中，且這次新增、修改或刪除了折扣。表單關閉後由場次列表負責顯示提醒。
+    @Published var showsRepriceReminder = false
+    /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
+    var sharedDefaults: UserDefaults = .standard
+    var today: () -> Date = { Date() }
+
+    /// 編輯既有場次且折扣（類型＋數值）與原本不同，並且場次共用中（結束日期以存檔後的為準）。
+    func repriceReminderNeeded(saved: EventModel) -> Bool {
+        guard let original = editingEvent else { return false }
+        func signature(_ list: [DiscountModel]) -> Set<String> {
+            Set(list.map { "\($0.type)-\($0.value)" })
+        }
+        guard signature(original.discounts) != signature(saved.discounts) else { return false }
+        return SharedEventRegistry.isShared(saved, today: today(), defaults: sharedDefaults)
+    }
+
     func save() -> EventModel {
+        let saved = buildEventForSave()
+        showsRepriceReminder = repriceReminderNeeded(saved: saved)
+        return saved
+    }
+
+    private func buildEventForSave() -> EventModel {
         let baseEvent = editingEvent ?? EventModel(
             title: "",
             startDate: Date(),

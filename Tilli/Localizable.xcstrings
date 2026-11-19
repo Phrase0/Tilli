@@ -8567,6 +8567,57 @@
         }
       }
     },
+    "repriceReminderExport" : {
+      "comment" : "重新匯出",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export Again"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新匯出"
+          }
+        }
+      }
+    },
+    "repriceReminderLater" : {
+      "comment" : "稍後",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍後"
+          }
+        }
+      }
+    },
+    "repriceReminderMessage" : {
+      "comment" : "這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This event is shared with another phone, which still has the old prices. Send it again now?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？"
+          }
+        }
+      }
+    },
     "exportEventButton" : {
       "comment" : "匯出",
       "localizations" : {

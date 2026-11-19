@@ -71,6 +71,15 @@ class InventoryViewModel: ObservableObject {
     /// 確認視窗按鈕動作產生的結果訊息，等確認視窗關閉（`alertDidDismiss`）後才顯示。
     /// SwiftUI 關閉 alert 時會把 `showAlert` 設回 false，在按鈕動作裡直接設 true 會被蓋掉。
     private(set) var pendingResultMessage: String?
+    // MARK: - 共用中場次的改價提醒（spec §7.4）
+    /// 工作區的「要重新傳給對方嗎」提醒是否顯示
+    @Published var showsRepriceReminder = false
+    /// 有改價但提醒還沒顯示：表單關閉、確認視窗關閉之後才顯示，避免被 SwiftUI 吞掉
+    private(set) var repriceReminderPending = false
+    /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
+    var sharedDefaults: UserDefaults = .standard
+    var today: () -> Date = { Date() }
+
     @Published var productPendingDeletion: UUID?
     @Published var productPendingRestore: UUID?
     @Published var isDisableAction = false
@@ -414,9 +423,33 @@ class InventoryViewModel: ObservableObject {
         }
     }
 
-    /// alert 關閉後由 View 呼叫：有待顯示的結果訊息就在下一輪 run loop 顯示
+    /// 商品／套餐表單存檔後回報需要改價提醒（表單關閉後由 `presentPendingRepriceReminder` 顯示）
+    func noteRepriceSaved() {
+        repriceReminderPending = true
+    }
+
+    /// 場次共用中時，刪除套餐也會改變收款金額
+    func noteBundleDeleted() {
+        if SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults) {
+            repriceReminderPending = true
+        }
+    }
+
+    /// 有待顯示的改價提醒就在下一輪 run loop 顯示（呼叫端保證沒有別的 alert／表單正在關閉）
+    func presentPendingRepriceReminder() {
+        guard repriceReminderPending else { return }
+        repriceReminderPending = false
+        DispatchQueue.main.async { [weak self] in
+            self?.showsRepriceReminder = true
+        }
+    }
+
+    /// alert 關閉後由 View 呼叫：有待顯示的結果訊息就在下一輪 run loop 顯示；沒有則顯示待處理的改價提醒
     func alertDidDismiss() {
-        guard let message = pendingResultMessage else { return }
+        guard let message = pendingResultMessage else {
+            presentPendingRepriceReminder()
+            return
+        }
         pendingResultMessage = nil
         alertMessage = message
         DispatchQueue.main.async { [weak self] in
@@ -648,6 +681,7 @@ extension InventoryViewModel {
         guard bundles.count != event.bundles.count else { return }
         if saveBundles(bundles) {
             BundleImageStore.delete(for: id)
+            noteBundleDeleted()
         }
     }
 
