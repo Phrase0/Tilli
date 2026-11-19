@@ -50,7 +50,7 @@
   - `struct BackupSnapshot: Codable, Equatable { var manifest: BackupManifest; var events: [EventRecord]; var categories: [CategoryRecord]; var products: [ProductRecord]; var transactions: [TransactionModel]; var voids: [TransactionVoidModel]; var inventoryChanges: [InventoryChangeModel]; var qrCodes: [QRCodeModel]; var profile: UserProfileModel?; var bundleImages: [UUID: Data] }`
   - `enum BackupCodec { static let currentFormatVersion = 1; static let fileExtension = "tilli"; static func encode(_ s: BackupSnapshot) throws -> Data; static func decode(_ data: Data) throws -> BackupSnapshot }`，`enum BackupError: Error, Equatable { case unreadable; case newerFormat(Int); case writeFailed }`。日期用 `.iso8601`（含毫秒，`updatedAt` 比較要精準）。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testRoundTripPreservesEverything()          // 含已刪除項、bundleImages、Decimal 價格、毫秒級 updatedAt → decode(encode(s)) == s
@@ -60,10 +60,10 @@ func testNewerFormatIsRejected()                 // formatVersion 2 → throws .
 func testGarbageIsUnreadable()                   // Data("abc".utf8)、截斷的 JSON → throws .unreadable
 ```
 
-- [ ] **Step 2: 跑測試確認失敗** Run: `xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:TilliTests/BackupCodecTests` Expected: 編譯失敗
-- [ ] **Step 3: 實作**
-- [ ] **Step 4: 跑測試** Expected: PASS
-- [ ] **Step 5: Commit（先問使用者）** `"第 2 批：備份檔格式與編解碼"`
+- [x] **Step 2: 跑測試確認失敗** Run: `xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:TilliTests/BackupCodecTests` Expected: 編譯失敗
+- [x] **Step 3: 實作**
+- [x] **Step 4: 跑測試** Expected: PASS
+- [x] **Step 5: Commit（先問使用者）** `"第 2 批：備份檔格式與編解碼"`
 
 ---
 
@@ -79,7 +79,7 @@ func testGarbageIsUnreadable()                   // Data("abc".utf8)、截斷的
   - `.full`：所有 entity（含已刪除）、所有收款碼（含已刪除）、個人資料、所有套餐照片；忽略 `qrCodeIds`。
   - `.event(id)`：該場次＋其類別、商品（含已刪除）、該場次全部交易／作廢／異動、該場次套餐照片、`qrCodeIds` 指定的收款碼**依傳入順序**；`profile == nil`。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testFullSnapshotIncludesDeletedAndAllImages()
@@ -96,8 +96,8 @@ func testEveryCoreDataAttributeIsCoveredByBackup() {
 }
 ```
 
-- [ ] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
-- [ ] **Step 5: Commit（先問使用者）** `"第 2 批：備份匯出"`
+- [x] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
+- [x] **Step 5: Commit（先問使用者）** `"第 2 批：備份匯出"`
 
 ---
 
@@ -155,7 +155,7 @@ enum PriceMismatchFinder {
 - 收款碼以 id 合併，永不取代 B 的其他收款碼。個人資料 `updatedAt` 新者勝（單一場次檔沒有個人資料，不動 B 的）。
 - `resolve`：未選刪除的 `deletions` 項目在 snapshot 裡 `updatedAt = now`；`affectedProductIds` = 有新異動或被刪除／復原的商品。
 
-- [ ] **Step 1: 寫失敗的測試**（每條對應 spec §12.1 的編號）
+- [x] **Step 1: 寫失敗的測試**（每條對應 spec §12.1 的編號）
 
 ```swift
 func testLedgerUnion_53_54_55()
@@ -184,8 +184,8 @@ func testMergingOwnBackupChangesNothing()            // Review Focus 1：propose
 func testMergingSameFileTwiceIsIdempotent_86()
 ```
 
-- [ ] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
-- [ ] **Step 5: Commit（先問使用者）** `"第 2 批：合併規則（純函式）"`
+- [x] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
+- [x] **Step 5: Commit（先問使用者）** `"第 2 批：合併規則（純函式）"`
 
 ---
 
@@ -209,7 +209,7 @@ func testMergingSameFileTwiceIsIdempotent_86()
   - `overwrite`：刪除所有 entity 與 `BundleImages/` 後寫入 snapshot（含 tombstone）。
   - `overwriteEvent`：只刪除同 id 場次（含已刪除的）與它的類別、商品、交易、作廢、異動、套餐照片，寫入 snapshot 的這個場次，`StockRecalculator.recompute`；收款碼依 id upsert、不刪；不碰個人資料與其他場次。成功後 `SharedEventRegistry.markShared`、`setLastUsed(incomingQRCodeIds[0])`。同樣一次存檔、失敗全部撤回、套餐照片存檔成功後才寫入／刪除。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testOverwriteRoundTripIsIdentical_45_75()   // export(.full) → 另一 container overwrite → 再 export → 除 manifest.createdAt 外相等
@@ -227,8 +227,8 @@ func testMergeReportsPriceMismatchesAfterMerge()  // 合併後價格 70、新交
 func testEventImportMarksEventShared_93()         // UserDefaults 有紀錄、場次 updatedAt 不變
 ```
 
-- [ ] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
-- [ ] **Step 5: Commit（先問使用者）** `"第 2 批：匯入寫入（覆蓋與合併，一次存檔）"`
+- [x] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
+- [x] **Step 5: Commit（先問使用者）** `"第 2 批：匯入寫入（覆蓋與合併，一次存檔）"`
 
 ---
 
@@ -248,7 +248,7 @@ func testEventImportMarksEventShared_93()         // UserDefaults 有紀錄、�
   - `AutoBackupScheduler.runIfNeeded(now:)`：開關關閉直接略過；讀 `UserDefaults` 的 `lastAutoBackupAt`、CoreData 所有 entity 的最大 `updatedAt`；`shouldBackup` 為真時在 `beginBackgroundTask` 內 export(.full) → write → prune(7)，成功才更新 `lastAutoBackupAt`。iCloud 不可用直接略過（不拋錯）。
   - 「我的」頁備份區要的狀態：`BackupStatus { isEnabled: Bool; lastBackupAt: Date?; iCloudAvailable: Bool }`（關閉 → 「自動備份已關閉」；打開 → 上次備份時間或「iCloud 未開啟」）。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testDisabledByDefaultAndNeverBacksUpWhenOff_80b()   // 沒設過 isEnabled == false；關閉時有新資料也不備份
@@ -261,7 +261,7 @@ func testUnavailableStoreDoesNotThrow_83()       // BackupStore(directory: nil).
 func testListIncludesNotDownloadedPlaceholder()  // Review Focus 2：目錄有 ".Tilli-….tilli.icloud" → isDownloaded false、createdAt 由檔名解析
 ```
 
-- [ ] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
+- [x] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
 - [ ] **Step 5: ⛔ 停下來，請使用者在 Xcode 設定 iCloud（需要使用者的開發者帳號，agent 不可代做、不可跳過）。** 把下列步驟原樣告訴使用者，等使用者回覆完成後才繼續：
   1. Xcode 打開 `Tilli.xcodeproj` → 左側選 Tilli 專案 → TARGETS 選 **Tilli** → **Signing & Capabilities**
   2. 確認 Team 是你的開發者帳號
@@ -270,7 +270,7 @@ func testListIncludesNotDownloadedPlaceholder()  // Review Focus 2：目錄有 "
   5. Containers 按「+」，輸入 `iCloud.com.little.neroli.studio.Tilli` → OK，並確認它被勾選（若出現紅字，按旁邊的重新整理）
   6. 回覆「iCloud 設定好了」
   使用者完成後，agent 確認 `Tilli/Tilli.entitlements` 有 `com.apple.developer.icloud-container-identifiers`、`com.apple.developer.icloud-services`（含 `CloudDocuments`）、`com.apple.developer.ubiquity-container-identifiers`，再在模擬器（已登入 iCloud 的）跑一次自動備份，確認「檔案」App 的 iCloud 雲碟出現 Tilli 資料夾。
-- [ ] **Step 6: Commit（先問使用者）** `"第 2 批：iCloud 備份存放與自動備份"`
+- [x] **Step 6: Commit（先問使用者）** `"第 2 批：iCloud 備份存放與自動備份"`
 
 ---
 
@@ -292,7 +292,7 @@ func testListIncludesNotDownloadedPlaceholder()  // Review Focus 2：目錄有 "
   - `ExportEventViewModel`：`qrCodes`、`selected: [UUID]`（預設全部、維持清單順序）、`func makeFile() throws -> URL`（暫存目錄，交給分享面板；成功後 `SharedEventRegistry.markShared(eventId, at: now)`）。
 - 畫面文字（新 key，中文原文寫在註解）：匯入結果「新增交易 N 筆」「新增商品 N 個」「賣超過庫存」＋「場次・商品　超賣 N 件」＋說明「可能是初始庫存數錯或補貨沒記。到「管理商品」編輯庫存即可修正。」；「價格跟目前不同」＋「場次・商品　以 X 元賣出 N 件（目前 Y 元，差 Z 元）」（負數寫「多收 Z 元」）＋說明「另一台收款時用的是舊價格。交易金額照實際收的記錄，報表不會錯；這裡只是讓你知道差多少。」；刪除清單標題「另一台刪除了這些資料」、說明「勾選的會在這台刪除；沒勾的保留」、有交易場次的警告「這台有 N 筆交易，刪除後畫面上看不到（30 天內可在「最近刪除」復原）」、「這台已有交易，不能刪，只能下架」、按鈕「全部保留」「刪除勾選的 (N)」；復原清單標題「這些場次在這台已刪除」、說明「要復原嗎？」、原因「另一台復原了它」「另一台有 N 筆新交易」、按鈕「復原勾選的 (N)」「都不用」；格式太新「請更新 App 後再匯入」；壞檔「檔案無法讀取」。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testEventFileDoesNotAllowOverwrite_77()
@@ -306,11 +306,11 @@ func testExportEventMarksEventShared_93()
 func testSummaryCarriesPriceMismatches()
 ```
 
-- [ ] **Step 2–4:** 跑測試確認失敗 → 實作 ViewModel → PASS
-- [ ] **Step 5: 畫面** 依 `DESIGN.md` 與現有清單樣式實作上列 View；`onOpenURL` 處理 security-scoped URL（`startAccessingSecurityScopedResource`）。
-- [ ] **Step 6: 文件** — `pages.md` 新增 `BackupView`、`ExportEventView`、`ImportFlowView`；新增 `docs/architecture/sequences/07-backup-merge.md`（匯出 → 傳送 → 匯入 → 清單 → 寫入）。
-- [ ] **Step 7: 跑全部測試** Expected: PASS
-- [ ] **Step 8: Commit（先問使用者）** `"第 2 批：備份、還原與合併畫面"`
+- [x] **Step 2–4:** 跑測試確認失敗 → 實作 ViewModel → PASS
+- [x] **Step 5: 畫面** 依 `DESIGN.md` 與現有清單樣式實作上列 View；`onOpenURL` 處理 security-scoped URL（`startAccessingSecurityScopedResource`）。
+- [x] **Step 6: 文件** — `pages.md` 新增 `BackupView`、`ExportEventView`、`ImportFlowView`；新增 `docs/architecture/sequences/07-backup-merge.md`（匯出 → 傳送 → 匯入 → 清單 → 寫入）。
+- [x] **Step 7: 跑全部測試** Expected: PASS
+- [x] **Step 8: Commit（先問使用者）** `"第 2 批：備份、還原與合併畫面"`
 
 ---
 
@@ -327,7 +327,7 @@ func testSummaryCarriesPriceMismatches()
   - 三個 ViewModel 存檔成功後設 `@Published var showsRepriceReminder: Bool`：場次 `isShared` 且這次存檔改了商品單價／套餐價格／折扣（新增、修改、刪除）。改名、改圖、調庫存不觸發。
   - 提示文字（新 key，中文原文寫在註解）：「這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？」按鈕「重新匯出」（開 `ExportEventView`）、「稍後」。
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testIsSharedOnlyWhenMarkedAndNotEnded_94()   // 沒紀錄 false；有紀錄、endDate nil true；endDate 昨天 false；endDate 今天 true
@@ -338,8 +338,8 @@ func testBundlePriceAndDiscountChangesShowReminder_94()
 func testUnsharedEventNeverShowsReminder_94()
 ```
 
-- [ ] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
-- [ ] **Step 5: Commit（先問使用者）** `"第 2 批：共用中場次改價提醒"`
+- [x] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
+- [x] **Step 5: Commit（先問使用者）** `"第 2 批：共用中場次改價提醒"`
 
 ---
 
@@ -349,7 +349,7 @@ func testUnsharedEventNeverShowsReminder_94()
 - Create: `TilliTests/HelperRoundTripTests.swift`（兩個 in-memory container 模擬兩台）
 - Modify: `docs/plans/FEATURE_PLAN_V2.md`（第 2 批表格狀態、「實作與計畫的差異」表、手動測試紀錄）、`PRODUCT.md`（備份段落）、`docs/CONVENTIONS.md`（`BackupMerger` 列入共用計算元件）
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```swift
 func testHelperImportKeepsIds_84()
@@ -361,7 +361,7 @@ func testSecondRoundMergesIntoExistingEvent_89()
 func testDoubleVoidRestocksOnce()                     // M13 的自動版
 ```
 
-- [ ] **Step 2–4:** 跑測試確認失敗 → 修正前面 Task 的實作直到 PASS（這組測試不應需要新功能；若需要，回到對應 Task 補測試再修）
-- [ ] **Step 5: 文件** 更新上列檔案；`python3 scripts/build_docs.py --check` Expected: 通過。
+- [x] **Step 2–4:** 跑測試確認失敗 → 修正前面 Task 的實作直到 PASS（這組測試不應需要新功能；若需要，回到對應 Task 補測試再修）
+- [x] **Step 5: 文件** 更新上列檔案；`python3 scripts/build_docs.py --check` Expected: 通過。
 - [ ] **Step 6: 手動測試** 依 spec §12.2 執行 **M6–M16**（兩台實機或兩個模擬器），結果記進 `FEATURE_PLAN_V2.md` 第 2 批。
-- [ ] **Step 7: Commit（先問使用者）** `"第 2 批：幫手來回整合測試、文件與手動測試紀錄"`
+- [x] **Step 7: Commit（先問使用者）** `"第 2 批：幫手來回整合測試、文件與手動測試紀錄"`

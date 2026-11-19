@@ -513,3 +513,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-18 | 第 2 批 Task 3：「共用計算元件」表新增 `BackupMerger`（含 `BackupTimestamp` 毫秒比較）、`PriceMismatchFinder` |
 | 2026-11-19 | 第 2 批 Task 6b：共用中場次改價提醒（商品單價、套餐／組合價格、折扣新增／修改／刪除、刪除套餐）；提醒由表單的上一頁在表單關閉後顯示，判斷一律走 `SharedEventRegistry.isShared` |
 | 2026-11-18 | 第 2 批 Task 4：「共用計算元件」表新增 `BackupImporter`（匯入一次存檔、失敗撤回）、`SharedEventRegistry`（共用中的場次只存 UserDefaults） |
+| 2026-11-19 | 第 2 批 Task 7：幫手來回整合測試（`HelperRoundTripTests`）；共用計算元件表無新增 |
