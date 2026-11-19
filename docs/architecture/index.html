@@ -337,7 +337,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>備份與還原</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>ImportFlowViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupCodec</code> <code>BackupExporter</code> <code>BackupImporter</code> <code>BackupMerger</code> <code>BackupSnapshot</code> <code>BackupStore</code> <code>CDProductEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataClass</code> <code>Persistence</code> <code>PriceMismatchFinder</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupCodec</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupImporter</code> <code>BackupMerger</code> <code>BackupSnapshot</code> <code>BackupStore</code> <code>CDProductEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataClass</code> <code>Persistence</code> <code>PriceMismatchFinder</code></dd>
     
   </dl>
 </article>
@@ -535,6 +535,7 @@ a { color: var(--accent); }
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; View_ReportsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
+  View_MyPage --&gt; Data_Backup
   View_MyPage --&gt; Data_Repositories
   View_MyPage --&gt; Service
   View_MyPage --&gt; Service_Backup
@@ -565,6 +566,7 @@ a { color: var(--accent); }
   ViewModel_ReportsPage --&gt; Service
   ViewModel_ReportsPage --&gt; Service_Analytics
   ViewModel_Root --&gt; Data_Backup
+  ViewModel_Root --&gt; Service_Backup
   classDef ext stroke-dasharray: 4 3</pre></div><h2>根畫面 <span class="muted">Root</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
@@ -585,7 +587,9 @@ a { color: var(--accent); }
   end
   BackupCodec --&gt; BackupSnapshot
   BackupSnapshot --&gt; BackupCodec
+  OpenedFileViewModel --&gt; BackupCodec
   OpenedFileViewModel --&gt; BackupFileIO
+  OpenedFileViewModel --&gt; BackupSnapshot
   classDef ext stroke-dasharray: 4 3</pre></div><h2>場次 <span class="muted">EventsPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
@@ -1274,6 +1278,8 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDTransactionEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
   BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
+  BackupImporter --&gt; AutoBackupScheduler
+  BackupImporter --&gt; BackupExporter
   BackupImporter --&gt; CDCategoryEntity_CoreDataClass
   BackupImporter --&gt; CDEventEntity_CoreDataClass
   BackupImporter --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1315,6 +1321,7 @@ a { color: var(--accent); }
   ImportFlowSteps --&gt; BackupMerger
   ImportFlowSteps --&gt; DeviceNameEditView
   ImportFlowSteps --&gt; ImportFlowViewModel
+  ImportFlowView --&gt; BackupFileIO
   ImportFlowView --&gt; ImportFlowSteps
   ImportFlowView --&gt; ImportFlowViewModel
   ImportFlowViewModel --&gt; AutoBackupPolicy
@@ -1648,6 +1655,7 @@ a { color: var(--accent); }
     participant BackupMerger
     participant BackupStore
     participant BackupImporter
+    participant AutoBackupScheduler
     participant DB as CoreData
 
     A-&gt;&gt;ExportEventView: 場次 ⋯ → 匯出這個場次，勾選收款碼，按「匯出」
@@ -1662,10 +1670,10 @@ a { color: var(--accent); }
     A--&gt;&gt;B: 傳送 .tilli
 
     B-&gt;&gt;TilliApp: 點開檔案（冷啟動也可）
-    TilliApp-&gt;&gt;OpenedFileViewModel: onOpenURL → open(url)：security-scoped 讀檔
+    TilliApp-&gt;&gt;OpenedFileViewModel: onOpenURL → open(url)：背景 security-scoped 讀檔（顯示忙碌中）
+    OpenedFileViewModel-&gt;&gt;BackupCodec: 背景 decode → ImportFileRequest（快照或錯誤）
     TilliApp-&gt;&gt;ImportFlowView: 開啟匯入視窗
-    ImportFlowView-&gt;&gt;ImportFlowViewModel: init(data)
-    ImportFlowViewModel-&gt;&gt;BackupCodec: decode（壞檔／格式太新 → 顯示錯誤，不寫入）
+    ImportFlowView-&gt;&gt;ImportFlowViewModel: init(decoded)（壞檔／格式太新 → 顯示錯誤，不寫入）
     B-&gt;&gt;ImportFlowView: 選「合併」
     ImportFlowViewModel-&gt;&gt;BackupExporter: snapshot(.full)（這台目前的資料）
     ImportFlowViewModel-&gt;&gt;BackupMerger: propose(local, incoming)
@@ -1683,6 +1691,7 @@ a { color: var(--accent); }
     ImportFlowViewModel-&gt;&gt;BackupImporter: applyMerge(result)
     BackupImporter-&gt;&gt;DB: upsert、刪除／復原（SoftDeleteOps）、重算庫存，一次存檔（失敗 rollback）
     BackupImporter-&gt;&gt;SharedEventRegistry: markShared（單一場次檔）
+    BackupImporter-&gt;&gt;AutoBackupScheduler: recordLocalDataChange(now)（下次自動備份會包含匯入的資料）
     BackupImporter--&gt;&gt;ImportFlowViewModel: MergeReport（超賣、價格不同）
     Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼、個人資料重新載入
     ImportFlowView--&gt;&gt;B: 結果：新增交易／商品數、賣超過庫存、價格跟目前不同

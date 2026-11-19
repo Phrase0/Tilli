@@ -20,6 +20,7 @@ sequenceDiagram
     participant BackupMerger
     participant BackupStore
     participant BackupImporter
+    participant AutoBackupScheduler
     participant DB as CoreData
 
     A->>ExportEventView: 場次 ⋯ → 匯出這個場次，勾選收款碼，按「匯出」
@@ -34,10 +35,10 @@ sequenceDiagram
     A-->>B: 傳送 .tilli
 
     B->>TilliApp: 點開檔案（冷啟動也可）
-    TilliApp->>OpenedFileViewModel: onOpenURL → open(url)：security-scoped 讀檔
+    TilliApp->>OpenedFileViewModel: onOpenURL → open(url)：背景 security-scoped 讀檔（顯示忙碌中）
+    OpenedFileViewModel->>BackupCodec: 背景 decode → ImportFileRequest（快照或錯誤）
     TilliApp->>ImportFlowView: 開啟匯入視窗
-    ImportFlowView->>ImportFlowViewModel: init(data)
-    ImportFlowViewModel->>BackupCodec: decode（壞檔／格式太新 → 顯示錯誤，不寫入）
+    ImportFlowView->>ImportFlowViewModel: init(decoded)（壞檔／格式太新 → 顯示錯誤，不寫入）
     B->>ImportFlowView: 選「合併」
     ImportFlowViewModel->>BackupExporter: snapshot(.full)（這台目前的資料）
     ImportFlowViewModel->>BackupMerger: propose(local, incoming)
@@ -55,6 +56,7 @@ sequenceDiagram
     ImportFlowViewModel->>BackupImporter: applyMerge(result)
     BackupImporter->>DB: upsert、刪除／復原（SoftDeleteOps）、重算庫存，一次存檔（失敗 rollback）
     BackupImporter->>SharedEventRegistry: markShared（單一場次檔）
+    BackupImporter->>AutoBackupScheduler: recordLocalDataChange(now)（下次自動備份會包含匯入的資料）
     BackupImporter-->>ImportFlowViewModel: MergeReport（超賣、價格不同）
     Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼、個人資料重新載入
     ImportFlowView-->>B: 結果：新增交易／商品數、賣超過庫存、價格跟目前不同

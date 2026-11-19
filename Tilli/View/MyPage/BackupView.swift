@@ -27,10 +27,10 @@ struct BackupView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.tilliBackup]) { result in
-            viewModel.importPickedFile(result)
+            Task { await viewModel.importPickedFile(result) }
         }
         .sheet(item: $viewModel.importRequest, onDismiss: { Task { await viewModel.load() } }) { request in
-            ImportFlowView(data: request.data)
+            ImportFlowView(request: request)
         }
         .sheet(item: $viewModel.shareItem) { item in
             ActivityViewController(activityItems: [item.url]) { _ in viewModel.shareItem = nil }
@@ -117,10 +117,17 @@ struct BackupView: View {
             Button {
                 showFileImporter = true
             } label: {
-                // 從檔案選擇
-                BackupButtonLabel(title: "backupChooseFile", kind: .secondary)
+                HStack(spacing: DesignSystem.Spacing.xs) {
+                    if viewModel.isReadingPickedFile {
+                        ProgressView()
+                    }
+                    // 從檔案選擇
+                    BackupButtonLabel(title: "backupChooseFile", kind: .secondary,
+                                      isEnabled: !viewModel.isReadingPickedFile)
+                }
             }
             .buttonStyle(.plain)
+            .disabled(viewModel.isReadingPickedFile)
         }
     }
 

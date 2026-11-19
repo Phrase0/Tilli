@@ -116,6 +116,36 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertEqual(store.list().count, 1)
     }
 
+    func testLatestChangeTakesNewerOfDataAndRecordedChange() {
+        XCTAssertNil(AutoBackupPolicy.latestChange(dataUpdatedAt: nil, localDataChangeAt: nil))
+        XCTAssertEqual(AutoBackupPolicy.latestChange(dataUpdatedAt: now, localDataChangeAt: nil), now)
+        XCTAssertEqual(AutoBackupPolicy.latestChange(dataUpdatedAt: nil, localDataChangeAt: now), now)
+        XCTAssertEqual(AutoBackupPolicy.latestChange(dataUpdatedAt: now, localDataChangeAt: now.addingTimeInterval(5)),
+                       now.addingTimeInterval(5))
+        XCTAssertEqual(AutoBackupPolicy.latestChange(dataUpdatedAt: now.addingTimeInterval(5), localDataChangeAt: now),
+                       now.addingTimeInterval(5))
+    }
+
+    /// 18:00 自動備份後，20:00 合併幫手的交易（帶舊時間）→ 下次進背景要再備份
+    func testImportAfterLastBackupTriggersNextAutoBackup() async throws {
+        let container = TestStore.makeInMemoryContainer()
+        makeQR(container.viewContext, updatedAt: now.addingTimeInterval(-100))
+        try container.viewContext.save()
+        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        defaults.set(now, forKey: AutoBackupScheduler.lastBackupKey)
+        let store = BackupStore(directory: dir)
+
+        let before = await AutoBackupScheduler.runIfNeeded(
+            now: now.addingTimeInterval(7200), container: container, store: store, defaults: defaults)
+        XCTAssertFalse(before, "資料的 updatedAt 都比上次備份舊")
+
+        AutoBackupScheduler.recordLocalDataChange(at: now.addingTimeInterval(7000), defaults: defaults)
+        let after = await AutoBackupScheduler.runIfNeeded(
+            now: now.addingTimeInterval(7200), container: container, store: store, defaults: defaults)
+        XCTAssertTrue(after)
+        XCTAssertEqual(store.list().count, 1)
+    }
+
     func testLatestChangeIsMaxUpdatedAtAcrossEntities() throws {
         let container = TestStore.makeInMemoryContainer()
         let context = container.viewContext

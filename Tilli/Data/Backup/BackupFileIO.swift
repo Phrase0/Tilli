@@ -19,10 +19,19 @@ struct ShareFileItem: Identifiable {
     let url: URL
 }
 
-/// 要匯入的檔案內容（sheet(item:) 用）
+/// 要匯入的檔案（sheet(item:) 用）：已解碼的內容，或讀不懂的原因（匯入流程顯示錯誤）
 struct ImportFileRequest: Identifiable {
     let id = UUID()
-    let data: Data
+    let decoded: Result<BackupSnapshot, BackupError>
+
+    /// 在背景解碼後建立（大檔解碼要一段時間，不能卡主執行緒）
+    static func decoding(
+        _ data: Data,
+        decode: @escaping @Sendable (Data) -> Result<BackupSnapshot, BackupError> = { BackupCodec.decodeResult($0) }
+    ) async -> ImportFileRequest {
+        let decoded = await Task.detached(priority: .userInitiated) { decode(data) }.value
+        return ImportFileRequest(decoded: decoded)
+    }
 }
 
 /// 給分享面板與外部檔案用的 .tilli 讀寫

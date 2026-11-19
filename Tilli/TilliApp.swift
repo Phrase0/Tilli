@@ -48,9 +48,18 @@ struct TilliApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { AutoBackupScheduler.runInBackgroundTask() }
                 }
-                .onOpenURL { url in openedFile.open(url) }
+                .onOpenURL { url in Task { await openedFile.open(url) } }
+                // 讀檔與解碼中（大檔要一段時間）
+                .overlay {
+                    if openedFile.isOpening {
+                        ProgressView()
+                            .padding(DesignSystem.Spacing.lg)
+                            .background(DesignSystem.ColorToken.cardSurface)
+                            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
+                    }
+                }
                 .sheet(item: $openedFile.importRequest) { request in
-                    ImportFlowView(data: request.data)
+                    ImportFlowView(request: request)
                         .environment(\.locale, Locale(identifier: selectedLanguage))
                 }
                 // 檔案無法讀取

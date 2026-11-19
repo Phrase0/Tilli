@@ -13,6 +13,17 @@ enum AutoBackupPolicy {
     /// iCloud 上保留的備份份數
     static let keepCount = 7
 
+    /// 「最後一次資料變更」：資料裡最新的 updatedAt 與另外記下的變更時間（匯入）取較新者。
+    /// 匯入寫進來的紀錄帶著原本的時間，只看 updatedAt 會以為沒有變更。
+    static func latestChange(dataUpdatedAt: Date?, localDataChangeAt: Date?) -> Date? {
+        switch (dataUpdatedAt, localDataChangeAt) {
+        case let (a?, b?): return max(a, b)
+        case let (a?, nil): return a
+        case let (nil, b?): return b
+        case (nil, nil): return nil
+        }
+    }
+
     /// 開關打開、上次備份後有更新的資料、且距離上次備份已滿一小時才備份。
     /// 沒備份過（lastBackupAt == nil）只要有資料就備份；沒有任何資料變更時不備份。
     static func shouldBackup(isEnabled: Bool, lastBackupAt: Date?,

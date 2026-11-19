@@ -122,4 +122,52 @@ final class BackupCodecTests: XCTestCase {
         let s = BackupSnapshot(manifest: BackupManifest(createdAt: t))
         XCTAssertEqual(try BackupCodec.decode(try BackupCodec.encode(s)).manifest.createdAt, t)
     }
+    /// 大檔（10,000 筆交易）編碼＋解碼要在兩秒內完成（逐一建格式化器時要十幾秒）：日期格式化器共用一個、固定格式的日期直接算
+    func testLargeFileEncodesAndDecodesQuickly() throws {
+        let eventId = UUID()
+        let base = ms(1_800_000_000.5)
+        let transactions = (0..<10_000).map { i in
+            TransactionModel(eventId: eventId, eventTitle: "夜市", currency: "TWD", items: [],
+                             totalAmount: 100, paymentMethod: .cash,
+                             timestamp: base.addingTimeInterval(Double(i)))
+        }
+        let s = BackupSnapshot(manifest: BackupManifest(createdAt: base), transactions: transactions)
+        let start = Date()
+        let decoded = try BackupCodec.decode(try BackupCodec.encode(s))
+        XCTAssertEqual(decoded.transactions.count, 10_000)
+        XCTAssertEqual(decoded.transactions.last?.timestamp, base.addingTimeInterval(9_999))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2.0)
+    }
+
+    func testParseDateMatchesISO8601Formatter() {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let samples = ["1970-01-01T00:00:00.000Z", "2024-02-29T23:59:59.999Z", "2027-01-15T08:00:00.123Z",
+                       "1999-12-31T12:34:56.789Z", "2100-03-01T00:00:00.001Z"]
+        for string in samples {
+            XCTAssertEqual(BackupCodec.parseDate(string), formatter.date(from: string), string)
+        }
+        // 時區位移寫法交給格式化器
+        XCTAssertEqual(BackupCodec.parseDate("2027-01-15T16:00:00.123+08:00"),
+                       BackupCodec.parseDate("2027-01-15T08:00:00.123Z"))
+        XCTAssertNil(BackupCodec.parseDate("not a date"))
+        // 寫出的毫秒原樣讀回
+        let t = ms(1_800_000_000.987)
+        XCTAssertEqual(BackupCodec.parseDate(formatter.string(from: t)), t)
+    }
+
+    func testDecodeResultMapsErrors() throws {
+        XCTAssertEqual(BackupCodec.decodeResult(Data("abc".utf8)).failure, .unreadable)
+        let json = #"{"manifest":{"formatVersion":2}}"#
+        XCTAssertEqual(BackupCodec.decodeResult(Data(json.utf8)).failure, .newerFormat(2))
+        let ok = BackupSnapshot(manifest: BackupManifest(createdAt: ms(1_800_000_000)))
+        XCTAssertEqual(try BackupCodec.decodeResult(try BackupCodec.encode(ok)).get(), ok)
+    }
+}
+
+private extension Result {
+    var failure: Failure? {
+        if case .failure(let error) = self { return error }
+        return nil
+    }
 }

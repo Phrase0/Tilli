@@ -2,7 +2,7 @@
 //  AutoBackupScheduler.swift
 //  Tilli
 //
-//  App 切到背景時的自動備份：開關打開、iCloud 可用、有新資料且距上次滿一小時，
+//  App 切到背景時的自動備份：開關打開、iCloud 可用、有新資料（最新的 updatedAt 或匯入時間）且距上次滿一小時，
 //  才在背景 context 匯出整份資料寫進 iCloud 並保留最近 7 份。
 //  全程在背景執行，不擋結帳；任何失敗都只略過，不拋錯。
 //
@@ -13,9 +13,20 @@ import UIKit
 
 enum AutoBackupScheduler {
     static let lastBackupKey = "lastAutoBackupAt"
+    /// 匯入成功的時間（匯入的紀錄帶著舊的 updatedAt，要另外記）
+    static let lastLocalDataChangeKey = "lastLocalDataChangeAt"
 
     static func lastBackupAt(defaults: UserDefaults = .standard) -> Date? {
         defaults.object(forKey: lastBackupKey) as? Date
+    }
+
+    /// 匯入（覆蓋、單一場次覆蓋、合併）成功後呼叫，讓下次自動備份把匯入的資料備份起來
+    static func recordLocalDataChange(at date: Date, defaults: UserDefaults = .standard) {
+        defaults.set(date, forKey: lastLocalDataChangeKey)
+    }
+
+    static func lastLocalDataChangeAt(defaults: UserDefaults = .standard) -> Date? {
+        defaults.object(forKey: lastLocalDataChangeKey) as? Date
     }
 
     /// 所有有 `updatedAt` 的 entity 裡最大的 `updatedAt`（資料與帳本都算）
@@ -53,13 +64,15 @@ enum AutoBackupScheduler {
 
         let context = container.newBackgroundContext()
         let lastBackup = lastBackupAt(defaults: defaults)
-        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let lastLocalChange = lastLocalDataChangeAt(defaults: defaults)
+        let appVersion = Bundle.main.appVersion
         let deviceName = DeviceName.current()
 
         let data: Data? = await context.perform {
+            let latest = AutoBackupPolicy.latestChange(dataUpdatedAt: latestChangeAt(context: context),
+                                                       localDataChangeAt: lastLocalChange)
             guard AutoBackupPolicy.shouldBackup(isEnabled: true, lastBackupAt: lastBackup,
-                                                latestChangeAt: latestChangeAt(context: context),
-                                                now: now) else { return nil }
+                                                latestChangeAt: latest, now: now) else { return nil }
             do {
                 let snapshot = try BackupExporter.snapshot(scope: .full, qrCodeIds: [], context: context,
                                                            deviceName: deviceName,

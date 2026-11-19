@@ -520,6 +520,27 @@ final class BackupMergerTests: XCTestCase {
         XCTAssertEqual(p.merged.qrCodes.map(\.name), ["B 的", "共用新", "A 的"])
     }
 
+    /// R18：這台沒有的收款碼接在這台的收款碼後面（max + 1…，依檔案裡的順序），不跟這台的 sortOrder 撞號
+    func testNewQRCodesAppendedAfterLocalSortOrder() {
+        func code(_ name: String, sortOrder: Int, id: UUID = UUID()) -> QRCodeModel {
+            QRCodeModel(id: id, name: name, imageData: Data([1]), sortOrder: sortOrder, createdAt: t(0), updatedAt: t(10))
+        }
+        let shared = UUID()
+        let local = snapshot(qrCodes: [code("B 的 0", sortOrder: 0), code("共用", sortOrder: 1, id: shared),
+                                       code("B 的 4", sortOrder: 4)])
+        let incoming = snapshot(qrCodes: [code("A 的 1", sortOrder: 1), code("共用", sortOrder: 0, id: shared),
+                                          code("A 的 0", sortOrder: 0)])
+
+        let merged = BackupMerger.propose(local: local, incoming: incoming).merged.qrCodes
+
+        let order = Dictionary(uniqueKeysWithValues: merged.map { ($0.name, $0.sortOrder) })
+        XCTAssertEqual(order["B 的 0"], 0)
+        XCTAssertEqual(order["共用"], 1, "兩台都有的維持這台的位置")
+        XCTAssertEqual(order["B 的 4"], 4)
+        XCTAssertEqual(order["A 的 1"], 5, "依檔案裡的順序接在後面")
+        XCTAssertEqual(order["A 的 0"], 6)
+    }
+
     func testProfileNewerWins_74() {
         let id = UUID()
         let older = UserProfileModel(id: id, name: "舊", createdAt: t(0), updatedAt: t(10))
@@ -606,24 +627,34 @@ final class BackupMergerTests: XCTestCase {
         let txs = [transaction(price: 60, quantity: 2), transaction(price: 60, quantity: 1),
                    transaction(productId: same, price: 50, quantity: 4)]
 
-        let result = PriceMismatchFinder.find(newTransactions: txs, products: products, eventNames: [eventId: "南港"])
+        let result = PriceMismatchFinder.find(newTransactions: txs, products: products, events: [event(updatedAt: t(0))])
 
         XCTAssertEqual(result, [PriceMismatch(eventName: "南港", productName: "抹茶大福", soldPrice: 60,
-                                              currentPrice: 70, quantity: 3, difference: 30)])
+                                              currentPrice: 70, quantity: 3, difference: 30, currency: .twd)])
     }
 
     func testPriceMismatchNegativeDifferenceWhenOvercharged() {
         let result = PriceMismatchFinder.find(newTransactions: [transaction(price: 80, quantity: 2)],
                                               products: [product(price: 70, updatedAt: t(10))],
-                                              eventNames: [eventId: "南港"])
+                                              events: [event(updatedAt: t(0))])
         XCTAssertEqual(result.first?.difference, -20)
+    }
+
+    func testPriceMismatchCarriesEventCurrency() {
+        var usd = event(title: "紐約", updatedAt: t(0))
+        usd.currency = "USD"
+        let result = PriceMismatchFinder.find(newTransactions: [transaction(price: Decimal(string: "6.5")!, quantity: 3)],
+                                              products: [product(price: 7, updatedAt: t(10))], events: [usd])
+        XCTAssertEqual(result, [PriceMismatch(eventName: "紐約", productName: "抹茶大福",
+                                              soldPrice: Decimal(string: "6.5")!, currentPrice: 7, quantity: 3,
+                                              difference: Decimal(string: "1.5")!, currency: .usd)])
     }
 
     func testPriceMismatchSplitsByDistinctOldPrice_91() {
         let txs = [transaction(price: 60, quantity: 1), transaction(price: 65, quantity: 2)]
 
         let result = PriceMismatchFinder.find(newTransactions: txs, products: [product(price: 70, updatedAt: t(10))],
-                                              eventNames: [eventId: "南港"])
+                                              events: [event(updatedAt: t(0))])
 
         XCTAssertEqual(result.map(\.soldPrice), [60, 65])
         XCTAssertEqual(result.map(\.difference), [10, 10])
@@ -641,7 +672,7 @@ final class BackupMergerTests: XCTestCase {
         let newTransactions = p.merged.transactions.filter { tx in !local.transactions.contains { $0.id == tx.id } }
 
         let result = PriceMismatchFinder.find(newTransactions: newTransactions, products: p.merged.products,
-                                              eventNames: [eventId: "南港"])
+                                              events: [event(updatedAt: t(0))])
 
         XCTAssertEqual(newTransactions.map(\.id), [fresh.id])
         XCTAssertTrue(result.isEmpty)

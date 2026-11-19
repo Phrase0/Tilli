@@ -4,12 +4,13 @@
 //
 //  把備份快照／合併結果寫進 CoreData（備份匯入的唯一實作）。
 //  - `overwrite`：整個 App 覆蓋，清空所有 entity 與 BundleImages/ 後寫入快照（含 tombstone）
-//  - `overwriteEvent`：單一場次覆蓋，只取代同 id 的場次（含已刪除的）與底下的資料；收款碼依 id 新增或取較新者、不刪；
-//    個人資料與其他場次不動
+//  - `overwriteEvent`：單一場次覆蓋，只取代同 id 的場次（含已刪除的）與底下的資料；收款碼依 id 新增（排在這台的後面）
+//    或取較新者、不刪；個人資料與其他場次不動
 //  - `applyMerge`：寫入 `BackupMerger.resolve` 的結果，刪除、復原走 SoftDeleteOps（刪商品／類別連帶處理套餐），
 //    庫存走 StockRecalculator
 //  三者都是「全部寫進 context → 一次 save()」；任何錯誤 rollback 並 throw `BackupError.writeFailed`。
-//  套餐照片檔、UserDefaults 的紀錄、`localDataDidChange` 都在存檔成功後才處理。
+//  套餐照片檔、UserDefaults 的紀錄（含給自動備份看的「資料變更時間」）、`localDataDidChange`
+//  都在存檔成功後才處理。
 //  呼叫前 context 不應有未存的變更（失敗時會一起被 rollback，成功時會一起存檔）。
 //
 
@@ -38,7 +39,8 @@ enum BackupImporter {
 
     // MARK: - 覆蓋（整個 App）
 
-    static func overwrite(with s: BackupSnapshot, context: NSManagedObjectContext) throws {
+    static func overwrite(with s: BackupSnapshot, context: NSManagedObjectContext,
+                          now: Date = Date(), defaults: UserDefaults = .standard) throws {
         try commit(context) {
             for name in allEntityNames {
                 let request = NSFetchRequest<NSManagedObject>(entityName: name)
@@ -57,6 +59,7 @@ enum BackupImporter {
             BundleImageStore.delete(for: id)
         }
         writeBundleImages(s.bundleImages)
+        AutoBackupScheduler.recordLocalDataChange(at: now, defaults: defaults)
         postDidChange()
     }
 
@@ -98,7 +101,11 @@ enum BackupImporter {
 
             let writer = try Writer(context: context, loadExisting: true)
             try writer.write(scoped)
-            for model in s.qrCodes { writer.upsertKeepingNewer(model) }
+            let newQRCodes = BackupMerger.appendingNewQRCodes(
+                s.qrCodes.filter { writer.qrCodes[$0.id] == nil },
+                after: writer.qrCodes.values.map { Int($0.sortOrder) })
+            let placed = Dictionary(newQRCodes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            for model in s.qrCodes { writer.upsertKeepingNewer(placed[model.id] ?? model) }
             StockRecalculator.recompute(productIds: Set(scoped.products.map(\.id)), in: context)
         }
 
@@ -107,6 +114,7 @@ enum BackupImporter {
         }
         writeBundleImages(s.bundleImages.filter { id, _ in record.bundles.contains { $0.id == id } })
         markEventImported(eventId, incomingQRCodeIds: incomingQRCodeIds, now: now, defaults: defaults)
+        AutoBackupScheduler.recordLocalDataChange(at: now, defaults: defaults)
         postDidChange()
     }
 
@@ -182,6 +190,7 @@ enum BackupImporter {
         if case .event(let eventId) = incomingScope {
             markEventImported(eventId, incomingQRCodeIds: incomingQRCodeIds, now: now, defaults: defaults)
         }
+        AutoBackupScheduler.recordLocalDataChange(at: now, defaults: defaults)
         postDidChange()
         return report
     }
@@ -415,12 +424,9 @@ private final class Writer {
     /// 新併入的交易與合併後（含刪除、復原）商品價格的比對
     func priceMismatches(newTransactions: [TransactionModel]) -> [PriceMismatch] {
         let productIds = Set(newTransactions.flatMap { $0.items.map(\.productId) })
-        let current = productIds.compactMap { products[$0] }.map {
-            ProductRecord(id: $0.id, updatedAt: $0.updatedAt ?? $0.createdAt ?? Date(timeIntervalSince1970: 0),
-                          name: $0.name, categoryId: $0.categoryId, eventId: $0.eventId,
-                          price: $0.price.decimalValue, deletedAt: $0.deletedAt)
-        }
-        let eventNames = events.mapValues(\.title)
-        return PriceMismatchFinder.find(newTransactions: newTransactions, products: current, eventNames: eventNames)
+        let current = productIds.compactMap { products[$0] }.map(BackupExporter.productRecord)
+        let eventIds = Set(newTransactions.map(\.eventId))
+        let eventRecords = eventIds.compactMap { events[$0] }.map(BackupExporter.eventRecord)
+        return PriceMismatchFinder.find(newTransactions: newTransactions, products: current, events: eventRecords)
     }
 }

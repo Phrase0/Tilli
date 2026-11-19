@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  「我的」頁的備份區：自動備份開關與狀態、匯出整個 App、列出可還原的備份（本機＋iCloud），
-//  讀取選到的備份或「檔案」裡的 .tilli 後交給匯入流程。
+//  讀取選到的備份或「檔案」裡的 .tilli，在背景解碼後交給匯入流程。
 //
 
 import Foundation
@@ -27,8 +27,10 @@ final class BackupViewModel: ObservableObject {
     @Published private(set) var entries: [Entry] = []
     /// 匯出中（產生檔案）
     @Published private(set) var isExporting = false
-    /// 正在讀取（含 iCloud 下載）的備份
+    /// 正在讀取（含 iCloud 下載）與解碼的備份
     @Published private(set) var loadingEntryId: URL?
+    /// 正在讀取與解碼從「檔案」選的 .tilli
+    @Published private(set) var isReadingPickedFile = false
     /// 有值時打開分享面板
     @Published var shareItem: ShareFileItem?
     /// 有值時打開匯入流程
@@ -130,13 +132,13 @@ final class BackupViewModel: ObservableObject {
 
     // MARK: - 還原
 
-    /// 點清單上的備份：讀取（iCloud 未下載的先下載）後打開匯入流程
+    /// 點清單上的備份：讀取（iCloud 未下載的先下載）、背景解碼後打開匯入流程
     func open(_ entry: Entry) async {
         guard loadingEntryId == nil else { return }
         loadingEntryId = entry.id
         defer { loadingEntryId = nil }
         do {
-            importRequest = ImportFileRequest(data: try await read(entry))
+            importRequest = await ImportFileRequest.decoding(try await read(entry))
         } catch BackupStoreError.downloadTimedOut {
             // iCloud 下載逾時，請稍後再試
             errorMessage = String.localized("backupDownloadTimedOut")
@@ -146,10 +148,17 @@ final class BackupViewModel: ObservableObject {
         }
     }
 
-    /// 「從檔案選擇」選完
-    func importPickedFile(_ result: Result<URL, Error>) {
+    /// 「從檔案選擇」選完：背景讀檔與解碼後打開匯入流程
+    func importPickedFile(_ result: Result<URL, Error>) async {
+        guard !isReadingPickedFile else { return }
+        isReadingPickedFile = true
+        defer { isReadingPickedFile = false }
         do {
-            importRequest = ImportFileRequest(data: try BackupFileIO.readExternal(try result.get()))
+            let url = try result.get()
+            let data = try await Task.detached(priority: .userInitiated) {
+                try BackupFileIO.readExternal(url)
+            }.value
+            importRequest = await ImportFileRequest.decoding(data)
         } catch {
             // 檔案無法讀取
             errorMessage = String.localized("importErrorUnreadable")

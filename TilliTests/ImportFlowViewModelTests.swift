@@ -51,7 +51,7 @@ final class ImportFlowViewModelTests: XCTestCase {
 
     private func makeViewModel(_ data: Data) -> ImportFlowViewModel {
         let fixedNow = now
-        return ImportFlowViewModel(data: data, context: context, backupStores: stores,
+        return ImportFlowViewModel(decoded: BackupCodec.decodeResult(data), context: context, backupStores: stores,
                                    defaults: defaults, now: { fixedNow })
     }
 
@@ -370,14 +370,25 @@ final class ImportFlowViewModelTests: XCTestCase {
 
     func testPriceRowTextForUnderAndOverCharge() {
         let under = PriceMismatch(eventName: "南港", productName: "抹茶大福", soldPrice: 60, currentPrice: 70,
-                                  quantity: 3, difference: 30)
+                                  quantity: 3, difference: 30, currency: .twd)
         XCTAssertEqual(ImportFlowViewModel.priceRowText(under),
-                       String.localized("importPriceRowUnder \("南港") \("抹茶大福") \("60") \(3) \("70") \("30")"))
+                       String.localized("importPriceRowUnder \("南港") \("抹茶大福") \("NT$60") \(3) \("NT$70") \("NT$30")"))
 
         let over = PriceMismatch(eventName: "南港", productName: "抹茶大福", soldPrice: 80, currentPrice: 70,
-                                 quantity: 2, difference: -20)
+                                 quantity: 2, difference: -20, currency: .twd)
         XCTAssertEqual(ImportFlowViewModel.priceRowText(over),
-                       String.localized("importPriceRowOver \("南港") \("抹茶大福") \("80") \(2) \("70") \("20")"))
+                       String.localized("importPriceRowOver \("南港") \("抹茶大福") \("NT$80") \(2) \("NT$70") \("NT$20")"))
+    }
+
+    /// 金額依場次幣別顯示（含小數位與符號），文字不寫死「元」
+    func testPriceRowTextUsesEventCurrency() {
+        let usd = PriceMismatch(eventName: "紐約", productName: "貝果", soldPrice: Decimal(string: "6.5")!,
+                                currentPrice: 7, quantity: 3, difference: Decimal(string: "1.5")!, currency: .usd)
+        let text = ImportFlowViewModel.priceRowText(usd)
+        XCTAssertEqual(text,
+                       String.localized("importPriceRowUnder \("紐約") \("貝果") \("$6.50") \(3) \("$7") \("$1.50")"))
+        XCTAssertTrue(text.contains("$6.50"))
+        XCTAssertFalse(text.contains("元"))
     }
 
     func testPriceRowsComeFromFinishedSummary() async throws {

@@ -104,6 +104,17 @@ enum BackupTimestamp {
 
 enum BackupMerger {
 
+    /// 這台沒有的收款碼排在這台的收款碼後面：依傳入（檔案裡）的順序，sortOrder 從這台最大值 + 1 起算。
+    /// 合併與單一場次覆蓋共用。
+    static func appendingNewQRCodes(_ newCodes: [QRCodeModel], after localSortOrders: [Int]) -> [QRCodeModel] {
+        let start = (localSortOrders.max() ?? -1) + 1
+        return newCodes.enumerated().map { offset, code in
+            var placed = code
+            placed.sortOrder = start + offset
+            return placed
+        }
+    }
+
     static func propose(local: BackupSnapshot, incoming: BackupSnapshot) -> MergeProposal {
         var merged = local
 
@@ -239,9 +250,14 @@ enum BackupMerger {
             }
         }
 
-        // 收款碼：以 id 合併，只新增不取代
+        // 收款碼：以 id 合併，只新增不取代；這台沒有的接在這台的收款碼後面
         let qrCodes = mergeDocuments(local: local.qrCodes, incoming: incoming.qrCodes)
-        merged.qrCodes = qrCodes.merged
+        let localQRCodeIds = Set(local.qrCodes.map(\.id))
+        let placed = Dictionary(
+            appendingNewQRCodes(incoming.qrCodes.filter { !localQRCodeIds.contains($0.id) },
+                                after: local.qrCodes.map(\.sortOrder)).map { ($0.id, $0) },
+            uniquingKeysWith: { a, _ in a })
+        merged.qrCodes = qrCodes.merged.map { placed[$0.id] ?? $0 }
         for pair in qrCodes.askDelete {
             askDelete.append(AskDelete(group: nil, kind: .qrCode, candidate: DeletionCandidate(
                 ref: .qrCode(pair.local.id), name: pair.local.name, eventId: nil, eventName: nil,

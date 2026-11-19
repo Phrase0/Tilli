@@ -104,9 +104,9 @@ enum BackupExporter {
         return try context.fetch(request)
     }
 
-    // MARK: - Entity → Record
+    // MARK: - Entity → Record（匯入端算價格差也用這裡，唯一一份）
 
-    private static func eventRecord(_ e: CDEventEntity) -> EventRecord {
+    static func eventRecord(_ e: CDEventEntity) -> EventRecord {
         EventRecord(id: e.id, updatedAt: e.updatedAt ?? e.createdAt, title: e.title, currency: e.currency,
                     dateType: e.dateType, startDate: e.startDate, endDate: e.endDate, createdAt: e.createdAt,
                     deletedAt: e.deletedAt, purgedAt: e.purgedAt,
@@ -120,7 +120,7 @@ enum BackupExporter {
                        deletedAt: c.deletedAt, deletedWithEvent: c.deletedWithEvent)
     }
 
-    private static func productRecord(_ p: CDProductEntity) -> ProductRecord {
+    static func productRecord(_ p: CDProductEntity) -> ProductRecord {
         ProductRecord(id: p.id, updatedAt: p.updatedAt ?? p.createdAt ?? Date(timeIntervalSince1970: 0),
                       name: p.name, categoryId: p.categoryId, eventId: p.eventId,
                       price: p.price.decimalValue, stock: Int(p.stock), sortOrder: Int(p.sortOrder),

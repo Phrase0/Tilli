@@ -13,8 +13,8 @@ struct ImportFlowView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: ImportFlowViewModel
 
-    init(data: Data) {
-        _viewModel = StateObject(wrappedValue: ImportFlowViewModel(data: data))
+    init(request: ImportFileRequest) {
+        _viewModel = StateObject(wrappedValue: ImportFlowViewModel(decoded: request.decoded))
     }
 
     var body: some View {

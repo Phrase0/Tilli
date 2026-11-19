@@ -9350,7 +9350,7 @@
       }
     },
     "importPriceRowUnder %@ %@ %@ %lld %@ %@" : {
-      "comment" : "%1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，差 %6$@ 元）",
+      "comment" : "%1$@・%2$@　以 %3$@ 賣出 %4$lld 件（目前 %5$@，差 %6$@）",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9361,13 +9361,13 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，差 %6$@ 元）"
+            "value" : "%1$@・%2$@　以 %3$@ 賣出 %4$lld 件（目前 %5$@，差 %6$@）"
           }
         }
       }
     },
     "importPriceRowOver %@ %@ %@ %lld %@ %@" : {
-      "comment" : "%1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，多收 %6$@ 元）",
+      "comment" : "%1$@・%2$@　以 %3$@ 賣出 %4$lld 件（目前 %5$@，多收 %6$@）",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9378,7 +9378,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，多收 %6$@ 元）"
+            "value" : "%1$@・%2$@　以 %3$@ 賣出 %4$lld 件（目前 %5$@，多收 %6$@）"
           }
         }
       }

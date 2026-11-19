@@ -80,7 +80,8 @@ final class ImportFlowViewModel: ObservableObject {
     private var proposal: MergeProposal?
     private var localSnapshot: BackupSnapshot?
 
-    init(data: Data,
+    /// `decoded` 由呼叫端在背景解碼好（`ImportFileRequest.decoding`）
+    init(decoded: Result<BackupSnapshot, BackupError>,
          context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
          backupStores: BackupStores = .live,
          defaults: UserDefaults = .standard,
@@ -89,15 +90,13 @@ final class ImportFlowViewModel: ObservableObject {
         self.backupStores = backupStores
         self.defaults = defaults
         self.now = now
-        do {
-            snapshot = try BackupCodec.decode(data)
+        switch decoded {
+        case .success(let s):
+            snapshot = s
             step = .chooseMode
-        } catch let error as BackupError {
+        case .failure(let error):
             snapshot = nil
             step = .failed(error)
-        } catch {
-            snapshot = nil
-            step = .failed(.unreadable)
         }
     }
 
@@ -306,7 +305,7 @@ final class ImportFlowViewModel: ObservableObject {
 
         switch s.manifest.scope {
         case .full:
-            try BackupImporter.overwrite(with: s, context: context)
+            try BackupImporter.overwrite(with: s, context: context, now: date, defaults: defaults)
         case .event(let id):
             try BackupImporter.overwriteEvent(with: s, eventId: id, incomingQRCodeIds: s.qrCodes.map(\.id),
                                               context: context, now: date, defaults: defaults)
@@ -365,18 +364,18 @@ final class ImportFlowViewModel: ObservableObject {
         return summary.priceMismatches.map(Self.priceRowText)
     }
 
-    /// 「南港・抹茶大福　以 60 元賣出 3 件（目前 70 元，差 30 元）」；差額為負時寫「多收」
+    /// 「南港・抹茶大福　以 NT$60 賣出 3 件（目前 NT$70，差 NT$30）」；金額依場次幣別，差額為負時寫「多收」
     static func priceRowText(_ item: PriceMismatch) -> String {
-        func number(_ value: Decimal) -> String { MoneyHelper.toEditableString(value, currency: .twd) }
-        let sold = number(item.soldPrice)
-        let current = number(item.currentPrice)
+        func money(_ value: Decimal) -> String { MoneyHelper.format(value, currency: item.currency) }
+        let sold = money(item.soldPrice)
+        let current = money(item.currentPrice)
         if item.difference < 0 {
-            let over = number(MoneyHelper.subtract(0, item.difference))
-            // %1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，多收 %6$@ 元）
+            let over = money(MoneyHelper.subtract(0, item.difference))
+            // %1$@・%2$@　以 %3$@ 賣出 %4$lld 件（目前 %5$@，多收 %6$@）
             return String.localized("importPriceRowOver \(item.eventName) \(item.productName) \(sold) \(item.quantity) \(current) \(over)")
         }
-        // %1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，差 %6$@ 元）
-        return String.localized("importPriceRowUnder \(item.eventName) \(item.productName) \(sold) \(item.quantity) \(current) \(number(item.difference))")
+        // %1$@・%2$@　以 %3$@ 賣出 %4$lld 件（目前 %5$@，差 %6$@）
+        return String.localized("importPriceRowUnder \(item.eventName) \(item.productName) \(sold) \(item.quantity) \(current) \(money(item.difference))")
     }
 
     /// 無法匯入的說明
