@@ -10,6 +10,7 @@ import XCTest
 import CoreData
 @testable import Tilli
 
+@MainActor
 final class ExportEventViewModelTests: XCTestCase {
 
     private var container: NSPersistentContainer!
@@ -81,27 +82,56 @@ final class ExportEventViewModelTests: XCTestCase {
         XCTAssertEqual(vm.selected, qrCodes.map(\.id))
     }
 
-    func testExportEventMarksEventShared_93() throws {
+    func testExportWritesEventFileWithSelectedQRCodes() async throws {
         let event = try makeEvent(title: "南港")
         let qrCodes = try makeQRCodes(["LINE Pay", "街口"])
         let vm = makeViewModel(event, qrCodes: qrCodes)
         vm.toggle(qrCodes[0].id)
 
-        let url = try vm.makeFile()
+        await vm.export()
+        let url = try XCTUnwrap(vm.shareItem?.url)
         files.append(url)
 
+        XCTAssertFalse(vm.isExporting)
         XCTAssertEqual(url.pathExtension, "tilli")
         XCTAssertTrue(url.lastPathComponent.hasPrefix("Tilli-南港-"))
         let snapshot = try BackupCodec.decode(try Data(contentsOf: url))
         XCTAssertEqual(snapshot.manifest.scope, .event(event.id))
         XCTAssertEqual(snapshot.qrCodes.map(\.id), [qrCodes[1].id])
+        // 檔案寫好還沒分享出去：不算共用中
+        XCTAssertNil(SharedEventRegistry.lastSharedAt(event.id, defaults: defaults))
+    }
+
+    func testExportEventMarksEventSharedWhenShareCompleted_93() async throws {
+        let event = try makeEvent(title: "南港")
+        let vm = makeViewModel(event, qrCodes: [])
+        await vm.export()
+        files.append(try XCTUnwrap(vm.shareItem?.url))
+
+        vm.shareFinished(completed: true)
+
+        XCTAssertNil(vm.shareItem)
         XCTAssertEqual(SharedEventRegistry.lastSharedAt(event.id, defaults: defaults), t0.addingTimeInterval(500))
     }
 
-    func testExportUnknownEventThrowsAndDoesNotMarkShared() {
+    func testCancelledShareDoesNotMarkShared_93() async throws {
+        let event = try makeEvent(title: "南港")
+        let vm = makeViewModel(event, qrCodes: [])
+        await vm.export()
+        files.append(try XCTUnwrap(vm.shareItem?.url))
+
+        vm.shareFinished(completed: false)
+
+        XCTAssertNil(vm.shareItem)
+        XCTAssertNil(SharedEventRegistry.lastSharedAt(event.id, defaults: defaults))
+    }
+
+    func testExportUnknownEventShowsErrorAndDoesNotShare() async {
         let ghost = EventModel.mock(id: UUID(), title: "不存在")
         let vm = makeViewModel(ghost, qrCodes: [])
-        XCTAssertThrowsError(try vm.makeFile())
+        await vm.export()
+        XCTAssertNil(vm.shareItem)
+        XCTAssertEqual(vm.errorMessage, String.localized("exportEventNotFound"))
         XCTAssertNil(SharedEventRegistry.lastSharedAt(ghost.id, defaults: defaults))
     }
 }

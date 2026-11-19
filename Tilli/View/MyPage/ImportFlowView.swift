@@ -9,12 +9,6 @@
 
 import SwiftUI
 
-/// 要匯入的檔案內容（sheet(item:) 用）
-struct ImportFileRequest: Identifiable {
-    let id = UUID()
-    let data: Data
-}
-
 struct ImportFlowView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: ImportFlowViewModel
@@ -64,8 +58,8 @@ struct ImportFlowView: View {
                     Button("importOverwrite", role: .destructive) {
                         Task { await viewModel.confirmOverwrite() }
                     }
-                } message: { confirmation in
-                    Text(verbatim: overwriteMessage(confirmation))
+                } message: { _ in
+                    Text(verbatim: viewModel.overwriteMessage ?? "")
                 }
         }
         .interactiveDismissDisabled(viewModel.isWorking)
@@ -81,11 +75,12 @@ struct ImportFlowView: View {
         case .confirmRestores:
             ImportRestoresStep(viewModel: viewModel)
         case .finished(let summary):
-            ImportResultStep(summary: summary, showsDeviceNameHint: viewModel.shouldPromptDeviceName) {
+            ImportResultStep(summary: summary, priceRows: viewModel.priceRows,
+                             showsDeviceNameHint: viewModel.shouldPromptDeviceName) {
                 dismiss()
             }
         case .failed(let error):
-            ImportFailedStep(error: error) { dismiss() }
+            ImportFailedStep(message: ImportFlowViewModel.failureMessage(error)) { dismiss() }
         }
     }
 
@@ -93,20 +88,6 @@ struct ImportFlowView: View {
         switch viewModel.step {
         case .chooseMode, .confirmDeletions, .confirmRestores: return true
         case .finished, .failed: return false
-        }
-    }
-
-    private func overwriteMessage(_ confirmation: ImportFlowViewModel.OverwriteConfirmation) -> String {
-        switch confirmation {
-        case .full:
-            // 這台的所有場次、商品、交易、收款碼和個人資料都會換成備份的內容。
-            return String.localized("importOverwriteConfirmFull")
-        case let .event(title, count):
-            // 這台的『%@』會換成檔案裡的版本。
-            let message = String.localized("importOverwriteConfirmEvent \(title)")
-            guard count > 0 else { return message }
-            // 這台有 %lld 筆交易不在檔案裡，覆蓋後會消失。
-            return message + "\n" + String.localized("importOverwriteLocalOnly \(count)")
         }
     }
 }

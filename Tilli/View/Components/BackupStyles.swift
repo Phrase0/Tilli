@@ -63,9 +63,3 @@ struct BackupCheckmark: View {
             .foregroundColor(isOn ? DesignSystem.ColorToken.ink : DesignSystem.ColorToken.muted)
     }
 }
-
-/// 交給分享面板的暫存檔（sheet(item:) 用）
-struct ShareFileItem: Identifiable {
-    let id = UUID()
-    let url: URL
-}

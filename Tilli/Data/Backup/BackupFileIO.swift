@@ -13,6 +13,18 @@ extension UTType {
     static let tilliBackup = UTType(exportedAs: "com.little.neroli.studio.tilli.backup")
 }
 
+/// 交給分享面板的暫存檔（sheet(item:) 用）
+struct ShareFileItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+/// 要匯入的檔案內容（sheet(item:) 用）
+struct ImportFileRequest: Identifiable {
+    let id = UUID()
+    let data: Data
+}
+
 /// 給分享面板與外部檔案用的 .tilli 讀寫
 enum BackupFileIO {
 
@@ -40,6 +52,14 @@ enum BackupFileIO {
         let url = folder.appendingPathComponent(shareFileName(title: title, date: date))
         try data.write(to: url, options: .atomic)
         return url
+    }
+
+    /// 在背景編碼快照並寫成分享用暫存檔（不卡主執行緒）
+    static func writeShareFileInBackground(_ snapshot: BackupSnapshot, title: String,
+                                           date: Date) async throws -> URL {
+        try await Task.detached(priority: .userInitiated) {
+            try writeShareFile(try BackupCodec.encode(snapshot), title: title, date: date)
+        }.value
     }
 
     /// 讀取其他 App 傳來或「檔案」選的檔案：有 security scope 就在讀取期間開啟存取。

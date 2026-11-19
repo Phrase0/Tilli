@@ -21,8 +21,7 @@ struct TilliApp: App {
 
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
     /// 從其他 App 點開的 .tilli（冷啟動也會經過 onOpenURL）
-    @State private var importRequest: ImportFileRequest?
-    @State private var showUnreadableAlert = false
+    @StateObject private var openedFile = OpenedFileViewModel()
 
     init() {
         FirebaseApp.configure()
@@ -49,20 +48,13 @@ struct TilliApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { AutoBackupScheduler.runInBackgroundTask() }
                 }
-                .onOpenURL { url in
-                    guard url.isFileURL else { return }
-                    do {
-                        importRequest = ImportFileRequest(data: try BackupFileIO.readExternal(url))
-                    } catch {
-                        showUnreadableAlert = true
-                    }
-                }
-                .sheet(item: $importRequest) { request in
+                .onOpenURL { url in openedFile.open(url) }
+                .sheet(item: $openedFile.importRequest) { request in
                     ImportFlowView(data: request.data)
                         .environment(\.locale, Locale(identifier: selectedLanguage))
                 }
                 // 檔案無法讀取
-                .alert("importErrorUnreadable", isPresented: $showUnreadableAlert) {
+                .alert("importErrorUnreadable", isPresented: $openedFile.showUnreadableAlert) {
                     Button("commonOK", role: .cancel) { }
                 }
         }

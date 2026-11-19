@@ -3,12 +3,13 @@
 //  Tilli
 //
 //  「匯出這個場次」：選要一起帶上的收款碼（預設全勾），產生單一場次的 .tilli 檔交給分享面板。
-//  產生成功後把這個場次記為「共用中」（SharedEventRegistry）。
+//  分享面板回報「完成」才把這個場次記為「共用中」（SharedEventRegistry）；取消分享不記。
 //
 
 import Foundation
 import CoreData
 
+@MainActor
 final class ExportEventViewModel: ObservableObject {
 
     enum ExportError: Error, Equatable {
@@ -22,6 +23,12 @@ final class ExportEventViewModel: ObservableObject {
     let qrCodes: [QRCodeModel]
     /// 勾選的收款碼，維持清單順序
     @Published private(set) var selected: [UUID]
+    /// 產生檔案中
+    @Published private(set) var isExporting = false
+    /// 有值時打開分享面板
+    @Published var shareItem: ShareFileItem?
+    /// 有值時顯示錯誤提示
+    @Published var errorMessage: String?
 
     private let context: NSManagedObjectContext
     private let defaults: UserDefaults
@@ -49,8 +56,25 @@ final class ExportEventViewModel: ObservableObject {
         selected = qrCodes.map(\.id).filter(ids.contains)
     }
 
-    /// 產生單一場次的 .tilli 暫存檔；成功後記為「共用中」
-    func makeFile() throws -> URL {
+    /// 「匯出」：產生檔案後打開分享面板；失敗時顯示提示
+    func export() async {
+        guard !isExporting else { return }
+        isExporting = true
+        defer { isExporting = false }
+        await Task.waitForNextFrame()
+        do {
+            shareItem = ShareFileItem(url: try await makeFile())
+        } catch ExportError.eventNotFound {
+            // 找不到這個場次，無法匯出
+            errorMessage = String.localized("exportEventNotFound")
+        } catch {
+            // 匯出失敗，請再試一次
+            errorMessage = String.localized("backupExportFailed")
+        }
+    }
+
+    /// 產生單一場次的 .tilli 暫存檔：讀資料在主執行緒（viewContext），編碼與寫檔在背景
+    func makeFile() async throws -> URL {
         let date = now()
         let snapshot: BackupSnapshot
         do {
@@ -61,14 +85,18 @@ final class ExportEventViewModel: ObservableObject {
             throw ExportError.writeFailed
         }
         guard !snapshot.events.isEmpty else { throw ExportError.eventNotFound }
-
-        let url: URL
         do {
-            url = try BackupFileIO.writeShareFile(try BackupCodec.encode(snapshot), title: event.title, date: date)
+            return try await BackupFileIO.writeShareFileInBackground(snapshot, title: event.title, date: date)
         } catch {
             throw ExportError.writeFailed
         }
-        SharedEventRegistry.markShared(event.id, at: date, defaults: defaults)
-        return url
+    }
+
+    /// 分享面板關閉：真的送出（completed）才記為「共用中」
+    func shareFinished(completed: Bool) {
+        shareItem = nil
+        if completed {
+            SharedEventRegistry.markShared(event.id, at: now(), defaults: defaults)
+        }
     }
 }

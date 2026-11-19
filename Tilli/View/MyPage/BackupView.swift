@@ -10,12 +10,7 @@ import SwiftUI
 
 struct BackupView: View {
     @StateObject private var viewModel = BackupViewModel()
-
-    @State private var shareItem: ShareFileItem?
-    @State private var importRequest: ImportFileRequest?
     @State private var showFileImporter = false
-    @State private var loadingEntryId: URL?
-    @State private var errorMessage: String?
 
     var body: some View {
         ScrollView {
@@ -32,29 +27,20 @@ struct BackupView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.tilliBackup]) { result in
-            switch result {
-            case .success(let url):
-                do {
-                    importRequest = ImportFileRequest(data: try BackupFileIO.readExternal(url))
-                } catch {
-                    // 檔案無法讀取
-                    errorMessage = String.localized("importErrorUnreadable")
-                }
-            case .failure:
-                errorMessage = String.localized("importErrorUnreadable")
-            }
+            viewModel.importPickedFile(result)
         }
-        .sheet(item: $importRequest, onDismiss: { Task { await viewModel.load() } }) { request in
+        .sheet(item: $viewModel.importRequest, onDismiss: { Task { await viewModel.load() } }) { request in
             ImportFlowView(data: request.data)
         }
-        .sheet(item: $shareItem) { item in
-            ActivityViewController(activityItems: [item.url]) { _ in shareItem = nil }
+        .sheet(item: $viewModel.shareItem) { item in
+            ActivityViewController(activityItems: [item.url]) { _ in viewModel.shareItem = nil }
         }
         .alert(
-            errorMessage ?? "",
-            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
+            viewModel.errorMessage ?? "",
+            isPresented: Binding(get: { viewModel.errorMessage != nil },
+                                 set: { if !$0 { viewModel.errorMessage = nil } })
         ) {
-            Button("commonOK", role: .cancel) { errorMessage = nil }
+            Button("commonOK", role: .cancel) { viewModel.errorMessage = nil }
         }
     }
 
@@ -87,17 +73,18 @@ struct BackupView: View {
     private var exportCard: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
             Button {
-                do {
-                    shareItem = ShareFileItem(url: try viewModel.makeExportFile())
-                } catch {
-                    // 匯出失敗，請再試一次
-                    errorMessage = String.localized("backupExportFailed")
-                }
+                Task { await viewModel.exportAll() }
             } label: {
-                // 匯出備份
-                BackupButtonLabel(title: "backupExport")
+                HStack(spacing: DesignSystem.Spacing.xs) {
+                    if viewModel.isExporting {
+                        ProgressView()
+                    }
+                    // 匯出備份
+                    BackupButtonLabel(title: "backupExport", isEnabled: !viewModel.isExporting)
+                }
             }
             .buttonStyle(.plain)
+            .disabled(viewModel.isExporting)
             // 產生一個 .tilli 檔，可以用 AirDrop、LINE 傳送或存到「檔案」。
             Text("backupExportHint")
                 .font(DesignSystem.Typography.caption)
@@ -139,7 +126,7 @@ struct BackupView: View {
 
     private func entryRow(_ entry: BackupViewModel.Entry) -> some View {
         Button {
-            open(entry)
+            Task { await viewModel.open(entry) }
         } label: {
             HStack(spacing: DesignSystem.Spacing.sm) {
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
@@ -158,7 +145,7 @@ struct BackupView: View {
                     .foregroundColor(DesignSystem.ColorToken.muted)
                 }
                 Spacer()
-                if loadingEntryId == entry.id {
+                if viewModel.loadingEntryId == entry.id {
                     ProgressView()
                 } else {
                     Image(systemName: "chevron.right")
@@ -169,21 +156,6 @@ struct BackupView: View {
             .backupCard()
         }
         .buttonStyle(.plain)
-        .disabled(loadingEntryId != nil)
-    }
-
-    private func open(_ entry: BackupViewModel.Entry) {
-        loadingEntryId = entry.id
-        Task {
-            defer { loadingEntryId = nil }
-            do {
-                importRequest = ImportFileRequest(data: try await viewModel.read(entry))
-            } catch BackupStoreError.downloadTimedOut {
-                // iCloud 下載逾時，請稍後再試
-                errorMessage = String.localized("backupDownloadTimedOut")
-            } catch {
-                errorMessage = String.localized("importErrorUnreadable")
-            }
-        }
+        .disabled(viewModel.loadingEntryId != nil)
     }
 }

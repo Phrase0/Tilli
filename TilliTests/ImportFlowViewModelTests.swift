@@ -342,4 +342,74 @@ final class ImportFlowViewModelTests: XCTestCase {
         }
         XCTAssertEqual(repository.qrCodes.map(\.name), ["LINE Pay"])
     }
+
+    // MARK: - 畫面文字（R16：由 ViewModel 組好）
+
+    func testOverwriteMessageListsLocalOnlyTransactionsOnlyWhenAny() throws {
+        let nangang = makeEvent(context, title: "南港")
+        let product = makeProduct(context, event: nangang)
+        let file = try BackupCodec.encode(try export(.event(nangang.id)))
+
+        let clean = makeViewModel(file)
+        clean.requestOverwrite()
+        XCTAssertEqual(clean.overwriteMessage, String.localized("importOverwriteConfirmEvent \("南港")"))
+
+        makeTransaction(context, event: nangang, product: product)
+        makeTransaction(context, event: nangang, product: product)
+        try context.save()
+        let withLocal = makeViewModel(file)
+        withLocal.requestOverwrite()
+        XCTAssertEqual(withLocal.overwriteMessage,
+                       String.localized("importOverwriteConfirmEvent \("南港")") + "\n"
+                       + String.localized("importOverwriteLocalOnly \(2)"))
+
+        let full = makeViewModel(try BackupCodec.encode(try export()))
+        full.requestOverwrite()
+        XCTAssertEqual(full.overwriteMessage, String.localized("importOverwriteConfirmFull"))
+    }
+
+    func testPriceRowTextForUnderAndOverCharge() {
+        let under = PriceMismatch(eventName: "南港", productName: "抹茶大福", soldPrice: 60, currentPrice: 70,
+                                  quantity: 3, difference: 30)
+        XCTAssertEqual(ImportFlowViewModel.priceRowText(under),
+                       String.localized("importPriceRowUnder \("南港") \("抹茶大福") \("60") \(3) \("70") \("30")"))
+
+        let over = PriceMismatch(eventName: "南港", productName: "抹茶大福", soldPrice: 80, currentPrice: 70,
+                                 quantity: 2, difference: -20)
+        XCTAssertEqual(ImportFlowViewModel.priceRowText(over),
+                       String.localized("importPriceRowOver \("南港") \("抹茶大福") \("80") \(2) \("70") \("20")"))
+    }
+
+    func testPriceRowsComeFromFinishedSummary() async throws {
+        let nangang = makeEvent(context, title: "南港")
+        let product = makeProduct(context, event: nangang, price: 70)
+        var incoming = try export()
+        incoming.transactions.append(transactionModel(eventId: nangang.id, product: product, quantity: 3, price: 60))
+        let vm = makeViewModel(try BackupCodec.encode(incoming))
+        XCTAssertEqual(vm.priceRows, [])
+        await vm.chooseMerge()
+        XCTAssertEqual(vm.priceRows.count, 1)
+        XCTAssertFalse(vm.isWorking)
+    }
+
+    func testFileInfoCountsOnlyLiveEvents() throws {
+        makeEvent(context, title: "南港")
+        let gone = makeEvent(context, title: "已刪")
+        gone.deletedAt = t(5)
+        let product = makeProduct(context, event: gone)
+        makeTransaction(context, event: gone, product: product)
+        let vm = makeViewModel(try BackupCodec.encode(try export()))
+        XCTAssertEqual(vm.fileEventCount, 1)
+        XCTAssertEqual(vm.fileTransactionCount, 1)
+        XCTAssertEqual(vm.fileDeviceName, "另一台")
+        XCTAssertEqual(vm.overwriteHint, String.localized("importOverwriteHintFull"))
+    }
+
+    func testFailureMessages() {
+        XCTAssertEqual(ImportFlowViewModel.failureMessage(.unreadable), String.localized("importErrorUnreadable"))
+        XCTAssertEqual(ImportFlowViewModel.failureMessage(.newerFormat(2)), String.localized("importErrorNewerFormat"))
+        XCTAssertEqual(ImportFlowViewModel.failureMessage(.eventNotInFile),
+                       String.localized("importErrorEventNotInFile"))
+        XCTAssertEqual(ImportFlowViewModel.failureMessage(.writeFailed), String.localized("importErrorWriteFailed"))
+    }
 }

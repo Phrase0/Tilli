@@ -39,7 +39,7 @@ struct ImportChooseModeStep: View {
                         BackupButtonLabel(title: "importOverwrite", kind: .destructive)
                     }
                     .buttonStyle(.plain)
-                    Text(verbatim: overwriteHint)
+                    Text(verbatim: viewModel.overwriteHint)
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.muted)
                 }
@@ -65,30 +65,17 @@ struct ImportChooseModeStep: View {
                 Text("importFileFull")
                     .font(DesignSystem.Typography.body).fontWeight(.semibold)
             }
-            if let manifest = viewModel.snapshot?.manifest {
-                // 來自 %1$@・%2$@
-                Text("importFileFrom \(manifest.deviceName) \(DateFormatter.dateTime.string(from: manifest.createdAt))")
-                    .font(DesignSystem.Typography.caption)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
-            }
-            if let snapshot = viewModel.snapshot {
-                // %lld 個場次・%lld 筆交易
-                Text("importFileCounts \(snapshot.events.filter { $0.deletedAt == nil }.count) \(snapshot.transactions.count)")
-                    .font(DesignSystem.Typography.caption)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
-            }
+            // 來自 %1$@・%2$@
+            Text("importFileFrom \(viewModel.fileDeviceName) \(viewModel.fileCreatedAtText)")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.ColorToken.muted)
+            // %lld 個場次・%lld 筆交易
+            Text("importFileCounts \(viewModel.fileEventCount) \(viewModel.fileTransactionCount)")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.ColorToken.muted)
         }
         .foregroundColor(DesignSystem.ColorToken.ink)
         .backupCard()
-    }
-
-    private var overwriteHint: String {
-        if let title = viewModel.eventTitle {
-            // 只把這台的「%@」換成檔案裡的版本，其他場次不動。
-            return String.localized("importOverwriteHintEvent \(title)")
-        }
-        // 這台的資料全部換成備份的內容。
-        return String.localized("importOverwriteHintFull")
     }
 }
 
@@ -311,6 +298,8 @@ struct ImportRestoresStep: View {
 
 struct ImportResultStep: View {
     let summary: ImportSummary
+    /// 「價格跟目前不同」每一列的文字（ViewModel 組好）
+    let priceRows: [String]
     let showsDeviceNameHint: Bool
     let onDone: () -> Void
 
@@ -378,8 +367,8 @@ struct ImportResultStep: View {
             // 價格跟目前不同
             Text("importPriceTitle")
                 .font(DesignSystem.Typography.body).fontWeight(.semibold)
-            ForEach(Array(summary.priceMismatches.enumerated()), id: \.offset) { _, item in
-                Text(verbatim: Self.priceRow(item))
+            ForEach(Array(priceRows.enumerated()), id: \.offset) { _, row in
+                Text(verbatim: row)
                     .font(DesignSystem.Typography.body)
             }
             // 另一台收款時用的是舊價格。交易金額照實際收的記錄，報表不會錯；這裡只是讓你知道差多少。
@@ -407,26 +396,12 @@ struct ImportResultStep: View {
         }
         .backupCard()
     }
-
-    /// 「南港・抹茶大福　以 60 元賣出 3 件（目前 70 元，差 30 元）」；差額為負時寫「多收」
-    static func priceRow(_ item: PriceMismatch) -> String {
-        func number(_ value: Decimal) -> String { MoneyHelper.toEditableString(value, currency: .twd) }
-        let sold = number(item.soldPrice)
-        let current = number(item.currentPrice)
-        if item.difference < 0 {
-            let over = number(MoneyHelper.subtract(0, item.difference))
-            // %1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，多收 %6$@ 元）
-            return String.localized("importPriceRowOver \(item.eventName) \(item.productName) \(sold) \(item.quantity) \(current) \(over)")
-        }
-        // %1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，差 %6$@ 元）
-        return String.localized("importPriceRowUnder \(item.eventName) \(item.productName) \(sold) \(item.quantity) \(current) \(number(item.difference))")
-    }
 }
 
 // MARK: - 無法匯入
 
 struct ImportFailedStep: View {
-    let error: BackupError
+    let message: String
     let onDone: () -> Void
 
     var body: some View {
@@ -439,7 +414,7 @@ struct ImportFailedStep: View {
             Text("importFailedTitle")
                 .font(DesignSystem.Typography.title2)
                 .foregroundColor(DesignSystem.ColorToken.ink)
-            Text(verbatim: Self.message(for: error))
+            Text(verbatim: message)
                 .font(DesignSystem.Typography.body)
                 .foregroundColor(DesignSystem.ColorToken.muted)
                 .multilineTextAlignment(.center)
@@ -451,22 +426,5 @@ struct ImportFailedStep: View {
             .buttonStyle(.plain)
         }
         .padding(DesignSystem.Spacing.md)
-    }
-
-    static func message(for error: BackupError) -> String {
-        switch error {
-        case .unreadable:
-            // 檔案無法讀取
-            return String.localized("importErrorUnreadable")
-        case .newerFormat:
-            // 請更新 App 後再匯入
-            return String.localized("importErrorNewerFormat")
-        case .eventNotInFile:
-            // 檔案裡找不到這個場次，沒有匯入任何資料
-            return String.localized("importErrorEventNotInFile")
-        case .writeFailed:
-            // 匯入失敗，資料沒有變更
-            return String.localized("importErrorWriteFailed")
-        }
     }
 }

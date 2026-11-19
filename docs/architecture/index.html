@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">162 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">164 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -104,12 +104,12 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-ExportEventView">
   <header><h3>匯出這個場次</h3><code class="type">ExportEventView</code></header>
-  <div class="desc"><p>場次 ⋯ →「匯出這個場次」：「要一起帶上哪些收款碼？」清單（列出這台所有收款碼，預設全勾，可全部不帶），按「匯出」產生 <code>Tilli-&lt;場次名稱&gt;-yyyyMMdd.tilli</code>、跳分享面板，並把這個場次記為「共用中」（<code>UserDefaults</code>）。</p></div>
+  <div class="desc"><p>場次 ⋯ →「匯出這個場次」：「要一起帶上哪些收款碼？」清單（列出這台所有收款碼，預設全勾，可全部不帶），按「匯出」產生 <code>Tilli-&lt;場次名稱&gt;-yyyyMMdd.tilli</code>（編碼與寫檔在背景，畫面顯示進度）、跳分享面板；分享面板回報完成才把這個場次記為「共用中」（<code>UserDefaults</code>），取消分享不記。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>ExportEventViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BackupCodec</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupSnapshot</code> <code>Persistence</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupSnapshot</code> <code>Persistence</code></dd>
     
   </dl>
 </article>
@@ -325,7 +325,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><code>匯入備份</code></dd>
     <dt>ViewModel</dt><dd><code>BackupViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupCodec</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupStore</code> <code>Persistence</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupStore</code> <code>Persistence</code></dd>
     
   </dl>
 </article>
@@ -500,6 +500,7 @@ a { color: var(--accent); }
     ViewModel_MyPage[&quot;MyPage&lt;br/&gt;我的&quot;]
     ViewModel_POSPage[&quot;POSPage&lt;br/&gt;收銀&quot;]
     ViewModel_ReportsPage[&quot;ReportsPage&lt;br/&gt;報表&quot;]
+    ViewModel_Root[&quot;Root&lt;br/&gt;根畫面&quot;]
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
@@ -533,7 +534,6 @@ a { color: var(--accent); }
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; View_ReportsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
-  View_MyPage --&gt; Data_Backup
   View_MyPage --&gt; Data_Repositories
   View_MyPage --&gt; Service
   View_MyPage --&gt; Service_Backup
@@ -563,11 +563,28 @@ a { color: var(--accent); }
   ViewModel_ReportsPage --&gt; Data_Repositories
   ViewModel_ReportsPage --&gt; Service
   ViewModel_ReportsPage --&gt; Service_Analytics
+  ViewModel_Root --&gt; Data_Backup
   classDef ext stroke-dasharray: 4 3</pre></div><h2>根畫面 <span class="muted">Root</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
     RootTabView[&quot;RootTabView&quot;]
   end
+  subgraph L_ViewModel[&quot;ViewModel&quot;]
+    direction TB
+    OpenedFileViewModel[&quot;OpenedFileViewModel&quot;]
+  end
+  subgraph L_Service[&quot;共用計算 Service&quot;]
+    direction TB
+    BackupCodec[&quot;BackupCodec&quot;]
+    BackupSnapshot[&quot;BackupSnapshot&quot;]
+  end
+  subgraph L_Data[&quot;資料層 Data&quot;]
+    direction TB
+    BackupFileIO[&quot;BackupFileIO&quot;]
+  end
+  BackupCodec --&gt; BackupSnapshot
+  BackupSnapshot --&gt; BackupCodec
+  OpenedFileViewModel --&gt; BackupFileIO
   classDef ext stroke-dasharray: 4 3</pre></div><h2>場次 <span class="muted">EventsPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
@@ -698,7 +715,6 @@ a { color: var(--accent); }
   EventsViewModel --&gt; ProductRepository
   EventsViewModel --&gt; TransactionRepository
   ExportEventView --&gt; ExportEventViewModel
-  ExportEventViewModel --&gt; BackupCodec
   ExportEventViewModel --&gt; BackupExporter
   ExportEventViewModel --&gt; BackupFileIO
   ExportEventViewModel --&gt; BackupSnapshot
@@ -1268,12 +1284,9 @@ a { color: var(--accent); }
   BackupMerger --&gt; BackupSnapshot
   BackupMerger --&gt; TransactionIndex
   BackupSnapshot --&gt; BackupCodec
-  BackupView --&gt; BackupFileIO
-  BackupView --&gt; BackupStore
   BackupView --&gt; BackupViewModel
   BackupView --&gt; ImportFlowView
   BackupViewModel --&gt; AutoBackupPolicy
-  BackupViewModel --&gt; BackupCodec
   BackupViewModel --&gt; BackupExporter
   BackupViewModel --&gt; BackupFileIO
   BackupViewModel --&gt; BackupStore
@@ -1296,11 +1309,9 @@ a { color: var(--accent); }
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
-  ImportFlowSteps --&gt; BackupCodec
   ImportFlowSteps --&gt; BackupMerger
   ImportFlowSteps --&gt; DeviceNameEditView
   ImportFlowSteps --&gt; ImportFlowViewModel
-  ImportFlowSteps --&gt; PriceMismatchFinder
   ImportFlowView --&gt; ImportFlowSteps
   ImportFlowView --&gt; ImportFlowViewModel
   ImportFlowViewModel --&gt; AutoBackupPolicy
@@ -1622,6 +1633,7 @@ a { color: var(--accent); }
     participant SharedEventRegistry
     actor B as 另一台
     participant TilliApp
+    participant OpenedFileViewModel
     participant ImportFlowView
     participant ImportFlowViewModel
     participant BackupCodec
@@ -1634,13 +1646,15 @@ a { color: var(--accent); }
     ExportEventView-&gt;&gt;ExportEventViewModel: makeFile()
     ExportEventViewModel-&gt;&gt;BackupExporter: snapshot(scope: .event(id), qrCodeIds)
     BackupExporter-&gt;&gt;DB: 讀場次、類別、商品、全部流水帳、勾選的收款碼
-    ExportEventViewModel-&gt;&gt;BackupCodec: encode → 暫存檔 Tilli-&lt;場次&gt;-yyyyMMdd.tilli
-    ExportEventViewModel-&gt;&gt;SharedEventRegistry: markShared(eventId, now)
+    ExportEventViewModel-&gt;&gt;BackupCodec: 背景 encode → 暫存檔 Tilli-&lt;場次&gt;-yyyyMMdd.tilli
     ExportEventView--&gt;&gt;A: 分享面板（LINE、AirDrop…）
+    A-&gt;&gt;ExportEventView: 分享完成
+    ExportEventView-&gt;&gt;ExportEventViewModel: shareFinished(completed: true)
+    ExportEventViewModel-&gt;&gt;SharedEventRegistry: markShared(eventId, now)（取消分享不記）
     A--&gt;&gt;B: 傳送 .tilli
 
     B-&gt;&gt;TilliApp: 點開檔案（冷啟動也可）
-    TilliApp-&gt;&gt;TilliApp: onOpenURL：security-scoped 讀檔
+    TilliApp-&gt;&gt;OpenedFileViewModel: onOpenURL → open(url)：security-scoped 讀檔
     TilliApp-&gt;&gt;ImportFlowView: 開啟匯入視窗
     ImportFlowView-&gt;&gt;ImportFlowViewModel: init(data)
     ImportFlowViewModel-&gt;&gt;BackupCodec: decode（壞檔／格式太新 → 顯示錯誤，不寫入）
@@ -1656,7 +1670,7 @@ a { color: var(--accent); }
         B-&gt;&gt;ImportFlowView: 復原勾選的／都不用
     end
     Note over ImportFlowView: 任何一步取消 → 什麼都不寫
-    ImportFlowViewModel-&gt;&gt;BackupStore: 還原前備份（本機；自動備份打開時也寫 iCloud）
+    ImportFlowViewModel-&gt;&gt;BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；本機，自動備份打開時也寫 iCloud）
     ImportFlowViewModel-&gt;&gt;BackupMerger: resolve(proposal, decision)
     ImportFlowViewModel-&gt;&gt;BackupImporter: applyMerge(result)
     BackupImporter-&gt;&gt;DB: upsert、刪除／復原（SoftDeleteOps）、重算庫存，一次存檔（失敗 rollback）

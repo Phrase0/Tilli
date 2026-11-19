@@ -111,6 +111,30 @@ final class ImportFlowViewModel: ObservableObject {
         return snapshot.events.first { $0.id == id }?.title
     }
 
+    /// 檔案裡未刪除的場次數
+    var fileEventCount: Int { snapshot?.events.filter { $0.deletedAt == nil }.count ?? 0 }
+
+    /// 檔案裡的交易筆數
+    var fileTransactionCount: Int { snapshot?.transactions.count ?? 0 }
+
+    /// 來源裝置名稱
+    var fileDeviceName: String { snapshot?.manifest.deviceName ?? "" }
+
+    /// 檔案建立時間（顯示用）
+    var fileCreatedAtText: String {
+        snapshot.map { DateFormatter.dateTime.string(from: $0.manifest.createdAt) } ?? ""
+    }
+
+    /// 「覆蓋」按鈕下的說明
+    var overwriteHint: String {
+        if let title = eventTitle {
+            // 只把這台的「%@」換成檔案裡的版本，其他場次不動。
+            return String.localized("importOverwriteHintEvent \(title)")
+        }
+        // 這台的資料全部換成備份的內容。
+        return String.localized("importOverwriteHintFull")
+    }
+
     /// 這台還沒設定收銀裝置名稱：匯入別台的資料後兩台交易分不出來，提醒去設定（spec §4）
     var shouldPromptDeviceName: Bool {
         !DeviceName.isCustomized(defaults: defaults)
@@ -130,6 +154,23 @@ final class ImportFlowViewModel: ObservableObject {
         }
     }
 
+    /// 覆蓋確認視窗的內文；單一場次且這台有檔案裡沒有的交易時多一行筆數
+    var overwriteMessage: String? {
+        switch overwriteConfirmation {
+        case nil:
+            return nil
+        case .full:
+            // 這台的所有場次、商品、交易、收款碼和個人資料都會換成備份的內容。
+            return String.localized("importOverwriteConfirmFull")
+        case let .event(title, count):
+            // 這台的『%@』會換成檔案裡的版本。
+            let message = String.localized("importOverwriteConfirmEvent \(title)")
+            guard count > 0 else { return message }
+            // 這台有 %lld 筆交易不在檔案裡，覆蓋後會消失。
+            return message + "\n" + String.localized("importOverwriteLocalOnly \(count)")
+        }
+    }
+
     func confirmOverwrite() async {
         overwriteConfirmation = nil
         await write(.overwrite)
@@ -139,17 +180,24 @@ final class ImportFlowViewModel: ObservableObject {
 
     /// 算出合併提案；有要問的就進清單，沒有就直接寫入
     func chooseMerge() async {
-        guard let snapshot else { return }
+        guard let snapshot, !isWorking else { return }
+        isWorking = true
+        await Task.waitForNextFrame()
         let local: BackupSnapshot
         do {
             local = try BackupExporter.snapshot(scope: .full, context: context,
                                                 deviceName: DeviceName.current(defaults: defaults),
                                                 appVersion: Bundle.main.appVersion, now: now())
         } catch {
+            isWorking = false
             step = .failed(.writeFailed)
             return
         }
-        let p = BackupMerger.propose(local: local, incoming: snapshot)
+        // 比對是純函式，離開主執行緒算
+        let p = await Task.detached(priority: .userInitiated) {
+            BackupMerger.propose(local: local, incoming: snapshot)
+        }.value
+        isWorking = false
         localSnapshot = local
         proposal = p
         deletionGroups = Self.group(p.deletions)
@@ -218,6 +266,7 @@ final class ImportFlowViewModel: ObservableObject {
         guard let snapshot, !isCancelled, !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
+        await Task.waitForNextFrame()
         let date = now()
 
         guard await writePreRestoreBackup(at: date) else {
@@ -271,34 +320,81 @@ final class ImportFlowViewModel: ObservableObject {
     }
 
     /// 還原前備份：一律寫本機；自動備份開關打開且 iCloud 可用時也寫 iCloud（失敗不擋）。
-    /// 本機寫不進去就不匯入。
+    /// 本機寫不進去就不匯入。讀資料在主執行緒（viewContext），編碼與寫檔在背景。
     private func writePreRestoreBackup(at date: Date) async -> Bool {
-        let data: Data
+        let current: BackupSnapshot
         do {
-            let current = try BackupExporter.snapshot(scope: .full, context: context,
-                                                      deviceName: DeviceName.current(defaults: defaults),
-                                                      appVersion: Bundle.main.appVersion, now: date)
-            data = try BackupCodec.encode(current)
-            try backupStores.local.write(data, createdAt: date)
+            current = try BackupExporter.snapshot(scope: .full, context: context,
+                                                  deviceName: DeviceName.current(defaults: defaults),
+                                                  appVersion: Bundle.main.appVersion, now: date)
         } catch {
             return false
         }
-        backupStores.local.prune(keep: AutoBackupPolicy.keepCount)
-
-        if AutoBackupSetting.isEnabled(defaults: defaults) {
-            let iCloud = await backupStores.iCloud()
-            if iCloud.isAvailable, (try? iCloud.write(data, createdAt: date)) != nil {
+        let local = backupStores.local
+        let iCloud: BackupStore? = AutoBackupSetting.isEnabled(defaults: defaults)
+            ? await backupStores.iCloud() : nil
+        return await Task.detached(priority: .userInitiated) {
+            let data: Data
+            do {
+                data = try BackupCodec.encode(current)
+                try local.write(data, createdAt: date)
+            } catch {
+                return false
+            }
+            local.prune(keep: AutoBackupPolicy.keepCount)
+            if let iCloud, iCloud.isAvailable, (try? iCloud.write(data, createdAt: date)) != nil {
                 iCloud.prune(keep: AutoBackupPolicy.keepCount)
             }
-        }
-        return true
+            return true
+        }.value
     }
+
 
     private func fetchIds<T: NSManagedObject>(_ type: T.Type) -> [UUID] {
         let request = NSFetchRequest<NSDictionary>(entityName: String(describing: type))
         request.resultType = .dictionaryResultType
         request.propertiesToFetch = ["id"]
         return ((try? context.fetch(request)) ?? []).compactMap { $0["id"] as? UUID }
+    }
+
+    // MARK: - 結果文字
+
+    /// 「價格跟目前不同」每一列的文字
+    var priceRows: [String] {
+        guard case .finished(let summary) = step else { return [] }
+        return summary.priceMismatches.map(Self.priceRowText)
+    }
+
+    /// 「南港・抹茶大福　以 60 元賣出 3 件（目前 70 元，差 30 元）」；差額為負時寫「多收」
+    static func priceRowText(_ item: PriceMismatch) -> String {
+        func number(_ value: Decimal) -> String { MoneyHelper.toEditableString(value, currency: .twd) }
+        let sold = number(item.soldPrice)
+        let current = number(item.currentPrice)
+        if item.difference < 0 {
+            let over = number(MoneyHelper.subtract(0, item.difference))
+            // %1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，多收 %6$@ 元）
+            return String.localized("importPriceRowOver \(item.eventName) \(item.productName) \(sold) \(item.quantity) \(current) \(over)")
+        }
+        // %1$@・%2$@　以 %3$@ 元賣出 %4$lld 件（目前 %5$@ 元，差 %6$@ 元）
+        return String.localized("importPriceRowUnder \(item.eventName) \(item.productName) \(sold) \(item.quantity) \(current) \(number(item.difference))")
+    }
+
+    /// 無法匯入的說明
+    static func failureMessage(_ error: BackupError) -> String {
+        switch error {
+        case .unreadable:
+            // 檔案無法讀取
+            return String.localized("importErrorUnreadable")
+        case .newerFormat:
+            // 請更新 App 後再匯入
+            return String.localized("importErrorNewerFormat")
+        case .eventNotInFile:
+            // 檔案裡找不到這個場次，沒有匯入任何資料
+            return String.localized("importErrorEventNotInFile")
+        case .writeFailed:
+            // 匯入失敗，資料沒有變更
+            return String.localized("importErrorWriteFailed")
+        }
     }
 
     // MARK: - 分組

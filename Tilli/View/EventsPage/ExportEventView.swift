@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  場次 ⋯ →「匯出這個場次」：勾選要一起帶上的收款碼（預設全勾，可全部不帶），
-//  按「匯出」產生 .tilli 檔並打開分享面板。
+//  按「匯出」產生 .tilli 檔並打開分享面板；分享完成才記為「共用中」。
 //
 
 import SwiftUI
@@ -11,8 +11,6 @@ import SwiftUI
 struct ExportEventView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: ExportEventViewModel
-    @State private var shareItem: ShareFileItem?
-    @State private var errorMessage: String?
 
     init(event: EventModel, qrCodes: [QRCodeModel]) {
         _viewModel = StateObject(wrappedValue: ExportEventViewModel(event: event, qrCodes: qrCodes))
@@ -38,11 +36,14 @@ struct ExportEventView: View {
                     .padding(DesignSystem.Spacing.md)
                 }
 
-                Button(action: export) {
+                Button {
+                    Task { await viewModel.export() }
+                } label: {
                     // 匯出
-                    BackupButtonLabel(title: "exportEventButton")
+                    BackupButtonLabel(title: "exportEventButton", isEnabled: !viewModel.isExporting)
                 }
                 .buttonStyle(.plain)
+                .disabled(viewModel.isExporting)
                 .padding(DesignSystem.Spacing.md)
             }
             .background(DesignSystem.ColorToken.paper.ignoresSafeArea())
@@ -54,17 +55,26 @@ struct ExportEventView: View {
                     Button("commonCancel") { dismiss() }
                 }
             }
-            .sheet(item: $shareItem) { item in
-                ActivityViewController(activityItems: [item.url]) { _ in
-                    shareItem = nil
-                    dismiss()
+            .overlay {
+                if viewModel.isExporting {
+                    ProgressView()
+                        .padding(DesignSystem.Spacing.lg)
+                        .background(DesignSystem.ColorToken.cardSurface)
+                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
+                }
+            }
+            .sheet(item: $viewModel.shareItem) { item in
+                ActivityViewController(activityItems: [item.url]) { completed in
+                    viewModel.shareFinished(completed: completed)
+                    if completed { dismiss() }
                 }
             }
             .alert(
-                errorMessage ?? "",
-                isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
+                viewModel.errorMessage ?? "",
+                isPresented: Binding(get: { viewModel.errorMessage != nil },
+                                     set: { if !$0 { viewModel.errorMessage = nil } })
             ) {
-                Button("commonOK", role: .cancel) { errorMessage = nil }
+                Button("commonOK", role: .cancel) { viewModel.errorMessage = nil }
             }
         }
     }
@@ -96,18 +106,6 @@ struct ExportEventView: View {
                 }
             }
             .backupCard()
-        }
-    }
-
-    private func export() {
-        do {
-            shareItem = ShareFileItem(url: try viewModel.makeFile())
-        } catch ExportEventViewModel.ExportError.eventNotFound {
-            // 找不到這個場次，無法匯出
-            errorMessage = String.localized("exportEventNotFound")
-        } catch {
-            // 匯出失敗，請再試一次
-            errorMessage = String.localized("backupExportFailed")
         }
     }
 }

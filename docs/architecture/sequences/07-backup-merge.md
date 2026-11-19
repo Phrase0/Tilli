@@ -13,6 +13,7 @@ sequenceDiagram
     participant SharedEventRegistry
     actor B as 另一台
     participant TilliApp
+    participant OpenedFileViewModel
     participant ImportFlowView
     participant ImportFlowViewModel
     participant BackupCodec
@@ -25,13 +26,15 @@ sequenceDiagram
     ExportEventView->>ExportEventViewModel: makeFile()
     ExportEventViewModel->>BackupExporter: snapshot(scope: .event(id), qrCodeIds)
     BackupExporter->>DB: 讀場次、類別、商品、全部流水帳、勾選的收款碼
-    ExportEventViewModel->>BackupCodec: encode → 暫存檔 Tilli-<場次>-yyyyMMdd.tilli
-    ExportEventViewModel->>SharedEventRegistry: markShared(eventId, now)
+    ExportEventViewModel->>BackupCodec: 背景 encode → 暫存檔 Tilli-<場次>-yyyyMMdd.tilli
     ExportEventView-->>A: 分享面板（LINE、AirDrop…）
+    A->>ExportEventView: 分享完成
+    ExportEventView->>ExportEventViewModel: shareFinished(completed: true)
+    ExportEventViewModel->>SharedEventRegistry: markShared(eventId, now)（取消分享不記）
     A-->>B: 傳送 .tilli
 
     B->>TilliApp: 點開檔案（冷啟動也可）
-    TilliApp->>TilliApp: onOpenURL：security-scoped 讀檔
+    TilliApp->>OpenedFileViewModel: onOpenURL → open(url)：security-scoped 讀檔
     TilliApp->>ImportFlowView: 開啟匯入視窗
     ImportFlowView->>ImportFlowViewModel: init(data)
     ImportFlowViewModel->>BackupCodec: decode（壞檔／格式太新 → 顯示錯誤，不寫入）
@@ -47,7 +50,7 @@ sequenceDiagram
         B->>ImportFlowView: 復原勾選的／都不用
     end
     Note over ImportFlowView: 任何一步取消 → 什麼都不寫
-    ImportFlowViewModel->>BackupStore: 還原前備份（本機；自動備份打開時也寫 iCloud）
+    ImportFlowViewModel->>BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；本機，自動備份打開時也寫 iCloud）
     ImportFlowViewModel->>BackupMerger: resolve(proposal, decision)
     ImportFlowViewModel->>BackupImporter: applyMerge(result)
     BackupImporter->>DB: upsert、刪除／復原（SoftDeleteOps）、重算庫存，一次存檔（失敗 rollback）
