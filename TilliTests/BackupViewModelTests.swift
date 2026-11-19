@@ -61,11 +61,14 @@ final class BackupViewModelTests: XCTestCase {
 
     func testOpenLocalBackupHandsDecodedSnapshotToImportFlow() async throws {
         let store = BackupStore(directory: dir)
-        try store.write(try BackupCodec.encode(sampleSnapshot), createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        try store.write(try BackupCodec.encode(sampleSnapshot), createdAt: Date(timeIntervalSince1970: 1_800_000_000),
+                        deviceName: "攤位 iPad")
         let vm = makeViewModel()
         await vm.load()
         let entry = try XCTUnwrap(vm.entries.first)
         XCTAssertEqual(entry.source, .local)
+        XCTAssertEqual(entry.file.deviceName, "攤位 iPad")
+        XCTAssertEqual(vm.subtitle(for: entry), String.localized("backupSourceLocal") + "・攤位 iPad")
 
         await vm.open(entry)
         XCTAssertEqual(vm.importRequest?.decoded, .success(sampleSnapshot))
@@ -74,7 +77,7 @@ final class BackupViewModelTests: XCTestCase {
 
     func testOpenUnreadableBackupStillOpensImportFlowWithError() async throws {
         let store = BackupStore(directory: dir)
-        try store.write(Data("x".utf8), createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        try store.write(Data("x".utf8), createdAt: Date(timeIntervalSince1970: 1_800_000_000), deviceName: "iPhone")
         let vm = makeViewModel()
         await vm.load()
         await vm.open(try XCTUnwrap(vm.entries.first))

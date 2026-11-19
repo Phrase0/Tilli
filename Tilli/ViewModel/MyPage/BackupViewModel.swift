@@ -99,6 +99,15 @@ final class BackupViewModel: ObservableObject {
         return String.localized("backupStatusLast \(DateFormatter.dateTime.string(from: last))")
     }
 
+    /// 清單一列的第二行：「這台手機」／「iCloud」，檔名有裝置名稱時接「・<裝置名稱>」
+    func subtitle(for entry: Entry) -> String {
+        let source = entry.source == .local
+            ? String.localized("backupSourceLocal")   // 這台手機
+            : String.localized("backupSourceICloud")  // iCloud
+        guard let device = entry.file.deviceName else { return source }
+        return source + "・" + device
+    }
+
     // MARK: - 匯出
 
     /// 「匯出備份」：產生整個 App 的 .tilli 檔後打開分享面板

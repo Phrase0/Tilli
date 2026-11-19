@@ -3,8 +3,9 @@
 //  Tilli
 //
 //  備份檔存放的資料夾（iCloud 容器 Documents/ 或本機 Application Support/Backups/）。
-//  檔名 Tilli-yyyyMMdd-HHmmss.tilli（UTC）。iCloud 尚未下載的檔案在目錄裡是
-//  ".<檔名>.icloud" 佔位檔，list() 會列出並標示 isDownloaded == false。
+//  檔名 Tilli-<裝置名稱>-yyyyMMdd-HHmmss.tilli（UTC）：同一個 Apple ID 的多台裝置共用 iCloud 資料夾，
+//  靠裝置名稱分辨是哪台的備份、各自只清自己的舊檔。舊格式 Tilli-yyyyMMdd-HHmmss.tilli 照樣列出（沒有裝置名稱）。
+//  iCloud 尚未下載的檔案在目錄裡是 ".<檔名>.icloud" 佔位檔，list() 會列出並標示 isDownloaded == false。
 //
 
 import Foundation
@@ -12,6 +13,8 @@ import Foundation
 struct BackupFile: Equatable {
     let url: URL
     let createdAt: Date
+    /// 檔名裡的裝置名稱（已整理過的）；舊格式檔名為 nil
+    let deviceName: String?
     let isDownloaded: Bool
 }
 
@@ -72,25 +75,41 @@ final class BackupStore {
 
     private static let prefix = "Tilli-"
     private static let ext = ".tilli"
+    /// "yyyyMMdd-HHmmss" 的長度
+    private static let stampLength = 15
 
-    static func fileName(for date: Date) -> String {
-        prefix + formatter.string(from: date) + ext
+    /// 放進檔名的裝置名稱：經 `BackupFileIO.fileNameSafe` 整理、去掉開頭的「.」（避免變成隱藏檔），空的用 "device"
+    static func sanitizedDeviceName(_ name: String) -> String {
+        var cleaned = Substring(BackupFileIO.fileNameSafe(name))
+        while cleaned.hasPrefix(".") { cleaned = cleaned.dropFirst() }
+        let result = cleaned.trimmingCharacters(in: .whitespaces)
+        return result.isEmpty ? "device" : result
     }
 
-    /// 由 "Tilli-yyyyMMdd-HHmmss.tilli" 解析建立時間；格式不符回傳 nil
-    static func createdAt(fromFileName name: String) -> Date? {
+    static func fileName(for date: Date, deviceName: String) -> String {
+        prefix + sanitizedDeviceName(deviceName) + "-" + formatter.string(from: date) + ext
+    }
+
+    /// 解析 "Tilli-<裝置>-yyyyMMdd-HHmmss.tilli"（裝置名稱可含「-」）或舊格式 "Tilli-yyyyMMdd-HHmmss.tilli"；
+    /// 格式不符回傳 nil
+    static func parse(fileName name: String) -> (createdAt: Date, deviceName: String?)? {
         guard name.hasPrefix(prefix), name.hasSuffix(ext) else { return nil }
-        let stamp = String(name.dropFirst(prefix.count).dropLast(ext.count))
-        return formatter.date(from: stamp)
+        let body = name.dropFirst(prefix.count).dropLast(ext.count)
+        guard body.count >= stampLength,
+              let date = formatter.date(from: String(body.suffix(stampLength))) else { return nil }
+        if body.count == stampLength { return (date, nil) }
+        let head = body.dropLast(stampLength)
+        guard head.count >= 2, head.hasSuffix("-") else { return nil }
+        return (date, String(head.dropLast()))
     }
 
     // MARK: - 寫、列、讀、刪
 
     @discardableResult
-    func write(_ data: Data, createdAt: Date) throws -> URL {
+    func write(_ data: Data, createdAt: Date, deviceName: String) throws -> URL {
         guard let directory else { throw BackupStoreError.unavailable }
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        let url = directory.appendingPathComponent(Self.fileName(for: createdAt))
+        let url = directory.appendingPathComponent(Self.fileName(for: createdAt, deviceName: deviceName))
         try data.write(to: url, options: .atomic)
         return url
     }
@@ -102,11 +121,12 @@ final class BackupStore {
         var files: [BackupFile] = []
         for name in names {
             let url = directory.appendingPathComponent(name)
-            if let date = Self.createdAt(fromFileName: name) {
-                files.append(BackupFile(url: url, createdAt: date, isDownloaded: true))
-            } else if let real = Self.placeholderTarget(of: name),
-                      let date = Self.createdAt(fromFileName: real) {
-                files.append(BackupFile(url: url, createdAt: date, isDownloaded: false))
+            if let parsed = Self.parse(fileName: name) {
+                files.append(BackupFile(url: url, createdAt: parsed.createdAt, deviceName: parsed.deviceName,
+                                        isDownloaded: true))
+            } else if let real = Self.placeholderTarget(of: name), let parsed = Self.parse(fileName: real) {
+                files.append(BackupFile(url: url, createdAt: parsed.createdAt, deviceName: parsed.deviceName,
+                                        isDownloaded: false))
             }
         }
         return files.sorted { $0.createdAt > $1.createdAt }
@@ -121,8 +141,9 @@ final class BackupStore {
     /// 讀檔內容。佔位檔先要求 iCloud 下載，輪詢到檔案出現；逾時拋 downloadTimedOut。
     func read(_ file: BackupFile) async throws -> Data {
         if file.isDownloaded { return try Data(contentsOf: file.url) }
+        let name = file.url.lastPathComponent
         let realURL = file.url.deletingLastPathComponent()
-            .appendingPathComponent(Self.fileName(for: file.createdAt))
+            .appendingPathComponent(Self.placeholderTarget(of: name) ?? name)
         try? fileManager.startDownloadingUbiquitousItem(at: realURL)
         let deadline = Date().addingTimeInterval(downloadTimeout)
         while !fileManager.fileExists(atPath: realURL.path) {
@@ -132,9 +153,13 @@ final class BackupStore {
         return try Data(contentsOf: realURL)
     }
 
-    /// 只留最新的 keep 份，其餘刪除（失敗略過）
-    func prune(keep: Int) {
-        for file in list().dropFirst(max(keep, 0)) {
+    /// 只留最新的 keep 份，其餘刪除（失敗略過）。
+    /// 給 `deviceName` 時只算、只刪這台的檔（iCloud 資料夾可能有同一個 Apple ID 其他裝置的備份）；
+    /// nil 時算整個資料夾（本機資料夾只有這台的檔）
+    func prune(keep: Int, deviceName: String? = nil) {
+        let mine = deviceName.map(Self.sanitizedDeviceName)
+        let candidates = list().filter { mine == nil || $0.deviceName == mine }
+        for file in candidates.dropFirst(max(keep, 0)) {
             try? fileManager.removeItem(at: file.url)
         }
     }

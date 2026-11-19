@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  App 切到背景時的自動備份：開關打開、iCloud 可用、有新資料（最新的 updatedAt 或匯入時間）且距上次滿一小時，
-//  才在背景 context 匯出整份資料寫進 iCloud 並保留最近 7 份。
+//  才在背景 context 匯出整份資料寫進 iCloud（檔名帶這台的裝置名稱），這台的備份保留最近 7 份（不動其他裝置的）。
 //  全程在背景執行，不擋結帳；任何失敗都只略過，不拋錯。
 //
 
@@ -66,7 +66,7 @@ enum AutoBackupScheduler {
         let lastBackup = lastBackupAt(defaults: defaults)
         let lastLocalChange = lastLocalDataChangeAt(defaults: defaults)
         let appVersion = Bundle.main.appVersion
-        let deviceName = DeviceName.current()
+        let deviceName = DeviceName.current(defaults: defaults)
 
         let data: Data? = await context.perform {
             let latest = AutoBackupPolicy.latestChange(dataUpdatedAt: latestChangeAt(context: context),
@@ -85,11 +85,11 @@ enum AutoBackupScheduler {
         guard let data else { return false }
 
         do {
-            try store.write(data, createdAt: now)
+            try store.write(data, createdAt: now, deviceName: deviceName)
         } catch {
             return false
         }
-        store.prune(keep: AutoBackupPolicy.keepCount)
+        store.prune(keep: AutoBackupPolicy.keepCount, deviceName: deviceName)
         defaults.set(now, forKey: lastBackupKey)
         return true
     }

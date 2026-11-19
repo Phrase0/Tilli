@@ -44,12 +44,16 @@ enum BackupFileIO {
         return f
     }()
 
-    /// 分享用檔名：「Tilli-<名稱>-yyyyMMdd.tilli」；名稱裡不能放進檔名的字元換成「-」
-    static func shareFileName(title: String, date: Date) -> String {
+    /// 檔名裡的一段文字：不能放進檔名的字元換成「-」，去掉頭尾空白（分享檔名、備份檔名共用）
+    static func fileNameSafe(_ text: String) -> String {
         let unsafe = CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.newlines)
-        let cleaned = title.components(separatedBy: unsafe).joined(separator: "-")
+        return text.components(separatedBy: unsafe).joined(separator: "-")
             .trimmingCharacters(in: .whitespaces)
-        return "Tilli-\(cleaned)-\(dayFormatter.string(from: date)).\(BackupCodec.fileExtension)"
+    }
+
+    /// 分享用檔名：「Tilli-<名稱>-yyyyMMdd.tilli」；名稱經 `fileNameSafe` 整理
+    static func shareFileName(title: String, date: Date) -> String {
+        "Tilli-\(fileNameSafe(title))-\(dayFormatter.string(from: date)).\(BackupCodec.fileExtension)"
     }
 
     /// 寫進暫存目錄裡獨立的子資料夾（同名檔不互相覆蓋），回傳交給分享面板的 URL

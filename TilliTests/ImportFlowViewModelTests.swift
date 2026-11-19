@@ -225,6 +225,27 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertEqual(BackupStore(directory: iCloudDir).list().count, 1)
     }
 
+    /// R17：還原前備份的檔名帶這台的裝置名稱；寫 iCloud 時只刪這台超過 7 份的舊檔
+    func testPreRestoreBackupNamesDeviceAndPrunesOnlyThisDeviceInICloud() async throws {
+        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        DeviceName.set("小美的 iPhone", defaults: defaults)
+        let iCloud = BackupStore(directory: iCloudDir)
+        for i in 1...7 {
+            try iCloud.write(Data([1]), createdAt: t(Double(-i) * 60), deviceName: "老闆的 iPad")
+            try iCloud.write(Data([2]), createdAt: t(Double(-i) * 60 + 1), deviceName: "小美的 iPhone")
+        }
+        makeEvent(context, title: "南港")
+        let vm = makeViewModel(try BackupCodec.encode(try export()))
+        vm.requestOverwrite()
+        await vm.confirmOverwrite()
+
+        XCTAssertEqual(BackupStore(directory: localDir).list().first?.deviceName, "小美的 iPhone")
+        let cloud = iCloud.list()
+        XCTAssertEqual(cloud.filter { $0.deviceName == "小美的 iPhone" }.count, 7)
+        XCTAssertEqual(cloud.first { $0.deviceName == "小美的 iPhone" }?.createdAt, now)
+        XCTAssertEqual(cloud.filter { $0.deviceName == "老闆的 iPad" }.count, 7, "另一台的備份不動")
+    }
+
     // MARK: - 合併：確認清單
 
     func testDeletionGroupsByEventWithQRCodesLast() async throws {

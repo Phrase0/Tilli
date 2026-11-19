@@ -40,6 +40,15 @@ final class AutoBackupTests: XCTestCase {
         qr.updatedAt = updatedAt
     }
 
+    /// async 測試不在主執行緒：在 viewContext 自己的佇列建 fixture 並存檔
+    private func seedQR(_ container: NSPersistentContainer, updatedAt: Date) throws {
+        let context = container.viewContext
+        try context.performAndWait {
+            makeQR(context, updatedAt: updatedAt)
+            try context.save()
+        }
+    }
+
     func testDisabledByDefaultAndNeverBacksUpWhenOff_80b() {
         XCTAssertFalse(AutoBackupSetting.isEnabled(defaults: defaults))
         XCTAssertFalse(AutoBackupPolicy.shouldBackup(
@@ -48,7 +57,7 @@ final class AutoBackupTests: XCTestCase {
 
     func testTurningOffKeepsExistingBackups_80b() async throws {
         let store = BackupStore(directory: dir)
-        _ = try store.write(Data([1]), createdAt: now)
+        _ = try store.write(Data([1]), createdAt: now, deviceName: "iPhone")
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         AutoBackupSetting.setEnabled(false, defaults: defaults)
         XCTAssertFalse(AutoBackupSetting.isEnabled(defaults: defaults))
@@ -97,9 +106,7 @@ final class AutoBackupTests: XCTestCase {
 
     func testRunWritesBackupAndRecordsTime() async throws {
         let container = TestStore.makeInMemoryContainer()
-        let context = container.viewContext
-        makeQR(context, updatedAt: now.addingTimeInterval(-100))
-        try context.save()
+        try seedQR(container, updatedAt: now.addingTimeInterval(-100))
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         let store = BackupStore(directory: dir)
 
@@ -129,8 +136,7 @@ final class AutoBackupTests: XCTestCase {
     /// 18:00 自動備份後，20:00 合併幫手的交易（帶舊時間）→ 下次進背景要再備份
     func testImportAfterLastBackupTriggersNextAutoBackup() async throws {
         let container = TestStore.makeInMemoryContainer()
-        makeQR(container.viewContext, updatedAt: now.addingTimeInterval(-100))
-        try container.viewContext.save()
+        try seedQR(container, updatedAt: now.addingTimeInterval(-100))
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         defaults.set(now, forKey: AutoBackupScheduler.lastBackupKey)
         let store = BackupStore(directory: dir)
@@ -144,6 +150,27 @@ final class AutoBackupTests: XCTestCase {
             now: now.addingTimeInterval(7200), container: container, store: store, defaults: defaults)
         XCTAssertTrue(after)
         XCTAssertEqual(store.list().count, 1)
+    }
+
+    /// R17：自動備份的檔名帶這台的裝置名稱，只刪這台超過 7 份的舊檔
+    func testRunPrunesOnlyThisDevicesBackups() async throws {
+        let container = TestStore.makeInMemoryContainer()
+        try seedQR(container, updatedAt: now.addingTimeInterval(-100))
+        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        DeviceName.set("小美的 iPhone", defaults: defaults)
+        let store = BackupStore(directory: dir)
+        for i in 1...7 {
+            _ = try store.write(Data([1]), createdAt: now.addingTimeInterval(Double(-i) * 7200), deviceName: "小美的 iPhone")
+            _ = try store.write(Data([2]), createdAt: now.addingTimeInterval(Double(-i) * 7200 + 60), deviceName: "老闆的 iPad")
+        }
+
+        let ran = await AutoBackupScheduler.runIfNeeded(now: now, container: container, store: store, defaults: defaults)
+
+        XCTAssertTrue(ran)
+        let files = store.list()
+        XCTAssertEqual(files.filter { $0.deviceName == "小美的 iPhone" }.count, 7)
+        XCTAssertEqual(files.first { $0.deviceName == "小美的 iPhone" }?.createdAt, now)
+        XCTAssertEqual(files.filter { $0.deviceName == "老闆的 iPad" }.count, 7, "另一台的備份不動")
     }
 
     func testLatestChangeIsMaxUpdatedAtAcrossEntities() throws {

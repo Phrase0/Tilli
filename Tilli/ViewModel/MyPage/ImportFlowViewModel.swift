@@ -319,12 +319,14 @@ final class ImportFlowViewModel: ObservableObject {
     }
 
     /// 還原前備份：一律寫本機；自動備份開關打開且 iCloud 可用時也寫 iCloud（失敗不擋）。
+    /// 檔名帶這台的裝置名稱；iCloud 只清這台的舊檔（可能有同一個 Apple ID 其他裝置的備份）。
     /// 本機寫不進去就不匯入。讀資料在主執行緒（viewContext），編碼與寫檔在背景。
     private func writePreRestoreBackup(at date: Date) async -> Bool {
         let current: BackupSnapshot
+        let deviceName = DeviceName.current(defaults: defaults)
         do {
             current = try BackupExporter.snapshot(scope: .full, context: context,
-                                                  deviceName: DeviceName.current(defaults: defaults),
+                                                  deviceName: deviceName,
                                                   appVersion: Bundle.main.appVersion, now: date)
         } catch {
             return false
@@ -336,13 +338,14 @@ final class ImportFlowViewModel: ObservableObject {
             let data: Data
             do {
                 data = try BackupCodec.encode(current)
-                try local.write(data, createdAt: date)
+                try local.write(data, createdAt: date, deviceName: deviceName)
             } catch {
                 return false
             }
             local.prune(keep: AutoBackupPolicy.keepCount)
-            if let iCloud, iCloud.isAvailable, (try? iCloud.write(data, createdAt: date)) != nil {
-                iCloud.prune(keep: AutoBackupPolicy.keepCount)
+            if let iCloud, iCloud.isAvailable,
+               (try? iCloud.write(data, createdAt: date, deviceName: deviceName)) != nil {
+                iCloud.prune(keep: AutoBackupPolicy.keepCount, deviceName: deviceName)
             }
             return true
         }.value

@@ -320,7 +320,7 @@ a { color: var(--accent); }
 <article class="card" id="page-BackupView">
   <header><h3>備份與還原</h3><code class="type">BackupView</code></header>
   <div class="desc"><p>「我的」→ 備份與還原。</p>
-<ul><li>「自動備份到 iCloud」開關（預設關，存 <code>UserDefaults</code>）；下方狀態：關閉時「自動備份已關閉」，打開時「上次備份：時間」，iCloud 不可用時「iCloud 未開啟」。</li><li>「匯出備份」：整個 App 產生 <code>Tilli-全部-yyyyMMdd.tilli</code>，跳分享面板。</li><li>「從備份還原」：列出本機的還原前備份與 iCloud 備份（新到舊，iCloud 未下載的點了先下載）；或「從檔案選擇」一個 <code>.tilli</code>。選了就開匯入流程。</li></ul></div>
+<ul><li>「自動備份到 iCloud」開關（預設關，存 <code>UserDefaults</code>）；下方狀態：關閉時「自動備份已關閉」，打開時「上次備份：時間」，iCloud 不可用時「iCloud 未開啟」。</li><li>「匯出備份」：整個 App 產生 <code>Tilli-全部-yyyyMMdd.tilli</code>，跳分享面板。</li><li>「從備份還原」：列出本機的還原前備份與 iCloud 備份（新到舊，iCloud 未下載的點了先下載；每列顯示來源與裝置名稱，例如「iCloud・店裡 iPad」，同一個 Apple ID 的其他裝置的備份也看得到）；或「從檔案選擇」一個 <code>.tilli</code>。選了先在背景讀檔與解碼（該列或按鈕顯示讀取中），再開匯入流程。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><code>匯入備份</code></dd>
@@ -331,8 +331,8 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-ImportFlowView">
   <header><h3>匯入備份</h3><code class="type">ImportFlowView</code></header>
-  <div class="desc"><p>匯入 <code>.tilli</code> 檔的流程視窗（從備份與還原，或從其他 App 點開 <code>.tilli</code>，冷啟動也可）。</p>
-<ul><li>先顯示檔案資訊（整個 App／場次名稱、來源裝置與時間、場次與交易數），選「合併」或「覆蓋」（兩種範圍都可覆蓋）。</li><li>覆蓋：先跳確認視窗。整個 App 列出會被取代的範圍；單一場次寫明只換這個場次，這台有檔案裡沒有的交易時加一行筆數。</li><li>合併：另一台刪除、這台還在的資料列成「另一台刪除了這些資料」清單（依場次分組，收款碼最後；有交易的場次預設不勾），下面提示有交易不能刪的商品、類別；接著「這些場次在這台已刪除，要復原嗎？」清單。沒有要問的就跳過。</li><li>寫入前任何一步取消都不寫入；寫入前先備份目前資料（本機，自動備份打開時也存 iCloud）。</li><li>結果：新增交易、商品數，「賣超過庫存」「價格跟目前不同」提示；這台還沒設定收銀裝置名稱時提醒去設定。</li><li>讀不懂的檔案顯示「檔案無法讀取」，格式比 App 新顯示「請更新 App 後再匯入」。</li><li>各步驟畫面在 <code>ImportFlowSteps.swift</code>。</li></ul></div>
+  <div class="desc"><p>匯入 <code>.tilli</code> 檔的流程視窗（從備份與還原，或從其他 App 點開 <code>.tilli</code>，冷啟動也可）。檔案先在背景讀取與解碼（從其他 App 點開時畫面中間顯示讀取中），視窗拿到的是解碼好的內容或錯誤。</p>
+<ul><li>先顯示檔案資訊（整個 App／場次名稱、來源裝置與時間、場次與交易數），選「合併」或「覆蓋」（兩種範圍都可覆蓋）。</li><li>覆蓋：先跳確認視窗。整個 App 列出會被取代的範圍；單一場次寫明只換這個場次，這台有檔案裡沒有的交易時加一行筆數。</li><li>合併：另一台刪除、這台還在的資料列成「另一台刪除了這些資料」清單（依場次分組，收款碼最後；有交易的場次預設不勾），下面提示有交易不能刪的商品、類別；接著「這些場次在這台已刪除，要復原嗎？」清單。沒有要問的就跳過。</li><li>寫入前任何一步取消都不寫入；寫入前先備份目前資料（本機，自動備份打開時也存 iCloud）。</li><li>結果：新增交易、商品數，「賣超過庫存」「價格跟目前不同」提示（金額依場次幣別）；這台還沒設定收銀裝置名稱時提醒去設定。</li><li>讀不懂的檔案顯示「檔案無法讀取」，格式比 App 新顯示「請更新 App 後再匯入」。</li><li>各步驟畫面在 <code>ImportFlowSteps.swift</code>。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>備份與還原</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -1293,6 +1293,7 @@ a { color: var(--accent); }
   BackupMerger --&gt; BackupSnapshot
   BackupMerger --&gt; TransactionIndex
   BackupSnapshot --&gt; BackupCodec
+  BackupStore --&gt; BackupFileIO
   BackupView --&gt; BackupViewModel
   BackupView --&gt; ImportFlowView
   BackupViewModel --&gt; AutoBackupPolicy

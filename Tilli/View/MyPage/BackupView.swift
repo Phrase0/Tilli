@@ -141,8 +141,7 @@ struct BackupView: View {
                         .font(DesignSystem.Typography.body)
                         .foregroundColor(DesignSystem.ColorToken.ink)
                     HStack(spacing: DesignSystem.Spacing.xs) {
-                        // 這台手機／iCloud
-                        Text(entry.source == .local ? "backupSourceLocal" : "backupSourceICloud")
+                        Text(verbatim: viewModel.subtitle(for: entry))
                         if !entry.file.isDownloaded {
                             // 尚未下載
                             Text("backupNotDownloaded")

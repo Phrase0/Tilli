@@ -169,8 +169,10 @@ struct POSView: View {
 | `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | （新）場次內套餐、折扣 JSON 的讀寫：JSON 內保留已刪除項目，寫入時比對標 `deletedAt`、有變更才更新 `updatedAt` | 自己 decode／encode `bundlesData`、`discountsData`；讀取端沒過濾 `deletedAt` |
 | `RecentlyDeleted` | `Service/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則：`isListed`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `BackupMerger`（`propose`／`resolve`／`defaultDecision`）＋`BackupTimestamp` | `Service/Backup/BackupMerger.swift` | （新）備份合併規則的唯一實作（2026-11-18 第 2 批）：純函式，兩份 `BackupSnapshot` 進、合併後快照與「另一台刪除了」「要復原嗎？」清單出；流水帳以 id 聯集，文件類依 spec §9.2；時間一律用 `BackupTimestamp` 比到毫秒 | 在 Importer／VM 自己比 `updatedAt`、`deletedAt` 決定誰勝或要不要問；直接用 `>` 比合併兩邊的時間（CoreData 微秒、檔案毫秒，會把同一份資料誤判成較新）；合併時自己刪資料（刪除、復原一律交給 `SoftDeleteOps`） |
-| `PriceMismatchFinder` | `Service/Backup/PriceMismatchFinder.swift` | （新）匯入結果的「價格跟目前不同」（spec §9.5）：只比新併入的交易，同場次、同商品、同快照單價合成一列，差額用 `MoneyHelper` | 在 VM／View 自己比對交易單價與商品價格、自己算差額；把已刪除商品或 B 原本就有的交易算進去 |
-| `BackupImporter`（`overwrite`／`overwriteEvent`／`localOnlyTransactionCount`／`applyMerge`） | `Data/Backup/BackupImporter.swift` | （新）備份匯入寫入的唯一實作（2026-11-18 第 2 批）：全部寫進 context → 一次 `save()`，失敗 `rollback` 並 throw `BackupError.writeFailed`；套餐照片檔、共用紀錄、`localDataDidChange` 都在存檔成功後才處理 | 匯入時分多次存檔；存檔前就寫入／刪除套餐照片；合併時自己刪資料或重算庫存（一律 `SoftDeleteOps`／`StockRecalculator`；刪商品／類別一律連帶 `BundleDeletionImpact`＋`SoftDeleteOps.applyBundleImpact`）；單一場次覆蓋直接蓋掉收款碼（同 id 取較新者、這台已刪的不救回）；匯入後不發 `localDataDidChange` |
+| `PriceMismatchFinder` | `Service/Backup/PriceMismatchFinder.swift` | （新）匯入結果的「價格跟目前不同」（spec §9.5）：只比新併入的交易，同場次、同商品、同快照單價合成一列，差額用 `MoneyHelper`；每列帶場次幣別，畫面用 `MoneyHelper.format(_:currency:)` 顯示（2026-11-19 最終審查） | 在 VM／View 自己比對交易單價與商品價格、自己算差額；把已刪除商品或 B 原本就有的交易算進去；價格文字寫死「元」或固定用 TWD |
+| `BackupImporter`（`overwrite`／`overwriteEvent`／`localOnlyTransactionCount`／`applyMerge`） | `Data/Backup/BackupImporter.swift` | （新）備份匯入寫入的唯一實作（2026-11-18 第 2 批）：全部寫進 context → 一次 `save()`，失敗 `rollback` 並 throw `BackupError.writeFailed`；套餐照片檔、共用紀錄、`localDataDidChange` 都在存檔成功後才處理；成功後 `AutoBackupScheduler.recordLocalDataChange`，下次自動備份才會包含匯入的資料（匯入的紀錄帶舊 `updatedAt`）；這台沒有的收款碼一律經 `BackupMerger.appendingNewQRCodes` 排在這台的後面 | 匯入時分多次存檔；存檔前就寫入／刪除套餐照片；合併時自己刪資料或重算庫存（一律 `SoftDeleteOps`／`StockRecalculator`；刪商品／類別一律連帶 `BundleDeletionImpact`＋`SoftDeleteOps.applyBundleImpact`）；單一場次覆蓋直接蓋掉收款碼（同 id 取較新者、這台已刪的不救回）；匯入後不發 `localDataDidChange`；匯入後不記資料變更時間；新收款碼直接用檔案的 `sortOrder` |
+| `BackupCodec`（`encode`／`decode`／`decodeResult`／`parseDate`）、`ImportFileRequest.decoding` | `Service/Backup/BackupCodec.swift`、`Data/Backup/BackupFileIO.swift` | （新）`.tilli` 編解碼的唯一實作（2026-11-19 最終審查）：日期共用一個格式化器，本 App 寫出的固定格式日期直接算；要打開匯入流程的檔案一律在背景解碼成 `ImportFileRequest` | 每個日期建一個 `ISO8601DateFormatter`；在主執行緒（含 `StateObject` 的 init）解碼 `.tilli`；把原始 `Data` 交給匯入流程 |
+| `BackupStore`（`write(_:createdAt:deviceName:)`／`list`／`prune(keep:deviceName:)`／`parse(fileName:)`） | `Data/Backup/BackupStore.swift` | （新）備份資料夾：檔名 `Tilli-<裝置名稱>-yyyyMMdd-HHmmss.tilli`（舊格式無裝置名稱照樣列出）；iCloud 資料夾同一個 Apple ID 的裝置共用，清舊檔一律給 `deviceName` 只清這台的（R17） | 在 iCloud 資料夾用不帶 `deviceName` 的 `prune`（會刪到別台的備份）；自己拼或解析備份檔名 |
 | `SharedEventRegistry`（`markShared`／`lastSharedAt`／`isShared`） | `Utilities/SharedEventRegistry.swift` | （新）「共用中的場次」紀錄（spec §7.4）：場次 id → 最後一次匯出／匯入時間，只存 UserDefaults；共用中 = 有紀錄且今天 ≤ 結束日期（沒有結束日期 = 還沒結束） | 把共用紀錄寫進 CoreData／場次資料（會改 `updatedAt`、干擾合併）或放進備份；自己讀寫 UserDefaults 或自己判斷場次結束了沒 |
 | `SuccessHUD` | `View/Components/SuccessHUD.swift` | （新）畫面正中間的成功方塊（綠勾＋標題＋金額），目前用於 POS「付款完成」（2026-11-05） | 自己畫置中的成功提示；綠色勾勾只用於結帳完成（DESIGN.md 市集綠規則） |
 
@@ -188,6 +190,10 @@ struct POSView: View {
    結帳（交易＋銷售出庫＋庫存）、作廢（作廢紀錄＋回流＋庫存）、新增／編輯商品（商品＋異動）各自只 `save` 一次，
    失敗時 rollback、什麼都不留，並讓使用者看到提示（結帳失敗留在付款頁）。
    原本分成多次存檔，任一步失敗庫存就和異動紀錄對不起來，且結帳失敗沒有任何提示。
+
+### 備份檔要容忍欄位缺少
+
+`TransactionModel`、`InventoryChangeModel` 會直接寫進 `.tilli` 備份檔（`Codable`）。**之後替這兩個 model（或它們內含的 `SummaryItemModel`、`AppliedDiscount`）新增欄位時，新欄位一律用 `decodeIfPresent` 讀並給預設值**：目前用的是合成的 `Decodable`，加欄位時要改寫成自訂 `init(from:)`。舊版 App 匯出的備份檔沒有這個 key 也要能讀；合成的 `Decodable` 遇到缺少的 key 會整份檔案讀不進來（顯示「檔案無法讀取」）。備份裡的其他記錄（`EventRecord`、`ProductRecord`…）已經是逐欄 `decodeIfPresent`，新增欄位照同樣寫法。
 
 ### 歷史快照 vs 冗餘欄位
 
@@ -514,3 +520,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-19 | 第 2 批 Task 6b：共用中場次改價提醒（商品單價、套餐／組合價格、折扣新增／修改／刪除、刪除套餐）；提醒由表單的上一頁在表單關閉後顯示，判斷一律走 `SharedEventRegistry.isShared` |
 | 2026-11-18 | 第 2 批 Task 4：「共用計算元件」表新增 `BackupImporter`（匯入一次存檔、失敗撤回）、`SharedEventRegistry`（共用中的場次只存 UserDefaults） |
 | 2026-11-19 | 第 2 批 Task 7：幫手來回整合測試（`HelperRoundTripTests`）；共用計算元件表無新增 |
+| 2026-11-19 | 第 2 批最終審查：「共用計算元件」表新增 `BackupCodec`（共用日期格式化器、背景解碼成 `ImportFileRequest`）、`BackupStore`（檔名含裝置名稱、iCloud 只清這台的舊檔）；更新 `BackupImporter`（匯入後記資料變更時間、新收款碼排在後面）、`PriceMismatchFinder`（帶幣別）；新增「備份檔要容忍欄位缺少」（新欄位用 `decodeIfPresent`） |
