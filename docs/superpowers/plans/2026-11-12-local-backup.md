@@ -262,7 +262,7 @@ func testListIncludesNotDownloadedPlaceholder()  // Review Focus 2：目錄有 "
 ```
 
 - [x] **Step 2–4:** 跑測試確認失敗 → 實作 → PASS
-- [ ] **Step 5: ⛔ 停下來，請使用者在 Xcode 設定 iCloud（需要使用者的開發者帳號，agent 不可代做、不可跳過）。** 把下列步驟原樣告訴使用者，等使用者回覆完成後才繼續：
+- [x] **Step 5: ⛔ 停下來，請使用者在 Xcode 設定 iCloud（需要使用者的開發者帳號，agent 不可代做、不可跳過）。** 把下列步驟原樣告訴使用者，等使用者回覆完成後才繼續：
   1. Xcode 打開 `Tilli.xcodeproj` → 左側選 Tilli 專案 → TARGETS 選 **Tilli** → **Signing & Capabilities**
   2. 確認 Team 是你的開發者帳號
   3. 按左上「**+ Capability**」→ 加入 **iCloud**
