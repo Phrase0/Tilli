@@ -3,7 +3,8 @@
 //  Tilli
 //
 //  App 切到背景時的自動備份：開關打開、iCloud 可用、有新資料（最新的 updatedAt 或匯入時間）且距上次滿一小時，
-//  才在背景 context 匯出整份資料寫進 iCloud（檔名帶這台的裝置名稱），這台的備份保留最近 7 份（不動其他裝置的）。
+//  才在背景 context 匯出整份資料寫進 iCloud（檔名 Tilli-<裝置>-auto-<時間>.tilli），這台的自動備份保留最近 7 份
+//  （不動其他裝置的、也不動還原前備份）。寫完記下時間與檔名，發 `autoBackupDidFinish` 讓開著的備份頁更新。
 //  全程在背景執行，不擋結帳；任何失敗都只略過，不拋錯。
 //
 
@@ -11,8 +12,16 @@ import Foundation
 import CoreData
 import UIKit
 
+extension Notification.Name {
+    /// 自動備份寫完（在主執行緒發出）
+    static let autoBackupDidFinish = Notification.Name("autoBackupDidFinish")
+}
+
 enum AutoBackupScheduler {
     static let lastBackupKey = "lastAutoBackupAt"
+    static let lastBackupFileNameKey = "lastAutoBackupFileName"
+    /// 上次還原前備份的檔名（匯入流程寫入）
+    static let lastPreRestoreFileNameKey = "lastPreRestoreBackupFileName"
     /// 匯入成功的時間（匯入的紀錄帶著舊的 updatedAt，要另外記）
     static let lastLocalDataChangeKey = "lastLocalDataChangeAt"
 
@@ -84,13 +93,18 @@ enum AutoBackupScheduler {
         }
         guard let data else { return false }
 
+        let url: URL
         do {
-            try store.write(data, createdAt: now, deviceName: deviceName)
+            url = try store.write(data, kind: .auto, createdAt: now, deviceName: deviceName)
         } catch {
             return false
         }
-        store.prune(keep: AutoBackupPolicy.keepCount, deviceName: deviceName)
+        store.prune(keep: AutoBackupPolicy.keepCount, kind: .auto, deviceName: deviceName)
         defaults.set(now, forKey: lastBackupKey)
+        defaults.set(url.lastPathComponent, forKey: lastBackupFileNameKey)
+        await MainActor.run {
+            NotificationCenter.default.post(name: .autoBackupDidFinish, object: nil)
+        }
         return true
     }
 

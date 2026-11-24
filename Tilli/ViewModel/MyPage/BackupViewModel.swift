@@ -2,66 +2,61 @@
 //  BackupViewModel.swift
 //  Tilli
 //
-//  「我的」頁的備份區：自動備份開關與狀態、匯出整個 App、列出可還原的備份（本機＋iCloud），
-//  讀取選到的備份或「檔案」裡的 .tilli，在背景解碼後交給匯入流程。
+//  「我的」頁的備份區：自動備份開關與狀態（上次備份時間與檔名、上次還原前備份的檔名）、匯出整個 App、
+//  「從檔案選擇」一個 .tilli 在背景讀檔解碼後交給匯入流程。
+//  自動備份在背景寫完（`autoBackupDidFinish`）或 App 回到前景（View 呼叫 `load()`）時更新狀態。
 //
 
 import Foundation
 import CoreData
+import Combine
 
 @MainActor
 final class BackupViewModel: ObservableObject {
-
-    /// 「從備份還原」清單的一列
-    struct Entry: Identifiable, Equatable {
-        enum Source { case local, iCloud }
-        let file: BackupFile
-        let source: Source
-        var id: URL { file.url }
-    }
 
     enum ExportError: Error { case writeFailed }
 
     @Published private(set) var isAutoBackupEnabled: Bool
     @Published private(set) var status: BackupStatus
-    @Published private(set) var entries: [Entry] = []
     /// 匯出中（產生檔案）
     @Published private(set) var isExporting = false
-    /// 正在讀取（含 iCloud 下載）與解碼的備份
-    @Published private(set) var loadingEntryId: URL?
     /// 正在讀取與解碼從「檔案」選的 .tilli
     @Published private(set) var isReadingPickedFile = false
     /// 有值時打開分享面板
     @Published var shareItem: ShareFileItem?
+    /// 分享完成後顯示「匯出成功」
+    @Published var showExportSuccess = false
     /// 有值時打開匯入流程
     @Published var importRequest: ImportFileRequest?
     /// 有值時顯示錯誤提示
     @Published var errorMessage: String?
 
     private let context: NSManagedObjectContext
-    private let localStore: BackupStore
     private let resolveICloud: () async -> BackupStore
     private let defaults: UserDefaults
     private let now: () -> Date
-    private var iCloudStore: BackupStore?
+    private var iCloudAvailable = false
+    private var autoBackupObserver: AnyCancellable?
+    private var exportCompleted = false
 
     init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
-         localStore: BackupStore = .local(),
          resolveICloud: @escaping () async -> BackupStore = { await BackupStore.iCloud() },
          defaults: UserDefaults = .standard,
          now: @escaping () -> Date = Date.init) {
         self.context = context
-        self.localStore = localStore
         self.resolveICloud = resolveICloud
         self.defaults = defaults
         self.now = now
         isAutoBackupEnabled = AutoBackupSetting.isEnabled(defaults: defaults)
         status = BackupStatus.make(defaults: defaults, iCloudAvailable: false)
+        autoBackupObserver = NotificationCenter.default.publisher(for: .autoBackupDidFinish)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refresh() }
     }
 
-    /// 解析 iCloud（第一次較慢），更新狀態與備份清單
+    /// 重新確認 iCloud 是否可用（可能剛在設定裡打開或關掉）並更新狀態
     func load() async {
-        if iCloudStore == nil { iCloudStore = await resolveICloud() }
+        iCloudAvailable = await resolveICloud().isAvailable
         refresh()
     }
 
@@ -72,11 +67,8 @@ final class BackupViewModel: ObservableObject {
     }
 
     private func refresh() {
-        let iCloudAvailable = iCloudStore?.isAvailable ?? false
+        isAutoBackupEnabled = AutoBackupSetting.isEnabled(defaults: defaults)
         status = BackupStatus.make(defaults: defaults, iCloudAvailable: iCloudAvailable)
-        let local = localStore.list().map { Entry(file: $0, source: .local) }
-        let cloud = (iCloudStore?.list() ?? []).map { Entry(file: $0, source: .iCloud) }
-        entries = (local + cloud).sorted { $0.file.createdAt > $1.file.createdAt }
     }
 
     // MARK: - 狀態文字
@@ -99,14 +91,14 @@ final class BackupViewModel: ObservableObject {
         return String.localized("backupStatusLast \(DateFormatter.dateTime.string(from: last))")
     }
 
-    /// 清單一列的第二行：「這台手機」／「iCloud」，檔名有裝置名稱時接「・<裝置名稱>」
-    func subtitle(for entry: Entry) -> String {
-        let source = entry.source == .local
-            ? String.localized("backupSourceLocal")   // 這台手機
-            : String.localized("backupSourceICloud")  // iCloud
-        guard let device = entry.file.deviceName else { return source }
-        return source + "・" + device
+    /// 狀態下方的檔名：開關打開、iCloud 可用且備份過時才有
+    var lastBackupFileName: String? {
+        guard status.isEnabled, status.iCloudAvailable, status.lastBackupAt != nil else { return nil }
+        return status.lastBackupFileName
     }
+
+    /// 上次還原前備份的檔名（沒還原過為 nil）
+    var lastPreRestoreFileName: String? { status.lastPreRestoreFileName }
 
     // MARK: - 匯出
 
@@ -127,35 +119,31 @@ final class BackupViewModel: ObservableObject {
     /// 整個 App 的 .tilli 暫存檔：讀資料在主執行緒（viewContext），編碼與寫檔在背景
     func makeExportFile() async throws -> URL {
         let date = now()
+        let deviceName = DeviceName.current(defaults: defaults)
         do {
             let snapshot = try BackupExporter.snapshot(scope: .full, context: context,
-                                                       deviceName: DeviceName.current(defaults: defaults),
+                                                       deviceName: deviceName,
                                                        appVersion: Bundle.main.appVersion, now: date)
-            // 全部
             return try await BackupFileIO.writeShareFileInBackground(
-                snapshot, title: String.localized("backupFileNameAll"), date: date)
+                snapshot, title: BackupFileIO.fullExportTitle(deviceName: deviceName), date: date)
         } catch {
             throw ExportError.writeFailed
         }
     }
 
-    // MARK: - 還原
-
-    /// 點清單上的備份：讀取（iCloud 未下載的先下載）、背景解碼後打開匯入流程
-    func open(_ entry: Entry) async {
-        guard loadingEntryId == nil else { return }
-        loadingEntryId = entry.id
-        defer { loadingEntryId = nil }
-        do {
-            importRequest = await ImportFileRequest.decoding(try await read(entry))
-        } catch BackupStoreError.downloadTimedOut {
-            // iCloud 下載逾時，請稍後再試
-            errorMessage = String.localized("backupDownloadTimedOut")
-        } catch {
-            // 檔案無法讀取
-            errorMessage = String.localized("importErrorUnreadable")
-        }
+    /// 分享面板回報結果：真的傳出或存好才記下，等面板關掉後（`shareSheetDismissed`）顯示「匯出成功」
+    func shareFinished(completed: Bool) {
+        exportCompleted = completed
+        shareItem = nil
     }
+
+    /// 分享面板關掉後才跳提示（面板還在關閉時跳不出來）
+    func shareSheetDismissed() {
+        if exportCompleted { showExportSuccess = true }
+        exportCompleted = false
+    }
+
+    // MARK: - 還原
 
     /// 「從檔案選擇」選完：背景讀檔與解碼後打開匯入流程
     func importPickedFile(_ result: Result<URL, Error>) async {
@@ -167,21 +155,10 @@ final class BackupViewModel: ObservableObject {
             let data = try await Task.detached(priority: .userInitiated) {
                 try BackupFileIO.readExternal(url)
             }.value
-            importRequest = await ImportFileRequest.decoding(data)
+            importRequest = await ImportFileRequest.decoding(data, sourceFileName: url.lastPathComponent)
         } catch {
             // 檔案無法讀取
             errorMessage = String.localized("importErrorUnreadable")
-        }
-    }
-
-    /// 讀取清單上的備份（iCloud 未下載的會先下載）
-    private func read(_ entry: Entry) async throws -> Data {
-        switch entry.source {
-        case .local:
-            return try await localStore.read(entry.file)
-        case .iCloud:
-            guard let iCloudStore else { throw BackupStoreError.unavailable }
-            return try await iCloudStore.read(entry.file)
         }
     }
 }

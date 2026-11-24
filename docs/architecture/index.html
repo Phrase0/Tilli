@@ -320,7 +320,7 @@ a { color: var(--accent); }
 <article class="card" id="page-BackupView">
   <header><h3>備份與還原</h3><code class="type">BackupView</code></header>
   <div class="desc"><p>「我的」→ 備份與還原。</p>
-<ul><li>「自動備份到 iCloud」開關（預設關，存 <code>UserDefaults</code>）；下方狀態：關閉時「自動備份已關閉」，打開時「上次備份：時間」，iCloud 不可用時「iCloud 未開啟」。</li><li>「匯出備份」：整個 App 產生 <code>Tilli-全部-yyyyMMdd.tilli</code>，跳分享面板。</li><li>「從備份還原」：列出本機的還原前備份與 iCloud 備份（新到舊，iCloud 未下載的點了先下載；每列顯示來源與裝置名稱，例如「iCloud・店裡 iPad」，同一個 Apple ID 的其他裝置的備份也看得到）；或「從檔案選擇」一個 <code>.tilli</code>。選了先在背景讀檔與解碼（該列或按鈕顯示讀取中），再開匯入流程。</li></ul></div>
+<ul><li>「自動備份到 iCloud」開關（預設關，存 <code>UserDefaults</code>）；下方狀態：關閉時「自動備份已關閉」，打開時「上次備份：時間」與上次備份的檔名，iCloud 不可用時「iCloud 未開啟」。自動備份在背景寫完、或 App 回到前景時，狀態馬上更新。</li><li>「匯出備份」：整個 App 產生 <code>Tilli-&lt;裝置名稱&gt;-all-yyyyMMdd_HHmmss.tilli</code>（手機所在地時間），跳分享面板；分享完成後跳「匯出成功」。</li><li>「從檔案選擇」一個 <code>.tilli</code>：先在背景讀檔與解碼（按鈕顯示讀取中），再開匯入流程。App 內不列備份清單；說明文字寫出自動備份（iCloud 雲碟 › Tilli）與還原前備份（我的 iPhone › Tilli）的位置，並顯示上次還原前備份的檔名。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><code>匯入備份</code></dd>
@@ -337,7 +337,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>備份與還原</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>ImportFlowViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupCodec</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupImporter</code> <code>BackupMerger</code> <code>BackupSnapshot</code> <code>BackupStore</code> <code>CDProductEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataClass</code> <code>Persistence</code> <code>PriceMismatchFinder</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>AutoBackupScheduler</code> <code>BackupCodec</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupImporter</code> <code>BackupMerger</code> <code>BackupSnapshot</code> <code>BackupStore</code> <code>CDProductEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataClass</code> <code>Persistence</code> <code>PriceMismatchFinder</code></dd>
     
   </dl>
 </article>
@@ -584,9 +584,12 @@ a { color: var(--accent); }
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
     BackupFileIO[&quot;BackupFileIO&quot;]
+    BackupStore[&quot;BackupStore&quot;]
   end
   BackupCodec --&gt; BackupSnapshot
+  BackupFileIO --&gt; BackupStore
   BackupSnapshot --&gt; BackupCodec
+  BackupStore --&gt; BackupFileIO
   OpenedFileViewModel --&gt; BackupCodec
   OpenedFileViewModel --&gt; BackupFileIO
   OpenedFileViewModel --&gt; BackupSnapshot
@@ -636,6 +639,7 @@ a { color: var(--accent); }
     direction TB
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
+    BackupStore[&quot;BackupStore&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
@@ -670,7 +674,9 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDTransactionEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
   BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
+  BackupFileIO --&gt; BackupStore
   BackupSnapshot --&gt; BackupCodec
+  BackupStore --&gt; BackupFileIO
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
@@ -1278,6 +1284,7 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDTransactionEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
   BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
+  BackupFileIO --&gt; BackupStore
   BackupImporter --&gt; AutoBackupScheduler
   BackupImporter --&gt; BackupExporter
   BackupImporter --&gt; CDCategoryEntity_CoreDataClass
@@ -1326,6 +1333,7 @@ a { color: var(--accent); }
   ImportFlowView --&gt; ImportFlowSteps
   ImportFlowView --&gt; ImportFlowViewModel
   ImportFlowViewModel --&gt; AutoBackupPolicy
+  ImportFlowViewModel --&gt; AutoBackupScheduler
   ImportFlowViewModel --&gt; BackupCodec
   ImportFlowViewModel --&gt; BackupExporter
   ImportFlowViewModel --&gt; BackupImporter

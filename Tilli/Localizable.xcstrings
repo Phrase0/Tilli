@@ -8295,6 +8295,40 @@
         }
       }
     },
+    "backupLastPreRestore %@" : {
+      "comment" : "上次還原前備份：%@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last pre-restore backup: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次還原前備份：%@"
+          }
+        }
+      }
+    },
+    "backupRestoreLocationHint" : {
+      "comment" : "自動備份在「檔案」App › iCloud 雲碟 › Tilli，還原前備份在「檔案」App › 我的 iPhone › Tilli。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto backups are in Files › iCloud Drive › Tilli. Pre-restore backups are in Files › On My iPhone › Tilli."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動備份在「檔案」App › iCloud 雲碟 › Tilli，還原前備份在「檔案」App › 我的 iPhone › Tilli。"
+          }
+        }
+      }
+    },
     "backupStatusLast %@" : {
       "comment" : "上次備份：%@",
       "localizations" : {
@@ -8330,18 +8364,52 @@
       }
     },
     "backupExportHint" : {
-      "comment" : "產生一個 .tilli 檔，可以用 AirDrop、LINE 傳送或存到「檔案」。",
+      "comment" : "產生一個 .tilli 檔，可以用 AirDrop 傳送或存到「檔案」。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Creates a .tilli file you can send with AirDrop or LINE, or save to Files."
+            "value" : "Creates a .tilli file you can send with AirDrop or save to Files."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "產生一個 .tilli 檔，可以用 AirDrop、LINE 傳送或存到「檔案」。"
+            "value" : "產生一個 .tilli 檔，可以用 AirDrop 傳送或存到「檔案」。"
+          }
+        }
+      }
+    },
+    "backupExportSuccess" : {
+      "comment" : "匯出成功",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export Successful"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出成功"
+          }
+        }
+      }
+    },
+    "backupExportSuccessMessage" : {
+      "comment" : "備份檔已匯出。在另一台手機開啟這個檔案即可還原。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup file has been exported. Open it on another device to restore."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份檔已匯出。在另一台手機開啟這個檔案即可還原。"
           }
         }
       }
@@ -8380,74 +8448,6 @@
         }
       }
     },
-    "backupRestoreEmpty" : {
-      "comment" : "還沒有備份",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No backups yet"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒有備份"
-          }
-        }
-      }
-    },
-    "backupSourceLocal" : {
-      "comment" : "這台手機",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On this phone"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台手機"
-          }
-        }
-      }
-    },
-    "backupSourceICloud" : {
-      "comment" : "iCloud",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud"
-          }
-        }
-      }
-    },
-    "backupNotDownloaded" : {
-      "comment" : "尚未下載",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not downloaded"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未下載"
-          }
-        }
-      }
-    },
     "backupChooseFile" : {
       "comment" : "從檔案選擇",
       "localizations" : {
@@ -8461,40 +8461,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從檔案選擇"
-          }
-        }
-      }
-    },
-    "backupFileNameAll" : {
-      "comment" : "全部（匯出檔名用）",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部"
-          }
-        }
-      }
-    },
-    "backupDownloadTimedOut" : {
-      "comment" : "iCloud 下載逾時，請稍後再試",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud download timed out. Please try again later."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud 下載逾時，請稍後再試"
           }
         }
       }
@@ -8631,6 +8597,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯出"
+          }
+        }
+      }
+    },
+    "exportEventSuccessMessage" : {
+      "comment" : "場次檔已匯出。在另一台手機開啟這個檔案即可匯入。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The event file has been exported. Open it on another device to import."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場次檔已匯出。在另一台手機開啟這個檔案即可匯入。"
           }
         }
       }

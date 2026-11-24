@@ -365,3 +365,24 @@ func testDoubleVoidRestocksOnce()                     // M13 的自動版
 - [x] **Step 5: 文件** 更新上列檔案；`python3 scripts/build_docs.py --check` Expected: 通過。
 - [ ] **Step 6: 手動測試** 依 spec §12.2 執行 **M6–M16**（兩台實機或兩個模擬器），結果記進 `FEATURE_PLAN_V2.md` 第 2 批。
 - [x] **Step 7: Commit（先問使用者）** `"第 2 批：幫手來回整合測試、文件與手動測試紀錄"`
+
+### Task 8: 手動測試回饋：檔名、還原入口、狀態更新、匯出提示（spec §7.1–§7.3、§7.5，使用者 2026-11-24 決定）
+
+**Files:**
+- Modify: `Tilli/Extensions/DateFormatter.swift`（`fileTimestamp` 固定 `en_US_POSIX`，CSV 與備份共用）
+- Modify: `Tilli/Data/Backup/BackupStore.swift`（`Kind`：auto／before-restore；檔名 §7.5；本機改放 App `Documents/`；拿掉列表、讀取、下載；`prune` 依種類與建立時間，可保護正在匯入的檔）
+- Modify: `Tilli/Data/Backup/BackupFileIO.swift`（分享檔名帶時間）
+- Modify: `Tilli/Data/Backup/AutoBackupScheduler.swift`（記上次備份檔名、寫完發 `autoBackupDidFinish`）
+- Modify: `Tilli/ViewModel/MyPage/BackupViewModel.swift`、`Tilli/View/MyPage/BackupView.swift`（拿掉備份清單；顯示上次備份與上次還原前備份檔名；收到通知與回到前景時更新；匯出成功 alert）
+- Modify: `Tilli/ViewModel/MyPage/ImportFlowViewModel.swift`（還原前備份用 before-restore 檔名、記檔名、保護正在匯入的檔）
+- Modify: `Tilli/ViewModel/EventsPage/ExportEventViewModel.swift`、`Tilli/View/EventsPage/ExportEventView.swift`（匯出成功 alert）
+- Modify: `Tilli/Info.plist`（`UIFileSharingEnabled`、`LSSupportsOpeningDocumentsInPlace` 打開，還原前備份出現在「檔案」App › 我的 iPhone › Tilli）
+- Modify: `Tilli/Localizable.xcstrings`、`docs/architecture/pages.md`、`docs/plans/FEATURE_PLAN_V2.md`
+- Test: `TilliTests/BackupStoreTests.swift`、`TilliTests/AutoBackupTests.swift`、`TilliTests/BackupViewModelTests.swift`、`TilliTests/ImportFlowViewModelTests.swift`
+
+- [x] **Step 1: 測試**（spec §12.1 的 82、82b–82e）
+- [x] **Step 2: 實作** 上列檔案
+- [x] **Step 3: 全部測試、`python3 scripts/build_docs.py --check`**
+- [x] **Step 4: Commit** `"第 2 批：手動測試回饋：備份檔名用當地時間與種類、還原改從檔案選擇、自動備份後頁面即時更新、匯出成功提示"`
+- [ ] **Step 5: 手動測試** 重跑 M6、M7、M8b、M14b（含新增步驟）
+

@@ -2,13 +2,14 @@
 //  BackupView.swift
 //  Tilli
 //
-//  「我的 → 備份與還原」：自動備份到 iCloud 開關（預設關）與狀態、匯出整個 App、
-//  從備份還原（本機的還原前備份＋iCloud 備份，或從「檔案」選一個 .tilli）。
+//  「我的 → 備份與還原」：自動備份到 iCloud 開關（預設關）與狀態（上次備份時間與檔名）、匯出整個 App
+//  （分享完成跳「匯出成功」）、從「檔案」選一個 .tilli 還原（說明自動備份與還原前備份放在哪）。
 //
 
 import SwiftUI
 
 struct BackupView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var viewModel = BackupViewModel()
     @State private var showFileImporter = false
 
@@ -26,14 +27,26 @@ struct BackupView: View {
         .navigationTitle(String.localized("backupTitle"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await viewModel.load() } }
+        }
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.tilliBackup]) { result in
             Task { await viewModel.importPickedFile(result) }
         }
         .sheet(item: $viewModel.importRequest, onDismiss: { Task { await viewModel.load() } }) { request in
             ImportFlowView(request: request)
         }
-        .sheet(item: $viewModel.shareItem) { item in
-            ActivityViewController(activityItems: [item.url]) { _ in viewModel.shareItem = nil }
+        .sheet(item: $viewModel.shareItem, onDismiss: { viewModel.shareSheetDismissed() }) { item in
+            ActivityViewController(activityItems: [item.url]) { completed in
+                viewModel.shareFinished(completed: completed)
+            }
+        }
+        // 匯出成功
+        .alert("backupExportSuccess", isPresented: $viewModel.showExportSuccess) {
+            Button("commonConfirm") { }
+        } message: {
+            // 備份檔已匯出。在另一台手機開啟這個檔案即可還原。
+            Text("backupExportSuccessMessage")
         }
         .alert(
             viewModel.errorMessage ?? "",
@@ -60,6 +73,12 @@ struct BackupView: View {
             Text(verbatim: viewModel.statusText)
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.muted)
+            if let fileName = viewModel.lastBackupFileName {
+                Text(verbatim: fileName)
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+                    .textSelection(.enabled)
+            }
             // App 切到背景時自動備份，保留最近 7 份。
             Text("backupAutoHint")
                 .font(DesignSystem.Typography.caption)
@@ -101,19 +120,12 @@ struct BackupView: View {
             Text("backupRestoreSection")
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.muted)
+            restoreCard
+        }
+    }
 
-            if viewModel.entries.isEmpty {
-                // 還沒有備份
-                Text("backupRestoreEmpty")
-                    .font(DesignSystem.Typography.body)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
-                    .backupCard()
-            } else {
-                ForEach(viewModel.entries) { entry in
-                    entryRow(entry)
-                }
-            }
-
+    private var restoreCard: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
             Button {
                 showFileImporter = true
             } label: {
@@ -128,40 +140,18 @@ struct BackupView: View {
             }
             .buttonStyle(.plain)
             .disabled(viewModel.isReadingPickedFile)
-        }
-    }
-
-    private func entryRow(_ entry: BackupViewModel.Entry) -> some View {
-        Button {
-            Task { await viewModel.open(entry) }
-        } label: {
-            HStack(spacing: DesignSystem.Spacing.sm) {
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
-                    Text(verbatim: DateFormatter.dateTime.string(from: entry.file.createdAt))
-                        .font(DesignSystem.Typography.body)
-                        .foregroundColor(DesignSystem.ColorToken.ink)
-                    HStack(spacing: DesignSystem.Spacing.xs) {
-                        Text(verbatim: viewModel.subtitle(for: entry))
-                        if !entry.file.isDownloaded {
-                            // 尚未下載
-                            Text("backupNotDownloaded")
-                        }
-                    }
+            // 自動備份在「檔案」App › iCloud 雲碟 › Tilli，還原前備份在「檔案」App › 我的 iPhone › Tilli。
+            Text("backupRestoreLocationHint")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.ColorToken.muted)
+            if let fileName = viewModel.lastPreRestoreFileName {
+                // 上次還原前備份：%@
+                Text(verbatim: String.localized("backupLastPreRestore \(fileName)"))
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
-                }
-                Spacer()
-                if viewModel.loadingEntryId == entry.id {
-                    ProgressView()
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.muted)
-                }
+                    .textSelection(.enabled)
             }
-            .backupCard()
         }
-        .buttonStyle(.plain)
-        .disabled(viewModel.loadingEntryId != nil)
+        .backupCard()
     }
 }

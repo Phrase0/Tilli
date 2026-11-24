@@ -33,7 +33,7 @@ final class OpenedFileViewModel: ObservableObject {
         let read = self.read
         do {
             let data = try await Task.detached(priority: .userInitiated) { try read(url) }.value
-            importRequest = await ImportFileRequest.decoding(data, decode: decode)
+            importRequest = await ImportFileRequest.decoding(data, sourceFileName: url.lastPathComponent, decode: decode)
         } catch {
             showUnreadableAlert = true
         }

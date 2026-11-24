@@ -57,7 +57,7 @@ final class AutoBackupTests: XCTestCase {
 
     func testTurningOffKeepsExistingBackups_80b() async throws {
         let store = BackupStore(directory: dir)
-        _ = try store.write(Data([1]), createdAt: now, deviceName: "iPhone")
+        _ = try store.write(Data([1]), kind: .auto, createdAt: now, deviceName: "iPhone")
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         AutoBackupSetting.setEnabled(false, defaults: defaults)
         XCTAssertFalse(AutoBackupSetting.isEnabled(defaults: defaults))
@@ -65,7 +65,7 @@ final class AutoBackupTests: XCTestCase {
             now: now.addingTimeInterval(7200), container: TestStore.makeInMemoryContainer(),
             store: store, defaults: defaults)
         XCTAssertFalse(ran)
-        XCTAssertEqual(store.list().count, 1)
+        XCTAssertEqual(store.files(kind: .auto).count, 1)
     }
 
     func testBacksUpWhenNewerChangeAndIntervalElapsed_80() {
@@ -113,14 +113,16 @@ final class AutoBackupTests: XCTestCase {
         let ran = await AutoBackupScheduler.runIfNeeded(
             now: now, container: container, store: store, defaults: defaults)
         XCTAssertTrue(ran)
-        XCTAssertEqual(store.list().count, 1)
+        XCTAssertEqual(store.files(kind: .auto).count, 1)
         XCTAssertEqual(AutoBackupScheduler.lastBackupAt(defaults: defaults), now)
+        XCTAssertEqual(defaults.string(forKey: AutoBackupScheduler.lastBackupFileNameKey),
+                       store.files(kind: .auto).first?.fileName, "記下檔名給備份頁顯示")
 
         // 沒有新變更：不再備份
         let again = await AutoBackupScheduler.runIfNeeded(
             now: now.addingTimeInterval(7200), container: container, store: store, defaults: defaults)
         XCTAssertFalse(again)
-        XCTAssertEqual(store.list().count, 1)
+        XCTAssertEqual(store.files(kind: .auto).count, 1)
     }
 
     func testLatestChangeTakesNewerOfDataAndRecordedChange() {
@@ -149,7 +151,7 @@ final class AutoBackupTests: XCTestCase {
         let after = await AutoBackupScheduler.runIfNeeded(
             now: now.addingTimeInterval(7200), container: container, store: store, defaults: defaults)
         XCTAssertTrue(after)
-        XCTAssertEqual(store.list().count, 1)
+        XCTAssertEqual(store.files(kind: .auto).count, 1)
     }
 
     /// R17：自動備份的檔名帶這台的裝置名稱，只刪這台超過 7 份的舊檔
@@ -160,17 +162,30 @@ final class AutoBackupTests: XCTestCase {
         DeviceName.set("小美的 iPhone", defaults: defaults)
         let store = BackupStore(directory: dir)
         for i in 1...7 {
-            _ = try store.write(Data([1]), createdAt: now.addingTimeInterval(Double(-i) * 7200), deviceName: "小美的 iPhone")
-            _ = try store.write(Data([2]), createdAt: now.addingTimeInterval(Double(-i) * 7200 + 60), deviceName: "老闆的 iPad")
+            _ = try store.write(Data([1]), kind: .auto, createdAt: now.addingTimeInterval(Double(-i) * 7200), deviceName: "小美的 iPhone")
+            _ = try store.write(Data([2]), kind: .auto, createdAt: now.addingTimeInterval(Double(-i) * 7200 + 60), deviceName: "老闆的 iPad")
         }
 
         let ran = await AutoBackupScheduler.runIfNeeded(now: now, container: container, store: store, defaults: defaults)
 
         XCTAssertTrue(ran)
-        let files = store.list()
+        let files = store.files(kind: .auto)
         XCTAssertEqual(files.filter { $0.deviceName == "小美的 iPhone" }.count, 7)
-        XCTAssertEqual(files.first { $0.deviceName == "小美的 iPhone" }?.createdAt, now)
+        XCTAssertEqual(files.first { $0.deviceName == "小美的 iPhone" }?.fileName,
+                       BackupStore.fileName(kind: .auto, date: now, deviceName: "小美的 iPhone"))
         XCTAssertEqual(files.filter { $0.deviceName == "老闆的 iPad" }.count, 7, "另一台的備份不動")
+    }
+
+    /// 82d：寫完發 autoBackupDidFinish，開著的備份頁才會更新
+    func testRunPostsFinishNotification_82d() async throws {
+        let container = TestStore.makeInMemoryContainer()
+        try seedQR(container, updatedAt: now.addingTimeInterval(-100))
+        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        let posted = expectation(forNotification: .autoBackupDidFinish, object: nil)
+        let ran = await AutoBackupScheduler.runIfNeeded(
+            now: now, container: container, store: BackupStore(directory: dir), defaults: defaults)
+        XCTAssertTrue(ran)
+        await fulfillment(of: [posted], timeout: 2)
     }
 
     func testLatestChangeIsMaxUpdatedAtAcrossEntities() throws {

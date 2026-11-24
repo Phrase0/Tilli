@@ -63,11 +63,17 @@ struct ExportEventView: View {
                         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
                 }
             }
-            .sheet(item: $viewModel.shareItem) { item in
+            .sheet(item: $viewModel.shareItem, onDismiss: { viewModel.shareSheetDismissed() }) { item in
                 ActivityViewController(activityItems: [item.url]) { completed in
                     viewModel.shareFinished(completed: completed)
-                    if completed { dismiss() }
                 }
+            }
+            // 匯出成功
+            .alert("backupExportSuccess", isPresented: $viewModel.showExportSuccess) {
+                Button("commonConfirm") { dismiss() }
+            } message: {
+                // 場次檔已匯出。在另一台手機開啟這個檔案即可匯入。
+                Text("exportEventSuccessMessage")
             }
             .alert(
                 viewModel.errorMessage ?? "",

@@ -10,7 +10,7 @@ import Foundation
 enum AutoBackupPolicy {
     /// 兩次自動備份至少相隔的秒數（一小時）
     static let minInterval: TimeInterval = 3600
-    /// iCloud 上保留的備份份數
+    /// 自動備份、還原前備份各保留的份數（每台各算）
     static let keepCount = 7
 
     /// 「最後一次資料變更」：資料裡最新的 updatedAt 與另外記下的變更時間（匯入）取較新者。
@@ -52,11 +52,17 @@ enum AutoBackupSetting {
 struct BackupStatus: Equatable {
     let isEnabled: Bool
     let lastBackupAt: Date?
+    /// 上次自動備份的檔名
+    let lastBackupFileName: String?
+    /// 上次還原前備份的檔名
+    let lastPreRestoreFileName: String?
     let iCloudAvailable: Bool
 
     static func make(defaults: UserDefaults = .standard, iCloudAvailable: Bool) -> BackupStatus {
         BackupStatus(isEnabled: AutoBackupSetting.isEnabled(defaults: defaults),
                      lastBackupAt: AutoBackupScheduler.lastBackupAt(defaults: defaults),
+                     lastBackupFileName: defaults.string(forKey: AutoBackupScheduler.lastBackupFileNameKey),
+                     lastPreRestoreFileName: defaults.string(forKey: AutoBackupScheduler.lastPreRestoreFileNameKey),
                      iCloudAvailable: iCloudAvailable)
     }
 }

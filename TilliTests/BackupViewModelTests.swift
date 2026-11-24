@@ -2,7 +2,8 @@
 //  BackupViewModelTests.swift
 //  TilliTests
 //
-//  「我的 → 備份與還原」：匯出整個 App、讀取備份與外部檔案、狀態文字；
+//  「我的 → 備份與還原」：匯出整個 App（檔名、分享完成才提示成功）、讀取「檔案」選的 .tilli、
+//  狀態文字與檔名（自動備份寫完的通知會更新）；
 //  以及從其他 App 點開 .tilli 的處理（OpenedFileViewModel）。
 //
 
@@ -37,11 +38,10 @@ final class BackupViewModelTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeViewModel() -> BackupViewModel {
-        let unavailable = BackupStore(directory: nil)
-        return BackupViewModel(context: container.viewContext, localStore: BackupStore(directory: dir),
-                               resolveICloud: { unavailable }, defaults: defaults,
-                               now: { Date(timeIntervalSince1970: 1_800_000_000) })
+    private func makeViewModel(iCloud: BackupStore = BackupStore(directory: nil)) -> BackupViewModel {
+        BackupViewModel(context: container.viewContext,
+                        resolveICloud: { iCloud }, defaults: defaults,
+                        now: { Date(timeIntervalSince1970: 1_800_000_000) })
     }
 
     func testExportAllProducesFullBackupShareFile() async throws {
@@ -50,7 +50,10 @@ final class BackupViewModelTests: XCTestCase {
         let url = try XCTUnwrap(vm.shareItem?.url)
         files.append(url)
         XCTAssertFalse(vm.isExporting)
-        XCTAssertTrue(url.lastPathComponent.hasPrefix("Tilli-\(String.localized("backupFileNameAll"))-"))
+        let deviceName = DeviceName.current(defaults: defaults)
+        XCTAssertEqual(url.lastPathComponent,
+                       "Tilli-\(BackupStore.sanitizedDeviceName(deviceName))-all-"
+                       + DateFormatter.fileTimestamp.string(from: Date(timeIntervalSince1970: 1_800_000_000)) + ".tilli")
         XCTAssertEqual(try BackupCodec.decode(try Data(contentsOf: url)).manifest.scope, .full)
     }
 
@@ -59,29 +62,22 @@ final class BackupViewModelTests: XCTestCase {
                                                 deviceName: "攤位 iPad"))
     }
 
-    func testOpenLocalBackupHandsDecodedSnapshotToImportFlow() async throws {
-        let store = BackupStore(directory: dir)
-        try store.write(try BackupCodec.encode(sampleSnapshot), createdAt: Date(timeIntervalSince1970: 1_800_000_000),
-                        deviceName: "攤位 iPad")
+    /// 82e：分享面板真的傳出或存好，關掉後才顯示「匯出成功」；取消不顯示
+    func testExportSuccessShownOnlyAfterCompletedShare_82e() async throws {
         let vm = makeViewModel()
-        await vm.load()
-        let entry = try XCTUnwrap(vm.entries.first)
-        XCTAssertEqual(entry.source, .local)
-        XCTAssertEqual(entry.file.deviceName, "攤位 iPad")
-        XCTAssertEqual(vm.subtitle(for: entry), String.localized("backupSourceLocal") + "・攤位 iPad")
+        await vm.exportAll()
+        files.append(try XCTUnwrap(vm.shareItem?.url))
+        vm.shareFinished(completed: false)
+        vm.shareSheetDismissed()
+        XCTAssertNil(vm.shareItem)
+        XCTAssertFalse(vm.showExportSuccess)
 
-        await vm.open(entry)
-        XCTAssertEqual(vm.importRequest?.decoded, .success(sampleSnapshot))
-        XCTAssertNil(vm.loadingEntryId)
-    }
-
-    func testOpenUnreadableBackupStillOpensImportFlowWithError() async throws {
-        let store = BackupStore(directory: dir)
-        try store.write(Data("x".utf8), createdAt: Date(timeIntervalSince1970: 1_800_000_000), deviceName: "iPhone")
-        let vm = makeViewModel()
-        await vm.load()
-        await vm.open(try XCTUnwrap(vm.entries.first))
-        XCTAssertEqual(vm.importRequest?.decoded, .failure(.unreadable))
+        await vm.exportAll()
+        files.append(try XCTUnwrap(vm.shareItem?.url))
+        vm.shareFinished(completed: true)
+        XCTAssertFalse(vm.showExportSuccess, "面板還在關閉時不跳")
+        vm.shareSheetDismissed()
+        XCTAssertTrue(vm.showExportSuccess)
     }
 
     func testPickedFileIsDecodedForImportFlow() async throws {
@@ -91,6 +87,7 @@ final class BackupViewModelTests: XCTestCase {
         let vm = makeViewModel()
         await vm.importPickedFile(.success(url))
         XCTAssertEqual(vm.importRequest?.decoded, .success(sampleSnapshot))
+        XCTAssertEqual(vm.importRequest?.sourceFileName, "picked.tilli")
         XCTAssertFalse(vm.isReadingPickedFile)
     }
 
@@ -110,6 +107,35 @@ final class BackupViewModelTests: XCTestCase {
         XCTAssertEqual(vm.statusText, String.localized("backupStatusOff"))
         vm.setAutoBackupEnabled(true)
         XCTAssertEqual(vm.statusText, String.localized("backupStatusICloudOff"))
+        XCTAssertNil(vm.lastBackupFileName)
+    }
+
+    /// 82d：自動備份在背景寫完後，開著的頁面不用重進就顯示新的時間與檔名
+    func testAutoBackupFinishRefreshesStatus_82d() async throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        let vm = makeViewModel(iCloud: BackupStore(directory: dir))
+        await vm.load()
+        XCTAssertEqual(vm.statusText, String.localized("backupStatusNever"))
+
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        defaults.set(at, forKey: AutoBackupScheduler.lastBackupKey)
+        defaults.set("Tilli-iPhone-auto-20270115_080000.tilli", forKey: AutoBackupScheduler.lastBackupFileNameKey)
+        NotificationCenter.default.post(name: .autoBackupDidFinish, object: nil)
+
+        let deadline = Date().addingTimeInterval(3)
+        while vm.lastBackupFileName == nil, Date() < deadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertEqual(vm.statusText,
+                       String.localized("backupStatusLast \(DateFormatter.dateTime.string(from: at))"))
+        XCTAssertEqual(vm.lastBackupFileName, "Tilli-iPhone-auto-20270115_080000.tilli")
+    }
+
+    func testShowsLastPreRestoreFileName() {
+        defaults.set("Tilli-iPhone-before-restore-20270115_080000.tilli",
+                     forKey: AutoBackupScheduler.lastPreRestoreFileNameKey)
+        XCTAssertEqual(makeViewModel().lastPreRestoreFileName, "Tilli-iPhone-before-restore-20270115_080000.tilli")
     }
 
     // MARK: - OpenedFileViewModel
@@ -119,6 +145,7 @@ final class BackupViewModelTests: XCTestCase {
         let vm = OpenedFileViewModel(read: { _ in data })
         await vm.open(URL(fileURLWithPath: "/tmp/a.tilli"))
         XCTAssertEqual(vm.importRequest?.decoded, .success(sampleSnapshot))
+        XCTAssertEqual(vm.importRequest?.sourceFileName, "a.tilli")
         XCTAssertFalse(vm.showUnreadableAlert)
         XCTAssertFalse(vm.isOpening)
     }
@@ -143,6 +170,24 @@ final class BackupViewModelTests: XCTestCase {
         await vm.open(URL(fileURLWithPath: "/tmp/a.tilli"))
         XCTAssertTrue(vm.showUnreadableAlert)
         XCTAssertNil(vm.importRequest)
+    }
+
+    /// 原地開啟的使用者原檔不能被刪；只有這個 App Documents/Inbox/ 裡的副本讀完才刪
+    func testReadExternalDeletesOnlyAppInboxCopies() throws {
+        let other = dir.appendingPathComponent("Inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        let userFile = other.appendingPathComponent("a.tilli")
+        try Data([1]).write(to: userFile)
+        XCTAssertEqual(try BackupFileIO.readExternal(userFile), Data([1]))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: userFile.path), "別的資料夾剛好叫 Inbox 也不刪")
+
+        let documents = try XCTUnwrap(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
+        let inbox = documents.appendingPathComponent("Inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let copy = inbox.appendingPathComponent("readExternal-\(UUID().uuidString).tilli")
+        try Data([2]).write(to: copy)
+        XCTAssertEqual(try BackupFileIO.readExternal(copy), Data([2]))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copy.path))
     }
 }
 

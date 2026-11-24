@@ -14,7 +14,8 @@ struct ImportFlowView: View {
     @StateObject private var viewModel: ImportFlowViewModel
 
     init(request: ImportFileRequest) {
-        _viewModel = StateObject(wrappedValue: ImportFlowViewModel(decoded: request.decoded))
+        _viewModel = StateObject(wrappedValue: ImportFlowViewModel(decoded: request.decoded,
+                                                                       sourceFileName: request.sourceFileName))
     }
 
     var body: some View {

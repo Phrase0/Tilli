@@ -74,6 +74,8 @@ final class ImportFlowViewModel: ObservableObject {
 
     private let context: NSManagedObjectContext
     private let backupStores: BackupStores
+    /// 正在匯入的檔名：清理還原前備份時不刪它
+    private let sourceFileName: String?
     private let defaults: UserDefaults
     private let now: () -> Date
 
@@ -82,12 +84,14 @@ final class ImportFlowViewModel: ObservableObject {
 
     /// `decoded` 由呼叫端在背景解碼好（`ImportFileRequest.decoding`）
     init(decoded: Result<BackupSnapshot, BackupError>,
+         sourceFileName: String? = nil,
          context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
          backupStores: BackupStores = .live,
          defaults: UserDefaults = .standard,
          now: @escaping () -> Date = Date.init) {
         self.context = context
         self.backupStores = backupStores
+        self.sourceFileName = sourceFileName
         self.defaults = defaults
         self.now = now
         switch decoded {
@@ -318,8 +322,9 @@ final class ImportFlowViewModel: ObservableObject {
             oversold: [], priceMismatches: [])
     }
 
-    /// 還原前備份：一律寫本機；自動備份開關打開且 iCloud 可用時也寫 iCloud（失敗不擋）。
-    /// 檔名帶這台的裝置名稱；iCloud 只清這台的舊檔（可能有同一個 Apple ID 其他裝置的備份）。
+    /// 還原前備份（檔名 Tilli-<裝置>-before-restore-<時間>.tilli）：一律寫本機 Documents/；
+    /// 自動備份開關打開且 iCloud 可用時也寫 iCloud（失敗不擋）。各保留 7 份，不刪正在匯入的檔；
+    /// iCloud 只清這台的舊檔（可能有同一個 Apple ID 其他裝置的備份）。寫好記下本機的檔名給備份頁顯示。
     /// 本機寫不進去就不匯入。讀資料在主執行緒（viewContext），編碼與寫檔在背景。
     private func writePreRestoreBackup(at date: Date) async -> Bool {
         let current: BackupSnapshot
@@ -334,21 +339,27 @@ final class ImportFlowViewModel: ObservableObject {
         let local = backupStores.local
         let iCloud: BackupStore? = AutoBackupSetting.isEnabled(defaults: defaults)
             ? await backupStores.iCloud() : nil
-        return await Task.detached(priority: .userInitiated) {
+        let protecting = sourceFileName
+        let written: String? = await Task.detached(priority: .userInitiated) {
             let data: Data
+            let url: URL
             do {
                 data = try BackupCodec.encode(current)
-                try local.write(data, createdAt: date, deviceName: deviceName)
+                url = try local.write(data, kind: .beforeRestore, createdAt: date, deviceName: deviceName)
             } catch {
-                return false
+                return nil
             }
-            local.prune(keep: AutoBackupPolicy.keepCount)
+            local.prune(keep: AutoBackupPolicy.keepCount, kind: .beforeRestore, protecting: protecting)
             if let iCloud, iCloud.isAvailable,
-               (try? iCloud.write(data, createdAt: date, deviceName: deviceName)) != nil {
-                iCloud.prune(keep: AutoBackupPolicy.keepCount, deviceName: deviceName)
+               (try? iCloud.write(data, kind: .beforeRestore, createdAt: date, deviceName: deviceName)) != nil {
+                iCloud.prune(keep: AutoBackupPolicy.keepCount, kind: .beforeRestore,
+                             deviceName: deviceName, protecting: protecting)
             }
-            return true
+            return url.lastPathComponent
         }.value
+        guard let written else { return false }
+        defaults.set(written, forKey: AutoBackupScheduler.lastPreRestoreFileNameKey)
+        return true
     }
 
 
