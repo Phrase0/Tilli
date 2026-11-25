@@ -37,7 +37,6 @@ final class BackupViewModel: ObservableObject {
     private let now: () -> Date
     private var iCloudAvailable = false
     private var autoBackupObserver: AnyCancellable?
-    private var exportCompleted = false
 
     init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
          resolveICloud: @escaping () async -> BackupStore = { await BackupStore.iCloud() },
@@ -131,16 +130,10 @@ final class BackupViewModel: ObservableObject {
         }
     }
 
-    /// 分享面板回報結果：真的傳出或存好才記下，等面板關掉後（`shareSheetDismissed`）顯示「匯出成功」
+    /// 分享面板回報結果：真的傳出或存好就跳「匯出成功」（與 CSV 匯出同寫法）；取消不跳
     func shareFinished(completed: Bool) {
-        exportCompleted = completed
         shareItem = nil
-    }
-
-    /// 分享面板關掉後才跳提示（面板還在關閉時跳不出來）
-    func shareSheetDismissed() {
-        if exportCompleted { showExportSuccess = true }
-        exportCompleted = false
+        if completed { showExportSuccess = true }
     }
 
     // MARK: - 還原

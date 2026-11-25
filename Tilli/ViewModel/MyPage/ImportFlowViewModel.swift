@@ -7,22 +7,11 @@
 //    覆蓋：確認視窗（整個 App／單一場次，單一場次列出這台不在檔案裡的交易筆數）→ 寫入 → 結果
 //    合併：刪除確認清單 → 復原清單（沒有要問的就跳過）→ 寫入 → 結果
 //  兩份清單都在寫入前決定；取消就什麼都不寫。
-//  寫入前先把目前資料備份一份：一律存本機，自動備份開關打開時也存 iCloud。
+//  寫入前先把目前資料備份一份，只存本機（「檔案」App › 我的 iPhone › Tilli）。
 //
 
 import Foundation
 import CoreData
-
-/// 還原前備份要寫的位置
-struct BackupStores {
-    let local: BackupStore
-    /// 只有自動備份開關打開時才會解析（可能很慢）
-    let iCloud: () async -> BackupStore
-
-    static var live: BackupStores {
-        BackupStores(local: .local(), iCloud: { await BackupStore.iCloud() })
-    }
-}
 
 /// 匯入結果畫面的內容
 struct ImportSummary: Equatable {
@@ -73,7 +62,8 @@ final class ImportFlowViewModel: ObservableObject {
     let snapshot: BackupSnapshot?
 
     private let context: NSManagedObjectContext
-    private let backupStores: BackupStores
+    /// 還原前備份寫的位置（本機 Documents/）
+    private let preRestoreStore: BackupStore
     /// 正在匯入的檔名：清理還原前備份時不刪它
     private let sourceFileName: String?
     private let defaults: UserDefaults
@@ -86,11 +76,11 @@ final class ImportFlowViewModel: ObservableObject {
     init(decoded: Result<BackupSnapshot, BackupError>,
          sourceFileName: String? = nil,
          context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
-         backupStores: BackupStores = .live,
+         preRestoreStore: BackupStore = .local(),
          defaults: UserDefaults = .standard,
          now: @escaping () -> Date = Date.init) {
         self.context = context
-        self.backupStores = backupStores
+        self.preRestoreStore = preRestoreStore
         self.sourceFileName = sourceFileName
         self.defaults = defaults
         self.now = now
@@ -322,9 +312,8 @@ final class ImportFlowViewModel: ObservableObject {
             oversold: [], priceMismatches: [])
     }
 
-    /// 還原前備份（檔名 Tilli-<裝置>-before-restore-<時間>.tilli）：一律寫本機 Documents/；
-    /// 自動備份開關打開且 iCloud 可用時也寫 iCloud（失敗不擋）。各保留 7 份，不刪正在匯入的檔；
-    /// iCloud 只清這台的舊檔（可能有同一個 Apple ID 其他裝置的備份）。寫好記下本機的檔名給備份頁顯示。
+    /// 還原前備份（檔名 Tilli-<裝置>-before-restore-<時間>.tilli）：只寫本機 Documents/，不寫 iCloud。
+    /// 保留 7 份，不刪正在匯入的檔；寫好記下檔名給備份頁顯示。
     /// 本機寫不進去就不匯入。讀資料在主執行緒（viewContext），編碼與寫檔在背景。
     private func writePreRestoreBackup(at date: Date) async -> Bool {
         let current: BackupSnapshot
@@ -336,9 +325,7 @@ final class ImportFlowViewModel: ObservableObject {
         } catch {
             return false
         }
-        let local = backupStores.local
-        let iCloud: BackupStore? = AutoBackupSetting.isEnabled(defaults: defaults)
-            ? await backupStores.iCloud() : nil
+        let local = preRestoreStore
         let protecting = sourceFileName
         let written: String? = await Task.detached(priority: .userInitiated) {
             let data: Data
@@ -350,11 +337,6 @@ final class ImportFlowViewModel: ObservableObject {
                 return nil
             }
             local.prune(keep: AutoBackupPolicy.keepCount, kind: .beforeRestore, protecting: protecting)
-            if let iCloud, iCloud.isAvailable,
-               (try? iCloud.write(data, kind: .beforeRestore, createdAt: date, deviceName: deviceName)) != nil {
-                iCloud.prune(keep: AutoBackupPolicy.keepCount, kind: .beforeRestore,
-                             deviceName: deviceName, protecting: protecting)
-            }
             return url.lastPathComponent
         }.value
         guard let written else { return false }

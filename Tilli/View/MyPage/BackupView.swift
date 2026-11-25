@@ -36,7 +36,7 @@ struct BackupView: View {
         .sheet(item: $viewModel.importRequest, onDismiss: { Task { await viewModel.load() } }) { request in
             ImportFlowView(request: request)
         }
-        .sheet(item: $viewModel.shareItem, onDismiss: { viewModel.shareSheetDismissed() }) { item in
+        .sheet(item: $viewModel.shareItem) { item in
             ActivityViewController(activityItems: [item.url]) { completed in
                 viewModel.shareFinished(completed: completed)
             }

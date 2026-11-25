@@ -20,7 +20,6 @@ final class ImportFlowViewModelTests: XCTestCase {
     private let suiteName = "ImportFlowViewModelTests"
     private var defaults: UserDefaults!
     private var localDir: URL!
-    private var iCloudDir: URL!
 
     override func setUp() {
         super.setUp()
@@ -30,7 +29,6 @@ final class ImportFlowViewModelTests: XCTestCase {
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("ImportFlowViewModelTests-\(UUID().uuidString)")
         localDir = base.appendingPathComponent("local")
-        iCloudDir = base.appendingPathComponent("icloud")
     }
 
     override func tearDown() {
@@ -43,16 +41,10 @@ final class ImportFlowViewModelTests: XCTestCase {
 
     private func t(_ seconds: TimeInterval) -> Date { t0.addingTimeInterval(seconds) }
 
-    private var stores: BackupStores {
-        let local = BackupStore(directory: localDir)
-        let iCloud = BackupStore(directory: iCloudDir)
-        return BackupStores(local: local, iCloud: { iCloud })
-    }
-
     private func makeViewModel(_ data: Data, sourceFileName: String? = nil) -> ImportFlowViewModel {
         let fixedNow = now
         return ImportFlowViewModel(decoded: BackupCodec.decodeResult(data), sourceFileName: sourceFileName,
-                                   context: context, backupStores: stores,
+                                   context: context, preRestoreStore: BackupStore(directory: localDir),
                                    defaults: defaults, now: { fixedNow })
     }
 
@@ -202,56 +194,49 @@ final class ImportFlowViewModelTests: XCTestCase {
         makeEvent(context, title: "這台才有")
         try context.save()
 
-        // 自動備份開關關閉：只寫本機
         let vm = makeViewModel(file)
         vm.requestOverwrite()
         await vm.confirmOverwrite()
         guard case .finished = vm.step else { return XCTFail("step = \(vm.step)") }
         let localFiles = BackupStore(directory: localDir).files(kind: .beforeRestore)
         XCTAssertEqual(localFiles.count, 1)
-        XCTAssertEqual(BackupStore(directory: iCloudDir).files(kind: .beforeRestore).count, 0)
         // 還原前備份是寫入前的資料（含「這台才有」）
         let saved = try BackupCodec.decode(try Data(contentsOf: localFiles[0].url))
         XCTAssertTrue(saved.events.contains { $0.title == "這台才有" })
         XCTAssertFalse(try fetch(CDEventEntity.self).contains { $0.title == "這台才有" })
     }
 
-    func testCommitWritesPreRestoreBackupToICloudWhenAutoBackupOn_75() async throws {
+    /// 82c：還原前備份只寫本機；自動備份開著也一樣（ViewModel 沒有 iCloud 的寫入位置）
+    func testPreRestoreBackupIsLocalOnlyEvenWhenAutoBackupOn_82c() async throws {
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         makeEvent(context, title: "南港")
         let vm = makeViewModel(try BackupCodec.encode(try export()))
         vm.requestOverwrite()
         await vm.confirmOverwrite()
+        guard case .finished = vm.step else { return XCTFail("step = \(vm.step)") }
         XCTAssertEqual(BackupStore(directory: localDir).files(kind: .beforeRestore).count, 1)
-        XCTAssertEqual(BackupStore(directory: iCloudDir).files(kind: .beforeRestore).count, 1)
     }
 
-    /// R17：還原前備份的檔名帶這台的裝置名稱；寫 iCloud 時只刪這台超過 7 份的舊檔
-    func testPreRestoreBackupNamesDeviceAndPrunesOnlyThisDeviceInICloud() async throws {
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
+    /// 還原前備份的檔名帶這台的裝置名稱；保留 7 份，自動備份另外算
+    func testPreRestoreBackupNamesDeviceAndKeepsSeven() async throws {
         DeviceName.set("小美的 iPhone", defaults: defaults)
-        let iCloud = BackupStore(directory: iCloudDir)
+        let local = BackupStore(directory: localDir)
         for i in 1...7 {
-            try iCloud.write(Data([1]), kind: .beforeRestore, createdAt: t(Double(-i) * 60), deviceName: "老闆的 iPad")
-            try iCloud.write(Data([2]), kind: .beforeRestore, createdAt: t(Double(-i) * 60 + 1),
-                             deviceName: "小美的 iPhone")
-            try iCloud.write(Data([3]), kind: .auto, createdAt: t(Double(-i) * 60 + 2), deviceName: "小美的 iPhone")
+            try local.write(Data([1]), kind: .beforeRestore, createdAt: t(Double(-i) * 60), deviceName: "小美的 iPhone")
+            try local.write(Data([2]), kind: .auto, createdAt: t(Double(-i) * 60 + 1), deviceName: "小美的 iPhone")
         }
         makeEvent(context, title: "南港")
         let vm = makeViewModel(try BackupCodec.encode(try export()))
         vm.requestOverwrite()
         await vm.confirmOverwrite()
 
-        XCTAssertEqual(BackupStore(directory: localDir).files(kind: .beforeRestore).first?.deviceName, "小美的 iPhone")
-        let cloud = iCloud.files(kind: .beforeRestore)
-        XCTAssertEqual(cloud.filter { $0.deviceName == "小美的 iPhone" }.count, 7)
-        XCTAssertEqual(cloud.first { $0.deviceName == "小美的 iPhone" }?.fileName,
-                       BackupStore.fileName(kind: .beforeRestore, date: now, deviceName: "小美的 iPhone"))
-        XCTAssertEqual(cloud.filter { $0.deviceName == "老闆的 iPad" }.count, 7, "另一台的備份不動")
-        XCTAssertEqual(iCloud.files(kind: .auto).count, 7, "自動備份另外算，不受影響")
-        XCTAssertEqual(defaults.string(forKey: AutoBackupScheduler.lastPreRestoreFileNameKey),
-                       BackupStore.fileName(kind: .beforeRestore, date: now, deviceName: "小美的 iPhone"),
-                       "記下本機還原前備份的檔名給備份頁顯示")
+        let expected = BackupStore.fileName(kind: .beforeRestore, date: now, deviceName: "小美的 iPhone")
+        let files = local.files(kind: .beforeRestore)
+        XCTAssertEqual(files.count, 7)
+        XCTAssertEqual(files.first?.fileName, expected)
+        XCTAssertEqual(local.files(kind: .auto).count, 7, "自動備份另外算，不受影響")
+        XCTAssertEqual(defaults.string(forKey: AutoBackupScheduler.lastPreRestoreFileNameKey), expected,
+                       "記下還原前備份的檔名給備份頁顯示")
     }
 
     /// 82c：從最舊的還原前備份還原時，新寫的還原前備份不會把它清掉

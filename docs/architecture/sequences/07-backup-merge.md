@@ -51,7 +51,7 @@ sequenceDiagram
         B->>ImportFlowView: 復原勾選的／都不用
     end
     Note over ImportFlowView: 任何一步取消 → 什麼都不寫
-    ImportFlowViewModel->>BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；本機，自動備份打開時也寫 iCloud）
+    ImportFlowViewModel->>BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；只寫本機）
     ImportFlowViewModel->>BackupMerger: resolve(proposal, decision)
     ImportFlowViewModel->>BackupImporter: applyMerge(result)
     BackupImporter->>DB: upsert、刪除／復原（SoftDeleteOps）、重算庫存，一次存檔（失敗 rollback）

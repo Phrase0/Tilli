@@ -62,21 +62,19 @@ final class BackupViewModelTests: XCTestCase {
                                                 deviceName: "攤位 iPad"))
     }
 
-    /// 82e：分享面板真的傳出或存好，關掉後才顯示「匯出成功」；取消不顯示
+    /// 82e：分享面板回報完成就顯示「匯出成功」（不等面板關閉的通知）；取消不顯示
     func testExportSuccessShownOnlyAfterCompletedShare_82e() async throws {
         let vm = makeViewModel()
         await vm.exportAll()
         files.append(try XCTUnwrap(vm.shareItem?.url))
         vm.shareFinished(completed: false)
-        vm.shareSheetDismissed()
         XCTAssertNil(vm.shareItem)
         XCTAssertFalse(vm.showExportSuccess)
 
         await vm.exportAll()
         files.append(try XCTUnwrap(vm.shareItem?.url))
         vm.shareFinished(completed: true)
-        XCTAssertFalse(vm.showExportSuccess, "面板還在關閉時不跳")
-        vm.shareSheetDismissed()
+        XCTAssertNil(vm.shareItem)
         XCTAssertTrue(vm.showExportSuccess)
     }
 

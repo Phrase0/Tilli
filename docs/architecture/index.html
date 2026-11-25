@@ -332,7 +332,7 @@ a { color: var(--accent); }
 <article class="card" id="page-ImportFlowView">
   <header><h3>匯入備份</h3><code class="type">ImportFlowView</code></header>
   <div class="desc"><p>匯入 <code>.tilli</code> 檔的流程視窗（從備份與還原，或從其他 App 點開 <code>.tilli</code>，冷啟動也可）。檔案先在背景讀取與解碼（從其他 App 點開時畫面中間顯示讀取中），視窗拿到的是解碼好的內容或錯誤。</p>
-<ul><li>先顯示檔案資訊（整個 App／場次名稱、來源裝置與時間、場次與交易數），選「合併」或「覆蓋」（兩種範圍都可覆蓋）。</li><li>覆蓋：先跳確認視窗。整個 App 列出會被取代的範圍；單一場次寫明只換這個場次，這台有檔案裡沒有的交易時加一行筆數。</li><li>合併：另一台刪除、這台還在的資料列成「另一台刪除了這些資料」清單（依場次分組，收款碼最後；有交易的場次預設不勾），下面提示有交易不能刪的商品、類別；接著「這些場次在這台已刪除，要復原嗎？」清單。沒有要問的就跳過。</li><li>寫入前任何一步取消都不寫入；寫入前先備份目前資料（本機，自動備份打開時也存 iCloud）。</li><li>結果：新增交易、商品數，「賣超過庫存」「價格跟目前不同」提示（金額依場次幣別）；這台還沒設定收銀裝置名稱時提醒去設定。</li><li>讀不懂的檔案顯示「檔案無法讀取」，格式比 App 新顯示「請更新 App 後再匯入」。</li><li>各步驟畫面在 <code>ImportFlowSteps.swift</code>。</li></ul></div>
+<ul><li>先顯示檔案資訊（整個 App／場次名稱、來源裝置與時間、場次與交易數），選「合併」或「覆蓋」（兩種範圍都可覆蓋）。</li><li>覆蓋：先跳確認視窗。整個 App 列出會被取代的範圍；單一場次寫明只換這個場次，這台有檔案裡沒有的交易時加一行筆數。</li><li>合併：另一台刪除、這台還在的資料列成「另一台刪除了這些資料」清單（依場次分組，收款碼最後；有交易的場次預設不勾），下面提示有交易不能刪的商品、類別；接著「這些場次在這台已刪除，要復原嗎？」清單。沒有要問的就跳過。</li><li>寫入前任何一步取消都不寫入；寫入前先備份目前資料（只存本機「檔案」App › 我的 iPhone › Tilli）。</li><li>結果：新增交易、商品數，「賣超過庫存」「價格跟目前不同」提示（金額依場次幣別）；這台還沒設定收銀裝置名稱時提醒去設定。</li><li>讀不懂的檔案顯示「檔案無法讀取」，格式比 App 新顯示「請更新 App 後再匯入」。</li><li>各步驟畫面在 <code>ImportFlowSteps.swift</code>。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>備份與還原</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -1695,7 +1695,7 @@ a { color: var(--accent); }
         B-&gt;&gt;ImportFlowView: 復原勾選的／都不用
     end
     Note over ImportFlowView: 任何一步取消 → 什麼都不寫
-    ImportFlowViewModel-&gt;&gt;BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；本機，自動備份打開時也寫 iCloud）
+    ImportFlowViewModel-&gt;&gt;BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；只寫本機）
     ImportFlowViewModel-&gt;&gt;BackupMerger: resolve(proposal, decision)
     ImportFlowViewModel-&gt;&gt;BackupImporter: applyMerge(result)
     BackupImporter-&gt;&gt;DB: upsert、刪除／復原（SoftDeleteOps）、重算庫存，一次存檔（失敗 rollback）

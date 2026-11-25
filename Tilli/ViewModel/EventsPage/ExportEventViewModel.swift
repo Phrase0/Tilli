@@ -29,7 +29,6 @@ final class ExportEventViewModel: ObservableObject {
     @Published var shareItem: ShareFileItem?
     /// 分享完成後顯示「匯出成功」
     @Published var showExportSuccess = false
-    private var exportCompleted = false
     /// 有值時顯示錯誤提示
     @Published var errorMessage: String?
 
@@ -95,18 +94,12 @@ final class ExportEventViewModel: ObservableObject {
         }
     }
 
-    /// 分享面板關閉：真的送出（completed）才記為「共用中」
+    /// 分享面板回報結果：真的送出（completed）才記為「共用中」並跳「匯出成功」（與 CSV 匯出同寫法），
+    /// 提示按確定後關掉匯出畫面；取消都不做
     func shareFinished(completed: Bool) {
-        exportCompleted = completed
         shareItem = nil
-        if completed {
-            SharedEventRegistry.markShared(event.id, at: now(), defaults: defaults)
-        }
-    }
-
-    /// 分享面板關掉後才跳「匯出成功」（面板還在關閉時跳不出來）；按確定後關掉匯出畫面
-    func shareSheetDismissed() {
-        if exportCompleted { showExportSuccess = true }
-        exportCompleted = false
+        guard completed else { return }
+        SharedEventRegistry.markShared(event.id, at: now(), defaults: defaults)
+        showExportSuccess = true
     }
 }

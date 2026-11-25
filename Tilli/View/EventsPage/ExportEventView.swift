@@ -63,7 +63,7 @@ struct ExportEventView: View {
                         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
                 }
             }
-            .sheet(item: $viewModel.shareItem, onDismiss: { viewModel.shareSheetDismissed() }) { item in
+            .sheet(item: $viewModel.shareItem) { item in
                 ActivityViewController(activityItems: [item.url]) { completed in
                     viewModel.shareFinished(completed: completed)
                 }

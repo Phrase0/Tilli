@@ -386,3 +386,17 @@ func testDoubleVoidRestocksOnce()                     // M13 的自動版
 - [x] **Step 4: Commit** `"第 2 批：手動測試回饋：備份檔名用當地時間與種類、還原改從檔案選擇、自動備份後頁面即時更新、匯出成功提示"`
 - [ ] **Step 5: 手動測試** 重跑 M6、M7、M8b、M14b（含新增步驟）
 
+### Task 9: 手動測試回饋：還原前備份只存本機、匯出成功提示改 CSV 寫法（spec §7.2、§7.3，使用者 2026-11-25 決定）
+
+**Files:**
+- Modify: `Tilli/ViewModel/MyPage/ImportFlowViewModel.swift`（還原前備份不寫 iCloud，`backupStores` 不再需要 iCloud）
+- Modify: `Tilli/ViewModel/MyPage/BackupViewModel.swift`、`Tilli/View/MyPage/BackupView.swift`、`Tilli/ViewModel/EventsPage/ExportEventViewModel.swift`、`Tilli/View/EventsPage/ExportEventView.swift`（分享面板回報完成就跳「匯出成功」，拿掉 `onDismiss` 的等待）
+- Modify: `docs/architecture/pages.md`、`docs/architecture/sequences/07-backup-merge.md`、`docs/plans/FEATURE_PLAN_V2.md`
+- Test: `TilliTests/ImportFlowViewModelTests.swift`、`TilliTests/BackupViewModelTests.swift`
+
+- [x] **Step 1: 測試**（82c、82e）
+- [x] **Step 2: 實作** 上列檔案
+- [x] **Step 3: 全部測試、`python3 scripts/build_docs.py --check`**
+- [x] **Step 4: Commit**
+- [ ] **Step 5: 手動測試** 重跑 M7、M14b 第 4–5 步、M8（匯出場次）
+
