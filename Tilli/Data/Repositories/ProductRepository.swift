@@ -35,6 +35,7 @@ class ProductRepository: ObservableObject {
             print("找不到對應 category，無法加入 product")
             return false
         }
+        guard isEditable(eventId: categoryEntity.eventId ?? categoryEntity.event.id) else { return false }
         let now = Date()
 
         let productEntity = CDProductEntity(context: context)
@@ -95,7 +96,12 @@ class ProductRepository: ObservableObject {
                 entity.sortOrder = Int16(index)
             }
 
-            return saveContext()
+            guard saveContext() else { return false }
+            // 不是擁有者時排序只存這台：擁有者傳新版來也保留（spec §9.7）
+            for eventId in Set(entities.map(\.eventId)) where !isEditable(eventId: eventId) {
+                OwnershipLocalState.markLocallyOrdered(eventId)
+            }
+            return true
         } catch {
             print("更新商品排序失敗:", error)
             return false
@@ -118,6 +124,9 @@ class ProductRepository: ObservableObject {
 
         do {
             if let entity = try context.fetch(request).first {
+                guard isEditable(eventId: entity.eventId) else {
+                    return .failed(String.localized("ownershipReadOnlyFailure"))
+                }
                 if entity.price.decimalValue != productModel.price {
                     let bundles = fetchBundles(forEventId: entity.eventId)
                     let products = Dictionary(
@@ -177,7 +186,7 @@ class ProductRepository: ObservableObject {
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
-            if let entity = try context.fetch(request).first {
+            if let entity = try context.fetch(request).first, isEditable(eventId: entity.eventId) {
                 entity.isDisabled = true
                 saveContext()
             }
@@ -192,7 +201,7 @@ class ProductRepository: ObservableObject {
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
-            if let entity = try context.fetch(request).first {
+            if let entity = try context.fetch(request).first, isEditable(eventId: entity.eventId) {
                 entity.isDisabled = false
                 saveContext()
             }
@@ -216,6 +225,9 @@ class ProductRepository: ObservableObject {
         do {
             guard let productEntity = try context.fetch(request).first else {
                 return .failed(String.localized("productDeleteNotFound"))
+            }
+            guard isEditable(eventId: productEntity.eventId) else {
+                return .failed(String.localized("ownershipReadOnlyFailure"))
             }
 
             guard let index = transactionIndex(forEventId: productEntity.eventId) else {
@@ -321,6 +333,11 @@ class ProductRepository: ObservableObject {
     }
 
     
+
+    /// 這台是不是這個場次的擁有者（spec §9.7：不是擁有者不能改商品、價格、庫存、上下架）
+    private func isEditable(eventId: UUID) -> Bool {
+        fetchEventEntity(by: eventId)?.ownership.isOwnedByThisDevice ?? true
+    }
 
     // MARK: - Save Context
     @discardableResult

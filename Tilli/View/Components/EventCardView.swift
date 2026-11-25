@@ -23,6 +23,8 @@ struct EventCardView: View {
     var onDelete: (() -> Void)? = nil
     /// 有值時選單多一項「匯出這個場次」
     var onExport: (() -> Void)? = nil
+    /// 有值時選單多一項「改由這台管理」（spec §9.6）
+    var onClaim: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
@@ -43,6 +45,10 @@ struct EventCardView: View {
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.muted)
                 .lineLimit(1)
+
+            if let ownerLabel = event.ownerLabel {
+                TagLabel(verbatim: ownerLabel)
+            }
 
             if transactionCount > 0 {
                 Divider()
@@ -84,10 +90,22 @@ struct EventCardView: View {
            let onEdit = onEdit,
            let onDelete = onDelete {
             Menu {
-                Button {
-                    onEdit()
-                } label: {
-                    Label("addEventEditTitle", systemImage: "pencil")
+                // 不是這台的場次不能改設定（spec §9.7）
+                if event.isOwnedByThisDevice {
+                    Button {
+                        onEdit()
+                    } label: {
+                        Label("addEventEditTitle", systemImage: "pencil")
+                    }
+                }
+
+                if let onClaim {
+                    Button {
+                        onClaim()
+                    } label: {
+                        // 改由這台管理
+                        Label("ownershipClaim", systemImage: "person.crop.circle.badge.checkmark")
+                    }
                 }
 
                 Button {

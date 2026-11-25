@@ -8992,6 +8992,380 @@
         }
       }
     },
+    "ownershipFrom %@" : {
+      "comment" : "來自 %@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自 %@"
+          }
+        }
+      }
+    },
+    "ownershipHandedOver" : {
+      "comment" : "已交給新手機",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handed over to new phone"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已交給新手機"
+          }
+        }
+      }
+    },
+    "ownershipNewPhone" : {
+      "comment" : "新手機",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the new phone"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新手機"
+          }
+        }
+      }
+    },
+    "ownershipReadOnlyHint %@" : {
+      "comment" : "這是 %@ 的場次，只能收銀、作廢。要修改請在那台改完再傳過來。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This event belongs to %@. You can take payments and void sales here; to change it, edit on that phone and send it again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是 %@ 的場次，只能收銀、作廢。要修改請在那台改完再傳過來。"
+          }
+        }
+      }
+    },
+    "ownershipReadOnlyFailure" : {
+      "comment" : "這是別台的場次，只能收銀、作廢。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This event belongs to another phone. You can only take payments and void sales here."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是別台的場次，只能收銀、作廢。"
+          }
+        }
+      }
+    },
+    "ownershipClaim" : {
+      "comment" : "改由這台管理",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage on This Phone"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改由這台管理"
+          }
+        }
+      }
+    },
+    "ownershipClaimTitle %@" : {
+      "comment" : "改由這台管理「%@」？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage “%@” on this phone?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改由這台管理「%@」？"
+          }
+        }
+      }
+    },
+    "ownershipClaimMessage %@" : {
+      "comment" : "之後由這台修改價格、商品、庫存。%@ 收到這台傳的檔案後，就不能再修改這個場次。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prices, products and stock will be edited on this phone. Once %@ receives a file from this phone, it can no longer edit this event."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之後由這台修改價格、商品、庫存。%@ 收到這台傳的檔案後，就不能再修改這個場次。"
+          }
+        }
+      }
+    },
+    "ownershipClaimAll" : {
+      "comment" : "全部改由這台管理",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage All on This Phone"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部改由這台管理"
+          }
+        }
+      }
+    },
+    "ownershipClaimAllTitle" : {
+      "comment" : "全部改由這台管理？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage all on this phone?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部改由這台管理？"
+          }
+        }
+      }
+    },
+    "ownershipClaimAllMessage" : {
+      "comment" : "只有舊手機不用了才這樣做。原本那台收到這台傳的檔案後，就不能再修改這些場次。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only do this if you no longer use the old phone. Once it receives a file from this phone, it can no longer edit these events."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有舊手機不用了才這樣做。原本那台收到這台傳的檔案後，就不能再修改這些場次。"
+          }
+        }
+      }
+    },
+    "ownershipBannerTitle %lld %@" : {
+      "comment" : "%1$lld 個場次來自「%2$@」",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld events are from “%2$@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 個場次來自「%2$@」"
+          }
+        }
+      }
+    },
+    "ownershipBannerHint" : {
+      "comment" : "舊手機不用了？改由這台管理後就能改價格、商品、庫存。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer using the old phone? Manage them on this phone to edit prices, products and stock."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舊手機不用了？改由這台管理後就能改價格、商品、庫存。"
+          }
+        }
+      }
+    },
+    "ownershipUnsentTransactions %lld %@" : {
+      "comment" : "有 %1$lld 筆交易還沒傳回 %2$@。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld sales haven't been sent back to %2$@ yet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %1$lld 筆交易還沒傳回 %2$@。"
+          }
+        }
+      }
+    },
+    "ownershipQRCodeReadOnlyHint %@" : {
+      "comment" : "%@。別台的收款碼只能使用或刪除，要修改請在那台改完再傳過來。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Payment codes from another phone can only be used or deleted; edit them on that phone and send again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@。別台的收款碼只能使用或刪除，要修改請在那台改完再傳過來。"
+          }
+        }
+      }
+    },
+    "transferButton" : {
+      "comment" : "換新手機",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to a New Phone"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "換新手機"
+          }
+        }
+      }
+    },
+    "transferHint" : {
+      "comment" : "把所有資料和場次的管理交給新手機。交出後這台只能收銀。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hands all data and event management to your new phone. After that, this phone can only take payments."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把所有資料和場次的管理交給新手機。交出後這台只能收銀。"
+          }
+        }
+      }
+    },
+    "transferConfirmTitle" : {
+      "comment" : "要換新手機嗎？",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to a new phone?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要換新手機嗎？"
+          }
+        }
+      }
+    },
+    "transferConfirmAction" : {
+      "comment" : "產生換機檔",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Transfer File"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "產生換機檔"
+          }
+        }
+      }
+    },
+    "transferConfirmMessage" : {
+      "comment" : "接下來會產生換機檔，請傳到新手機並在新手機打開。傳出後，這台的場次改由新手機管理，這台只能收銀。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A transfer file will be created. Send it to your new phone and open it there. Once sent, your events are managed on the new phone and this phone can only take payments."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來會產生換機檔，請傳到新手機並在新手機打開。傳出後，這台的場次改由新手機管理，這台只能收銀。"
+          }
+        }
+      }
+    },
+    "transferSuccessTitle" : {
+      "comment" : "已交給新手機",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handed over to new phone"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已交給新手機"
+          }
+        }
+      }
+    },
+    "transferSuccessMessage" : {
+      "comment" : "請在新手機打開這個檔案。沒換成的話，可以在場次「⋯」選「改由這台管理」拿回來。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the file on your new phone. If you don't switch after all, use an event's ⋯ → Manage on This Phone to take it back."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在新手機打開這個檔案。沒換成的話，可以在場次「⋯」選「改由這台管理」拿回來。"
+          }
+        }
+      }
+    },
     "importResultTitle" : {
       "comment" : "匯入完成",
       "localizations" : {

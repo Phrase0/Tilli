@@ -62,12 +62,24 @@ struct InventoryView: View {
                 ReportTimeRangeSelector(event: viewModel.event, selectedRange: $timeRange)
                     .padding(.horizontal, DesignSystem.Spacing.md)
                     .padding(.top, DesignSystem.Spacing.xs)
+                if !viewModel.event.isOwnedByThisDevice {
+                    // 這是 %@ 的場次，只能收銀、作廢。要修改請在那台改完再傳過來。
+                    Text("ownershipReadOnlyHint \(viewModel.event.ownership.deviceName ?? String.localized("ownershipNewPhone"))")
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, DesignSystem.Spacing.md)
+                        .padding(.top, DesignSystem.Spacing.xs)
+                }
                 // 商品列表（按類別分組）
                 productList
             }
 
-            // 場次內還沒有商品 → 直接新增商品；有商品後才能建套餐／組合，選單貼著 ＋ 彈出
-            if viewModel.hasAnyProduct {
+            // 場次內還沒有商品 → 直接新增商品；有商品後才能建套餐／組合，選單貼著 ＋ 彈出。
+            // 不是這台的場次不能新增（spec §9.7）
+            if !viewModel.event.isOwnedByThisDevice {
+                EmptyView()
+            } else if viewModel.hasAnyProduct {
                 FloatingActionMenu(systemImage: "plus") {
                     Button { formTarget = .new } label: {
                         // 新增商品
@@ -229,7 +241,8 @@ struct InventoryView: View {
                     viewModel.handleDeleteAction(for: item.id)
                 }
             },
-            onRestore: { viewModel.handleRestoreAction(for: item.id) }
+            onRestore: { viewModel.handleRestoreAction(for: item.id) },
+            isEditable: viewModel.event.isOwnedByThisDevice
         )
     }
 
@@ -254,7 +267,8 @@ struct InventoryView: View {
             currency: event.currency,
             onEdit: { formTarget = .editBundle(bundle) },
             onToggleDisabled: { viewModel.setBundleDisabled(bundle.id, !bundle.isDisabled) },
-            onDelete: { bundlePendingDeletion = bundle }
+            onDelete: { bundlePendingDeletion = bundle },
+            isEditable: viewModel.event.isOwnedByThisDevice
         )
     }
 

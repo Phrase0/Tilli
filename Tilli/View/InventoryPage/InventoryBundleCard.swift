@@ -15,6 +15,8 @@ struct InventoryBundleCard: View {
     let onEdit: () -> Void
     let onToggleDisabled: () -> Void
     let onDelete: () -> Void
+    /// 不是這台的場次時隱藏編輯／下架／刪除選單（spec §9.7）
+    var isEditable = true
 
     private var isFixed: Bool { bundle.kind == .fixed }
 
@@ -65,7 +67,9 @@ struct InventoryBundleCard: View {
 
             Spacer()
 
-            menu
+            if isEditable {
+                menu
+            }
         }
         .padding(DesignSystem.Spacing.sm)
         .background(bundle.isDisabled ? DesignSystem.ColorToken.quietFill : DesignSystem.ColorToken.cardSurface)

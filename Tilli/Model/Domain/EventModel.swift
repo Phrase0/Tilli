@@ -21,6 +21,20 @@ struct EventModel: Identifiable, Codable, Hashable {
     var deletedAt: Date? = nil          // 軟刪除時間（nil 表示未刪除）
     var ownership = Ownership()         // 擁有者（§9.2）；寫入 CoreData 由 Repository／匯入處理，`update(from:)` 不動它
 
+    /// 這台能不能改這個場次的設定（spec §9.7）
+    var isOwnedByThisDevice: Bool { ownership.isOwnedByThisDevice }
+
+    /// 不是這台擁有時，場次卡片上的標籤：「來自 X」；換機交出去的是「已交給新手機」
+    var ownerLabel: String? {
+        guard !isOwnedByThisDevice else { return nil }
+        guard let name = ownership.deviceName, !name.isEmpty else {
+            // 已交給新手機
+            return String.localized("ownershipHandedOver")
+        }
+        // 來自 %@
+        return String.localized("ownershipFrom \(name)")
+    }
+
     // 計算屬性：顯示用的日期（= startDate）
     var displayDate: Date {
         return startDate

@@ -57,6 +57,11 @@ enum BackupFileIO {
         BackupStore.sanitizedDeviceName(deviceName) + "-all"
     }
 
+    /// 換機檔：Tilli-<裝置名稱>-transfer-<時間>.tilli（spec §7.5、§9.6）
+    static func transferExportTitle(deviceName: String) -> String {
+        BackupStore.sanitizedDeviceName(deviceName) + "-transfer"
+    }
+
     /// 寫進暫存目錄裡獨立的子資料夾（同名檔不互相覆蓋），回傳交給分享面板的 URL
     static func writeShareFile(_ data: Data, title: String, date: Date,
                                fileManager: FileManager = .default) throws -> URL {

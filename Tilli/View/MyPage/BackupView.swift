@@ -18,6 +18,7 @@ struct BackupView: View {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
                 autoBackupCard
                 exportCard
+                transferCard
                 restoreSection
             }
             .padding(DesignSystem.Spacing.md)
@@ -40,6 +41,22 @@ struct BackupView: View {
             ActivityViewController(activityItems: [item.url]) { completed in
                 viewModel.shareFinished(completed: completed)
             }
+        }
+        // 要換新手機嗎？
+        .alert("transferConfirmTitle", isPresented: $viewModel.showTransferConfirm) {
+            // 產生換機檔
+            Button("transferConfirmAction") { Task { await viewModel.exportTransfer() } }
+            Button("commonCancel", role: .cancel) { }
+        } message: {
+            // 接下來會產生換機檔，請傳到新手機並在新手機打開。傳出後，這台的場次改由新手機管理，這台只能收銀。
+            Text("transferConfirmMessage")
+        }
+        // 已交給新手機
+        .alert("transferSuccessTitle", isPresented: $viewModel.showTransferSuccess) {
+            Button("commonConfirm") { }
+        } message: {
+            // 請在新手機打開這個檔案。沒換成的話，可以在場次「⋯」選「改由這台管理」拿回來。
+            Text("transferSuccessMessage")
         }
         // 匯出成功
         .alert("backupExportSuccess", isPresented: $viewModel.showExportSuccess) {
@@ -104,8 +121,28 @@ struct BackupView: View {
             }
             .buttonStyle(.plain)
             .disabled(viewModel.isExporting)
-            // 產生一個 .tilli 檔，可以用 AirDrop、LINE 傳送或存到「檔案」。
+            // 產生一個 .tilli 檔，可以用 AirDrop 傳送或存到「檔案」。
             Text("backupExportHint")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.ColorToken.muted)
+        }
+        .backupCard()
+    }
+
+    // MARK: - 換新手機（spec §9.6）
+
+    private var transferCard: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+            Button {
+                viewModel.showTransferConfirm = true
+            } label: {
+                // 換新手機
+                BackupButtonLabel(title: "transferButton", kind: .secondary, isEnabled: !viewModel.isExporting)
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.isExporting)
+            // 把所有資料和場次的管理交給新手機。交出後這台只能收銀。
+            Text("transferHint")
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.muted)
         }

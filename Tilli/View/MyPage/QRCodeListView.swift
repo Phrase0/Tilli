@@ -111,9 +111,14 @@ struct QRCodeListView: View {
                 .frame(width: 44, height: 44)
                 .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
 
-            Text(verbatim: code.name)
-                .font(DesignSystem.Typography.body)
-                .foregroundColor(DesignSystem.ColorToken.ink)
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
+                Text(verbatim: code.name)
+                    .font(DesignSystem.Typography.body)
+                    .foregroundColor(DesignSystem.ColorToken.ink)
+                if let label = code.ownerLabel {
+                    TagLabel(verbatim: label)
+                }
+            }
 
             Spacer()
         }

@@ -8,17 +8,23 @@
 import SwiftUI
 
 struct TagLabel: View {
-    let key: LocalizedStringKey
+    private let text: Text
     /// 卡片本身是灰底（例如已下架的卡片）時，標籤用卡片白底才看得出來
     var onQuietFill = false
 
     init(_ key: LocalizedStringKey, onQuietFill: Bool = false) {
-        self.key = key
+        self.text = Text(key)
+        self.onQuietFill = onQuietFill
+    }
+
+    /// 已經組好的文字（例如「來自 小美的 iPhone」）
+    init(verbatim: String, onQuietFill: Bool = false) {
+        self.text = Text(verbatim: verbatim)
         self.onQuietFill = onQuietFill
     }
 
     var body: some View {
-        Text(key)
+        text
             .font(DesignSystem.Typography.caption)
             .foregroundColor(DesignSystem.ColorToken.muted)
             .padding(.horizontal, DesignSystem.Spacing.xs)

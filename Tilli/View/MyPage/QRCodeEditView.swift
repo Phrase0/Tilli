@@ -30,6 +30,7 @@ struct QRCodeEditView: View {
                         .padding(DesignSystem.Spacing.md)
                         .background(DesignSystem.ColorToken.cardSurface)
                         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
+                        .disabled(!viewModel.isEditable)
 
                     Button {
                         viewModel.showingImagePicker = true
@@ -37,6 +38,15 @@ struct QRCodeEditView: View {
                         imageArea
                     }
                     .buttonStyle(.plain)
+                    .disabled(!viewModel.isEditable)
+
+                    if let label = viewModel.code?.ownerLabel {
+                        // 來自 %@。別台的收款碼只能使用或刪除，要修改請在那台改完再傳過來。
+                        Text("ownershipQRCodeReadOnlyHint \(label)")
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundColor(DesignSystem.ColorToken.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .padding(DesignSystem.Spacing.lg)
             }
@@ -45,11 +55,13 @@ struct QRCodeEditView: View {
         .navigationTitle(viewModel.code?.name ?? String.localized("qrCodeAddTitle"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("profileEditSave") {
-                    if viewModel.save(repository: qrCodeDataManager) { dismiss() }
+            if viewModel.isEditable {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("profileEditSave") {
+                        if viewModel.save(repository: qrCodeDataManager) { dismiss() }
+                    }
+                    .disabled(!viewModel.canSave)
                 }
-                .disabled(!viewModel.canSave)
             }
             if viewModel.code == nil {
                 ToolbarItem(placement: .navigationBarLeading) {

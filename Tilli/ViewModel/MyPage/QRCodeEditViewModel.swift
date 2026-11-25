@@ -26,7 +26,10 @@ class QRCodeEditViewModel: ObservableObject {
     }
 
     /// 要有圖片、名稱不能是空白（含全形空白）
-    var canSave: Bool { hasImage && !trimmedName.isEmpty }
+    /// 別台來的收款碼不能改（spec §9.3b）
+    var isEditable: Bool { code?.isOwnedByThisDevice ?? true }
+
+    var canSave: Bool { isEditable && hasImage && !trimmedName.isEmpty }
 
     /// 儲存：新增或改名、換圖。不符合 `canSave` 時不寫入並回傳 false
     @discardableResult

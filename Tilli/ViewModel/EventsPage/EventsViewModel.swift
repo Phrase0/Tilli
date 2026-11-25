@@ -43,11 +43,13 @@ class EventsViewModel: ObservableObject {
     private var eventRepository: EventRepository?
     private var transactionDataManager: TransactionRepository?
     private var productRepository: ProductRepository?
+    private let defaults: UserDefaults
 
     /// 匯入寫入後重新載入：匯入畫面蓋在場次頁上時不會觸發 onAppear（跟著這個物件釋放而取消）
     private var localDataObserver: AnyCancellable?
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.load() }
@@ -141,6 +143,51 @@ class EventsViewModel: ObservableObject {
     func deleteEvent(_ event: EventModel) {
         eventRepository?.deleteEvent(event.id)
         load()
+    }
+
+    // MARK: - 擁有者（spec §9.6、§9.7）
+
+    /// 場次「⋯」有沒有「改由這台管理」：不是這台的，且是整個 App 覆蓋來的或這台交出去的
+    func canClaim(_ event: EventModel) -> Bool {
+        !event.isOwnedByThisDevice && OwnershipLocalState.claimableEventIds(defaults: defaults).contains(event.id)
+    }
+
+    func claim(_ event: EventModel) {
+        eventRepository?.claimOwnership(eventIds: [event.id], defaults: defaults)
+        load()
+    }
+
+    /// 場次頁上方的「N 個場次來自 X」提示：用備份還原後、別台擁有、可以接手的場次（換機交出去的不算）
+    var claimBanner: (count: Int, ownerName: String)? {
+        let claimable = events.filter { canClaim($0) && !($0.ownership.deviceName ?? "").isEmpty }
+        guard let first = claimable.first else { return nil }
+        return (claimable.count, first.ownership.deviceName ?? "")
+    }
+
+    /// 「全部改由這台管理」：提示裡的場次，以及可以接手的收款碼
+    func claimAll() {
+        let ids = Set(events.filter { canClaim($0) && !($0.ownership.deviceName ?? "").isEmpty }.map(\.id))
+        eventRepository?.claimOwnership(eventIds: ids,
+                                         qrCodeIds: OwnershipLocalState.claimableQRCodeIds(defaults: defaults),
+                                         defaults: defaults)
+        load()
+    }
+
+    /// 刪除別台的場次時，上次匯出或匯入之後才收的交易筆數（還沒傳回擁有者）
+    func unsentTransactionCount(for event: EventModel) -> Int {
+        guard !event.isOwnedByThisDevice, let transactionDataManager else { return 0 }
+        let since = SharedEventRegistry.lastSharedAt(event.id, defaults: defaults) ?? .distantPast
+        return transactionDataManager.fetchTransactions(forEventId: event.id).filter { $0.timestamp > since }.count
+    }
+
+    /// 刪除確認視窗的內文；別台的場次有還沒傳回的交易時多一行
+    func deleteMessage(for event: EventModel) -> String {
+        // 刪除後可在「最近刪除」復原…
+        let message = String.localized("eventsDeleteConfirmMessage")
+        let unsent = unsentTransactionCount(for: event)
+        guard unsent > 0 else { return message }
+        // 有 %1$lld 筆交易還沒傳回 %2$@。
+        return message + "\n" + String.localized("ownershipUnsentTransactions \(unsent) \(event.ownership.deviceName ?? "")")
     }
 
     func duplicateEvent(

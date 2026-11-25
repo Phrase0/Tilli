@@ -413,10 +413,10 @@ func testDoubleVoidRestocksOnce()                     // M13 的自動版
 - Modify: `docs/ARCHITECTURE.md` §4、§5、`docs/CONVENTIONS.md`、`CLAUDE.md`（拿掉 `UpdatedAtStamp`）、`docs/plans/FEATURE_PLAN_V2.md`、`docs/architecture/pages.md`、`docs/architecture/sequences/`
 - Test: spec §12.1 的 100–119；調整受影響的既有測試，刪掉 58–74、87 對應的測試
 
-- [ ] **Step 1: 欄位與裝置 ID**：model 改欄位、`DeviceIdentity`、拿掉 `UpdatedAtStamp` 與所有 `touch`、套餐折扣改直接刪除；自動備份改比對內容
-- [ ] **Step 2: 擁有者**：建立時記擁有者、匯出帶擁有者、單一場次合併規則（§9.3、§9.3b）、整個 App 只能覆蓋、匯入流程畫面
-- [ ] **Step 3: 不是擁有者時的限制**（§9.7）與排序保留
-- [ ] **Step 4: 換新手機與接手**（§9.6）
-- [ ] **Step 5: 全部測試、`python3 scripts/check_field_classification.py`、`python3 scripts/build_docs.py --check`、commit**
+- [x] **Step 1: 欄位與裝置 ID**：model 改欄位、`DeviceIdentity`、拿掉 `UpdatedAtStamp` 與所有 `touch`、套餐折扣改直接刪除；自動備份改比對內容
+- [x] **Step 2: 擁有者**：建立時記擁有者、匯出帶擁有者、單一場次合併規則（§9.3、§9.3b）、整個 App 只能覆蓋、匯入流程畫面
+- [x] **Step 3: 不是擁有者時的限制**（§9.7）與排序保留
+- [x] **Step 4: 換新手機與接手**（§9.6）
+- [x] **Step 5: 全部測試、`python3 scripts/check_field_classification.py`、`python3 scripts/build_docs.py --check`、commit**
 - [ ] **Step 6: 手動測試** M7、M8、M9、M10、M11、M11b、M16
 

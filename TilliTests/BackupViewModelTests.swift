@@ -44,6 +44,40 @@ final class BackupViewModelTests: XCTestCase {
                         now: { Date(timeIntervalSince1970: 1_800_000_000) })
     }
 
+    /// 111：換新手機：分享完成才把這台的場次交給換機代碼；取消不變
+    func testTransferHandsOverOnlyAfterCompletedShare_111() async throws {
+        let context = container.viewContext
+        let event = CDEventEntity(context: context)
+        event.id = UUID()
+        event.title = "南港"
+        event.startDate = Date(timeIntervalSince1970: 1_800_000_000)
+        event.dateType = EventDateType.single.rawValue
+        event.createdAt = event.startDate
+        event.currency = "TWD"
+        try context.save()
+        let vm = makeViewModel()
+
+        await vm.exportTransfer()
+        let cancelled = try XCTUnwrap(vm.shareItem?.url)
+        files.append(cancelled)
+        XCTAssertTrue(cancelled.lastPathComponent.contains("-transfer-"))
+        let code = try XCTUnwrap(try BackupCodec.decode(try Data(contentsOf: cancelled)).manifest.transferCode)
+        vm.shareFinished(completed: false)
+        XCTAssertTrue(event.ownership.isOwnedByThisDevice, "取消分享：這台還是擁有者")
+        XCTAssertFalse(vm.showTransferSuccess)
+
+        await vm.exportTransfer()
+        let sent = try XCTUnwrap(vm.shareItem?.url)
+        files.append(sent)
+        let sentCode = try XCTUnwrap(try BackupCodec.decode(try Data(contentsOf: sent)).manifest.transferCode)
+        XCTAssertNotEqual(code, sentCode, "每次產生新的換機代碼")
+        vm.shareFinished(completed: true)
+        XCTAssertEqual(event.ownerDeviceId, sentCode)
+        XCTAssertTrue(vm.showTransferSuccess)
+        XCTAssertFalse(vm.showExportSuccess)
+        OwnershipLocalState.reset(defaults: defaults)
+    }
+
     func testExportAllProducesFullBackupShareFile() async throws {
         let vm = makeViewModel()
         await vm.exportAll()
