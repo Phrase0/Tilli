@@ -2,7 +2,7 @@
 //  ImportFlowView.swift
 //  Tilli
 //
-//  匯入 .tilli 檔的流程視窗：選覆蓋或合併 → （覆蓋）確認視窗／（合併）刪除確認清單、復原清單 → 結果。
+//  匯入 .tilli 檔的流程視窗：選覆蓋或合併（整個 App 只能覆蓋）→（覆蓋）確認視窗 → 結果。
 //  從「我的 → 備份與還原」或其他 App 點開 .tilli 進來。寫入前任何一步取消都不寫入。
 //  各步驟的畫面在 ImportFlowSteps.swift。
 //
@@ -71,12 +71,9 @@ struct ImportFlowView: View {
         switch viewModel.step {
         case .chooseMode:
             ImportChooseModeStep(viewModel: viewModel)
-        case .confirmDeletions:
-            ImportDeletionsStep(viewModel: viewModel)
-        case .confirmRestores:
-            ImportRestoresStep(viewModel: viewModel)
         case .finished(let summary):
             ImportResultStep(summary: summary, priceRows: viewModel.priceRows,
+                             noticeRows: viewModel.noticeRows,
                              showsDeviceNameHint: viewModel.shouldPromptDeviceName) {
                 dismiss()
             }
@@ -87,7 +84,7 @@ struct ImportFlowView: View {
 
     private var isBeforeWrite: Bool {
         switch viewModel.step {
-        case .chooseMode, .confirmDeletions, .confirmRestores: return true
+        case .chooseMode: return true
         case .finished, .failed: return false
         }
     }

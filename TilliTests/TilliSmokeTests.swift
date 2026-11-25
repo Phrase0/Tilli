@@ -25,7 +25,7 @@ final class TilliSmokeTests: XCTestCase {
     func testUserRepositorySavesAndLoadsProfileLocally() {
         let repo = UserRepository(container: TestStore.makeInMemoryContainer())
         XCTAssertNil(repo.loadProfile())
-        let profile = UserProfileModel(id: UUID(), name: "小美", imageData: nil, createdAt: Date(), updatedAt: Date())
+        let profile = UserProfileModel(id: UUID(), name: "小美", imageData: nil)
         repo.saveProfile(profile)
         XCTAssertEqual(repo.loadProfile()?.name, "小美")
     }

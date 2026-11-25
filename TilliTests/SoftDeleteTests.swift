@@ -49,7 +49,6 @@ final class SoftDeleteTests: XCTestCase {
         let category = CDCategoryEntity(context: context)
         category.id = UUID()
         category.name = name
-        category.createdAt = Date()
         category.isDisabled = false
         category.sortOrder = sortOrder
         category.event = event
@@ -136,7 +135,6 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertEqual(product.deletedAt, now)
         XCTAssertNil(product.imageData, "單獨刪除商品立刻清圖")
         XCTAssertEqual(try count(CDInventoryChangeEntity.self), 2, "庫存異動永遠不刪")
-        XCTAssertEqual(product.updatedAt, now)
     }
 
     func testProductWithTransactionStillCannotBeDeleted() throws {
@@ -201,7 +199,6 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertFalse(earlierDeleted.deletedWithEvent)
         XCTAssertEqual(earlierCategory.deletedAt, earlier)
         XCTAssertFalse(earlierCategory.deletedWithEvent)
-        XCTAssertEqual(event.updatedAt, now)
     }
 
     func testDeleteEventWithProductsAndInventoryChangesKeepsAllChanges() throws {
@@ -260,7 +257,6 @@ final class SoftDeleteTests: XCTestCase {
         eventRepository.deleteEvent(event.id, now: later)
 
         XCTAssertEqual(event.deletedAt, now, "重複刪除不重新起算 30 天")
-        XCTAssertEqual(event.updatedAt, now)
     }
 
     func testStaleEventModelDoesNotDuplicateDeletedCategory() throws {
@@ -403,7 +399,7 @@ final class SoftDeleteTests: XCTestCase {
         let category = makeCategory(in: event)
         let a = makeProduct(name: "A", in: category, event: event)
         let b = makeProduct(name: "B", in: category, event: event)
-        var bundle = BundleModel.fixedMock(name: "雙拼套餐", price: 150, productIds: [a.id, b.id])
+        let bundle = BundleModel.fixedMock(name: "雙拼套餐", price: 150, productIds: [a.id, b.id])
         event.bundlesData = try JSONEncoder().encode([bundle])
         try context.save()
 
@@ -417,9 +413,8 @@ final class SoftDeleteTests: XCTestCase {
         )
         XCTAssertEqual(a.price.decimalValue, 100)
 
-        // 套餐軟刪除後：改價放行；刪商品、移除類別不會再動到已刪除的套餐
-        bundle.deletedAt = now
-        event.bundlesData = try JSONEncoder().encode([bundle])
+        // 套餐刪除（從 JSON 拿掉）後：改價放行；刪商品、移除類別都放行
+        event.bundlesData = try JSONEncoder().encode([BundleModel]())
         try context.save()
 
         XCTAssertEqual(productRepository.updateProduct(a.id, productModel: cheaper), .updated)
@@ -430,7 +425,7 @@ final class SoftDeleteTests: XCTestCase {
         removeCategory.categories = []
         eventRepository.updateEvent(removeCategory)
         XCTAssertNotNil(category.deletedAt, "已刪除的套餐不該擋類別移除")
-        XCTAssertEqual(event.storedBundles, [bundle], "已刪除的套餐不重標")
+        XCTAssertTrue(event.activeBundles.isEmpty)
     }
 
     // MARK: - 套餐／組合連帶處理（不存檔）
@@ -450,12 +445,8 @@ final class SoftDeleteTests: XCTestCase {
 
         XCTAssertTrue(context.hasChanges, "ops 不存檔")
         XCTAssertEqual(Set(deletedIds), [teaSet.id, tooFew.id])
-        let stored = Dictionary(uniqueKeysWithValues: event.storedBundles.map { ($0.id, $0) })
-        XCTAssertEqual(stored.count, 3, "已刪除的留在 JSON")
-        XCTAssertEqual(stored[teaSet.id]?.deletedAt, now)
-        XCTAssertEqual(stored[tooFew.id]?.deletedAt, now)
+        let stored = Dictionary(uniqueKeysWithValues: event.activeBundles.map { ($0.id, $0) })
+        XCTAssertEqual(stored.count, 1, "一併刪除的從 JSON 拿掉")
         XCTAssertEqual(stored[combo.id]?.productIds, [b, c])
-        XCTAssertEqual(stored[combo.id]?.updatedAt, now)
-        XCTAssertEqual(event.updatedAt, now)
     }
 }

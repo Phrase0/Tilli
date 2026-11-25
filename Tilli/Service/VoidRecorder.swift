@@ -58,7 +58,6 @@ enum VoidRecorder {
                         transactionId: transaction.id,
                         timestamp: now,
                         eventId: original.eventId,
-                        bundleId: original.bundleId,
                         bundleName: original.bundleName,
                         voidId: voidModel.id
                     )

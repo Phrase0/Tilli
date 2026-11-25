@@ -47,14 +47,13 @@ final class ExportEventViewModelTests: XCTestCase {
         e.currency = "TWD"
         e.bundlesData = try? JSONEncoder().encode([BundleModel]())
         e.discountsData = try? JSONEncoder().encode([DiscountModel]())
-        e.updatedAt = t0
         try context.save()
         return EventModel.mock(id: e.id, title: title)
     }
 
     private func makeQRCodes(_ names: [String]) throws -> [QRCodeModel] {
         let models = names.enumerated().map { index, name in
-            QRCodeModel(name: name, imageData: Data([UInt8(index)]), sortOrder: index, createdAt: t0, updatedAt: t0)
+            QRCodeModel(name: name, imageData: Data([UInt8(index)]), sortOrder: index, createdAt: t0)
         }
         for model in models {
             CDQRCodeEntity(context: context).update(from: model, context: context)

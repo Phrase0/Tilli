@@ -26,27 +26,27 @@ final class BackupCodecTests: XCTestCase {
             appliedDiscounts: [AppliedDiscount(discountId: UUID(), type: .percentage, value: 5, amount: Decimal(string: "6.55")!)],
             deviceName: "iPhone", paymentQRCodeId: UUID(), paymentQRCodeName: "LINE Pay")
         let bundle = BundleModel(name: "組合", price: Decimal(string: "99.9")!, mode: .chooseAny(count: 2),
-                                 productIds: [prodId], createdAt: t, sortOrder: 3, updatedAt: t, deletedAt: ms(1_800_000_200.5),
-                                 imageUpdatedAt: t)
-        let discount = DiscountModel(type: .amount, value: Decimal(string: "10.5")!, updatedAt: t, deletedAt: t)
-        let event = EventRecord(id: eventId, updatedAt: t, title: "夜市", currency: "TWD", dateType: "single",
+                                 productIds: [prodId], createdAt: t, sortOrder: 3, imageUpdatedAt: t)
+        let discount = DiscountModel(type: .amount, value: Decimal(string: "10.5")!)
+        let owner = Ownership(deviceId: UUID(), deviceName: "老闆的 iPhone", since: t)
+        let event = EventRecord(id: eventId, title: "夜市", currency: "TWD", dateType: "single",
                                 startDate: t, endDate: ms(1_800_086_400.001), createdAt: t,
                                 deletedAt: ms(1_800_000_300.789), purgedAt: ms(1_800_000_400.321),
-                                bundles: [bundle], discounts: [discount])
-        let cat = CategoryRecord(id: catId, updatedAt: t, name: "炸物", eventId: eventId, isDisabled: true,
-                                 sortOrder: 2, createdAt: t, deletedAt: t, deletedWithEvent: true)
-        let prod = ProductRecord(id: prodId, updatedAt: t, name: "雞排", categoryId: catId, eventId: eventId,
+                                bundles: [bundle], discounts: [discount], owner: owner)
+        let cat = CategoryRecord(id: catId, name: "炸物", eventId: eventId, isDisabled: true,
+                                 sortOrder: 2, deletedAt: t, deletedWithEvent: true)
+        let prod = ProductRecord(id: prodId, name: "雞排", categoryId: catId, eventId: eventId,
                                  price: Decimal(string: "65.5")!, stock: -3, sortOrder: 1, isDisabled: true,
                                  createdAt: t, imageData: Data([1, 2, 3]), deletedAt: t, deletedWithEvent: true)
         let void = TransactionVoidModel(id: UUID(), transactionId: txId, eventId: eventId, voidedAt: t,
                                         reason: .returned, note: "退貨", restocked: true, deviceName: "iPad")
         let change = InventoryChangeModel(productId: prodId, change: -2, reason: .salesOut, transactionId: txId,
-                                          timestamp: t, eventId: eventId, bundleId: bundleId, bundleName: "組合",
+                                          timestamp: t, eventId: eventId, bundleName: "組合",
                                           deviceName: "iPhone", voidId: void.id)
-        let qr = QRCodeModel(name: "LINE Pay", imageData: Data([9, 8]), sortOrder: 1, createdAt: t, updatedAt: t, deletedAt: t)
-        let profile = UserProfileModel(id: UUID(), name: "攤主", imageData: Data([7]), createdAt: t, updatedAt: t)
+        let qr = QRCodeModel(name: "LINE Pay", imageData: Data([9, 8]), sortOrder: 1, createdAt: t, ownership: owner, deletedAt: t)
+        let profile = UserProfileModel(id: UUID(), name: "攤主", imageData: Data([7]))
         let manifest = BackupManifest(formatVersion: 1, appVersion: "1.0", createdAt: t, deviceName: "iPhone",
-                                      scope: .event(eventId))
+                                      scope: .event(eventId), deviceId: UUID(), transferCode: UUID())
         return BackupSnapshot(manifest: manifest, events: [event], categories: [cat], products: [prod],
                               transactions: [tx], voids: [void], inventoryChanges: [change], qrCodes: [qr],
                               profile: profile, bundleImages: [bundleId: Data([4, 5, 6]), UUID(): Data([0])])
@@ -95,9 +95,7 @@ final class BackupCodecTests: XCTestCase {
          "categories":[{"id":"\(UUID().uuidString)","updatedAt":"2026-01-01T00:00:00.000Z"}]}
         """
         let s = try BackupCodec.decode(Data(json.utf8))
-        XCTAssertEqual(s.events[0].startDate, s.events[0].updatedAt)
         XCTAssertNil(s.events[0].purgedAt)
-        XCTAssertEqual(s.categories[0].createdAt, s.categories[0].updatedAt)
     }
 
     func testNewerFormatIsRejected() {

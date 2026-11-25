@@ -71,11 +71,8 @@ final class CheckoutRecorderTests: XCTestCase {
 
         let r = record(items: [fixedRow, comboRow, plain], total: 300)
         XCTAssertEqual(r.inventoryChanges.count, 3)
-        XCTAssertEqual(r.inventoryChanges[0].bundleId, bundleId)
         XCTAssertEqual(r.inventoryChanges[0].bundleName, "套餐A")
-        XCTAssertNil(r.inventoryChanges[1].bundleId)
         XCTAssertNil(r.inventoryChanges[1].bundleName)
-        XCTAssertNil(r.inventoryChanges[2].bundleId)
         XCTAssertTrue(r.inventoryChanges.allSatisfy { $0.reason == .salesOut && $0.transactionId == r.transaction.id })
     }
 

@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  「共用中的場次」紀錄（spec §7.4）：這台匯出或匯入過某個場次，記下場次 id → 最後一次的時間。
-//  只存 UserDefaults，不寫進場次資料（不改 updatedAt、不干擾合併）、不進備份。
+//  只存 UserDefaults，不寫進場次資料、不進備份。
 //
 
 import Foundation

@@ -56,13 +56,11 @@ final class SharedEventRegistryTests: XCTestCase {
         event.createdAt = now
         event.currency = "TWD"
         event.dateType = EventDateType.single.rawValue
-        event.updatedAt = now
         try context.save()
 
         SharedEventRegistry.markShared(event.id, at: now.addingTimeInterval(60), defaults: defaults)
 
         XCTAssertFalse(context.hasChanges)
-        XCTAssertEqual(event.updatedAt, now)
         XCTAssertEqual(SharedEventRegistry.lastSharedAt(event.id, defaults: defaults), now.addingTimeInterval(60))
     }
 }

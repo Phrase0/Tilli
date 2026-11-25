@@ -152,7 +152,7 @@ final class BundleImageLifecycleTests: XCTestCase {
         viewModel.deleteBundle(bundle.id)
 
         XCTAssertNil(BundleImageStore.data(for: bundle.id))
-        XCTAssertEqual(entity.storedBundles.first?.deletedAt != nil, true, "JSON 內保留刪除標記")
+        XCTAssertTrue(entity.activeBundles.isEmpty, "刪除後從 JSON 拿掉")
     }
 
     // MARK: - 刪除場次 → 套餐照片保留（30 天後由啟動清理處理）

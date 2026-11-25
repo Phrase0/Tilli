@@ -45,10 +45,8 @@ final class BackupExporterTests: XCTestCase {
     private func makeEventWithLedger(title: String, imageBytes: [UInt8] = [1, 2, 3]) -> Fixture {
         let bundle = BundleModel(name: "套餐", price: 100, mode: .fixed, productIds: [],
                                  imageUpdatedAt: now)
-        var deletedBundle = BundleModel(name: "已刪套餐", price: 50, mode: .chooseAny(count: 1), productIds: [])
-        deletedBundle.deletedAt = now
-        var deletedDiscount = DiscountModel(type: .amount, value: 5)
-        deletedDiscount.deletedAt = now
+        let deletedBundle = BundleModel(name: "第二個套餐", price: 50, mode: .chooseAny(count: 1), productIds: [])
+        let deletedDiscount = DiscountModel(type: .amount, value: 5)
 
         let event = CDEventEntity(context: context)
         event.id = UUID()
@@ -60,19 +58,16 @@ final class BackupExporterTests: XCTestCase {
         event.currency = "TWD"
         event.bundlesData = try? JSONEncoder().encode([bundle, deletedBundle])
         event.discountsData = try? JSONEncoder().encode([DiscountModel(type: .percentage, value: 10), deletedDiscount])
-        event.updatedAt = now
         event.deletedAt = now
         event.purgedAt = now
 
         let category = CDCategoryEntity(context: context)
         category.id = UUID()
         category.name = "類別"
-        category.createdAt = now
         category.isDisabled = true
         category.sortOrder = 2
         category.event = event
         category.eventId = event.id
-        category.updatedAt = now
         category.deletedAt = now
         category.deletedWithEvent = true
 
@@ -88,7 +83,6 @@ final class BackupExporterTests: XCTestCase {
         product.createdAt = now
         product.imageData = Data(imageBytes)
         product.category = category
-        product.updatedAt = now
         product.deletedAt = now
         product.deletedWithEvent = true
 
@@ -107,7 +101,6 @@ final class BackupExporterTests: XCTestCase {
         transaction.deviceName = "iPhone A"
         transaction.paymentQRCodeId = UUID()
         transaction.paymentQRCodeName = "碼"
-        transaction.updatedAt = now
 
         let void = CDTransactionVoidEntity(context: context)
         void.id = UUID()
@@ -118,7 +111,6 @@ final class BackupExporterTests: XCTestCase {
         void.note = "備註"
         void.restocked = true
         void.deviceName = "iPhone A"
-        void.updatedAt = now
 
         let change = CDInventoryChangeEntity(context: context)
         change.id = UUID()
@@ -128,14 +120,12 @@ final class BackupExporterTests: XCTestCase {
         change.customReason = "自訂"
         change.transactionId = transaction.id
         change.timestamp = now
-        change.bundleId = bundle.id
         change.bundleName = "套餐"
         change.event = event
         change.product = product
         change.eventId = event.id
         change.deviceName = "iPhone A"
         change.voidId = void.id
-        change.updatedAt = now
 
         BundleImageStore.restore(Data(imageBytes), for: bundle.id)
         BundleImageStore.restore(Data(imageBytes + [9]), for: deletedBundle.id)
@@ -152,7 +142,6 @@ final class BackupExporterTests: XCTestCase {
         qr.imageData = Data([7, 7])
         qr.sortOrder = sortOrder
         qr.createdAt = now
-        qr.updatedAt = now
         qr.deletedAt = deleted ? now : nil
         return qr
     }
@@ -162,8 +151,6 @@ final class BackupExporterTests: XCTestCase {
         p.id = UUID()
         p.name = "我"
         p.imageData = Data([5])
-        p.createdAt = now
-        p.updatedAt = now
     }
 
     private func snapshot(_ scope: BackupScope, qr: [UUID] = []) throws -> BackupSnapshot {
@@ -276,20 +263,18 @@ final class BackupExporterTests: XCTestCase {
 
         // entity → (JSON 區塊, CoreData 以 JSON 存放的欄位 → record 上的 key)
         let mapping: [String: (section: String, renamed: [String: String])] = [
-            "CDEventEntity": ("events", ["bundlesData": "bundles", "discountsData": "discounts"]),
+            "CDEventEntity": ("events", ["bundlesData": "bundles", "discountsData": "discounts",
+                                         "ownerDeviceId": "owner", "ownerDeviceName": "owner", "ownerSince": "owner"]),
             "CDCategoryEntity": ("categories", [:]),
             "CDProductEntity": ("products", [:]),
             "CDTransactionEntity": ("transactions", ["itemsData": "items", "appliedDiscountsData": "appliedDiscounts"]),
             "CDTransactionVoidEntity": ("voids", [:]),
             "CDInventoryChangeEntity": ("inventoryChanges", [:]),
-            "CDQRCodeEntity": ("qrCodes", [:]),
+            "CDQRCodeEntity": ("qrCodes", ["ownerDeviceId": "ownership", "ownerDeviceName": "ownership",
+                                           "ownerSince": "ownership"]),
             "CDUserProfileEntity": ("profile", [:]),
         ]
-        // 流水帳 entity 的 updatedAt 等於建立時間（交易 timestamp、作廢 voidedAt、異動 timestamp），
-        // 匯入時由那個欄位推得，不另外存
-        let derived: Set<String> = [
-            "CDTransactionEntity.updatedAt", "CDTransactionVoidEntity.updatedAt", "CDInventoryChangeEntity.updatedAt",
-        ]
+        let derived: Set<String> = []
 
         let model = container.managedObjectModel
         var missing: [String] = []

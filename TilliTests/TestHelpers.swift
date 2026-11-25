@@ -73,7 +73,6 @@ extension CategoryModel {
             id: id,
             name: name,
             products: products,
-            createdAt: Date(),
             isDisabled: isDisabled,
             sortOrder: sortOrder
         )

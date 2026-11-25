@@ -63,7 +63,6 @@ final class ImportFlowViewModelTests: XCTestCase {
         e.currency = "TWD"
         e.bundlesData = try? JSONEncoder().encode([BundleModel]())
         e.discountsData = try? JSONEncoder().encode([DiscountModel]())
-        e.updatedAt = t0
         return e
     }
 
@@ -73,12 +72,10 @@ final class ImportFlowViewModelTests: XCTestCase {
         let c = CDCategoryEntity(context: ctx)
         c.id = UUID()
         c.name = "甜點"
-        c.createdAt = t0
         c.isDisabled = false
         c.sortOrder = 0
         c.event = event
         c.eventId = event.id
-        c.updatedAt = t0
 
         let p = CDProductEntity(context: ctx)
         p.id = UUID()
@@ -91,7 +88,6 @@ final class ImportFlowViewModelTests: XCTestCase {
         p.isDisabled = false
         p.sortOrder = 0
         p.createdAt = t0
-        p.updatedAt = t0
         return p
     }
 
@@ -109,7 +105,6 @@ final class ImportFlowViewModelTests: XCTestCase {
         let tx = CDTransactionEntity(context: ctx)
         tx.update(from: transactionModel(eventId: event.id, product: product), context: ctx)
         tx.event = event
-        tx.updatedAt = t(5)
         return tx
     }
 
@@ -117,8 +112,7 @@ final class ImportFlowViewModelTests: XCTestCase {
     private func makeQRCode(_ ctx: NSManagedObjectContext, name: String) -> CDQRCodeEntity {
         let qr = CDQRCodeEntity(context: ctx)
         qr.update(from: QRCodeModel(name: name, imageData: Data([7]), sortOrder: 0,
-                                    createdAt: t0, updatedAt: t0), context: ctx)
-        qr.updatedAt = t0
+                                    createdAt: t0), context: ctx)
         return qr
     }
 
@@ -130,30 +124,6 @@ final class ImportFlowViewModelTests: XCTestCase {
 
     private func fetch<T: NSManagedObject>(_ type: T.Type) throws -> [T] {
         try context.fetch(NSFetchRequest<T>(entityName: String(describing: type)))
-    }
-
-    /// B 有「南港」（大福，沒交易）、「北車」；A 刪了大福、北車與收款碼
-    private func makeDeletionScenario() throws -> (data: Data, productId: UUID) {
-        let nangang = makeEvent(context, title: "南港")
-        let product = makeProduct(context, event: nangang)
-        // 清單依這台的場次順序（createdAt）
-        makeEvent(context, title: "北車", createdAt: t(1))
-        makeQRCode(context, name: "LINE Pay")
-        var incoming = try export()
-        let later = t(100)
-        for i in incoming.products.indices {
-            incoming.products[i].deletedAt = later
-            incoming.products[i].updatedAt = later
-        }
-        for i in incoming.events.indices where incoming.events[i].title == "北車" {
-            incoming.events[i].deletedAt = later
-            incoming.events[i].updatedAt = later
-        }
-        for i in incoming.qrCodes.indices {
-            incoming.qrCodes[i].deletedAt = later
-            incoming.qrCodes[i].updatedAt = later
-        }
-        return (try BackupCodec.encode(incoming), product.id)
     }
 
     // MARK: - 覆蓋
@@ -185,7 +155,32 @@ final class ImportFlowViewModelTests: XCTestCase {
         makeEvent(context, title: "南港")
         let vm = makeViewModel(try BackupCodec.encode(try export()))
         vm.requestOverwrite()
-        XCTAssertEqual(vm.overwriteConfirmation, .full)
+        XCTAssertEqual(vm.overwriteConfirmation, .full(LocalOnlyCounts(eventCount: 0, transactionCount: 0)))
+    }
+
+    /// 110：整個 App 的檔案只能覆蓋；單一場次檔可以合併
+    func testFullFileCannotMerge_110() async throws {
+        let nangang = makeEvent(context, title: "南港")
+        let full = makeViewModel(try BackupCodec.encode(try export()))
+        XCTAssertFalse(full.allowsMerge)
+        await full.chooseMerge()
+        XCTAssertEqual(full.step, .chooseMode, "整個 App 的檔案按合併沒有作用")
+        XCTAssertTrue(makeViewModel(try BackupCodec.encode(try export(.event(nangang.id)))).allowsMerge)
+    }
+
+    /// 110：整個 App 覆蓋的確認視窗算出這台有、檔案沒有的場次與交易
+    func testFullOverwriteMessageListsLocalOnlyEventsAndTransactions_110() throws {
+        makeEvent(context, title: "南港")
+        let file = try BackupCodec.encode(try export())
+        let mine = makeEvent(context, title: "這台才有")
+        makeTransaction(context, event: mine, product: makeProduct(context, event: mine))
+        try context.save()
+
+        let vm = makeViewModel(file)
+        vm.requestOverwrite()
+        XCTAssertEqual(vm.overwriteConfirmation, .full(LocalOnlyCounts(eventCount: 1, transactionCount: 1)))
+        XCTAssertEqual(vm.overwriteMessage, String.localized("importOverwriteConfirmFull") + "\n"
+                       + String.localized("importOverwriteLocalOnlyFull \(1) \(1)"))
     }
 
     func testCommitWritesPreRestoreBackupFirst_75() async throws {
@@ -267,77 +262,40 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertEqual(remaining.count, 8, "其他的照樣只留 7 份")
     }
 
-    // MARK: - 合併：確認清單
+    // MARK: - 合併
 
-    func testDeletionGroupsByEventWithQRCodesLast() async throws {
-        let scenario = try makeDeletionScenario()
-        let vm = makeViewModel(scenario.data)
-        await vm.chooseMerge()
-
-        XCTAssertEqual(vm.step, .confirmDeletions)
-        XCTAssertEqual(vm.deletionGroups.map(\.eventName), ["南港", "北車", nil])
-        XCTAssertEqual(vm.deletionGroups.last?.items.count, 1)
-        if case .qrCode = vm.deletionGroups.last?.items.first?.ref {} else { XCTFail("收款碼要放最後一組") }
-        // 初值：BackupMerger.defaultDecision
-        XCTAssertTrue(vm.selectedDeletions.contains(.product(scenario.productId)))
-        XCTAssertEqual(vm.selectedDeletions.count, 3)
-    }
-
-    func testCancelWritesNothing_71d() async throws {
-        let scenario = try makeDeletionScenario()
-        let vm = makeViewModel(scenario.data)
-        await vm.chooseMerge()
-        vm.cancel()
-
-        XCTAssertTrue(vm.isCancelled)
-        XCTAssertNil(try fetch(CDProductEntity.self).first?.deletedAt)
-        XCTAssertTrue(try fetch(CDEventEntity.self).allSatisfy { $0.deletedAt == nil })
-        XCTAssertEqual(BackupStore(directory: localDir).files(kind: .beforeRestore).count, 0)
-        XCTAssertFalse(context.hasChanges)
-    }
-
-    func testKeepAllDeletesNothingAndFinishes() async throws {
-        let scenario = try makeDeletionScenario()
-        let vm = makeViewModel(scenario.data)
-        await vm.chooseMerge()
-        await vm.keepAllDeletions()
-
-        guard case .finished = vm.step else { return XCTFail("step = \(vm.step)") }
-        XCTAssertNil(try fetch(CDProductEntity.self).first?.deletedAt)
-    }
-
-    func testDeleteSelectedAppliesOnlyChecked() async throws {
-        let scenario = try makeDeletionScenario()
-        let vm = makeViewModel(scenario.data)
-        await vm.chooseMerge()
-        vm.toggleDeletion(.product(scenario.productId))
-        await vm.deleteSelected()
-
-        guard case .finished = vm.step else { return XCTFail("step = \(vm.step)") }
-        XCTAssertNil(try fetch(CDProductEntity.self).first?.deletedAt)
-        XCTAssertNotNil(try fetch(CDEventEntity.self).first { $0.title == "北車" }?.deletedAt)
-    }
-
-    func testRestoreListFollowsDeletionList() async throws {
-        // B 已刪除南港；A 有南港的新交易 → 要復原嗎？
+    func testMergeWritesDirectlyWithoutLists() async throws {
         let nangang = makeEvent(context, title: "南港")
         let product = makeProduct(context, event: nangang)
-        var incoming = try export()
+        var incoming = try export(.event(nangang.id))
         incoming.transactions.append(transactionModel(eventId: nangang.id, product: product))
-        nangang.deletedAt = t(50)
-        nangang.updatedAt = t(50)
-        try context.save()
 
         let vm = makeViewModel(try BackupCodec.encode(incoming))
         await vm.chooseMerge()
-        XCTAssertEqual(vm.step, .confirmRestores)
-        XCTAssertEqual(vm.restores.map(\.eventId), [nangang.id])
-        XCTAssertEqual(vm.selectedRestores, [nangang.id])
 
-        await vm.restoreSelected()
         guard case .finished(let summary) = vm.step else { return XCTFail("step = \(vm.step)") }
         XCTAssertEqual(summary.newTransactionCount, 1)
-        XCTAssertNil(try fetch(CDEventEntity.self).first?.deletedAt)
+        XCTAssertEqual(BackupStore(directory: localDir).files(kind: .beforeRestore).count, 1, "合併前也先備份")
+    }
+
+    func testCancelWritesNothing() async throws {
+        let nangang = makeEvent(context, title: "南港")
+        let vm = makeViewModel(try BackupCodec.encode(try export(.event(nangang.id))))
+        vm.cancel()
+        await vm.chooseMerge()
+
+        XCTAssertTrue(vm.isCancelled)
+        XCTAssertEqual(vm.step, .chooseMode)
+        XCTAssertEqual(BackupStore(directory: localDir).files(kind: .beforeRestore).count, 0)
+    }
+
+    func testNoticeTextForEachNotice() {
+        XCTAssertEqual(ImportFlowViewModel.noticeText(.ownershipMovedAway(eventName: "南港", ownerName: "新手機")),
+                       String.localized("importNoticeOwnershipMoved \("南港") \("新手機")"))
+        XCTAssertEqual(ImportFlowViewModel.noticeText(.staleSettingsIgnored(eventName: "南港")),
+                       String.localized("importNoticeStaleSettings \("南港")"))
+        XCTAssertEqual(ImportFlowViewModel.noticeText(.mergedIntoDeletedEvent(eventName: "南港")),
+                       String.localized("importNoticeDeletedEvent \("南港")"))
     }
 
     // MARK: - 結果與錯誤
@@ -345,7 +303,7 @@ final class ImportFlowViewModelTests: XCTestCase {
     func testSummaryCarriesPriceMismatches() async throws {
         let nangang = makeEvent(context, title: "南港")
         let product = makeProduct(context, event: nangang, price: 70)
-        var incoming = try export()
+        var incoming = try export(.event(nangang.id))
         incoming.transactions.append(transactionModel(eventId: nangang.id, product: product, quantity: 3, price: 60))
 
         let vm = makeViewModel(try BackupCodec.encode(incoming))
@@ -436,7 +394,7 @@ final class ImportFlowViewModelTests: XCTestCase {
     func testPriceRowsComeFromFinishedSummary() async throws {
         let nangang = makeEvent(context, title: "南港")
         let product = makeProduct(context, event: nangang, price: 70)
-        var incoming = try export()
+        var incoming = try export(.event(nangang.id))
         incoming.transactions.append(transactionModel(eventId: nangang.id, product: product, quantity: 3, price: 60))
         let vm = makeViewModel(try BackupCodec.encode(incoming))
         XCTAssertEqual(vm.priceRows, [])

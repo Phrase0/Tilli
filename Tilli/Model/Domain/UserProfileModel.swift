@@ -12,8 +12,6 @@ struct UserProfileModel: Identifiable, Codable, Equatable {
     let id: UUID
     var name: String
     var imageData: Data? = nil
-    let createdAt: Date
-    var updatedAt: Date
 
     /// 本機頭貼。設值時只在這裡處理一次圖片（裁切、壓縮），呼叫端直接傳原圖。
     var image: UIImage? {

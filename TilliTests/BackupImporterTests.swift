@@ -42,7 +42,7 @@ final class BackupImporterTests: XCTestCase {
 
     @discardableResult
     private func makeEvent(_ ctx: NSManagedObjectContext, id: UUID = UUID(), title: String,
-                           updatedAt: Date? = nil, deletedAt: Date? = nil, purgedAt: Date? = nil,
+                           deletedAt: Date? = nil, purgedAt: Date? = nil,
                            bundles: [BundleModel] = [], discounts: [DiscountModel] = []) -> CDEventEntity {
         let e = CDEventEntity(context: ctx)
         e.id = id
@@ -54,7 +54,6 @@ final class BackupImporterTests: XCTestCase {
         e.currency = "TWD"
         e.bundlesData = try? JSONEncoder().encode(bundles)
         e.discountsData = try? JSONEncoder().encode(discounts)
-        e.updatedAt = updatedAt ?? t0
         e.deletedAt = deletedAt
         e.purgedAt = purgedAt
         return e
@@ -67,12 +66,10 @@ final class BackupImporterTests: XCTestCase {
         let c = CDCategoryEntity(context: ctx)
         c.id = UUID()
         c.name = name
-        c.createdAt = t0
         c.isDisabled = false
         c.sortOrder = sortOrder
         c.event = event
         c.eventId = event.id
-        c.updatedAt = t0
         c.deletedAt = deletedAt
         c.deletedWithEvent = deletedWithEvent
         return c
@@ -80,7 +77,7 @@ final class BackupImporterTests: XCTestCase {
 
     @discardableResult
     private func makeProduct(_ ctx: NSManagedObjectContext, category: CDCategoryEntity, name: String = "抹茶大福",
-                             price: Decimal = 70, stock: Int32 = 0, updatedAt: Date? = nil,
+                             price: Decimal = 70, stock: Int32 = 0,
                              deletedAt: Date? = nil, deletedWithEvent: Bool = false) -> CDProductEntity {
         let p = CDProductEntity(context: ctx)
         p.id = UUID()
@@ -93,7 +90,6 @@ final class BackupImporterTests: XCTestCase {
         p.isDisabled = false
         p.sortOrder = 0
         p.createdAt = t0
-        p.updatedAt = updatedAt ?? t0
         p.deletedAt = deletedAt
         p.deletedWithEvent = deletedWithEvent
         return p
@@ -106,7 +102,6 @@ final class BackupImporterTests: XCTestCase {
         tx.update(from: transactionModel(eventId: event.id, productId: product.id, categoryId: product.categoryId,
                                          quantity: quantity, price: price), context: ctx)
         tx.event = event
-        tx.updatedAt = t(5)
         return tx
     }
 
@@ -119,7 +114,6 @@ final class BackupImporterTests: XCTestCase {
                                             eventId: product.eventId), context: ctx)
         c.event = product.category.event
         c.product = product
-        c.updatedAt = t(5)
         return c
     }
 
@@ -128,14 +122,13 @@ final class BackupImporterTests: XCTestCase {
                             deleted: Bool = false) -> CDQRCodeEntity {
         let qr = CDQRCodeEntity(context: ctx)
         qr.update(from: QRCodeModel(name: name, imageData: deleted ? nil : Data([7]), sortOrder: Int(sortOrder),
-                                    createdAt: t0, updatedAt: t0, deletedAt: deleted ? t0 : nil), context: ctx)
-        qr.updatedAt = t0
+                                    createdAt: t0, deletedAt: deleted ? t0 : nil), context: ctx)
         return qr
     }
 
     private func makeProfile(_ ctx: NSManagedObjectContext, name: String) {
         let p = CDUserProfileEntity(context: ctx)
-        p.update(from: UserProfileModel(id: UUID(), name: name, imageData: Data([5]), createdAt: t0, updatedAt: t0))
+        p.update(from: UserProfileModel(id: UUID(), name: name, imageData: Data([5])))
     }
 
     private func transactionModel(id: UUID = UUID(), eventId: UUID, productId: UUID, categoryId: UUID = UUID(),
@@ -170,22 +163,26 @@ final class BackupImporterTests: XCTestCase {
         try fetch(CDEventEntity.self).first { $0.id == id }
     }
 
-    /// 以預設選擇（刪除清單依 defaultSelected、復原清單全勾）合併進 `context`
-    private func merge(_ incoming: BackupSnapshot, scope: BackupScope = .full,
-                       qrIds: [UUID] = []) throws -> MergeReport {
-        let local = try export(context)
-        let p = BackupMerger.propose(local: local, incoming: incoming)
-        let r = BackupMerger.resolve(p, local: local, decision: BackupMerger.defaultDecision(for: p), now: now)
-        return try BackupImporter.applyMerge(r, incomingScope: scope, incomingQRCodeIds: qrIds, context: context,
-                                             now: now, defaults: defaults)
+    /// 單一場次合併進 `context`
+    private func merge(_ incoming: BackupSnapshot, eventId: UUID, qrIds: [UUID] = []) throws -> MergeReport {
+        try BackupImporter.mergeEvent(with: incoming, eventId: eventId, incomingQRCodeIds: qrIds, context: context,
+                                      now: now, defaults: defaults)
+    }
+
+    /// 把檔案改成另一台（擁有者）匯出的：manifest 與場次的擁有者都是 `device`
+    private func fromOwner(_ s: BackupSnapshot, device: UUID, since: Date? = nil) -> BackupSnapshot {
+        var copy = s
+        copy.manifest.deviceId = device
+        for i in copy.events.indices {
+            copy.events[i].owner = Ownership(deviceId: device, deviceName: "老闆", since: since ?? t0)
+        }
+        return copy
     }
 
     /// 每種 entity、每個欄位（含 tombstone、套餐照片）都有值的完整資料
     private func populateEverything(_ ctx: NSManagedObjectContext) {
-        var deletedBundle = BundleModel.fixedMock(name: "已刪套餐", price: 50)
-        deletedBundle.deletedAt = t0
-        var deletedDiscount = DiscountModel.amount(5)
-        deletedDiscount.deletedAt = t0
+        let deletedBundle = BundleModel.fixedMock(name: "第二個套餐", price: 50)
+        let deletedDiscount = DiscountModel.amount(5)
         let bundle = BundleModel.fixedMock(name: "套餐", price: 100)
 
         let alive = makeEvent(ctx, title: "南港", bundles: [bundle, deletedBundle],
@@ -203,10 +200,8 @@ final class BackupImporterTests: XCTestCase {
         void.update(from: TransactionVoidModel(id: UUID(), transactionId: tx.id, eventId: alive.id, voidedAt: t(6),
                                                reason: .returned, note: "備註", restocked: true,
                                                deviceName: "iPhone A"), context: ctx)
-        void.updatedAt = t(6)
         let change = makeChange(ctx, product: p, delta: 1, reason: .voidRestock, transactionId: tx.id)
         change.voidId = void.id
-        change.bundleId = bundle.id
         change.bundleName = "套餐"
         change.customReason = "自訂"
 
@@ -283,34 +278,44 @@ final class BackupImporterTests: XCTestCase {
 
     // MARK: - 合併
 
-    func testMergeAppliesDeletionsAndRestores_70() throws {
+    /// 103：幫手收到擁有者的檔：刪除、永久刪除、改名、復原都直接照擁有者的
+    func testMergeAdoptsOwnersSettings_103() throws {
+        let ownerDevice = UUID()
         let e1 = makeEvent(context, title: "E1")
+        e1.ownership = Ownership(deviceId: ownerDevice, deviceName: "老闆", since: t0)
         let c1 = makeCategory(context, event: e1)
         let p1 = makeProduct(context, category: c1)
-        let e2 = makeEvent(context, title: "E2", deletedAt: t0)
-        let c2 = makeCategory(context, event: e2, deletedAt: t0, deletedWithEvent: true)
-        let p2 = makeProduct(context, category: c2, deletedAt: t0, deletedWithEvent: true)
-        var incoming = try export(context)
-
-        // A：永久刪除了 E1；在 B 刪除之後改過 E2（改名）
+        var incoming = fromOwner(try export(context), device: ownerDevice)
         let i1 = incoming.events.firstIndex { $0.id == e1.id }!
+        incoming.events[i1].title = "E1 改"
         incoming.events[i1].deletedAt = t(10)
         incoming.events[i1].purgedAt = t(11)
-        incoming.events[i1].updatedAt = t(11)
-        let i2 = incoming.events.firstIndex { $0.id == e2.id }!
-        incoming.events[i2].deletedAt = nil
-        incoming.events[i2].title = "E2 改"
-        incoming.events[i2].updatedAt = t(20)
+        let ip = incoming.products.firstIndex { $0.id == p1.id }!
+        incoming.products[ip].deletedAt = t(10)
 
-        _ = try merge(incoming)
+        let report = try merge(incoming, eventId: e1.id)
 
-        XCTAssertEqual(try event(e1.id)?.deletedAt, now)
-        XCTAssertEqual(try event(e1.id)?.purgedAt, t(11), "R10：A 已永久刪除 → 也帶上 purgedAt")
-        XCTAssertEqual(try product(p1.id)?.deletedAt, now)
-        XCTAssertNil(try event(e2.id)?.deletedAt)
-        XCTAssertEqual(try event(e2.id)?.title, "E2 改", "R11：復原採用 A 較新的欄位")
-        XCTAssertNil(try product(p2.id)?.deletedAt, "跟場次一起刪的商品一起復原")
+        XCTAssertEqual(try event(e1.id)?.title, "E1 改")
+        XCTAssertEqual(try event(e1.id)?.deletedAt, t(10))
+        XCTAssertEqual(try event(e1.id)?.purgedAt, t(11))
+        XCTAssertEqual(try product(p1.id)?.deletedAt, t(10))
+        XCTAssertEqual(report.notices, [])
         XCTAssertFalse(context.hasChanges)
+    }
+
+    /// 104：這台是擁有者，幫手傳回的檔改了設定：不採用
+    func testMergeKeepsOwnSettingsWhenFileFromHelper_104() throws {
+        let e = makeEvent(context, title: "南港")
+        let p = makeProduct(context, category: makeCategory(context, event: e), price: 70)
+        var incoming = try export(context, .event(e.id))
+        incoming.manifest.deviceId = UUID()
+        incoming.products[0].price = 1
+        incoming.events[0].title = "亂改"
+
+        _ = try merge(incoming, eventId: e.id)
+
+        XCTAssertEqual(try product(p.id)?.price.decimalValue, 70)
+        XCTAssertEqual(try event(e.id)?.title, "南港")
     }
 
     func testMergeRecomputesStockAndReportsOversold() throws {
@@ -328,7 +333,7 @@ final class BackupImporterTests: XCTestCase {
                                                               transactionId: otherSale.id, timestamp: t(7),
                                                               eventId: e.id))
 
-        let report = try merge(incoming)
+        let report = try merge(incoming, eventId: e.id)
 
         XCTAssertEqual(try product(p.id)?.stock, -2)
         XCTAssertEqual(report.oversold, [OversoldItem(eventName: "南港", productName: "抹茶大福", count: 2)])
@@ -337,20 +342,19 @@ final class BackupImporterTests: XCTestCase {
     func testMergeReportsPriceMismatchesAfterMerge() throws {
         let e = makeEvent(context, title: "南港")
         let c = makeCategory(context, event: e)
-        let p = makeProduct(context, category: c, name: "抹茶大福", price: 70, updatedAt: t(50))
+        let p = makeProduct(context, category: c, name: "抹茶大福", price: 70)
         makeTransaction(context, event: e, product: p, quantity: 4, price: 60) // B 原本就有的不比
         var incoming = try export(context)
 
         let i = incoming.products.firstIndex { $0.id == p.id }!
         incoming.products[i].price = 60
-        incoming.products[i].updatedAt = t(1) // 比 B 舊：合併後價格維持 70
         let sold = transactionModel(eventId: e.id, productId: p.id, categoryId: c.id, quantity: 1, price: 60)
         let voided = transactionModel(eventId: e.id, productId: p.id, categoryId: c.id, quantity: 2, price: 60)
         incoming.transactions += [sold, voided]
         incoming.voids.append(TransactionVoidModel(id: UUID(), transactionId: voided.id, eventId: e.id,
                                                    voidedAt: t(8), reason: .other, note: nil, restocked: false))
 
-        let report = try merge(incoming)
+        let report = try merge(incoming, eventId: e.id)
 
         XCTAssertEqual(report.priceMismatches, [PriceMismatch(eventName: "南港", productName: "抹茶大福",
                                                               soldPrice: 60, currentPrice: 70, quantity: 1,
@@ -360,29 +364,23 @@ final class BackupImporterTests: XCTestCase {
     func testEventImportSetsLastUsedQRCode_79() throws {
         let e = makeEvent(context, title: "南港")
         var incoming = try export(context, .event(e.id))
-        let first = QRCodeModel(name: "老闆的碼", sortOrder: 0, createdAt: t0, updatedAt: t0)
-        let second = QRCodeModel(name: "另一個碼", sortOrder: 1, createdAt: t0, updatedAt: t0)
+        let first = QRCodeModel(name: "老闆的碼", sortOrder: 0, createdAt: t0)
+        let second = QRCodeModel(name: "另一個碼", sortOrder: 1, createdAt: t0)
         incoming.qrCodes = [first, second]
 
-        _ = try merge(incoming, scope: .event(e.id), qrIds: [first.id, second.id])
+        _ = try merge(incoming, eventId: e.id, qrIds: [first.id, second.id])
 
         XCTAssertEqual(PaymentQRCodePreference.lastUsedId(eventId: e.id, defaults: defaults), first.id)
         XCTAssertEqual(Set(try fetch(CDQRCodeEntity.self).map(\.id)), [first.id, second.id])
     }
 
     func testEventImportMarksEventShared_93() throws {
-        let e = makeEvent(context, title: "南港", updatedAt: t(2))
+        let e = makeEvent(context, title: "南港")
         let incoming = try export(context, .event(e.id))
 
-        _ = try merge(incoming, scope: .event(e.id))
+        _ = try merge(incoming, eventId: e.id)
 
         XCTAssertEqual(SharedEventRegistry.lastSharedAt(e.id, defaults: defaults), now)
-        XCTAssertEqual(try event(e.id)?.updatedAt, t(2), "共用紀錄不寫進場次")
-
-        let other = makeEvent(context, title: "內湖")
-        try context.save()
-        _ = try merge(try export(context), scope: .full)
-        XCTAssertNil(SharedEventRegistry.lastSharedAt(other.id, defaults: defaults), "整個 App 的檔不標記")
     }
 
     func testImportPostsLocalDataDidChange() throws {
@@ -404,30 +402,8 @@ final class BackupImporterTests: XCTestCase {
 
         let merged = expectation(forNotification: .localDataDidChange, object: nil)
         merged.assertForOverFulfill = false
-        _ = try merge(single, scope: .event(e.id))
+        _ = try merge(single, eventId: e.id)
         wait(for: [merged], timeout: 1)
-    }
-
-    /// 匯入進來的資料帶著舊的 updatedAt（流水帳用原本的時間），自動備份看不出有變更：
-    /// 每種匯入成功都要記下「這台資料變更」的時間（I2）
-    func testEveryImportRecordsLocalDataChangeForAutoBackup() throws {
-        let source = TestStore.makeInMemoryContainer().viewContext
-        let e = makeEvent(source, title: "南港")
-        let full = try export(source)
-        let single = try export(source, .event(e.id))
-        let key = AutoBackupScheduler.lastLocalDataChangeKey
-
-        try BackupImporter.overwrite(with: full, context: context, now: now, defaults: defaults)
-        XCTAssertEqual(AutoBackupScheduler.lastLocalDataChangeAt(defaults: defaults), now, "overwrite")
-
-        defaults.removeObject(forKey: key)
-        try BackupImporter.overwriteEvent(with: single, eventId: e.id, incomingQRCodeIds: [], context: context,
-                                          now: now, defaults: defaults)
-        XCTAssertEqual(AutoBackupScheduler.lastLocalDataChangeAt(defaults: defaults), now, "overwriteEvent")
-
-        defaults.removeObject(forKey: key)
-        _ = try merge(single, scope: .event(e.id))
-        XCTAssertEqual(AutoBackupScheduler.lastLocalDataChangeAt(defaults: defaults), now, "applyMerge")
     }
 
     // MARK: - 覆蓋（單一場次）
@@ -441,7 +417,7 @@ final class BackupImporterTests: XCTestCase {
         makeChange(context, product: oldProduct, delta: -1, reason: .salesOut, transactionId: oldSale.id)
         saveImage([1], for: oldBundle.id)
 
-        let neihu = makeEvent(context, title: "內湖", updatedAt: t(3))
+        let neihu = makeEvent(context, title: "內湖")
         let neihuCategory = makeCategory(context, event: neihu)
         let neihuProduct = makeProduct(context, category: neihuCategory, name: "內湖商品", stock: 3)
         let localQR = makeQRCode(context, name: "我的碼")
@@ -453,14 +429,13 @@ final class BackupImporterTests: XCTestCase {
         let newBundle = BundleModel.fixedMock(name: "新套餐")
         let categoryId = UUID(), productId = UUID()
         let sale = transactionModel(eventId: nangangId, productId: productId, categoryId: categoryId, quantity: 2)
-        let helperQR = QRCodeModel(name: "幫手碼", sortOrder: 0, createdAt: t0, updatedAt: t0)
+        let helperQR = QRCodeModel(name: "幫手碼", sortOrder: 0, createdAt: t0)
         let incoming = BackupSnapshot(
             manifest: BackupManifest(scope: .event(nangangId)),
-            events: [EventRecord(id: nangangId, updatedAt: t(9), title: "南港改", currency: "TWD",
+            events: [EventRecord(id: nangangId, title: "南港改", currency: "TWD",
                                  dateType: "single", startDate: t0, createdAt: t0, bundles: [newBundle])],
-            categories: [CategoryRecord(id: categoryId, updatedAt: t0, name: "飲料", eventId: nangangId,
-                                        createdAt: t0)],
-            products: [ProductRecord(id: productId, updatedAt: t0, name: "茶", categoryId: categoryId,
+            categories: [CategoryRecord(id: categoryId, name: "飲料", eventId: nangangId)],
+            products: [ProductRecord(id: productId, name: "茶", categoryId: categoryId,
                                      eventId: nangangId, price: 50, stock: 99, createdAt: t0)],
             transactions: [sale],
             inventoryChanges: [
@@ -479,7 +454,6 @@ final class BackupImporterTests: XCTestCase {
                                           context: context, now: now, defaults: defaults)
 
         XCTAssertEqual(try event(nangangId)?.title, "南港改")
-        XCTAssertEqual(try event(nangangId)?.updatedAt, t(9))
         XCTAssertNil(try product(oldProductId), "舊商品移除")
         XCTAssertEqual(try product(productId)?.stock, 3, "庫存由寫入的異動重算")
         XCTAssertEqual(try fetch(CDTransactionEntity.self).map(\.id), [sale.id])
@@ -490,7 +464,6 @@ final class BackupImporterTests: XCTestCase {
 
         // 其他場次、收款碼、個人資料不動
         XCTAssertEqual(try event(neihu.id)?.title, "內湖")
-        XCTAssertEqual(try event(neihu.id)?.updatedAt, t(3))
         XCTAssertEqual(try product(neihuProduct.id)?.stock, 3)
         XCTAssertEqual(Set(try fetch(CDQRCodeEntity.self).map(\.id)), [localQR.id, helperQR.id])
         XCTAssertEqual(try fetch(CDUserProfileEntity.self).map(\.name), ["我"])
@@ -507,7 +480,7 @@ final class BackupImporterTests: XCTestCase {
         let eventId = e.id
         let incoming = BackupSnapshot(
             manifest: BackupManifest(scope: .event(eventId)),
-            events: [EventRecord(id: eventId, updatedAt: t(9), title: "南港", currency: "TWD", dateType: "single",
+            events: [EventRecord(id: eventId, title: "南港", currency: "TWD", dateType: "single",
                                  startDate: t0, createdAt: t0)])
 
         try BackupImporter.overwriteEvent(with: incoming, eventId: eventId, incomingQRCodeIds: [], context: context,
@@ -593,102 +566,35 @@ final class BackupImporterTests: XCTestCase {
                                                                 context: context), 2)
     }
 
-    // MARK: - 合併刪除商品／類別時連帶處理套餐（fix round 1 F1）
-
-    /// B 在 A 刪除之後改過的套餐不會被 A 的刪除帶走；B 勾選刪除成員商品時套餐要一併刪除
-    private func bundleOnB(_ mode: BundleMode, productIds: [UUID]) -> BundleModel {
-        var bundle = BundleModel(name: "餅乾組", price: 100, mode: mode, productIds: productIds)
-        bundle.createdAt = t0
-        bundle.updatedAt = t(50)
-        return bundle
-    }
-
-    /// A 在 t(10) 刪除商品（與套餐）；B 的套餐在那之後改過，所以合併後 B 的套餐勝出、仍未刪除
-    private func incomingDeleting(productIds: [UUID], bundleId: UUID, from local: BackupSnapshot) -> BackupSnapshot {
-        var incoming = local
-        for i in incoming.products.indices where productIds.contains(incoming.products[i].id) {
-            incoming.products[i].deletedAt = t(10)
-            incoming.products[i].updatedAt = t(10)
-        }
-        for e in incoming.events.indices {
-            for b in incoming.events[e].bundles.indices where incoming.events[e].bundles[b].id == bundleId {
-                incoming.events[e].bundles[b].deletedAt = t(10)
-                incoming.events[e].bundles[b].updatedAt = t(10)
-            }
-        }
-        return incoming
-    }
-
-    func testMergeProductDeletionAlsoDeletesFixedBundle() throws {
-        let e = makeEvent(context, title: "南港")
-        let c = makeCategory(context, event: e)
-        let matcha = makeProduct(context, category: c, name: "抹茶")
-        let choco = makeProduct(context, category: c, name: "巧克力")
-        let bundle = bundleOnB(.fixed, productIds: [matcha.id, choco.id])
-        e.bundlesData = try JSONEncoder().encode([bundle])
-        saveImage([3], for: bundle.id)
-        let local = try export(context)
-        let incoming = incomingDeleting(productIds: [matcha.id], bundleId: bundle.id, from: local)
-
-        _ = try merge(incoming)
-
-        XCTAssertEqual(try product(matcha.id)?.deletedAt, now)
-        let stored = try XCTUnwrap(event(e.id)).storedBundles.first { $0.id == bundle.id }
-        XCTAssertEqual(stored?.deletedAt, now, "成員商品刪除 → 套餐一併刪除")
-        XCTAssertTrue(try XCTUnwrap(event(e.id)).activeBundles.isEmpty)
-        XCTAssertNil(BundleImageStore.data(for: bundle.id), "一併刪除的套餐照片在存檔後刪除、不被寫回")
-    }
-
-    func testMergeCategoryDeletionDeletesComboBelowRequiredCount() throws {
-        let e = makeEvent(context, title: "南港")
-        let tea = makeCategory(context, event: e, name: "茶")
-        let cake = makeCategory(context, event: e, name: "蛋糕", sortOrder: 1)
-        let matcha = makeProduct(context, category: tea, name: "抹茶")
-        let choco = makeProduct(context, category: cake, name: "巧克力")
-        let strawberry = makeProduct(context, category: cake, name: "草莓")
-        let combo = bundleOnB(.chooseAny(count: 2), productIds: [matcha.id, choco.id])
-        var trimmed = bundleOnB(.chooseAny(count: 1), productIds: [matcha.id, strawberry.id])
-        trimmed.name = "任選一"
-        e.bundlesData = try JSONEncoder().encode([combo, trimmed])
-        let local = try export(context)
-        var incoming = incomingDeleting(productIds: [matcha.id], bundleId: combo.id, from: local)
-        let i = incoming.categories.firstIndex { $0.id == tea.id }!
-        incoming.categories[i].deletedAt = t(10)
-        incoming.categories[i].updatedAt = t(10)
-
-        _ = try merge(incoming)
-
-        XCTAssertEqual(try fetch(CDCategoryEntity.self).first { $0.id == tea.id }?.deletedAt, now)
-        XCTAssertNotNil(try product(matcha.id)?.deletedAt)
-        let active = try XCTUnwrap(event(e.id)).activeBundles
-        XCTAssertFalse(active.contains { $0.id == combo.id }, "候選剩 1 個、不足 2 → 組合一併刪除")
-        XCTAssertEqual(active.first { $0.id == trimmed.id }?.productIds, [strawberry.id], "候選足夠 → 只拿掉刪除的商品")
-    }
-
     // MARK: - 單一場次覆蓋的收款碼（R14）
 
-    func testEventOverwriteKeepsLocallyDeletedAndNewerQRCodes() throws {
+    /// 109：收款碼跟著擁有者：擁有者匯出的才更新；這台刪掉的再加回來；這台的不刪
+    func testEventImportQRCodesFollowOwner_109() throws {
         let e = makeEvent(context, title: "南港")
+        let ownerDevice = UUID()
         let deleted = makeQRCode(context, name: "已刪的碼", deleted: true)
-        let newer = makeQRCode(context, name: "新名")
-        newer.updatedAt = t(20)
-        let older = makeQRCode(context, name: "舊名")
+        let fromOwnerCode = makeQRCode(context, name: "老闆的碼")
+        fromOwnerCode.ownership = Ownership(deviceId: ownerDevice, deviceName: "老闆", since: t0)
+        let mine = makeQRCode(context, name: "我的碼")
         try context.save()
 
-        var incoming = try export(context, .event(e.id))
+        var incoming = fromOwner(try export(context, .event(e.id)), device: ownerDevice)
+        let ownerOwnership = Ownership(deviceId: ownerDevice, deviceName: "老闆", since: t0)
         incoming.qrCodes = [
-            QRCodeModel(id: deleted.id, name: "已刪的碼", imageData: Data([7]), createdAt: t0, updatedAt: t(9)),
-            QRCodeModel(id: newer.id, name: "檔案的舊版", createdAt: t0, updatedAt: t(5)),
-            QRCodeModel(id: older.id, name: "檔案的新版", createdAt: t0, updatedAt: t(30)),
+            QRCodeModel(id: deleted.id, name: "已刪的碼", imageData: Data([7]), createdAt: t0, ownership: ownerOwnership),
+            QRCodeModel(id: fromOwnerCode.id, name: "老闆改名", imageData: Data([8]), createdAt: t0, ownership: ownerOwnership),
+            QRCodeModel(id: mine.id, name: "被改的我的碼", createdAt: t0,
+                        ownership: Ownership(deviceId: DeviceIdentity.current, deviceName: "我", since: t0)),
         ]
 
-        try BackupImporter.overwriteEvent(with: incoming, eventId: e.id, incomingQRCodeIds: [], context: context,
-                                          now: now, defaults: defaults)
+        _ = try merge(incoming, eventId: e.id)
 
         let codes = Dictionary(uniqueKeysWithValues: try fetch(CDQRCodeEntity.self).map { ($0.id, $0) })
-        XCTAssertNotNil(codes[deleted.id]?.deletedAt, "這台刪掉的收款碼不會被檔案救回")
-        XCTAssertEqual(codes[newer.id]?.name, "新名", "這台的版本較新 → 保留")
-        XCTAssertEqual(codes[older.id]?.name, "檔案的新版", "檔案的版本較新 → 更新")
+        XCTAssertNil(codes[deleted.id]?.deletedAt, "這台刪掉的再加回來")
+        XCTAssertEqual(codes[deleted.id]?.imageData, Data([7]))
+        XCTAssertEqual(codes[fromOwnerCode.id]?.name, "老闆改名", "擁有者匯出的 → 更新")
+        XCTAssertEqual(codes[mine.id]?.name, "我的碼", "這台自己的收款碼不被檔案改")
+        XCTAssertEqual(codes.count, 3)
     }
 
     /// R18：單一場次覆蓋帶進來的新收款碼也接在這台的收款碼後面
@@ -700,8 +606,8 @@ final class BackupImporterTests: XCTestCase {
 
         var incoming = try export(context, .event(e.id))
         incoming.qrCodes = [
-            QRCodeModel(name: "幫手的 0", imageData: Data([1]), sortOrder: 0, createdAt: t0, updatedAt: t0),
-            QRCodeModel(name: "幫手的 1", imageData: Data([2]), sortOrder: 1, createdAt: t0, updatedAt: t0),
+            QRCodeModel(name: "幫手的 0", imageData: Data([1]), sortOrder: 0, createdAt: t0),
+            QRCodeModel(name: "幫手的 1", imageData: Data([2]), sortOrder: 1, createdAt: t0),
         ]
         try BackupImporter.overwriteEvent(with: incoming, eventId: e.id, incomingQRCodeIds: [], context: context,
                                           now: now, defaults: defaults)
@@ -725,10 +631,10 @@ final class BackupImporterTests: XCTestCase {
         let newBundle = BundleModel.fixedMock(name: "新套餐")
         bundleImageIds.append(newBundle.id)
         var broken = try export(context)
-        broken.events.append(EventRecord(id: UUID(), updatedAt: t0, title: "壞", currency: "TWD",
+        broken.events.append(EventRecord(id: UUID(), title: "壞", currency: "TWD",
                                          dateType: "single", startDate: t0, createdAt: t0, bundles: [newBundle]))
         let brokenEventId = broken.events.last!.id
-        broken.products.append(ProductRecord(id: UUID(), updatedAt: t0, name: "孤兒", categoryId: UUID(),
+        broken.products.append(ProductRecord(id: UUID(), name: "孤兒", categoryId: UUID(),
                                              eventId: brokenEventId, price: 1, createdAt: t0))
         broken.bundleImages = [newBundle.id: Data([2])]
         broken.manifest.scope = .event(brokenEventId)
@@ -746,7 +652,6 @@ final class BackupImporterTests: XCTestCase {
             XCTAssertEqual(BundleImageStore.data(for: keptBundle.id), Data([1]), "\(label)：原本的照片沒被刪")
             XCTAssertNil(BundleImageStore.data(for: newBundle.id), "\(label)：新照片沒寫入")
             XCTAssertNil(SharedEventRegistry.lastSharedAt(brokenEventId, defaults: defaults), label)
-            XCTAssertNil(AutoBackupScheduler.lastLocalDataChangeAt(defaults: defaults), "\(label)：失敗不算資料變更")
         }
 
         XCTAssertThrowsError(try BackupImporter.overwrite(with: broken, context: context, now: now, defaults: defaults)) {
@@ -761,15 +666,10 @@ final class BackupImporterTests: XCTestCase {
         }
         try assertUnchanged("overwriteEvent")
 
-        let result = MergeResult(snapshot: broken, deletions: [.event(e.id)], deletedBundleImageIds: [keptBundle.id],
-                                 restoreEventIds: [], affectedProductIds: [p.id])
-        XCTAssertThrowsError(try BackupImporter.applyMerge(result, incomingScope: .event(brokenEventId),
-                                                           incomingQRCodeIds: [], context: context, now: now,
-                                                           defaults: defaults)) {
+        XCTAssertThrowsError(try merge(broken, eventId: brokenEventId)) {
             XCTAssertEqual($0 as? BackupError, .writeFailed)
         }
-        try assertUnchanged("applyMerge")
-        XCTAssertNil(try event(e.id)?.deletedAt)
+        try assertUnchanged("mergeEvent")
 
         wait(for: [noNotification], timeout: 0.2)
     }

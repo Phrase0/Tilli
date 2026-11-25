@@ -48,7 +48,6 @@ final class ProductDeletionGuardTests: XCTestCase {
         let category = CDCategoryEntity(context: context)
         category.id = UUID()
         category.name = "測試類別"
-        category.createdAt = Date()
         category.isDisabled = false
         category.sortOrder = 0
         category.event = event
@@ -210,15 +209,10 @@ final class ProductDeletionGuardTests: XCTestCase {
         guard case .deleted = result else { return XCTFail("應可刪除，實際為 \(result)") }
         XCTAssertFalse(context.hasChanges, "商品與套餐同一次存檔")
         XCTAssertEqual(a.deletedAt, now)
-        XCTAssertEqual(a.updatedAt, now)
-        let stored = Dictionary(uniqueKeysWithValues: event.storedBundles.map { ($0.id, $0) })
-        XCTAssertEqual(stored[teaSet.id]?.deletedAt, now, "套餐一併刪除")
-        XCTAssertEqual(stored[teaSet.id]?.updatedAt, now)
-        XCTAssertNil(stored[combo.id]?.deletedAt, "組合候選仍足夠，保留")
-        XCTAssertEqual(stored[combo.id]?.productIds, [b.id, c.id], "組合拿掉被刪的商品")
-        XCTAssertEqual(stored[combo.id]?.updatedAt, now)
-        XCTAssertNil(stored[unrelated.id]?.deletedAt)
-        XCTAssertNotEqual(stored[unrelated.id]?.updatedAt, now, "沒用到的套餐不動")
+        let stored = Dictionary(uniqueKeysWithValues: event.activeBundles.map { ($0.id, $0) })
+        XCTAssertNil(stored[teaSet.id], "套餐一併刪除")
+        XCTAssertEqual(stored[combo.id]?.productIds, [b.id, c.id], "組合候選仍足夠，保留並拿掉被刪的商品")
+        XCTAssertNotNil(stored[unrelated.id])
     }
 
     func testDeleteProductDeletesBundlePhotoAfterSave() throws {
@@ -255,6 +249,6 @@ final class ProductDeletionGuardTests: XCTestCase {
 
         guard case .failed = result else { return XCTFail("有交易的商品應回傳 .failed，實際為 \(result)") }
         XCTAssertNil(a.deletedAt)
-        XCTAssertEqual(event.storedBundles, [teaSet], "套餐不動")
+        XCTAssertEqual(event.activeBundles, [teaSet], "套餐不動")
     }
 }

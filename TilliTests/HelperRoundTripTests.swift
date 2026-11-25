@@ -2,8 +2,8 @@
 //  HelperRoundTripTests.swift
 //  TilliTests
 //
-//  幫手來回整合測試（spec §9.4、§12.1 第 84–89 項）：兩個 in-memory container 模擬兩台手機，
-//  走使用者真的會走的路——匯出 → BackupCodec 編碼／解碼 → propose → resolve → applyMerge／overwriteEvent。
+//  幫手來回整合測試（spec §9.4、§12.1 第 84–89、102–109、114 項）：兩個 in-memory container 模擬兩台手機，
+//  各有自己的裝置 ID（`DeviceIdentity.override`），走使用者真的會走的路——匯出 → BackupCodec 編碼／解碼 → mergeEvent。
 //  用 repository 的讀取結果斷言（effectiveSummary、庫存），不看快照內部。
 //
 
@@ -19,6 +19,7 @@ final class HelperRoundTripTests: XCTestCase {
     /// 一台手機：自己的 container 與 UserDefaults
     private final class Phone {
         let name: String
+        let deviceId = UUID()
         let container: NSPersistentContainer
         let defaults: UserDefaults
         private let suite: String
@@ -46,6 +47,7 @@ final class HelperRoundTripTests: XCTestCase {
     }
 
     override func tearDown() {
+        DeviceIdentity.override = nil
         owner.tearDown()
         helper.tearDown()
         owner = nil
@@ -74,17 +76,15 @@ final class HelperRoundTripTests: XCTestCase {
         event.currency = "TWD"
         event.bundlesData = try JSONEncoder().encode([BundleModel]())
         event.discountsData = try JSONEncoder().encode([DiscountModel]())
-        event.updatedAt = t0
+        event.ownership = Ownership(deviceId: owner.deviceId, deviceName: owner.name, since: t0)
 
         let category = CDCategoryEntity(context: ctx)
         category.id = UUID()
         category.name = "甜點"
-        category.createdAt = t0
         category.isDisabled = false
         category.sortOrder = 0
         category.event = event
         category.eventId = event.id
-        category.updatedAt = t0
 
         let product = CDProductEntity(context: ctx)
         product.id = UUID()
@@ -97,7 +97,6 @@ final class HelperRoundTripTests: XCTestCase {
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = t0
-        product.updatedAt = t0
 
         addChange(ctx, product: product, delta: 10, reason: .purchase, at: t(1))
         let tx = addSale(ctx, product: product, quantity: 2, at: t(5))
@@ -118,7 +117,6 @@ final class HelperRoundTripTests: XCTestCase {
         c.voidId = voidId
         c.event = product.category.event
         c.product = product
-        c.updatedAt = date
         return c
     }
 
@@ -135,7 +133,6 @@ final class HelperRoundTripTests: XCTestCase {
         let tx = CDTransactionEntity(context: ctx)
         tx.update(from: model, context: ctx)
         tx.event = product.category.event
-        tx.updatedAt = date
         addChange(ctx, product: product, delta: -quantity, reason: .salesOut, transactionId: model.id, at: date)
         return tx
     }
@@ -146,7 +143,6 @@ final class HelperRoundTripTests: XCTestCase {
         let model = TransactionVoidModel(id: UUID(), transactionId: tx.id, eventId: tx.eventId, voidedAt: date,
                                          reason: .returned, note: nil, restocked: true, deviceName: "")
         void.update(from: model, context: ctx)
-        void.updatedAt = date
         addChange(ctx, product: product, delta: restockQuantity, reason: .voidRestock,
                   transactionId: tx.id, voidId: model.id, at: date)
     }
@@ -155,29 +151,19 @@ final class HelperRoundTripTests: XCTestCase {
 
     /// 匯出 → 編碼 → 解碼（毫秒取整在這裡發生）
     private func ship(from phone: Phone, scope: BackupScope, now: Date) throws -> BackupSnapshot {
+        DeviceIdentity.override = phone.deviceId
         if phone.context.hasChanges { try phone.context.save() }
         let exported = try BackupExporter.snapshot(scope: scope, context: phone.context, deviceName: phone.name,
                                                    appVersion: "1.0", now: now)
         return try BackupCodec.decode(BackupCodec.encode(exported))
     }
 
-    private func local(_ phone: Phone, now: Date) throws -> BackupSnapshot {
-        try BackupExporter.snapshot(scope: .full, context: phone.context, deviceName: phone.name,
-                                    appVersion: "1.0", now: now)
-    }
-
-    /// 使用者點開檔案後按預設選擇合併
+    /// 使用者點開單一場次檔後按「合併」
     @discardableResult
-    private func mergeWithDefaults(_ file: BackupSnapshot, into phone: Phone, now: Date) throws -> MergeReport {
-        let proposal = BackupMerger.propose(local: try local(phone, now: now), incoming: file)
-        return try mergeWith(proposal, decision: BackupMerger.defaultDecision(for: proposal), file: file,
-                             into: phone, now: now)
-    }
-
-    private func mergeWith(_ proposal: MergeProposal, decision: MergeDecision, file: BackupSnapshot,
-                           into phone: Phone, now: Date) throws -> MergeReport {
-        let result = BackupMerger.resolve(proposal, local: try local(phone, now: now), decision: decision, now: now)
-        return try BackupImporter.applyMerge(result, incomingScope: file.manifest.scope, incomingQRCodeIds: [],
+    private func merge(_ file: BackupSnapshot, into phone: Phone, now: Date) throws -> MergeReport {
+        DeviceIdentity.override = phone.deviceId
+        guard case .event(let id) = file.manifest.scope else { throw BackupError.eventNotInFile }
+        return try BackupImporter.mergeEvent(with: file, eventId: id, incomingQRCodeIds: [],
                                              context: phone.context, now: now, defaults: phone.defaults)
     }
 
@@ -200,7 +186,7 @@ final class HelperRoundTripTests: XCTestCase {
     /// 擁有者把場次傳給幫手（幫手原本是空的）
     private func handOverToHelper(_ s: Scenario, now: Date) throws {
         let file = try ship(from: owner, scope: .event(s.eventId), now: now)
-        try mergeWithDefaults(file, into: helper, now: now)
+        try merge(file, into: helper, now: now)
     }
 
     // MARK: - 84–89
@@ -227,7 +213,7 @@ final class HelperRoundTripTests: XCTestCase {
         StockRecalculator.recompute(productIds: [s.productId], in: helper.context)
 
         let file = try ship(from: helper, scope: .event(s.eventId), now: t(300))
-        try mergeWithDefaults(file, into: owner, now: t(400))
+        try merge(file, into: owner, now: t(400))
 
         let summary = owner.repo.effectiveSummary(forEventId: s.eventId)
         XCTAssertEqual(summary.count, 2)
@@ -244,11 +230,11 @@ final class HelperRoundTripTests: XCTestCase {
         try helper.context.save()
 
         let file = try ship(from: helper, scope: .event(s.eventId), now: t(300))
-        try mergeWithDefaults(file, into: owner, now: t(400))
+        try merge(file, into: owner, now: t(400))
         let once = (owner.repo.effectiveSummary(forEventId: s.eventId),
                     try product(s.productId, on: owner)?.stock)
 
-        try mergeWithDefaults(file, into: owner, now: t(500))
+        try merge(file, into: owner, now: t(500))
         let twice = (owner.repo.effectiveSummary(forEventId: s.eventId),
                      try product(s.productId, on: owner)?.stock)
 
@@ -258,87 +244,144 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(twice.0.count, 2)
     }
 
-    func testHelperDeletedProductAskedOnceThenKept_87() throws {
+    func testHelperImportMarksOwner_102() throws {
         let s = try makeOwnerEvent()
-        // 另一個沒有交易的商品，幫手把它刪掉
-        let base = try XCTUnwrap(try product(s.productId, on: owner))
-        let spare = CDProductEntity(context: owner.context)
-        spare.id = UUID()
-        spare.eventId = s.eventId
-        spare.name = "備用商品"
-        spare.price = NSDecimalNumber(decimal: 30)
-        spare.stock = 0
-        spare.categoryId = base.categoryId
-        spare.category = base.category
-        spare.isDisabled = false
-        spare.sortOrder = 1
-        spare.createdAt = t0
-        spare.updatedAt = t0
-        try owner.context.save()
-        let spareId = spare.id
-
         try handOverToHelper(s, now: t(100))
-        let helperSpare = try XCTUnwrap(try product(spareId, on: helper))
-        SoftDeleteOps.deleteProduct(helperSpare, now: t(150))
-        try helper.context.save()
-
-        let file = try ship(from: helper, scope: .event(s.eventId), now: t(300))
-        let proposal = BackupMerger.propose(local: try local(owner, now: t(400)), incoming: file)
-        XCTAssertEqual(proposal.deletions.map(\.ref), [.product(spareId)])
-
-        // 擁有者選保留
-        try mergeWith(proposal, decision: MergeDecision(delete: [], restoreEventIds: []), file: file,
-                      into: owner, now: t(400))
-        XCTAssertNil(try product(spareId, on: owner)?.deletedAt)
-
-        // 同一份檔案再合併：不再問
-        let again = BackupMerger.propose(local: try local(owner, now: t(500)), incoming: file)
-        XCTAssertTrue(again.deletions.isEmpty)
-        try mergeWithDefaults(file, into: owner, now: t(500))
-        XCTAssertNil(try product(spareId, on: owner)?.deletedAt)
+        let imported = try XCTUnwrap(try event(s.eventId, on: helper))
+        XCTAssertEqual(imported.ownerDeviceId, owner.deviceId)
+        XCTAssertEqual(imported.ownerDeviceName, "owner")
+        XCTAssertFalse(imported.ownership.isOwned(by: helper.deviceId))
     }
 
-    func testOwnerDeletedEventThenHelperReturns_88() throws {
-        // 勾選復原 → 場次回來、交易出現在報表
-        let s1 = try makeOwnerEvent()
-        try handOverToHelper(s1, now: t(100))
-        let helperProduct = try XCTUnwrap(try product(s1.productId, on: helper))
+    func testHelperSettingsChangesIgnoredByOwner_104() throws {
+        let s = try makeOwnerEvent()
+        try handOverToHelper(s, now: t(100))
+        // 幫手的副本被改（例如舊版 App）：傳回擁有者時設定不採用，交易照樣併入
+        let helperProduct = try XCTUnwrap(try product(s.productId, on: helper))
+        helperProduct.price = NSDecimalNumber(decimal: 1)
+        helperProduct.name = "亂改"
         addSale(helper.context, product: helperProduct, quantity: 1, at: t(200))
         try helper.context.save()
-        XCTAssertTrue(SoftDeleteOps.deleteEvent(s1.eventId, now: t(250), in: owner.context))
+
+        let report = try merge(try ship(from: helper, scope: .event(s.eventId), now: t(300)), into: owner, now: t(400))
+
+        let ownerProduct = try XCTUnwrap(try product(s.productId, on: owner))
+        XCTAssertEqual(ownerProduct.price.decimalValue, 70)
+        XCTAssertEqual(ownerProduct.name, "抹茶大福")
+        XCTAssertEqual(owner.repo.effectiveSummary(forEventId: s.eventId).count, 2)
+        XCTAssertEqual(report.notices, [])
+    }
+
+    func testOwnerDeletedProductCarriedToHelperWithoutQuestion_103() throws {
+        let s = try makeOwnerEvent()
+        try handOverToHelper(s, now: t(100))
+        let ownerProduct = try XCTUnwrap(try product(s.productId, on: owner))
+        SoftDeleteOps.deleteProduct(ownerProduct, now: t(150))
         try owner.context.save()
 
-        let file = try ship(from: helper, scope: .event(s1.eventId), now: t(300))
-        let proposal = BackupMerger.propose(local: try local(owner, now: t(400)), incoming: file)
-        XCTAssertEqual(proposal.restores.map(\.eventId), [s1.eventId])
-        XCTAssertEqual(proposal.restores.first?.newTransactionCount, 1)
+        try merge(try ship(from: owner, scope: .event(s.eventId), now: t(200)), into: helper, now: t(300))
 
-        try mergeWith(proposal, decision: BackupMerger.defaultDecision(for: proposal), file: file,
-                      into: owner, now: t(400))
-        XCTAssertNil(try event(s1.eventId, on: owner)?.deletedAt)
-        XCTAssertEqual(owner.repo.effectiveSummary(forEventId: s1.eventId).count, 2)
+        XCTAssertNotNil(try product(s.productId, on: helper)?.deletedAt)
+    }
 
-        // 不勾 → 場次維持刪除，交易仍在；之後在最近刪除復原也看得到
-        tearDown()
-        setUp()
-        let s2 = try makeOwnerEvent()
-        try handOverToHelper(s2, now: t(100))
-        let helperProduct2 = try XCTUnwrap(try product(s2.productId, on: helper))
-        addSale(helper.context, product: helperProduct2, quantity: 1, at: t(200))
+    func testHelperDeletedEventRestoredByOwnersFile_107() throws {
+        let s = try makeOwnerEvent()
+        try handOverToHelper(s, now: t(100))
+        XCTAssertTrue(SoftDeleteOps.deleteEvent(s.eventId, now: t(150), in: helper.context))
         try helper.context.save()
-        XCTAssertTrue(SoftDeleteOps.deleteEvent(s2.eventId, now: t(250), in: owner.context))
+
+        try merge(try ship(from: owner, scope: .event(s.eventId), now: t(200)), into: helper, now: t(300))
+
+        XCTAssertNil(try event(s.eventId, on: helper)?.deletedAt)
+        XCTAssertNil(try product(s.productId, on: helper)?.deletedAt, "跟著場次被刪的商品一起回來")
+        XCTAssertEqual(helper.repo.effectiveSummary(forEventId: s.eventId).count, 1)
+    }
+
+    func testOwnerDeletedEventThenHelperReturns_88_108() throws {
+        let s = try makeOwnerEvent()
+        try handOverToHelper(s, now: t(100))
+        let helperProduct = try XCTUnwrap(try product(s.productId, on: helper))
+        addSale(helper.context, product: helperProduct, quantity: 1, at: t(200))
+        try helper.context.save()
+        XCTAssertTrue(SoftDeleteOps.deleteEvent(s.eventId, now: t(250), in: owner.context))
         try owner.context.save()
 
-        let file2 = try ship(from: helper, scope: .event(s2.eventId), now: t(300))
-        let proposal2 = BackupMerger.propose(local: try local(owner, now: t(400)), incoming: file2)
-        try mergeWith(proposal2, decision: MergeDecision(delete: [], restoreEventIds: []), file: file2,
-                      into: owner, now: t(400))
-        XCTAssertNotNil(try event(s2.eventId, on: owner)?.deletedAt)
-        XCTAssertEqual(owner.repo.fetchTransactions(forEventId: s2.eventId).count, 2)
+        let report = try merge(try ship(from: helper, scope: .event(s.eventId), now: t(300)), into: owner, now: t(400))
 
-        XCTAssertTrue(SoftDeleteOps.restoreEvent(s2.eventId, now: t(500), in: owner.context))
+        XCTAssertNotNil(try event(s.eventId, on: owner)?.deletedAt, "維持刪除")
+        XCTAssertEqual(owner.repo.fetchTransactions(forEventId: s.eventId).count, 2, "交易照樣併入")
+        XCTAssertEqual(report.notices, [.mergedIntoDeletedEvent(eventName: "南港")])
+
+        XCTAssertTrue(SoftDeleteOps.restoreEvent(s.eventId, now: t(500), in: owner.context))
         try owner.context.save()
-        XCTAssertEqual(owner.repo.effectiveSummary(forEventId: s2.eventId).count, 2)
+        XCTAssertEqual(owner.repo.effectiveSummary(forEventId: s.eventId).count, 2)
+    }
+
+    func testHelperOrderKeptWhenOwnerSendsNewVersion_106() throws {
+        let s = try makeOwnerEvent()
+        try handOverToHelper(s, now: t(100))
+        let helperProduct = try XCTUnwrap(try product(s.productId, on: helper))
+        helperProduct.sortOrder = 9
+        try helper.context.save()
+        OwnershipLocalState.markLocallyOrdered(s.eventId, defaults: helper.defaults)
+        let ownerProduct = try XCTUnwrap(try product(s.productId, on: owner))
+        ownerProduct.price = NSDecimalNumber(decimal: 90)
+        try owner.context.save()
+
+        try merge(try ship(from: owner, scope: .event(s.eventId), now: t(200)), into: helper, now: t(300))
+
+        XCTAssertEqual(try product(s.productId, on: helper)?.price.decimalValue, 90)
+        XCTAssertEqual(try product(s.productId, on: helper)?.sortOrder, 9)
+    }
+
+    func testOwnerOrderUsedWhenHelperNeverReordered_106() throws {
+        let s = try makeOwnerEvent()
+        try handOverToHelper(s, now: t(100))
+        try XCTUnwrap(try product(s.productId, on: owner)).sortOrder = 5
+        try owner.context.save()
+
+        try merge(try ship(from: owner, scope: .event(s.eventId), now: t(200)), into: helper, now: t(300))
+
+        XCTAssertEqual(try product(s.productId, on: helper)?.sortOrder, 5)
+    }
+
+    func testOwnershipTakeoverThenOldPhoneMerges_105_114() throws {
+        let s = try makeOwnerEvent()
+        try handOverToHelper(s, now: t(100))
+        // helper 這台接手（例如舊手機遺失、用備份還原的新手機）
+        let taken = try XCTUnwrap(try event(s.eventId, on: helper))
+        taken.ownership = Ownership(deviceId: helper.deviceId, deviceName: "helper", since: t(150))
+        try XCTUnwrap(try product(s.productId, on: helper)).price = NSDecimalNumber(decimal: 60)
+        try helper.context.save()
+        // 舊手機還不知道，改了價格
+        try XCTUnwrap(try product(s.productId, on: owner)).price = NSDecimalNumber(decimal: 99)
+        try owner.context.save()
+
+        // 舊手機的檔傳到新手機：舊手機的設定不採用
+        let toNew = try merge(try ship(from: owner, scope: .event(s.eventId), now: t(200)), into: helper, now: t(300))
+        XCTAssertEqual(try product(s.productId, on: helper)?.price.decimalValue, 60)
+        XCTAssertEqual(toNew.notices, [.staleSettingsIgnored(eventName: "南港")])
+
+        // 新手機的檔傳回舊手機：擁有者換成新手機，設定換成新手機的
+        let toOld = try merge(try ship(from: helper, scope: .event(s.eventId), now: t(400)), into: owner, now: t(500))
+        let oldCopy = try XCTUnwrap(try event(s.eventId, on: owner))
+        XCTAssertEqual(oldCopy.ownerDeviceId, helper.deviceId)
+        XCTAssertEqual(try product(s.productId, on: owner)?.price.decimalValue, 60)
+        XCTAssertEqual(toOld.notices, [.ownershipMovedAway(eventName: "南港", ownerName: "helper")])
+    }
+
+    func testHelpersExchangingFilesKeepSettings_104() throws {
+        let s = try makeOwnerEvent()
+        try handOverToHelper(s, now: t(100))
+        let third = Phone("third")
+        defer { third.tearDown() }
+        try merge(try ship(from: owner, scope: .event(s.eventId), now: t(100)), into: third, now: t(100))
+        // 擁有者改價後只傳給 helper；third 再把舊版傳給 helper → helper 不被舊版蓋掉
+        try XCTUnwrap(try product(s.productId, on: owner)).price = NSDecimalNumber(decimal: 85)
+        try owner.context.save()
+        try merge(try ship(from: owner, scope: .event(s.eventId), now: t(200)), into: helper, now: t(200))
+        try merge(try ship(from: third, scope: .event(s.eventId), now: t(300)), into: helper, now: t(300))
+        XCTAssertEqual(try product(s.productId, on: helper)?.price.decimalValue, 85)
     }
 
     func testSecondRoundMergesIntoExistingEvent_89() throws {
@@ -348,12 +391,11 @@ final class HelperRoundTripTests: XCTestCase {
         // 擁有者第二輪：改價、再賣一筆，重新匯出
         let ownerProduct = try XCTUnwrap(try product(s.productId, on: owner))
         ownerProduct.price = NSDecimalNumber(decimal: 80)
-        ownerProduct.updatedAt = t(150)
         addSale(owner.context, product: ownerProduct, quantity: 1, at: t(160))
         try owner.context.save()
 
         let file = try ship(from: owner, scope: .event(s.eventId), now: t(200))
-        try mergeWithDefaults(file, into: helper, now: t(300))
+        try merge(file, into: helper, now: t(300))
 
         XCTAssertEqual(try eventCount(on: helper), 1)
         XCTAssertEqual(try product(s.productId, on: helper)?.price.decimalValue, 80)
@@ -378,13 +420,13 @@ final class HelperRoundTripTests: XCTestCase {
         }
 
         let file = try ship(from: helper, scope: .event(s.eventId), now: t(300))
-        try mergeWithDefaults(file, into: owner, now: t(400))
+        try merge(file, into: owner, now: t(400))
 
         XCTAssertEqual(try product(s.productId, on: owner)?.stock, 10)
         XCTAssertEqual(owner.repo.effectiveSummary(forEventId: s.eventId).count, 0)
 
         let back = try ship(from: owner, scope: .event(s.eventId), now: t(500))
-        try mergeWithDefaults(back, into: helper, now: t(600))
+        try merge(back, into: helper, now: t(600))
         XCTAssertEqual(try product(s.productId, on: helper)?.stock, 10)
     }
 }

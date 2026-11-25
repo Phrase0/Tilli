@@ -30,29 +30,27 @@ final class AutoBackupTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeQR(_ context: NSManagedObjectContext, updatedAt: Date) {
+    private func makeQR(_ context: NSManagedObjectContext, name: String = "QR") {
         let qr = CDQRCodeEntity(context: context)
         qr.id = UUID()
-        qr.name = "QR"
+        qr.name = name
         qr.imageData = Data([1])
         qr.sortOrder = 0
         qr.createdAt = now
-        qr.updatedAt = updatedAt
     }
 
     /// async 測試不在主執行緒：在 viewContext 自己的佇列建 fixture 並存檔
-    private func seedQR(_ container: NSPersistentContainer, updatedAt: Date) throws {
+    private func seedQR(_ container: NSPersistentContainer, name: String = "QR") throws {
         let context = container.viewContext
         try context.performAndWait {
-            makeQR(context, updatedAt: updatedAt)
+            makeQR(context, name: name)
             try context.save()
         }
     }
 
     func testDisabledByDefaultAndNeverBacksUpWhenOff_80b() {
         XCTAssertFalse(AutoBackupSetting.isEnabled(defaults: defaults))
-        XCTAssertFalse(AutoBackupPolicy.shouldBackup(
-            isEnabled: false, lastBackupAt: nil, latestChangeAt: now, now: now))
+        XCTAssertFalse(AutoBackupPolicy.isDue(isEnabled: false, lastBackupAt: nil, now: now))
     }
 
     func testTurningOffKeepsExistingBackups_80b() async throws {
@@ -68,31 +66,31 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertEqual(store.files(kind: .auto).count, 1)
     }
 
-    func testBacksUpWhenNewerChangeAndIntervalElapsed_80() {
-        let last = now
-        XCTAssertTrue(AutoBackupPolicy.shouldBackup(
-            isEnabled: true, lastBackupAt: last,
-            latestChangeAt: last.addingTimeInterval(10), now: last.addingTimeInterval(3600)))
-        XCTAssertTrue(AutoBackupPolicy.shouldBackup(
-            isEnabled: true, lastBackupAt: nil, latestChangeAt: now, now: now))
+    func testDueWhenIntervalElapsedOrNeverBackedUp_81() {
+        XCTAssertTrue(AutoBackupPolicy.isDue(isEnabled: true, lastBackupAt: nil, now: now))
+        XCTAssertFalse(AutoBackupPolicy.isDue(isEnabled: true, lastBackupAt: now, now: now.addingTimeInterval(59 * 60)))
+        XCTAssertTrue(AutoBackupPolicy.isDue(isEnabled: true, lastBackupAt: now, now: now.addingTimeInterval(60 * 60)))
     }
 
-    func testSkipsWhenNoNewChanges_80() {
-        XCTAssertFalse(AutoBackupPolicy.shouldBackup(
-            isEnabled: true, lastBackupAt: now,
-            latestChangeAt: now.addingTimeInterval(-5), now: now.addingTimeInterval(7200)))
-        XCTAssertFalse(AutoBackupPolicy.shouldBackup(
-            isEnabled: true, lastBackupAt: nil, latestChangeAt: nil, now: now))
+    func testChangedOnlyWhenHashDiffers_80() {
+        XCTAssertTrue(AutoBackupPolicy.hasChanged(contentHash: "a", lastContentHash: nil))
+        XCTAssertFalse(AutoBackupPolicy.hasChanged(contentHash: "a", lastContentHash: "a"))
+        XCTAssertTrue(AutoBackupPolicy.hasChanged(contentHash: "b", lastContentHash: "a"))
     }
 
-    func testSkipsWithinOneHour_81() {
-        let change = now.addingTimeInterval(1)
-        XCTAssertFalse(AutoBackupPolicy.shouldBackup(
-            isEnabled: true, lastBackupAt: now, latestChangeAt: change,
-            now: now.addingTimeInterval(59 * 60)))
-        XCTAssertTrue(AutoBackupPolicy.shouldBackup(
-            isEnabled: true, lastBackupAt: now, latestChangeAt: change,
-            now: now.addingTimeInterval(60 * 60)))
+    func testContentHashIgnoresManifestButNotData_119() throws {
+        let container = TestStore.makeInMemoryContainer()
+        try seedQR(container)
+        let context = container.viewContext
+        func hash(at date: Date) throws -> String {
+            try AutoBackupScheduler.contentHash(of: BackupExporter.snapshot(
+                scope: .full, context: context, deviceName: "x", appVersion: "1", now: date))
+        }
+        let before = try hash(at: now)
+        XCTAssertEqual(before, try hash(at: now.addingTimeInterval(999)), "只差匯出時間：相同")
+        makeQR(context, name: "另一個")
+        try context.save()
+        XCTAssertNotEqual(before, try hash(at: now), "資料變了：不同")
     }
 
     func testUnavailableStoreDoesNotThrow_83() async {
@@ -106,7 +104,7 @@ final class AutoBackupTests: XCTestCase {
 
     func testRunWritesBackupAndRecordsTime() async throws {
         let container = TestStore.makeInMemoryContainer()
-        try seedQR(container, updatedAt: now.addingTimeInterval(-100))
+        try seedQR(container)
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         let store = BackupStore(directory: dir)
 
@@ -125,39 +123,30 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertEqual(store.files(kind: .auto).count, 1)
     }
 
-    func testLatestChangeTakesNewerOfDataAndRecordedChange() {
-        XCTAssertNil(AutoBackupPolicy.latestChange(dataUpdatedAt: nil, localDataChangeAt: nil))
-        XCTAssertEqual(AutoBackupPolicy.latestChange(dataUpdatedAt: now, localDataChangeAt: nil), now)
-        XCTAssertEqual(AutoBackupPolicy.latestChange(dataUpdatedAt: nil, localDataChangeAt: now), now)
-        XCTAssertEqual(AutoBackupPolicy.latestChange(dataUpdatedAt: now, localDataChangeAt: now.addingTimeInterval(5)),
-                       now.addingTimeInterval(5))
-        XCTAssertEqual(AutoBackupPolicy.latestChange(dataUpdatedAt: now.addingTimeInterval(5), localDataChangeAt: now),
-                       now.addingTimeInterval(5))
-    }
-
-    /// 18:00 自動備份後，20:00 合併幫手的交易（帶舊時間）→ 下次進背景要再備份
-    func testImportAfterLastBackupTriggersNextAutoBackup() async throws {
+    /// 18:00 自動備份後，20:00 合併幫手的交易（帶舊時間）→ 內容變了，下次進背景要再備份
+    func testImportAfterLastBackupTriggersNextAutoBackup_119() async throws {
         let container = TestStore.makeInMemoryContainer()
-        try seedQR(container, updatedAt: now.addingTimeInterval(-100))
+        try seedQR(container)
         AutoBackupSetting.setEnabled(true, defaults: defaults)
-        defaults.set(now, forKey: AutoBackupScheduler.lastBackupKey)
         let store = BackupStore(directory: dir)
+        let first = await AutoBackupScheduler.runIfNeeded(now: now, container: container, store: store, defaults: defaults)
+        XCTAssertTrue(first)
 
-        let before = await AutoBackupScheduler.runIfNeeded(
+        let unchanged = await AutoBackupScheduler.runIfNeeded(
             now: now.addingTimeInterval(7200), container: container, store: store, defaults: defaults)
-        XCTAssertFalse(before, "資料的 updatedAt 都比上次備份舊")
+        XCTAssertFalse(unchanged, "內容沒變")
 
-        AutoBackupScheduler.recordLocalDataChange(at: now.addingTimeInterval(7000), defaults: defaults)
+        try seedQR(container, name: "匯入的碼")
         let after = await AutoBackupScheduler.runIfNeeded(
             now: now.addingTimeInterval(7200), container: container, store: store, defaults: defaults)
         XCTAssertTrue(after)
-        XCTAssertEqual(store.files(kind: .auto).count, 1)
+        XCTAssertEqual(store.files(kind: .auto).count, 2)
     }
 
     /// R17：自動備份的檔名帶這台的裝置名稱，只刪這台超過 7 份的舊檔
     func testRunPrunesOnlyThisDevicesBackups() async throws {
         let container = TestStore.makeInMemoryContainer()
-        try seedQR(container, updatedAt: now.addingTimeInterval(-100))
+        try seedQR(container)
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         DeviceName.set("小美的 iPhone", defaults: defaults)
         let store = BackupStore(directory: dir)
@@ -179,32 +168,13 @@ final class AutoBackupTests: XCTestCase {
     /// 82d：寫完發 autoBackupDidFinish，開著的備份頁才會更新
     func testRunPostsFinishNotification_82d() async throws {
         let container = TestStore.makeInMemoryContainer()
-        try seedQR(container, updatedAt: now.addingTimeInterval(-100))
+        try seedQR(container)
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         let posted = expectation(forNotification: .autoBackupDidFinish, object: nil)
         let ran = await AutoBackupScheduler.runIfNeeded(
             now: now, container: container, store: BackupStore(directory: dir), defaults: defaults)
         XCTAssertTrue(ran)
         await fulfillment(of: [posted], timeout: 2)
-    }
-
-    func testLatestChangeIsMaxUpdatedAtAcrossEntities() throws {
-        let container = TestStore.makeInMemoryContainer()
-        let context = container.viewContext
-        XCTAssertNil(AutoBackupScheduler.latestChangeAt(context: context))
-        makeQR(context, updatedAt: now)
-        let event = CDEventEntity(context: context)
-        event.id = UUID()
-        event.title = "E"
-        event.startDate = now
-        event.endDate = now
-        event.dateType = EventDateType.multi.rawValue
-        event.createdAt = now
-        event.currency = "TWD"
-        event.updatedAt = now.addingTimeInterval(500)
-        try context.save()
-        XCTAssertEqual(AutoBackupScheduler.latestChangeAt(context: context),
-                       now.addingTimeInterval(500))
     }
 
     func testBackupStatusText() {

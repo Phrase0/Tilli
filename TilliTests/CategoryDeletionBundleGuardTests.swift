@@ -46,7 +46,6 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         let category = CDCategoryEntity(context: context)
         category.id = UUID()
         category.name = name
-        category.createdAt = Date()
         category.isDisabled = false
         category.sortOrder = 0
         category.event = event
@@ -131,11 +130,10 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         XCTAssertFalse(context.hasChanges, "類別、商品、套餐同一次存檔")
         XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 0, "類別刪除")
         XCTAssertEqual(try count(CDProductEntity.self, id: fixture.daifukuId), 0, "類別內商品刪除")
-        let stored = Dictionary(uniqueKeysWithValues: fixture.event.storedBundles.map { ($0.id, $0) })
-        XCTAssertEqual(stored[fixture.teaSet.id]?.deletedAt, now, "套餐一併刪除")
-        XCTAssertNil(stored[fixture.combo.id]?.deletedAt, "組合候選仍足夠，保留")
+        let stored = Dictionary(uniqueKeysWithValues: fixture.event.activeBundles.map { ($0.id, $0) })
+        XCTAssertNil(stored[fixture.teaSet.id], "套餐一併刪除")
+        XCTAssertNotNil(stored[fixture.combo.id], "組合候選仍足夠，保留")
         XCTAssertEqual(stored[fixture.combo.id]?.productIds, Array(fixture.combo.productIds.dropFirst()))
-        XCTAssertEqual(stored[fixture.combo.id]?.updatedAt, now)
     }
 
     func testCategoryWithSoldProductStillBlocked() throws {
@@ -150,7 +148,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
 
         XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 1, "有交易的類別照舊擋住")
         XCTAssertEqual(try count(CDProductEntity.self, id: fixture.daifukuId), 1)
-        XCTAssertEqual(fixture.event.storedBundles, [fixture.teaSet, fixture.combo], "套餐不動")
+        XCTAssertEqual(fixture.event.activeBundles, [fixture.teaSet, fixture.combo], "套餐不動")
     }
 
     // MARK: - 設定頁：確認視窗先列出影響

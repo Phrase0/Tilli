@@ -80,13 +80,6 @@ final class BundleDeletionImpactTests: XCTestCase {
         XCTAssertEqual(result.applied(to: [teaSet, combo]), [teaSet, combo])
     }
 
-    func testAlreadyDeletedBundlesAreIgnored() {
-        var teaSet = BundleModel.fixedMock(name: "下午茶套餐", productIds: [a, b])
-        teaSet.deletedAt = Date()
-
-        XCTAssertTrue(impact(deleting: [a], bundles: [teaSet], active: [a, b]).isEmpty)
-    }
-
     func testAppliedRemovesDeletedAndTrimsCombos() {
         let teaSet = BundleModel.fixedMock(name: "下午茶套餐", productIds: [a, b])
         let combo = BundleModel.comboMock(name: "任選 2 件", count: 2, productIds: [a, b, c])

@@ -124,7 +124,6 @@ final class ProductPerformanceSplitTests: XCTestCase {
         categoryId = UUID()
         category.id = categoryId
         category.name = "甜點"
-        category.createdAt = Date()
         category.isDisabled = false
         category.sortOrder = 0
         category.event = event
@@ -279,7 +278,6 @@ final class ProductPerformanceCurrentNameTests: XCTestCase {
         categoryId = UUID()
         category.id = categoryId
         category.name = currentCategoryName
-        category.createdAt = Date()
         category.isDisabled = false
         category.sortOrder = 0
         category.event = event

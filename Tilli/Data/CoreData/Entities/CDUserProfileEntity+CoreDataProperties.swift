@@ -18,8 +18,6 @@ extension CDUserProfileEntity {
     @NSManaged public var id: UUID
     @NSManaged public var name: String
     @NSManaged public var imageData: Data?
-    @NSManaged public var createdAt: Date
-    @NSManaged public var updatedAt: Date
 
 }
 
@@ -33,17 +31,13 @@ extension CDUserProfileEntity {
         self.id = model.id
         self.name = model.name
         self.imageData = model.imageData
-        self.createdAt = model.createdAt
-        self.updatedAt = model.updatedAt
     }
 
     func toModel() -> UserProfileModel {
         UserProfileModel(
             id: id,
             name: name,
-            imageData: imageData,
-            createdAt: createdAt,
-            updatedAt: updatedAt
+            imageData: imageData
         )
     }
 }

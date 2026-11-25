@@ -57,15 +57,13 @@ class ProfileEditViewModel: ObservableObject {
         isSaving = true
         errorMessage = nil
 
-        let now = Date()
-        var updated = profile ?? UserProfileModel(id: UUID(), name: "", imageData: nil, createdAt: now, updatedAt: now)
+        var updated = profile ?? UserProfileModel(id: UUID(), name: "", imageData: nil)
         updated.name = name.trimmingCharacters(in: .whitespaces)
         // 直接把選好的圖傳下去，只在 UserProfileModel.image 的 setter 裡處理一次，
         // 處理兩次會放大裁切誤差。
         if let selectedImage {
             updated.image = selectedImage
         }
-        updated.updatedAt = now
         repository.saveProfile(updated)
         profile = updated
 

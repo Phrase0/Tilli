@@ -40,7 +40,7 @@ struct BundleDeletionImpact: Equatable {
         var trimmedCombos: [BundleModel] = []
         var deletedCombos: [BundleModel] = []
 
-        for bundle in bundles.activeRecords.sortedForDisplay()
+        for bundle in bundles.sortedForDisplay()
         where bundle.productIds.contains(where: productIds.contains) {
             switch bundle.mode {
             case .fixed:

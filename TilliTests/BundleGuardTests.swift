@@ -45,7 +45,6 @@ final class BundleGuardTests: XCTestCase {
         let category = CDCategoryEntity(context: context)
         category.id = UUID()
         category.name = "測試類別"
-        category.createdAt = Date()
         category.isDisabled = false
         category.sortOrder = 0
         category.event = event
@@ -86,7 +85,7 @@ final class BundleGuardTests: XCTestCase {
             return XCTFail("被套餐引用的商品確認後可刪除，實際為 \(result)")
         }
         XCTAssertNotNil(product.deletedAt)
-        XCTAssertNotNil(event.storedBundles.first?.deletedAt, "套餐一併刪除")
+        XCTAssertTrue(event.activeBundles.isEmpty, "套餐一併刪除（從 JSON 拿掉）")
     }
 
     func testDeletingUnreferencedProductWithoutTransactionsStillSucceeds() throws {

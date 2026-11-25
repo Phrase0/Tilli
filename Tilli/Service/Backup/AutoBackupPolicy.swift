@@ -13,25 +13,16 @@ enum AutoBackupPolicy {
     /// 自動備份、還原前備份各保留的份數（每台各算）
     static let keepCount = 7
 
-    /// 「最後一次資料變更」：資料裡最新的 updatedAt 與另外記下的變更時間（匯入）取較新者。
-    /// 匯入寫進來的紀錄帶著原本的時間，只看 updatedAt 會以為沒有變更。
-    static func latestChange(dataUpdatedAt: Date?, localDataChangeAt: Date?) -> Date? {
-        switch (dataUpdatedAt, localDataChangeAt) {
-        case let (a?, b?): return max(a, b)
-        case let (a?, nil): return a
-        case let (nil, b?): return b
-        case (nil, nil): return nil
-        }
+    /// 開關打開、距離上次備份已滿一小時（沒備份過也算），才去比對內容
+    static func isDue(isEnabled: Bool, lastBackupAt: Date?, now: Date) -> Bool {
+        guard isEnabled else { return false }
+        guard let lastBackupAt else { return true }
+        return now.timeIntervalSince(lastBackupAt) >= minInterval
     }
 
-    /// 開關打開、上次備份後有更新的資料、且距離上次備份已滿一小時才備份。
-    /// 沒備份過（lastBackupAt == nil）只要有資料就備份；沒有任何資料變更時不備份。
-    static func shouldBackup(isEnabled: Bool, lastBackupAt: Date?,
-                             latestChangeAt: Date?, now: Date) -> Bool {
-        guard isEnabled, let latestChangeAt else { return false }
-        guard let lastBackupAt else { return true }
-        return latestChangeAt > lastBackupAt
-            && now.timeIntervalSince(lastBackupAt) >= minInterval
+    /// 內容跟上次備份不同才備份（spec §7.1；匯入的資料也算得到）
+    static func hasChanged(contentHash: String, lastContentHash: String?) -> Bool {
+        contentHash != lastContentHash
     }
 }
 

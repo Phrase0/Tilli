@@ -28,7 +28,6 @@ extension CDProductEntity {
     @NSManaged public var sortOrder: Int16
 
     @NSManaged public var createdAt: Date?       // 產品建立時間
-    @NSManaged public var updatedAt: Date?       // 最後更新時間
     @NSManaged public var deletedAt: Date?       // 軟刪除時間（nil 表示未刪除）
     @NSManaged public var deletedWithEvent: Bool // 是否因場次刪除而一併刪除
 

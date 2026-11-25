@@ -2,11 +2,10 @@
 //  ImportFlowViewModel.swift
 //  Tilli
 //
-//  匯入 .tilli 檔的流程（spec §7.3、§9.3、§9.3b、§9.5）：
-//  選覆蓋或合併 →
-//    覆蓋：確認視窗（整個 App／單一場次，單一場次列出這台不在檔案裡的交易筆數）→ 寫入 → 結果
-//    合併：刪除確認清單 → 復原清單（沒有要問的就跳過）→ 寫入 → 結果
-//  兩份清單都在寫入前決定；取消就什麼都不寫。
+//  匯入 .tilli 檔的流程（spec §7.3、§9.3、§9.5）：
+//  整個 App 的檔案只能覆蓋；單一場次檔可選覆蓋或合併。
+//    覆蓋：確認視窗（列出這台不在檔案裡、覆蓋後會消失的資料）→ 寫入 → 結果
+//    合併：直接寫入 → 結果（場次設定跟著擁有者，沒有確認清單）
 //  寫入前先把目前資料備份一份，只存本機（「檔案」App › 我的 iPhone › Tilli）。
 //
 
@@ -19,13 +18,7 @@ struct ImportSummary: Equatable {
     let newProductCount: Int
     let oversold: [OversoldItem]
     let priceMismatches: [PriceMismatch]
-}
-
-/// 刪除確認清單的一組（場次；收款碼為 `eventName == nil`，放最後）
-struct DeletionGroup: Identifiable {
-    let id: String
-    let eventName: String?
-    let items: [DeletionCandidate]
+    var notices: [MergeNotice] = []
 }
 
 @MainActor
@@ -33,15 +26,13 @@ final class ImportFlowViewModel: ObservableObject {
 
     enum Step: Equatable {
         case chooseMode
-        case confirmDeletions
-        case confirmRestores
         case finished(ImportSummary)
         case failed(BackupError)
     }
 
     /// 覆蓋前的確認視窗內容
     enum OverwriteConfirmation: Equatable {
-        case full
+        case full(LocalOnlyCounts)
         case event(title: String, localOnlyTransactionCount: Int)
     }
 
@@ -51,12 +42,6 @@ final class ImportFlowViewModel: ObservableObject {
     /// 寫入中（還原前備份＋匯入）
     @Published private(set) var isWorking = false
     @Published private(set) var isCancelled = false
-
-    @Published private(set) var deletionGroups: [DeletionGroup] = []
-    @Published private(set) var blocked: [BlockedDeletion] = []
-    @Published private(set) var restores: [RestoreCandidate] = []
-    @Published var selectedDeletions: Set<MergeItemRef> = []
-    @Published var selectedRestores: Set<UUID> = []
 
     /// 檔案內容；讀不懂時為 nil（step 為 .failed）
     let snapshot: BackupSnapshot?
@@ -68,9 +53,6 @@ final class ImportFlowViewModel: ObservableObject {
     private let sourceFileName: String?
     private let defaults: UserDefaults
     private let now: () -> Date
-
-    private var proposal: MergeProposal?
-    private var localSnapshot: BackupSnapshot?
 
     /// `decoded` 由呼叫端在背景解碼好（`ImportFileRequest.decoding`）
     init(decoded: Result<BackupSnapshot, BackupError>,
@@ -128,6 +110,15 @@ final class ImportFlowViewModel: ObservableObject {
         return String.localized("importOverwriteHintFull")
     }
 
+    /// 整個 App 的檔案只能覆蓋（spec §7.3）
+    var allowsMerge: Bool {
+        guard let snapshot, case .event = snapshot.manifest.scope else { return false }
+        return true
+    }
+
+    /// 換機檔（spec §9.6）
+    var isTransferFile: Bool { snapshot?.manifest.transferCode != nil }
+
     /// 這台還沒設定收銀裝置名稱：匯入別台的資料後兩台交易分不出來，提醒去設定（spec §4）
     var shouldPromptDeviceName: Bool {
         !DeviceName.isCustomized(defaults: defaults)
@@ -139,7 +130,7 @@ final class ImportFlowViewModel: ObservableObject {
         guard let snapshot else { return }
         switch snapshot.manifest.scope {
         case .full:
-            overwriteConfirmation = .full
+            overwriteConfirmation = .full(BackupImporter.localOnlyCounts(comparedWith: snapshot, context: context))
         case .event(let id):
             let count = BackupImporter.localOnlyTransactionCount(eventId: id, comparedWith: snapshot,
                                                                  context: context)
@@ -152,9 +143,12 @@ final class ImportFlowViewModel: ObservableObject {
         switch overwriteConfirmation {
         case nil:
             return nil
-        case .full:
+        case .full(let counts):
             // 這台的所有場次、商品、交易、收款碼和個人資料都會換成備份的內容。
-            return String.localized("importOverwriteConfirmFull")
+            let message = String.localized("importOverwriteConfirmFull")
+            guard counts.eventCount > 0 || counts.transactionCount > 0 else { return message }
+            // 這台有 %1$lld 個場次、%2$lld 筆交易不在檔案裡，覆蓋後會消失。
+            return message + "\n" + String.localized("importOverwriteLocalOnlyFull \(counts.eventCount) \(counts.transactionCount)")
         case let .event(title, count):
             // 這台的『%@』會換成檔案裡的版本。
             let message = String.localized("importOverwriteConfirmEvent \(title)")
@@ -171,78 +165,10 @@ final class ImportFlowViewModel: ObservableObject {
 
     // MARK: - 合併
 
-    /// 算出合併提案；有要問的就進清單，沒有就直接寫入
+    /// 合併單一場次檔：沒有確認清單，直接寫入
     func chooseMerge() async {
-        guard let snapshot, !isWorking else { return }
-        isWorking = true
-        await Task.waitForNextFrame()
-        let local: BackupSnapshot
-        do {
-            local = try BackupExporter.snapshot(scope: .full, context: context,
-                                                deviceName: DeviceName.current(defaults: defaults),
-                                                appVersion: Bundle.main.appVersion, now: now())
-        } catch {
-            isWorking = false
-            step = .failed(.writeFailed)
-            return
-        }
-        // 比對是純函式，離開主執行緒算
-        let p = await Task.detached(priority: .userInitiated) {
-            BackupMerger.propose(local: local, incoming: snapshot)
-        }.value
-        isWorking = false
-        localSnapshot = local
-        proposal = p
-        deletionGroups = Self.group(p.deletions)
-        blocked = p.blocked
-        restores = p.restores
-        let decision = BackupMerger.defaultDecision(for: p)
-        selectedDeletions = decision.delete
-        selectedRestores = decision.restoreEventIds
-
-        if !p.deletions.isEmpty || !p.blocked.isEmpty {
-            step = .confirmDeletions
-        } else {
-            await advanceFromDeletions()
-        }
-    }
-
-    func toggleDeletion(_ ref: MergeItemRef) {
-        if selectedDeletions.contains(ref) { selectedDeletions.remove(ref) } else { selectedDeletions.insert(ref) }
-    }
-
-    func toggleRestore(_ id: UUID) {
-        if selectedRestores.contains(id) { selectedRestores.remove(id) } else { selectedRestores.insert(id) }
-    }
-
-    /// 「全部保留」
-    func keepAllDeletions() async {
-        selectedDeletions = []
-        await advanceFromDeletions()
-    }
-
-    /// 「刪除勾選的 (n)」
-    func deleteSelected() async {
-        await advanceFromDeletions()
-    }
-
-    /// 「復原勾選的 (n)」
-    func restoreSelected() async {
+        guard allowsMerge else { return }
         await write(.merge)
-    }
-
-    /// 「都不用」
-    func restoreNone() async {
-        selectedRestores = []
-        await write(.merge)
-    }
-
-    private func advanceFromDeletions() async {
-        if !restores.isEmpty {
-            step = .confirmRestores
-        } else {
-            await write(.merge)
-        }
     }
 
     /// 取消：什麼都不寫
@@ -272,16 +198,15 @@ final class ImportFlowViewModel: ObservableObject {
             case .overwrite:
                 step = .finished(try overwrite(snapshot, now: date))
             case .merge:
-                guard let proposal, let localSnapshot else { return }
-                let decision = MergeDecision(delete: selectedDeletions, restoreEventIds: selectedRestores)
-                let result = BackupMerger.resolve(proposal, local: localSnapshot, decision: decision, now: date)
-                let report = try BackupImporter.applyMerge(result, incomingScope: snapshot.manifest.scope,
+                guard case .event(let eventId) = snapshot.manifest.scope else { return }
+                let report = try BackupImporter.mergeEvent(with: snapshot, eventId: eventId,
                                                            incomingQRCodeIds: snapshot.qrCodes.map(\.id),
                                                            context: context, now: date, defaults: defaults)
-                step = .finished(ImportSummary(newTransactionCount: proposal.newTransactionCount,
-                                               newProductCount: proposal.newProductCount,
+                step = .finished(ImportSummary(newTransactionCount: report.newTransactionCount,
+                                               newProductCount: report.newProductCount,
                                                oversold: report.oversold,
-                                               priceMismatches: report.priceMismatches))
+                                               priceMismatches: report.priceMismatches,
+                                               notices: report.notices))
             }
         } catch let error as BackupError {
             step = .failed(error)
@@ -354,6 +279,26 @@ final class ImportFlowViewModel: ObservableObject {
 
     // MARK: - 結果文字
 
+    /// 合併結果的提示文字（spec §9.3）
+    var noticeRows: [String] {
+        guard case .finished(let summary) = step else { return [] }
+        return summary.notices.map(Self.noticeText)
+    }
+
+    static func noticeText(_ notice: MergeNotice) -> String {
+        switch notice {
+        case let .ownershipMovedAway(eventName, ownerName):
+            // 「%1$@」已改由 %2$@ 管理，這台之後只能收銀、作廢。
+            return String.localized("importNoticeOwnershipMoved \(eventName) \(ownerName)")
+        case .staleSettingsIgnored(let eventName):
+            // 「%@」：另一台在交出管理之後改的設定沒有採用。
+            return String.localized("importNoticeStaleSettings \(eventName)")
+        case .mergedIntoDeletedEvent(let eventName):
+            // 「%@」在這台已刪除，交易已併入，可到「最近刪除」復原後查看。
+            return String.localized("importNoticeDeletedEvent \(eventName)")
+        }
+    }
+
     /// 「價格跟目前不同」每一列的文字
     var priceRows: [String] {
         guard case .finished(let summary) = step else { return [] }
@@ -390,22 +335,5 @@ final class ImportFlowViewModel: ObservableObject {
             // 匯入失敗，資料沒有變更
             return String.localized("importErrorWriteFailed")
         }
-    }
-
-    // MARK: - 分組
-
-    /// 合併提案已依場次排好、收款碼在最後；連續同一場次的合成一組
-    static func group(_ candidates: [DeletionCandidate]) -> [DeletionGroup] {
-        var groups: [DeletionGroup] = []
-        for candidate in candidates {
-            if let last = groups.last, last.items.first?.eventId == candidate.eventId {
-                groups[groups.count - 1] = DeletionGroup(id: last.id, eventName: last.eventName,
-                                                         items: last.items + [candidate])
-            } else {
-                groups.append(DeletionGroup(id: candidate.eventId?.uuidString ?? "qrCodes",
-                                            eventName: candidate.eventName, items: [candidate]))
-            }
-        }
-        return groups
     }
 }

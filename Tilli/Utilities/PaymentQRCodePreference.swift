@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  收款碼的「這台」偏好：每個場次上次用的收款碼。沒有紀錄時用排序第一個（清單排序就是預設順序）。
-//  只存 UserDefaults，不寫進 CoreData（不進備份、不改場次的 updatedAt）。
+//  只存 UserDefaults，不寫進 CoreData（不進備份）。
 //
 
 import Foundation

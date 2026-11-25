@@ -400,3 +400,23 @@ func testDoubleVoidRestocksOnce()                     // M13 的自動版
 - [x] **Step 4: Commit**
 - [ ] **Step 5: 手動測試** 重跑 M7、M14b 第 4–5 步、M8（匯出場次）
 
+### Task 10: 場次擁有者制、整個 App 只能覆蓋、換新手機、移除用不到的欄位（spec §4、§7.1–§7.3、§9.2–§9.7，使用者 2026-11-25 決定）
+
+**Files（主要）:**
+- Create: `Tilli/Utilities/DeviceIdentity.swift`（Keychain 裝置 ID）、`Tilli/Utilities/Ownership.swift`（擁有者判斷、可接手清單、這台排過順序的場次）
+- Modify: CoreData model（Event、QRCode 加 `ownerDeviceId`、`ownerDeviceName`、`ownerSince`；刪全部 `updatedAt`、Category／UserProfile 的 `createdAt`、InventoryChange 的 `bundleId`）
+- Delete: `Tilli/Data/CoreData/UpdatedAtStamp.swift`；`BundleModel`、`DiscountModel` 的 `updatedAt`、`deletedAt`（刪除直接從 JSON 拿掉）
+- Modify: `BackupSnapshot`（manifest 加裝置 ID、換機代碼；Record 加擁有者、拿掉 `updatedAt`）、`BackupExporter`、`BackupImporter`（單一場次合併改擁有者規則；收款碼 §9.3b）、`BackupMerger`（只留收款碼排序）、`AutoBackupScheduler`／`AutoBackupPolicy`（比對內容雜湊）
+- Modify: `ImportFlowViewModel`、`ImportFlowView`、`ImportFlowSteps`（整個 App 只能覆蓋；拿掉刪除確認、復原清單；結果提示）
+- Modify: `BackupViewModel`、`BackupView`（換新手機）、場次列表（來自 X、已交給新手機、改由這台管理、全部接手提示、刪除時還沒傳回的筆數）
+- Modify: 場次、商品、套餐、折扣、庫存、收款碼的編輯入口（不是擁有者時拒絕與鎖住）；排序（不是擁有者時記為這台排過）
+- Modify: `docs/ARCHITECTURE.md` §4、§5、`docs/CONVENTIONS.md`、`CLAUDE.md`（拿掉 `UpdatedAtStamp`）、`docs/plans/FEATURE_PLAN_V2.md`、`docs/architecture/pages.md`、`docs/architecture/sequences/`
+- Test: spec §12.1 的 100–119；調整受影響的既有測試，刪掉 58–74、87 對應的測試
+
+- [ ] **Step 1: 欄位與裝置 ID**：model 改欄位、`DeviceIdentity`、拿掉 `UpdatedAtStamp` 與所有 `touch`、套餐折扣改直接刪除；自動備份改比對內容
+- [ ] **Step 2: 擁有者**：建立時記擁有者、匯出帶擁有者、單一場次合併規則（§9.3、§9.3b）、整個 App 只能覆蓋、匯入流程畫面
+- [ ] **Step 3: 不是擁有者時的限制**（§9.7）與排序保留
+- [ ] **Step 4: 換新手機與接手**（§9.6）
+- [ ] **Step 5: 全部測試、`python3 scripts/check_field_classification.py`、`python3 scripts/build_docs.py --check`、commit**
+- [ ] **Step 6: 手動測試** M7、M8、M9、M10、M11、M11b、M16
+

@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  .tilli 備份檔的內容：manifest ＋ 各 entity 的 Record。
-//  只有 id、updatedAt 必填，其他欄位缺少時用預設值，讀檔容忍多出或缺少的欄位。
+//  只有 id 必填，其他欄位缺少時用預設值，讀檔容忍多出或缺少的欄位（舊檔的 updatedAt 等欄位直接略過）。
 //
 
 import Foundation
@@ -20,18 +20,25 @@ struct BackupManifest: Codable, Equatable {
     var createdAt: Date
     var deviceName: String
     var scope: BackupScope
+    /// 匯出那台的裝置 ID（spec §9.3：判斷檔案是不是擁有者匯出的）；舊檔沒有
+    var deviceId: UUID?
+    /// 換機檔的換機代碼（spec §9.6）：擁有者是這個代碼的場次與收款碼，覆蓋後改由新手機管理
+    var transferCode: UUID?
 
     init(formatVersion: Int = BackupCodec.currentFormatVersion, appVersion: String = "",
-         createdAt: Date = Date(), deviceName: String = "", scope: BackupScope = .full) {
+         createdAt: Date = Date(), deviceName: String = "", scope: BackupScope = .full,
+         deviceId: UUID? = nil, transferCode: UUID? = nil) {
         self.formatVersion = formatVersion
         self.appVersion = appVersion
         self.createdAt = createdAt
         self.deviceName = deviceName
         self.scope = scope
+        self.deviceId = deviceId
+        self.transferCode = transferCode
     }
 
     private enum CodingKeys: String, CodingKey {
-        case formatVersion, appVersion, createdAt, deviceName, scope
+        case formatVersion, appVersion, createdAt, deviceName, scope, deviceId, transferCode
     }
 
     init(from decoder: Decoder) throws {
@@ -41,6 +48,8 @@ struct BackupManifest: Codable, Equatable {
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
         deviceName = try c.decodeIfPresent(String.self, forKey: .deviceName) ?? ""
         scope = try c.decodeIfPresent(BackupScope.self, forKey: .scope) ?? .full
+        deviceId = try c.decodeIfPresent(UUID.self, forKey: .deviceId)
+        transferCode = try c.decodeIfPresent(UUID.self, forKey: .transferCode)
     }
 }
 
@@ -50,7 +59,6 @@ private let missingUUID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
 // MARK: - 場次
 struct EventRecord: Codable, Equatable {
     var id: UUID
-    var updatedAt: Date
     var title: String = ""
     var currency: String = ""
     var dateType: String = ""
@@ -59,48 +67,50 @@ struct EventRecord: Codable, Equatable {
     var createdAt: Date? = nil
     var deletedAt: Date? = nil
     var purgedAt: Date? = nil
-    var bundles: [BundleModel] = []      // 含已刪除的
-    var discounts: [DiscountModel] = []  // 含已刪除的
+    var bundles: [BundleModel] = []
+    var discounts: [DiscountModel] = []
+    /// 擁有者（spec §9.2）；舊檔沒有時為空（視為沒有擁有者資料）
+    var owner = Ownership()
 
-    init(id: UUID, updatedAt: Date, title: String = "", currency: String = "", dateType: String = "",
-         startDate: Date? = nil, endDate: Date? = nil, createdAt: Date? = nil,
+    init(id: UUID, title: String = "", currency: String = "", dateType: String = "",
+         startDate: Date = Date(timeIntervalSince1970: 0), endDate: Date? = nil, createdAt: Date? = nil,
          deletedAt: Date? = nil, purgedAt: Date? = nil,
-         bundles: [BundleModel] = [], discounts: [DiscountModel] = []) {
+         bundles: [BundleModel] = [], discounts: [DiscountModel] = [], owner: Ownership = Ownership()) {
         self.id = id
-        self.updatedAt = updatedAt
         self.title = title
         self.currency = currency
         self.dateType = dateType
-        self.startDate = startDate ?? updatedAt
+        self.startDate = startDate
         self.endDate = endDate
         self.createdAt = createdAt
         self.deletedAt = deletedAt
         self.purgedAt = purgedAt
         self.bundles = bundles
         self.discounts = discounts
+        self.owner = owner
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, updatedAt, title, currency, dateType, startDate, endDate, createdAt
-        case deletedAt, purgedAt, bundles, discounts
+        case id, title, currency, dateType, startDate, endDate, createdAt
+        case deletedAt, purgedAt, bundles, discounts, owner
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        let createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt)
         self.init(
             id: try c.decode(UUID.self, forKey: .id),
-            updatedAt: updatedAt,
             title: try c.decodeIfPresent(String.self, forKey: .title) ?? "",
             currency: try c.decodeIfPresent(String.self, forKey: .currency) ?? "",
             dateType: try c.decodeIfPresent(String.self, forKey: .dateType) ?? "",
-            startDate: try c.decodeIfPresent(Date.self, forKey: .startDate),
+            startDate: try c.decodeIfPresent(Date.self, forKey: .startDate) ?? createdAt ?? Date(timeIntervalSince1970: 0),
             endDate: try c.decodeIfPresent(Date.self, forKey: .endDate),
-            createdAt: try c.decodeIfPresent(Date.self, forKey: .createdAt),
+            createdAt: createdAt,
             deletedAt: try c.decodeIfPresent(Date.self, forKey: .deletedAt),
             purgedAt: try c.decodeIfPresent(Date.self, forKey: .purgedAt),
             bundles: try c.decodeIfPresent([BundleModel].self, forKey: .bundles) ?? [],
-            discounts: try c.decodeIfPresent([DiscountModel].self, forKey: .discounts) ?? []
+            discounts: try c.decodeIfPresent([DiscountModel].self, forKey: .discounts) ?? [],
+            owner: try c.decodeIfPresent(Ownership.self, forKey: .owner) ?? Ownership()
         )
     }
 }
@@ -108,43 +118,36 @@ struct EventRecord: Codable, Equatable {
 // MARK: - 類別
 struct CategoryRecord: Codable, Equatable {
     var id: UUID
-    var updatedAt: Date
     var name: String = ""
     var eventId: UUID? = nil
     var isDisabled: Bool = false
     var sortOrder: Int = 0
-    var createdAt: Date
     var deletedAt: Date? = nil
     var deletedWithEvent: Bool = false
 
-    init(id: UUID, updatedAt: Date, name: String = "", eventId: UUID? = nil,
-         isDisabled: Bool = false, sortOrder: Int = 0, createdAt: Date? = nil,
+    init(id: UUID, name: String = "", eventId: UUID? = nil, isDisabled: Bool = false, sortOrder: Int = 0,
          deletedAt: Date? = nil, deletedWithEvent: Bool = false) {
         self.id = id
-        self.updatedAt = updatedAt
         self.name = name
         self.eventId = eventId
         self.isDisabled = isDisabled
         self.sortOrder = sortOrder
-        self.createdAt = createdAt ?? updatedAt
         self.deletedAt = deletedAt
         self.deletedWithEvent = deletedWithEvent
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, updatedAt, name, eventId, isDisabled, sortOrder, createdAt, deletedAt, deletedWithEvent
+        case id, name, eventId, isDisabled, sortOrder, deletedAt, deletedWithEvent
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             id: try c.decode(UUID.self, forKey: .id),
-            updatedAt: try c.decode(Date.self, forKey: .updatedAt),
             name: try c.decodeIfPresent(String.self, forKey: .name) ?? "",
             eventId: try c.decodeIfPresent(UUID.self, forKey: .eventId),
             isDisabled: try c.decodeIfPresent(Bool.self, forKey: .isDisabled) ?? false,
             sortOrder: try c.decodeIfPresent(Int.self, forKey: .sortOrder) ?? 0,
-            createdAt: try c.decodeIfPresent(Date.self, forKey: .createdAt),
             deletedAt: try c.decodeIfPresent(Date.self, forKey: .deletedAt),
             deletedWithEvent: try c.decodeIfPresent(Bool.self, forKey: .deletedWithEvent) ?? false
         )
@@ -154,7 +157,6 @@ struct CategoryRecord: Codable, Equatable {
 // MARK: - 商品
 struct ProductRecord: Codable, Equatable {
     var id: UUID
-    var updatedAt: Date
     var name: String = ""
     var categoryId: UUID = missingUUID
     var eventId: UUID = missingUUID
@@ -167,12 +169,11 @@ struct ProductRecord: Codable, Equatable {
     var deletedAt: Date? = nil
     var deletedWithEvent: Bool = false
 
-    init(id: UUID, updatedAt: Date, name: String = "", categoryId: UUID = missingUUID,
+    init(id: UUID, name: String = "", categoryId: UUID = missingUUID,
          eventId: UUID = missingUUID, price: Decimal = 0, stock: Int = 0, sortOrder: Int = 0,
          isDisabled: Bool = false, createdAt: Date? = nil, imageData: Data? = nil,
          deletedAt: Date? = nil, deletedWithEvent: Bool = false) {
         self.id = id
-        self.updatedAt = updatedAt
         self.name = name
         self.categoryId = categoryId
         self.eventId = eventId
@@ -187,7 +188,7 @@ struct ProductRecord: Codable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, updatedAt, name, categoryId, eventId, price, stock, sortOrder, isDisabled
+        case id, name, categoryId, eventId, price, stock, sortOrder, isDisabled
         case createdAt, imageData, deletedAt, deletedWithEvent
     }
 
@@ -195,7 +196,6 @@ struct ProductRecord: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             id: try c.decode(UUID.self, forKey: .id),
-            updatedAt: try c.decode(Date.self, forKey: .updatedAt),
             name: try c.decodeIfPresent(String.self, forKey: .name) ?? "",
             categoryId: try c.decodeIfPresent(UUID.self, forKey: .categoryId) ?? missingUUID,
             eventId: try c.decodeIfPresent(UUID.self, forKey: .eventId) ?? missingUUID,

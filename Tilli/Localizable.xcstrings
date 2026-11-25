@@ -8738,18 +8738,18 @@
       }
     },
     "importMergeHint" : {
-      "comment" : "把檔案裡的新資料加進這台，這台原有的資料都保留；另一台刪掉的會先問你。",
+      "comment" : "把檔案裡的新交易加進這台，這台原有的資料都保留；商品、價格等設定以建立這個場次的手機為準。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adds new data from the file and keeps everything on this phone. You'll be asked about anything the other phone deleted."
+            "value" : "Adds new transactions from the file and keeps everything on this phone. Products, prices and other settings follow the phone that created this event."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把檔案裡的新資料加進這台，這台原有的資料都保留；另一台刪掉的會先問你。"
+            "value" : "把檔案裡的新交易加進這台，這台原有的資料都保留；商品、價格等設定以建立這個場次的手機為準。"
           }
         }
       }
@@ -8890,325 +8890,104 @@
         }
       }
     },
-    "importDeletionsTitle" : {
-      "comment" : "另一台刪除了這些資料",
+    "importOverwriteLocalOnlyFull %lld %lld" : {
+      "comment" : "這台有 %1$lld 個場次、%2$lld 筆交易不在檔案裡，覆蓋後會消失。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The other phone deleted these"
+            "value" : "%1$lld events and %2$lld transactions on this phone aren't in the file and will be lost."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另一台刪除了這些資料"
+            "value" : "這台有 %1$lld 個場次、%2$lld 筆交易不在檔案裡，覆蓋後會消失。"
           }
         }
       }
     },
-    "importDeletionsHint" : {
-      "comment" : "勾選的會在這台刪除；沒勾的保留",
+    "importFullMergeHint" : {
+      "comment" : "要把兩台的交易合在一起？到場次「⋯」→ 匯出這個場次，在另一台合併。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Checked items will be deleted on this phone; unchecked ones are kept."
+            "value" : "Want to combine sales from two phones? Use the event's ⋯ → Export This Event, then merge it on the other phone."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "勾選的會在這台刪除；沒勾的保留"
+            "value" : "要把兩台的交易合在一起？到場次「⋯」→ 匯出這個場次，在另一台合併。"
           }
         }
       }
     },
-    "importDeletionHasTransactions %lld" : {
-      "comment" : "這台有 %lld 筆交易，刪除後畫面上看不到（30 天內可在「最近刪除」復原）",
+    "importFileTransfer" : {
+      "comment" : "換機檔",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This phone has %lld transactions here. They'll be hidden after deleting (restorable in Recently Deleted within 30 days)."
+            "value" : "Phone transfer file"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台有 %lld 筆交易，刪除後畫面上看不到（30 天內可在「最近刪除」復原）"
+            "value" : "換機檔"
           }
         }
       }
     },
-    "importBlockedTitle" : {
-      "comment" : "這台已有交易，不能刪，只能下架",
+    "importNoticeOwnershipMoved %@ %@" : {
+      "comment" : "「%1$@」已改由 %2$@ 管理，這台之後只能收銀、作廢。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Has transactions on this phone. Can't be deleted, only disabled."
+            "value" : "“%1$@” is now managed by %2$@. This phone can only take payments and void sales for it."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台已有交易，不能刪，只能下架"
+            "value" : "「%1$@」已改由 %2$@ 管理，這台之後只能收銀、作廢。"
           }
         }
       }
     },
-    "importKeepAll" : {
-      "comment" : "全部保留",
+    "importNoticeStaleSettings %@" : {
+      "comment" : "「%@」：另一台在交出管理之後改的設定沒有採用。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep All"
+            "value" : "“%@”: changes the other phone made after handing over management weren't applied."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全部保留"
+            "value" : "「%@」：另一台在交出管理之後改的設定沒有採用。"
           }
         }
       }
     },
-    "importDeleteSelected %lld" : {
-      "comment" : "刪除勾選的 (%lld)",
+    "importNoticeDeletedEvent %@" : {
+      "comment" : "「%@」在這台已刪除，交易已併入，可到「最近刪除」復原後查看。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete Selected (%lld)"
+            "value" : "“%@” was deleted on this phone. Its sales were merged; restore it from Recently Deleted to see them."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除勾選的 (%lld)"
-          }
-        }
-      }
-    },
-    "importQRCodeGroup" : {
-      "comment" : "收款碼（刪除清單的分組標題）",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment QR Codes"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "收款碼"
-          }
-        }
-      }
-    },
-    "importKindEvent" : {
-      "comment" : "整個場次",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entire event"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整個場次"
-          }
-        }
-      }
-    },
-    "importKindCategory" : {
-      "comment" : "類別",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Category"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "類別"
-          }
-        }
-      }
-    },
-    "importKindProduct" : {
-      "comment" : "商品",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Product"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商品"
-          }
-        }
-      }
-    },
-    "importKindBundle" : {
-      "comment" : "套餐",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bundle"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐"
-          }
-        }
-      }
-    },
-    "importKindDiscount" : {
-      "comment" : "折扣",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discount"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "折扣"
-          }
-        }
-      }
-    },
-    "importKindQRCode" : {
-      "comment" : "收款碼",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment QR code"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "收款碼"
-          }
-        }
-      }
-    },
-    "importRestoresTitle" : {
-      "comment" : "這些場次在這台已刪除",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "These events were deleted on this phone"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這些場次在這台已刪除"
-          }
-        }
-      }
-    },
-    "importRestoresHint" : {
-      "comment" : "要復原嗎？",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore them?"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要復原嗎？"
-          }
-        }
-      }
-    },
-    "importRestoreReasonRestored" : {
-      "comment" : "另一台復原了它",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restored on the other phone"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "另一台復原了它"
-          }
-        }
-      }
-    },
-    "importRestoreReasonNewTransactions %lld" : {
-      "comment" : "另一台有 %lld 筆新交易",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld new transactions from the other phone"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "另一台有 %lld 筆新交易"
-          }
-        }
-      }
-    },
-    "importRestoreSelected %lld" : {
-      "comment" : "復原勾選的 (%lld)",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore Selected (%lld)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "復原勾選的 (%lld)"
-          }
-        }
-      }
-    },
-    "importRestoreNone" : {
-      "comment" : "都不用",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "都不用"
+            "value" : "「%@」在這台已刪除，交易已併入，可到「最近刪除」復原後查看。"
           }
         }
       }

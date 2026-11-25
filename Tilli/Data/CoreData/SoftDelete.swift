@@ -39,21 +39,18 @@ enum SoftDeleteOps {
             for product in activeProducts(of: category) {
                 product.deletedAt = now
                 product.deletedWithEvent = true
-                product.touch(at: now)
             }
             category.deletedAt = now
             category.deletedWithEvent = true
-            category.touch(at: now)
         }
         event.deletedAt = now
-        event.touch(at: now)
         return true
     }
 
     /// 復原已刪除的場次（不存檔）。救回：
     /// 1. 跟場次同一次被刪（`deletedWithEvent`）的類別、商品
     /// 2. 這個場次裡有交易的已刪除商品、類別（判斷用 `TransactionIndex`），以及這些商品所屬的已刪除類別
-    /// 被救回的項目 `deletedWithEvent = false`、`touch(at: now)`；`isDisabled` 不動；最後重算這些商品的庫存。
+    /// 被救回的項目 `deletedWithEvent = false`；`isDisabled` 不動；最後重算這些商品的庫存。
     /// 套餐、折扣不在此處理（它們從未被刪場次標記）。找不到場次、或場次沒被刪除回傳 false。
     @discardableResult
     static func restoreEvent(_ eventId: UUID, now: Date, in context: NSManagedObjectContext) -> Bool {
@@ -72,7 +69,6 @@ enum SoftDeleteOps {
             guard entity.deletedAt != nil else { return }
             entity.deletedAt = nil
             entity.deletedWithEvent = false
-            entity.touch(at: now)
         }
 
         var restoredProductIds = Set<UUID>()
@@ -85,14 +81,12 @@ enum SoftDeleteOps {
                       product.deletedWithEvent || index.hasTransaction(productId: product.id) else { continue }
                 product.deletedAt = nil
                 product.deletedWithEvent = false
-                product.touch(at: now)
                 restoredProductIds.insert(product.id)
                 revive(category)
             }
         }
 
         event.deletedAt = nil
-        event.touch(at: now)
         StockRecalculator.recompute(productIds: restoredProductIds, in: context)
         return true
     }
@@ -104,27 +98,22 @@ enum SoftDeleteOps {
             deleteProduct(product, now: now)
         }
         entity.deletedAt = now
-        entity.touch(at: now)
     }
 
     /// 商品標上 `deletedAt = now`、清掉圖片；庫存異動保留。
     static func deleteProduct(_ entity: CDProductEntity, now: Date) {
         entity.deletedAt = now
         entity.imageData = nil
-        entity.touch(at: now)
     }
 
     /// 刪商品／類別時連帶處理套餐與組合（規則見 `BundleDeletionImpact`），寫回 `bundlesData`：
-    /// 一併刪除的標 `deletedAt = now`、`updatedAt = now`；修剪的組合寫新 `productIds`、`updatedAt = now`；
-    /// 有變動時場次 `touch(at: now)`。回傳一併刪除的套餐／組合 id，呼叫端**存檔成功後**才刪照片檔。
+    /// 一併刪除的從 JSON 拿掉；修剪的組合寫新 `productIds`。回傳一併刪除的套餐／組合 id，呼叫端**存檔成功後**才刪照片檔。
     /// 編碼失敗回傳 nil，且不改動任何資料。
     static func applyBundleImpact(_ impact: BundleDeletionImpact, to event: CDEventEntity, now: Date) -> [UUID]? {
         guard !impact.isEmpty else { return [] }
         let active = impact.applied(to: event.activeBundles)
-        let merged = EventJSONRecords.merged(stored: event.storedBundles, active: active, now: now)
-        guard let data = try? JSONEncoder().encode(merged) else { return nil }
+        guard let data = try? JSONEncoder().encode(active) else { return nil }
         event.bundlesData = data
-        event.touch(at: now)
         return impact.deletedRecordIds
     }
 

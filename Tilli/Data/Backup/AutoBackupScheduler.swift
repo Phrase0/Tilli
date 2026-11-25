@@ -2,14 +2,15 @@
 //  AutoBackupScheduler.swift
 //  Tilli
 //
-//  App 切到背景時的自動備份：開關打開、iCloud 可用、有新資料（最新的 updatedAt 或匯入時間）且距上次滿一小時，
+//  App 切到背景時的自動備份：開關打開、iCloud 可用、距上次滿一小時，且備份內容跟上次不同（比對雜湊，spec §7.1）
 //  才在背景 context 匯出整份資料寫進 iCloud（檔名 Tilli-<裝置>-auto-<時間>.tilli），這台的自動備份保留最近 7 份
-//  （不動其他裝置的、也不動還原前備份）。寫完記下時間與檔名，發 `autoBackupDidFinish` 讓開著的備份頁更新。
+//  （不動其他裝置的、也不動還原前備份）。寫完記下時間、檔名、內容雜湊，發 `autoBackupDidFinish` 讓開著的備份頁更新。
 //  全程在背景執行，不擋結帳；任何失敗都只略過，不拋錯。
 //
 
 import Foundation
 import CoreData
+import CryptoKit
 import UIKit
 
 extension Notification.Name {
@@ -22,42 +23,19 @@ enum AutoBackupScheduler {
     static let lastBackupFileNameKey = "lastAutoBackupFileName"
     /// 上次還原前備份的檔名（匯入流程寫入）
     static let lastPreRestoreFileNameKey = "lastPreRestoreBackupFileName"
-    /// 匯入成功的時間（匯入的紀錄帶著舊的 updatedAt，要另外記）
-    static let lastLocalDataChangeKey = "lastLocalDataChangeAt"
+    /// 上次自動備份的內容雜湊（不含建立時間等 manifest 欄位）
+    static let lastContentHashKey = "lastAutoBackupContentHash"
 
     static func lastBackupAt(defaults: UserDefaults = .standard) -> Date? {
         defaults.object(forKey: lastBackupKey) as? Date
     }
 
-    /// 匯入（覆蓋、單一場次覆蓋、合併）成功後呼叫，讓下次自動備份把匯入的資料備份起來
-    static func recordLocalDataChange(at date: Date, defaults: UserDefaults = .standard) {
-        defaults.set(date, forKey: lastLocalDataChangeKey)
-    }
-
-    static func lastLocalDataChangeAt(defaults: UserDefaults = .standard) -> Date? {
-        defaults.object(forKey: lastLocalDataChangeKey) as? Date
-    }
-
-    /// 所有有 `updatedAt` 的 entity 裡最大的 `updatedAt`（資料與帳本都算）
-    static func latestChangeAt(context: NSManagedObjectContext) -> Date? {
-        guard let model = context.persistentStoreCoordinator?.managedObjectModel else { return nil }
-        var latest: Date?
-        for entity in model.entities where entity.attributesByName["updatedAt"] != nil {
-            guard let name = entity.name else { continue }
-            let request = NSFetchRequest<NSDictionary>(entityName: name)
-            request.resultType = .dictionaryResultType
-            let expression = NSExpressionDescription()
-            expression.name = "maxUpdatedAt"
-            expression.expression = NSExpression(forFunction: "max:",
-                arguments: [NSExpression(forKeyPath: "updatedAt")])
-            expression.expressionResultType = .dateAttributeType
-            request.propertiesToFetch = [expression]
-            if let date = (try? context.fetch(request))?.first?["maxUpdatedAt"] as? Date,
-               latest == nil || date > latest! {
-                latest = date
-            }
-        }
-        return latest
+    /// 快照內容的雜湊：manifest 換成固定值後編碼再算 SHA-256，同樣的資料得到同樣的值
+    static func contentHash(of snapshot: BackupSnapshot) throws -> String {
+        var normalized = snapshot
+        normalized.manifest = BackupManifest(createdAt: Date(timeIntervalSince1970: 0))
+        let data = try BackupCodec.encode(normalized)
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     /// 需要時備份一次。回傳是否真的寫了備份。
@@ -73,25 +51,24 @@ enum AutoBackupScheduler {
 
         let context = container.newBackgroundContext()
         let lastBackup = lastBackupAt(defaults: defaults)
-        let lastLocalChange = lastLocalDataChangeAt(defaults: defaults)
+        guard AutoBackupPolicy.isDue(isEnabled: true, lastBackupAt: lastBackup, now: now) else { return false }
+        let lastHash = defaults.string(forKey: lastContentHashKey)
         let appVersion = Bundle.main.appVersion
         let deviceName = DeviceName.current(defaults: defaults)
 
-        let data: Data? = await context.perform {
-            let latest = AutoBackupPolicy.latestChange(dataUpdatedAt: latestChangeAt(context: context),
-                                                       localDataChangeAt: lastLocalChange)
-            guard AutoBackupPolicy.shouldBackup(isEnabled: true, lastBackupAt: lastBackup,
-                                                latestChangeAt: latest, now: now) else { return nil }
+        let encoded: (data: Data, hash: String)? = await context.perform {
             do {
                 let snapshot = try BackupExporter.snapshot(scope: .full, qrCodeIds: [], context: context,
                                                            deviceName: deviceName,
                                                            appVersion: appVersion, now: now)
-                return try BackupCodec.encode(snapshot)
+                let hash = try contentHash(of: snapshot)
+                guard AutoBackupPolicy.hasChanged(contentHash: hash, lastContentHash: lastHash) else { return nil }
+                return (try BackupCodec.encode(snapshot), hash)
             } catch {
                 return nil
             }
         }
-        guard let data else { return false }
+        guard let (data, hash) = encoded else { return false }
 
         let url: URL
         do {
@@ -102,6 +79,7 @@ enum AutoBackupScheduler {
         store.prune(keep: AutoBackupPolicy.keepCount, kind: .auto, deviceName: deviceName)
         defaults.set(now, forKey: lastBackupKey)
         defaults.set(url.lastPathComponent, forKey: lastBackupFileNameKey)
+        defaults.set(hash, forKey: lastContentHashKey)
         await MainActor.run {
             NotificationCenter.default.post(name: .autoBackupDidFinish, object: nil)
         }

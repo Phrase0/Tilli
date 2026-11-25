@@ -89,19 +89,17 @@ class EventRepository: ObservableObject {
 
         let entity = CDEventEntity(context: context)
         entity.update(from: model, context: context)
-        entity.touch()
+        entity.ownership = .thisDevice(since: Date(), deviceName: DeviceName.current())
 
         // 創建 Categories 和 Products
         for categoryModel in model.categories {
             let categoryEntity = CDCategoryEntity(context: context)
             categoryEntity.update(from: categoryModel, context: context)
-            categoryEntity.touch()
             categoryEntity.event = entity
 
             for productModel in categoryModel.products {
                 let productEntity = CDProductEntity(context: context)
                 productEntity.update(from: productModel, context: context)
-                productEntity.touch()
                 productEntity.category = categoryEntity
             }
         }
@@ -122,13 +120,11 @@ class EventRepository: ObservableObject {
             return false
         }
         // 編碼失敗就不寫：寫入 nil 等於清空所有套餐，還會回報成功
-        let merged = EventJSONRecords.merged(stored: entity.storedBundles, active: active, now: now)
-        guard let data = try? JSONEncoder().encode(merged) else {
+        guard let data = try? JSONEncoder().encode(active) else {
             print("saveBundles: encode failed")
             return false
         }
         entity.bundlesData = data
-        entity.touch(at: now)
         guard saveContext() else { return false }
         fetchEvents()
         return true
@@ -159,9 +155,7 @@ class EventRepository: ObservableObject {
             entity.endDate = model.endDate
             entity.dateType = model.dateType.rawValue
             entity.currency = model.currency
-            let mergedDiscounts = EventJSONRecords.merged(stored: entity.storedDiscounts, active: model.discounts, now: now)
-            entity.discountsData = try? JSONEncoder().encode(mergedDiscounts)
-            entity.touch(at: now)
+            entity.discountsData = try? JSONEncoder().encode(model.discounts)
 
             // 處理 Categories 的變更（移除類別會連帶處理套餐／組合）
             let deletedBundleIds = updateCategoriesForEvent(entity: entity, newCategories: model.categories, now: now)
@@ -232,7 +226,6 @@ class EventRepository: ObservableObject {
         for categoryModel in categoriesToAdd {
             let categoryEntity = CDCategoryEntity(context: context)
             categoryEntity.update(from: categoryModel, context: context)
-            categoryEntity.touch()
             categoryEntity.event = entity
             entity.addToCategories(categoryEntity)
 
@@ -240,7 +233,6 @@ class EventRepository: ObservableObject {
             for productModel in categoryModel.products {
                 let productEntity = CDProductEntity(context: context)
                 productEntity.update(from: productModel, context: context)
-                productEntity.touch()
                 productEntity.category = categoryEntity
                 categoryEntity.addToProducts(productEntity)
             }
@@ -260,7 +252,6 @@ class EventRepository: ObservableObject {
                 categoryEntity.sortOrder = Int16(categoryModel.sortOrder)
 
                 if nameChanged || disabledChanged || sortOrderChanged {
-                    categoryEntity.touch()
                 }
             }
         }
@@ -313,7 +304,7 @@ class EventRepository: ObservableObject {
         return true
     }
 
-    /// 在「最近刪除」永久刪除場次：設 `purgedAt`、更新場次 `updatedAt`（使用者的動作，合併要帶過去），
+    /// 在「最近刪除」永久刪除場次：設 `purgedAt`，
     /// 同一次存檔清掉商品圖片；存檔成功後刪套餐照片檔。tombstone 照常保留。
     /// 只處理已刪除、尚未永久刪除的場次；其他 id 略過。存檔失敗回傳 false 並撤回。
     func permanentlyDeleteEvents(_ eventIds: [UUID], now: Date = Date()) -> Bool {
@@ -324,7 +315,6 @@ class EventRepository: ObservableObject {
         guard !events.isEmpty else { return true }
         for event in events {
             event.purgedAt = now
-            event.touch(at: now)
         }
         let bundleIds = clearImages(of: events)
         guard saveContext() else { return false }
@@ -332,9 +322,7 @@ class EventRepository: ObservableObject {
         return true
     }
 
-    /// 刪除滿 30 天的場次：清掉底下商品圖片與所有套餐（含已刪除）的照片檔。可重複執行。
-    /// 不更新商品的 `updatedAt`：這是依 `deletedAt` 推導的本機整理，不是使用者的修改；
-    /// 若更新，備份合併時另一台尚未清圖、仍為刪除狀態的副本可能蓋過之後的復原。
+    /// 刪除滿 30 天的場次：清掉底下商品圖片與所有套餐的照片檔。可重複執行。
     func purgeExpiredDeletedImages(now: Date = Date()) {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "deletedAt != nil")
@@ -348,11 +336,11 @@ class EventRepository: ObservableObject {
         bundleIds.forEach { BundleImageStore.delete(for: $0) }
     }
 
-    /// 清掉場次底下商品的圖片（不存檔、不更新商品 `updatedAt`），回傳要刪照片檔的套餐 id（含已刪除的套餐）
+    /// 清掉場次底下商品的圖片（不存檔），回傳要刪照片檔的套餐 id
     private func clearImages(of events: [CDEventEntity]) -> [UUID] {
         var bundleIds: [UUID] = []
         for event in events {
-            bundleIds += event.storedBundles.map(\.id)
+            bundleIds += event.activeBundles.map(\.id)
             let productRequest: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
             productRequest.predicate = NSPredicate(format: "eventId == %@ AND imageData != nil", event.id as CVarArg)
             for product in (try? context.fetch(productRequest)) ?? [] {
@@ -381,7 +369,6 @@ class EventRepository: ObservableObject {
         let transaction = CDTransactionEntity(context: context)
         transaction.update(from: record.transaction, context: context)
         transaction.deviceName = deviceName
-        transaction.touch(at: now)
         eventEntity.addToTransactions(transaction)
 
         insertLedgerChanges(record.inventoryChanges, stockUpdates: stockUpdates,
@@ -421,7 +408,6 @@ class EventRepository: ObservableObject {
         let void = CDTransactionVoidEntity(context: context)
         void.update(from: record.void, context: context)
         void.deviceName = deviceName
-        void.touch(at: now)
 
         guard saveContext() else { return false }
         TransactionRepository.shared.notifyTransactionsChanged()
@@ -447,8 +433,6 @@ class EventRepository: ObservableObject {
         }
         for (productId, newStock) in stockUpdates {
             guard let product = products[productId] else { continue }
-            // 只改 `stock` 不更新商品的 `updatedAt`：庫存由異動推導、合併後會重算；
-            // 若 `touch`，另一台帶著舊商品資料的副本在備份合併時可能因 `updatedAt` 較新而蓋掉擁有者改的名稱或價格。
             product.stock = Int32(clamping: newStock)
         }
     }
@@ -500,9 +484,9 @@ class EventRepository: ObservableObject {
             newEventEntity.dateType = newDateType.rawValue
             newEventEntity.endDate = newEndDate
             newEventEntity.createdAt = Date()
+            newEventEntity.ownership = .thisDevice(since: Date(), deviceName: DeviceName.current())
             newEventEntity.currency = originalEntity.currency
             newEventEntity.discountsData = try? JSONEncoder().encode(originalEntity.activeDiscounts)
-            newEventEntity.touch()
 
             // 複製所有 Categories 和 Products（按 sortOrder 排序以保持順序）
             var productIdMap: [UUID: UUID] = [:]   // 舊商品 id → 新商品 id（套餐成員重對應用）
@@ -513,10 +497,8 @@ class EventRepository: ObservableObject {
                 let newCategoryEntity = CDCategoryEntity(context: context)
                 newCategoryEntity.id = UUID()
                 newCategoryEntity.name = originalCategory.name
-                newCategoryEntity.createdAt = Date()
                 newCategoryEntity.isDisabled = originalCategory.isDisabled
                 newCategoryEntity.sortOrder = originalCategory.sortOrder
-                newCategoryEntity.touch()
                 newCategoryEntity.event = newEventEntity
 
                 // 複製該 Category 下的所有 Products
@@ -533,7 +515,6 @@ class EventRepository: ObservableObject {
                     newProductEntity.imageData = originalProduct.imageData
                     newProductEntity.isDisabled = originalProduct.isDisabled
                     newProductEntity.sortOrder = originalProduct.sortOrder
-                    newProductEntity.touch()
                     newProductEntity.category = newCategoryEntity
 
                     // 若有庫存，建立「進貨入庫」記錄

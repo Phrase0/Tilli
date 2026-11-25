@@ -30,7 +30,6 @@ extension CDTransactionEntity {
     @NSManaged public var deviceName: String     // 收銀裝置名稱快照
     @NSManaged public var paymentQRCodeId: UUID?     // 收款碼 id（現金為 nil）
     @NSManaged public var paymentQRCodeName: String? // 收款碼名稱快照
-    @NSManaged public var updatedAt: Date?       // 建立當下的時間，之後永不改變（append-only）
 
 }
 

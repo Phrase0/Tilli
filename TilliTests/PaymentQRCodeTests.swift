@@ -63,7 +63,6 @@ final class PaymentQRCodeTests: XCTestCase {
         repository.update(code, now: now.addingTimeInterval(5))
         XCTAssertEqual(repository.qrCodes.first?.name, "街口")
         XCTAssertEqual(repository.qrCodes.first?.imageData, Data([2]))
-        XCTAssertEqual(repository.qrCodes.first?.updatedAt, now.addingTimeInterval(5))
     }
 
     func testResolveUsesLastUsedForEventElseFirstInOrder() {
@@ -138,7 +137,6 @@ final class PaymentQRCodeTests: XCTestCase {
         event.createdAt = Date()
         event.currency = "TWD"
         event.dateType = EventDateType.single.rawValue
-        event.updatedAt = now
         try context.save()
 
         let codes = addThree()
@@ -153,7 +151,6 @@ final class PaymentQRCodeTests: XCTestCase {
             defaults: defaults
         ))
         context.refresh(event, mergeChanges: false)
-        XCTAssertEqual(event.updatedAt, now)
         XCTAssertEqual(PaymentQRCodePreference.lastUsedId(eventId: event.id, defaults: defaults), codes[1].id)
     }
 

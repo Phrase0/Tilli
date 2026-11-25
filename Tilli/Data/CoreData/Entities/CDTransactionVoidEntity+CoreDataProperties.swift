@@ -21,7 +21,6 @@ extension CDTransactionVoidEntity {
     @NSManaged public var restocked: Bool        // 作廢時是否回補庫存
 
     @NSManaged public var deviceName: String     // 作廢的收銀裝置名稱
-    @NSManaged public var updatedAt: Date?       // 建立當下的時間，之後永不改變（append-only）
 }
 
 extension CDTransactionVoidEntity {

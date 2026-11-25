@@ -51,7 +51,6 @@ final class RecentlyDeletedTests: XCTestCase {
         let category = CDCategoryEntity(context: context)
         category.id = UUID()
         category.name = name
-        category.createdAt = Date()
         category.isDisabled = false
         category.sortOrder = 0
         category.event = event
@@ -187,7 +186,6 @@ final class RecentlyDeletedTests: XCTestCase {
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
         let productUpdatedAt = now.addingTimeInterval(-5 * day)
-        product.updatedAt = productUpdatedAt
         event.deletedAt = now.addingTimeInterval(-day)
         try context.save()
         XCTAssertTrue(BundleImageStore.save(solidImage(), for: photoBundle.id))
@@ -196,10 +194,8 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertTrue(eventRepository.permanentlyDeleteEvents([event.id], now: now))
 
         XCTAssertEqual(event.purgedAt, now)
-        XCTAssertEqual(event.updatedAt, now)
         XCTAssertNotNil(event.deletedAt, "tombstone 保留")
         XCTAssertNil(product.imageData)
-        XCTAssertEqual(product.updatedAt, productUpdatedAt, "清圖片不更新商品 updatedAt")
         XCTAssertNil(BundleImageStore.load(for: photoBundle.id))
         XCTAssertTrue(eventRepository.fetchRecentlyDeletedEvents(now: now).isEmpty)
     }
@@ -256,8 +252,6 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertNil(product.deletedAt)
         XCTAssertFalse(category.deletedWithEvent)
         XCTAssertFalse(product.deletedWithEvent)
-        XCTAssertEqual(product.updatedAt, now)
-        XCTAssertEqual(event.updatedAt, now)
         XCTAssertEqual(eventRepository.events.map(\.id), [event.id])
     }
 
@@ -292,7 +286,6 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertNil(sold.deletedAt)
         XCTAssertNil(category.deletedAt, "有交易的商品所屬的已刪除類別一併救回")
         XCTAssertFalse(sold.deletedWithEvent)
-        XCTAssertEqual(sold.updatedAt, now)
     }
 
     func testRestoreKeepsDisabledState() throws {
@@ -333,22 +326,6 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertEqual(product.stock, 7)
     }
 
-    func testRestoreDoesNotUndeleteBundlesOrDiscounts() throws {
-        var bundle = BundleModel.fixedMock(name: "已刪套餐", price: 100, productIds: [UUID()])
-        bundle.deletedAt = now.addingTimeInterval(-60 * day)
-        var discount = DiscountModel.percentage(10)
-        discount.deletedAt = now.addingTimeInterval(-60 * day)
-        let event = try makeEvent(bundles: [bundle])
-        event.discountsData = try JSONEncoder().encode([discount])
-        try context.save()
-        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
-
-        XCTAssertTrue(eventRepository.restoreEvent(event.id, now: now))
-
-        XCTAssertEqual(event.storedBundles.first?.deletedAt, bundle.deletedAt)
-        XCTAssertEqual(event.storedDiscounts.first?.deletedAt, discount.deletedAt)
-    }
-
     func testRestoreDoesNothingForNonDeletedEvent() throws {
         let event = try makeEvent()
         try context.save()
@@ -377,8 +354,7 @@ final class RecentlyDeletedTests: XCTestCase {
 
     private func makeDeletedEventWithImages(daysAgo: Int) throws -> (CDProductEntity, UUID) {
         let bundle = BundleModel.fixedMock(name: "套餐", price: 100, productIds: [UUID()])
-        var deleted = BundleModel.fixedMock(name: "已刪套餐", price: 100, productIds: [UUID()])
-        deleted.deletedAt = now
+        let deleted = BundleModel.fixedMock(name: "第二個套餐", price: 100, productIds: [UUID()])
         bundleIds = [bundle.id, deleted.id]
         let event = try makeEvent(bundles: [bundle, deleted])
         let category = makeCategory(in: event)

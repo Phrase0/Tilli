@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">164 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">165 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -519,7 +519,6 @@ a { color: var(--accent); }
   Data_Repositories --&gt; Data_CoreData
   Service --&gt; Data_Repositories
   Service_Backup --&gt; Data_Backup
-  Service_Backup --&gt; Service
   View_EventsPage --&gt; Data_Repositories
   View_EventsPage --&gt; Service
   View_EventsPage --&gt; View_InventoryPage
@@ -538,7 +537,6 @@ a { color: var(--accent); }
   View_MyPage --&gt; Data_Backup
   View_MyPage --&gt; Data_Repositories
   View_MyPage --&gt; Service
-  View_MyPage --&gt; Service_Backup
   View_MyPage --&gt; ViewModel_MyPage
   View_POSPage --&gt; Data_Repositories
   View_POSPage --&gt; Service
@@ -648,7 +646,6 @@ a { color: var(--accent); }
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
-    EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -689,13 +686,11 @@ a { color: var(--accent); }
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
-  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
-  EventRepository --&gt; EventJSONRecords
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
@@ -766,7 +761,6 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
-  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
@@ -821,7 +815,6 @@ a { color: var(--accent); }
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
-    EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -869,13 +862,11 @@ a { color: var(--accent); }
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
-  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
-  EventRepository --&gt; EventJSONRecords
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
@@ -912,7 +903,6 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
-  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
@@ -966,7 +956,6 @@ a { color: var(--accent); }
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
-    EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -999,13 +988,11 @@ a { color: var(--accent); }
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
-  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
-  EventRepository --&gt; EventJSONRecords
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
@@ -1048,7 +1035,6 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
-  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
@@ -1108,7 +1094,6 @@ a { color: var(--accent); }
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
-    EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -1129,13 +1114,11 @@ a { color: var(--accent); }
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
-  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
-  EventRepository --&gt; EventJSONRecords
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
@@ -1175,7 +1158,6 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
-  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
@@ -1261,7 +1243,6 @@ a { color: var(--accent); }
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
-    EventJSONRecords[&quot;EventJSONRecords&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -1285,7 +1266,6 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
   BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
   BackupFileIO --&gt; BackupStore
-  BackupImporter --&gt; AutoBackupScheduler
   BackupImporter --&gt; BackupExporter
   BackupImporter --&gt; CDCategoryEntity_CoreDataClass
   BackupImporter --&gt; CDEventEntity_CoreDataClass
@@ -1297,8 +1277,6 @@ a { color: var(--accent); }
   BackupImporter --&gt; CDUserProfileEntity_CoreDataClass
   BackupImporter --&gt; SoftDelete
   BackupImporter --&gt; StockRecalculator
-  BackupMerger --&gt; BackupSnapshot
-  BackupMerger --&gt; TransactionIndex
   BackupSnapshot --&gt; BackupCodec
   BackupStore --&gt; BackupFileIO
   BackupView --&gt; BackupViewModel
@@ -1314,19 +1292,16 @@ a { color: var(--accent); }
   CheckoutRecorder --&gt; CartPricing
   CheckoutRecorder --&gt; DiscountCalculator
   CheckoutRecorder --&gt; RevenueAllocator
-  EventJSONRecords --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
-  EventRepository --&gt; EventJSONRecords
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
-  ImportFlowSteps --&gt; BackupMerger
   ImportFlowSteps --&gt; DeviceNameEditView
   ImportFlowSteps --&gt; ImportFlowViewModel
   ImportFlowView --&gt; BackupFileIO
@@ -1379,7 +1354,6 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; CDTransactionEntity_CoreDataClass
-  SoftDelete --&gt; EventJSONRecords
   SoftDelete --&gt; StockRecalculator
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
@@ -1402,18 +1376,15 @@ a { color: var(--accent); }
   CDInventoryChangeEntity }o--o| CDProductEntity : &quot;product (Nullify)&quot;
   CDEventEntity |o--o{ CDTransactionEntity : &quot;transactions (Nullify)&quot;
   CDCategoryEntity {
-    Date createdAt
     UUID id
     Bool isDisabled
     String name
     UUID eventId &quot;optional&quot;
     Int16 sortOrder
-    Date updatedAt &quot;optional&quot;
     Date deletedAt &quot;optional&quot;
     Bool deletedWithEvent
   }
   CDInventoryChangeEntity {
-    UUID bundleId &quot;optional&quot;
     String bundleName &quot;optional&quot;
     Int32 change
     String customReason &quot;optional&quot;
@@ -1423,7 +1394,6 @@ a { color: var(--accent); }
     UUID eventId &quot;optional&quot;
     Date timestamp
     UUID transactionId &quot;optional&quot;
-    Date updatedAt &quot;optional&quot;
     String deviceName
     UUID voidId &quot;optional&quot;
   }
@@ -1438,7 +1408,6 @@ a { color: var(--accent); }
     UUID eventId
     Int16 sortOrder
     Int32 stock
-    Date updatedAt &quot;optional&quot;
     Date deletedAt &quot;optional&quot;
     Bool deletedWithEvent
   }
@@ -1446,8 +1415,10 @@ a { color: var(--accent); }
     Date createdAt
     UUID id
     Binary imageData &quot;optional&quot;
-    Date updatedAt &quot;optional&quot;
     Date deletedAt &quot;optional&quot;
+    UUID ownerDeviceId &quot;optional&quot;
+    String ownerDeviceName &quot;optional&quot;
+    Date ownerSince &quot;optional&quot;
     String name
     Int16 sortOrder
   }
@@ -1455,8 +1426,6 @@ a { color: var(--accent); }
     UUID id
     String name
     Binary imageData &quot;optional&quot;
-    Date createdAt
-    Date updatedAt
   }
   CDEventEntity {
     Date createdAt &quot;optional&quot;
@@ -1468,8 +1437,10 @@ a { color: var(--accent); }
     UUID id
     Date startDate
     String title
-    Date updatedAt &quot;optional&quot;
     Date deletedAt &quot;optional&quot;
+    UUID ownerDeviceId &quot;optional&quot;
+    String ownerDeviceName &quot;optional&quot;
+    Date ownerSince &quot;optional&quot;
     Date purgedAt &quot;optional&quot;
   }
   CDTransactionEntity {
@@ -1483,7 +1454,6 @@ a { color: var(--accent); }
     String eventTitle
     Date timestamp
     Decimal totalAmount
-    Date updatedAt &quot;optional&quot;
     String deviceName
     UUID paymentQRCodeId &quot;optional&quot;
     String paymentQRCodeName &quot;optional&quot;
@@ -1495,7 +1465,6 @@ a { color: var(--accent); }
     String reason
     Bool restocked
     UUID transactionId
-    Date updatedAt &quot;optional&quot;
     Date voidedAt
     String deviceName
   }</pre></div>

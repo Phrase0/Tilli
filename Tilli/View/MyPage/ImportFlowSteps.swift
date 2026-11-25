@@ -2,7 +2,7 @@
 //  ImportFlowSteps.swift
 //  Tilli
 //
-//  ImportFlowView 各步驟的畫面：選覆蓋或合併、刪除確認清單、復原清單、結果、無法匯入。
+//  ImportFlowView 各步驟的畫面：選覆蓋或合併（整個 App 只能覆蓋）、結果、無法匯入。
 //
 
 import SwiftUI
@@ -17,18 +17,20 @@ struct ImportChooseModeStep: View {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
                 fileCard
 
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-                    Button {
-                        Task { await viewModel.chooseMerge() }
-                    } label: {
-                        // 合併
-                        BackupButtonLabel(title: "importMerge")
+                if viewModel.allowsMerge {
+                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+                        Button {
+                            Task { await viewModel.chooseMerge() }
+                        } label: {
+                            // 合併
+                            BackupButtonLabel(title: "importMerge")
+                        }
+                        .buttonStyle(.plain)
+                        // 把檔案裡的新交易加進這台，這台原有的資料都保留；商品、價格等設定以建立這個場次的手機為準。
+                        Text("importMergeHint")
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundColor(DesignSystem.ColorToken.muted)
                     }
-                    .buttonStyle(.plain)
-                    // 把檔案裡的新資料加進這台，這台原有的資料都保留；另一台刪掉的會先問你。
-                    Text("importMergeHint")
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.muted)
                 }
 
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
@@ -42,6 +44,14 @@ struct ImportChooseModeStep: View {
                     Text(verbatim: viewModel.overwriteHint)
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.muted)
+                }
+
+                if !viewModel.allowsMerge && !viewModel.isTransferFile {
+                    // 要把兩台的交易合在一起？到場次「⋯」→ 匯出這個場次，在另一台合併。
+                    Text("importFullMergeHint")
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.muted)
+                        .backupCard()
                 }
 
                 // 開始前會先自動備份這台目前的資料。
@@ -59,6 +69,10 @@ struct ImportChooseModeStep: View {
             if let title = viewModel.eventTitle {
                 // 場次「%@」
                 Text("importFileEvent \(title)")
+                    .font(DesignSystem.Typography.body).fontWeight(.semibold)
+            } else if viewModel.isTransferFile {
+                // 換機檔：完成後由這台管理檔案裡的場次與收款碼
+                Text("importFileTransfer")
                     .font(DesignSystem.Typography.body).fontWeight(.semibold)
             } else {
                 // 整個 App 的備份
@@ -79,227 +93,14 @@ struct ImportChooseModeStep: View {
     }
 }
 
-// MARK: - 另一台刪除了這些資料
-
-struct ImportDeletionsStep: View {
-    @ObservedObject var viewModel: ImportFlowViewModel
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
-                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
-                        // 另一台刪除了這些資料
-                        Text("importDeletionsTitle")
-                            .font(DesignSystem.Typography.title2)
-                        // 勾選的會在這台刪除；沒勾的保留
-                        Text("importDeletionsHint")
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                    }
-                    .foregroundColor(DesignSystem.ColorToken.ink)
-
-                    ForEach(viewModel.deletionGroups) { group in
-                        groupCard(group)
-                    }
-
-                    if !viewModel.blocked.isEmpty {
-                        blockedCard
-                    }
-                }
-                .padding(DesignSystem.Spacing.md)
-            }
-
-            HStack(spacing: DesignSystem.Spacing.sm) {
-                Button {
-                    Task { await viewModel.keepAllDeletions() }
-                } label: {
-                    // 全部保留
-                    BackupButtonLabel(title: "importKeepAll", kind: .secondary)
-                }
-                Button {
-                    Task { await viewModel.deleteSelected() }
-                } label: {
-                    // 刪除勾選的 (%lld)
-                    BackupButtonLabel(title: "importDeleteSelected \(viewModel.selectedDeletions.count)",
-                                      kind: .destructive, isEnabled: !viewModel.selectedDeletions.isEmpty)
-                }
-                .disabled(viewModel.selectedDeletions.isEmpty)
-            }
-            .buttonStyle(.plain)
-            .padding(DesignSystem.Spacing.md)
-            .background(DesignSystem.ColorToken.cardSurface)
-            .disabled(viewModel.isWorking)
-        }
-    }
-
-    private func groupCard(_ group: DeletionGroup) -> some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            if let name = group.eventName {
-                Text(verbatim: name)
-                    .font(DesignSystem.Typography.caption)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
-            } else {
-                // 收款碼
-                Text("importQRCodeGroup")
-                    .font(DesignSystem.Typography.caption)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
-            }
-            ForEach(Array(group.items.enumerated()), id: \.offset) { _, item in
-                row(item)
-            }
-        }
-        .backupCard()
-    }
-
-    private func row(_ item: DeletionCandidate) -> some View {
-        Button {
-            viewModel.toggleDeletion(item.ref)
-        } label: {
-            HStack(alignment: .top, spacing: DesignSystem.Spacing.sm) {
-                BackupCheckmark(isOn: viewModel.selectedDeletions.contains(item.ref))
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
-                    Text(verbatim: item.name)
-                        .font(DesignSystem.Typography.body)
-                        .foregroundColor(DesignSystem.ColorToken.ink)
-                    Text(kindKey(item.ref))
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.muted)
-                    if item.localTransactionCount > 0 {
-                        // 這台有 %lld 筆交易，刪除後畫面上看不到（30 天內可在「最近刪除」復原）
-                        Label {
-                            Text("importDeletionHasTransactions \(item.localTransactionCount)")
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle")
-                        }
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.ink)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var blockedCard: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            // 這台已有交易，不能刪，只能下架
-            Text("importBlockedTitle")
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.ColorToken.muted)
-            ForEach(Array(viewModel.blocked.enumerated()), id: \.offset) { _, item in
-                Text(verbatim: "\(item.eventName)・\(item.name)")
-                    .font(DesignSystem.Typography.body)
-                    .foregroundColor(DesignSystem.ColorToken.ink)
-            }
-        }
-        .backupCard()
-    }
-
-    private func kindKey(_ ref: MergeItemRef) -> LocalizedStringKey {
-        switch ref {
-        case .event: return "importKindEvent"          // 整個場次
-        case .category: return "importKindCategory"    // 類別
-        case .product: return "importKindProduct"      // 商品
-        case .bundle: return "importKindBundle"        // 套餐
-        case .discount: return "importKindDiscount"    // 折扣
-        case .qrCode: return "importKindQRCode"        // 收款碼
-        }
-    }
-}
-
-// MARK: - 這些場次在這台已刪除
-
-struct ImportRestoresStep: View {
-    @ObservedObject var viewModel: ImportFlowViewModel
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
-                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
-                        // 這些場次在這台已刪除
-                        Text("importRestoresTitle")
-                            .font(DesignSystem.Typography.title2)
-                        // 要復原嗎？
-                        Text("importRestoresHint")
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                    }
-                    .foregroundColor(DesignSystem.ColorToken.ink)
-
-                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-                        ForEach(viewModel.restores, id: \.eventId) { item in
-                            row(item)
-                        }
-                    }
-                    .backupCard()
-                }
-                .padding(DesignSystem.Spacing.md)
-            }
-
-            HStack(spacing: DesignSystem.Spacing.sm) {
-                Button {
-                    Task { await viewModel.restoreNone() }
-                } label: {
-                    // 都不用
-                    BackupButtonLabel(title: "importRestoreNone", kind: .secondary)
-                }
-                Button {
-                    Task { await viewModel.restoreSelected() }
-                } label: {
-                    // 復原勾選的 (%lld)
-                    BackupButtonLabel(title: "importRestoreSelected \(viewModel.selectedRestores.count)",
-                                      isEnabled: !viewModel.selectedRestores.isEmpty)
-                }
-                .disabled(viewModel.selectedRestores.isEmpty)
-            }
-            .buttonStyle(.plain)
-            .padding(DesignSystem.Spacing.md)
-            .background(DesignSystem.ColorToken.cardSurface)
-            .disabled(viewModel.isWorking)
-        }
-    }
-
-    private func row(_ item: RestoreCandidate) -> some View {
-        Button {
-            viewModel.toggleRestore(item.eventId)
-        } label: {
-            HStack(alignment: .top, spacing: DesignSystem.Spacing.sm) {
-                BackupCheckmark(isOn: viewModel.selectedRestores.contains(item.eventId))
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
-                    Text(verbatim: item.eventName)
-                        .font(DesignSystem.Typography.body)
-                        .foregroundColor(DesignSystem.ColorToken.ink)
-                    if item.restoredElsewhere {
-                        // 另一台復原了它
-                        Text("importRestoreReasonRestored")
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                    }
-                    if item.newTransactionCount > 0 {
-                        // 另一台有 %lld 筆新交易
-                        Text("importRestoreReasonNewTransactions \(item.newTransactionCount)")
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 // MARK: - 結果
 
 struct ImportResultStep: View {
     let summary: ImportSummary
     /// 「價格跟目前不同」每一列的文字（ViewModel 組好）
     let priceRows: [String]
+    /// 合併提示（ViewModel 組好）
+    var noticeRows: [String] = []
     let showsDeviceNameHint: Bool
     let onDone: () -> Void
 
@@ -321,6 +122,17 @@ struct ImportResultStep: View {
                     .foregroundColor(DesignSystem.ColorToken.ink)
                     .backupCard()
 
+                    if !noticeRows.isEmpty {
+                        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
+                            ForEach(noticeRows, id: \.self) { row in
+                                Text(verbatim: row)
+                                    .font(DesignSystem.Typography.body)
+                            }
+                        }
+                        .foregroundColor(DesignSystem.ColorToken.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .backupCard()
+                    }
                     if !summary.oversold.isEmpty {
                         oversoldCard
                     }

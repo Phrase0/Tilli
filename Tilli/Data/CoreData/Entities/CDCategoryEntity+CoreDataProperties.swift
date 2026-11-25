@@ -18,14 +18,12 @@ extension CDCategoryEntity {
 
     @NSManaged public var id: UUID
     @NSManaged public var name: String
-    @NSManaged public var createdAt: Date
     @NSManaged public var event: CDEventEntity
     @NSManaged public var products: NSSet?
     @NSManaged public var isDisabled: Bool
     @NSManaged public var sortOrder: Int16
 
     @NSManaged public var eventId: UUID?         // 所屬場次
-    @NSManaged public var updatedAt: Date?       // 最後更新時間
     @NSManaged public var deletedAt: Date?       // 軟刪除時間（nil 表示未刪除）
     @NSManaged public var deletedWithEvent: Bool // 是否因場次刪除而一併刪除
 
@@ -52,7 +50,6 @@ extension CDCategoryEntity {
     func update(from model: CategoryModel, context: NSManagedObjectContext) {
         self.id = model.id
         self.name = model.name
-        self.createdAt = model.createdAt
         self.isDisabled = model.isDisabled
         self.sortOrder = Int16(model.sortOrder)
         self.eventId = model.eventId

@@ -13,7 +13,7 @@ struct QRCodeModel: Identifiable, Codable, Hashable {
     var imageData: Data?              // 本地圖片資料；刪除後為 nil
     var sortOrder: Int = 0
     var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    var ownership = Ownership()      // 擁有者（§9.3b）；寫入 CoreData 由 Repository／匯入處理
     var deletedAt: Date?              // 軟刪除時間（nil 表示未刪除）
 
     var image: UIImage? {
@@ -40,7 +40,25 @@ extension QRCodeModel {
         self.imageData = entity.imageData
         self.sortOrder = Int(entity.sortOrder)
         self.createdAt = entity.createdAt
-        self.updatedAt = entity.updatedAt ?? entity.createdAt
+        self.ownership = entity.ownership
         self.deletedAt = entity.deletedAt
+    }
+}
+
+// MARK: - 讀備份檔（舊檔沒有擁有者欄位）
+extension QRCodeModel {
+    private enum CodingKeys: String, CodingKey {
+        case id, name, imageData, sortOrder, createdAt, deletedAt, ownership
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        imageData = try c.decodeIfPresent(Data.self, forKey: .imageData)
+        sortOrder = try c.decodeIfPresent(Int.self, forKey: .sortOrder) ?? 0
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
+        deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
+        ownership = try c.decodeIfPresent(Ownership.self, forKey: .ownership) ?? Ownership()
     }
 }

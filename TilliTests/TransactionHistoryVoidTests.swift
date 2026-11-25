@@ -34,7 +34,6 @@ final class TransactionHistoryVoidTests: XCTestCase {
         let category = CDCategoryEntity(context: context)
         category.id = UUID()
         category.name = "甜點"
-        category.createdAt = Date()
         category.isDisabled = false
         category.sortOrder = 0
         category.event = event

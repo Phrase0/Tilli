@@ -40,7 +40,6 @@ class ProductRepository: ObservableObject {
         let productEntity = CDProductEntity(context: context)
         productEntity.update(from: productModel, context: context)
         productEntity.sortOrder = Int16(nextProductSortOrder(forCategoryId: categoryId))
-        productEntity.touch(at: now)
         productEntity.category = categoryEntity
 
         if let initialChange {
@@ -94,7 +93,6 @@ class ProductRepository: ObservableObject {
             for (index, productId) in orderedProductIds.enumerated() {
                 guard let entity = entityDict[productId] else { continue }
                 entity.sortOrder = Int16(index)
-                entity.touch()
             }
 
             return saveContext()
@@ -148,7 +146,6 @@ class ProductRepository: ObservableObject {
                     entity.imageData = imageData
                 }
                 let now = Date()
-                entity.touch(at: now)
 
                 if let stockChange {
                     guard let eventEntity = fetchEventEntity(by: entity.eventId) else {
@@ -182,7 +179,6 @@ class ProductRepository: ObservableObject {
         do {
             if let entity = try context.fetch(request).first {
                 entity.isDisabled = true
-                entity.touch()
                 saveContext()
             }
         } catch {
@@ -198,7 +194,6 @@ class ProductRepository: ObservableObject {
         do {
             if let entity = try context.fetch(request).first {
                 entity.isDisabled = false
-                entity.touch()
                 saveContext()
             }
         } catch {

@@ -60,7 +60,7 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 
 | 代號 | 名稱 | 定義 | 會變嗎 | 同步策略 |
 |------|------|------|--------|----------|
-| **L** | 即時值 (Live) | 反映當前狀態，使用者可編輯 | ✅ | 上傳，衝突用 LWW（`updatedAt` 比較） |
+| **L** | 即時值 (Live) | 反映當前狀態，使用者可編輯 | ✅ | 備份合併時整份跟著擁有者（spec §9.2） |
 | **S** | **快照 (Snapshot)** | 寫入當下凍結，**永遠不再更新** | ❌ | 上傳，但值永不改變 |
 | **R** | 參照 (Reference) | id，或建立時決定後不變 | ❌ | 上傳，不變 |
 | **D** | 推導 (Derived) | 從其他資料算出來 | — | **不上傳**，本機重算 |
@@ -88,8 +88,10 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 
 | 欄位 | 上傳嗎 | 說明 |
 |------|--------|------|
-| `updatedAt` | ✅ | LWW 依據 + pull cursor。同步時寫入 `serverTimestamp()` |
-| `deletedAt`（計畫） | ✅ | tombstone |
+| `deletedAt` | ✅ | tombstone |
+| `ownerDeviceId`、`ownerDeviceName`、`ownerSince` | ✅ | 擁有者（Event、QRCode）；決定合併時採用哪一邊的設定 |
+
+`updatedAt` 已全部移除（2026-11-25）：改成擁有者制後沒有地方讀。之後要做雲端同步時重新設計。
 
 ---
 
@@ -114,9 +116,11 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `discountsData` | L | 現有 | `[DiscountModel]` 的 JSON。見 §5 |
 | `bundlesData` | L | 現有 | `[BundleModel]` 的 JSON（組合／套餐）。見 §5 |
 | `createdAt` | R | 現有 | |
-| `updatedAt` | M | 現有 | LWW + cursor |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
-| `purgedAt` | M | 現有 | 在「最近刪除」永久刪除的時間（2026-11-18）。有值 = 不再列出、不能復原、圖片已清；tombstone 照常保留，合併依 `updatedAt` 帶過去 |
+| `purgedAt` | M | 現有 | 在「最近刪除」永久刪除的時間（2026-11-18）。有值 = 不再列出、不能復原、圖片已清；tombstone 照常保留，合併時跟著擁有者的場次設定帶過去 |
+| `ownerDeviceId` | M | 現有 | 擁有者（建立它的那台）的裝置 ID（2026-11-25，spec §9.2）。nil = 沒有擁有者資料，視為這台；換機交出後是換機代碼 |
+| `ownerDeviceName` | M | 現有 | 擁有者的收銀裝置名稱，顯示「來自 …」；匯出時這台擁有的更新成目前名稱 |
+| `ownerSince` | M | 現有 | 成為擁有者的時間；擁有者不同時以較晚的為準（spec §9.3） |
 
 ### CDCategoryEntity
 
@@ -129,8 +133,6 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `isDisabled` | L | 現有 | 停用。**語意純化：只代表「停用」，不再兼任偽刪除** |
 | `sortOrder` | L | 現有 | |
 | `eventId` | R | 現有 | 所屬場次（冗餘但必要，場次軟刪除或匯入時用 id 對應） |
-| `createdAt` | R | 現有 | |
-| `updatedAt` | M | 現有 | |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
 | `deletedWithEvent` | M | 現有 | 是否因場次刪除而一併刪除（還原場次時依此連帶還原） |
 
@@ -150,7 +152,6 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `stock` | **D** | 現有→降級 | ⚠️ **改為推導值**：`Σ InventoryChange.change`。**停止上傳** |
 | `imageData` | **X** | 現有 | 本機圖 |
 | `createdAt` | R | 現有 | |
-| `updatedAt` | M | 現有 | |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
 | `deletedWithEvent` | M | 現有 | 是否因場次刪除而一併刪除（還原場次時依此連帶還原） |
 
@@ -173,7 +174,6 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `paymentQRCodeId` | R | 現有 | 用哪一張收款碼（現金為 nil） |
 | `paymentQRCodeName` | S | 現有 | 收款碼名稱快照 |
 | `deviceName` | S | 現有 | 記錄此筆的收銀裝置名稱快照 |
-| `updatedAt` | M | 現有 | ⚠️ **pull cursor 必需**。建立時寫入，之後不變 |
 
 ### CDInventoryChangeEntity
 
@@ -189,11 +189,9 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `transactionId` | R | 現有 | 銷售出庫與作廢回流時有值 |
 | `timestamp` | S | 現有 | |
 | `eventId` | R | 現有 | |
-| `bundleId` | R | 現有 | 來自哪個組合／套餐 |
 | `bundleName` | S | 現有 | 組合名稱快照 |
 | `deviceName` | S | 現有 | 記錄此筆的收銀裝置名稱快照 |
 | `voidId` | R | 現有 | 由哪一筆作廢產生（作廢回補）；其他為 nil |
-| `updatedAt` | M | 現有 | ⚠️ pull cursor 必需 |
 
 > ⚠️ 另需新增 `product` relationship + inverse。現況有 `event` 卻沒有 `product`，不對稱。
 
@@ -211,7 +209,6 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `note` | S | 現有 | 空字串存 nil |
 | `restocked` | S | 現有 | 作廢時是否回補庫存 |
 | `deviceName` | S | 現有 | 作廢的收銀裝置名稱快照 |
-| `updatedAt` | M | 現有 | ⚠️ pull cursor 必需 |
 
 ### CDQRCodeEntity
 
@@ -224,8 +221,10 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `sortOrder` | L | 現有 | 清單順序；電子支付沒有其他偏好時顯示第一個 |
 | `imageData` | **X** | 現有 | 型別為 optional |
 | `createdAt` | R | 現有 | |
-| `updatedAt` | M | 現有 | |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。刪除時 `imageData` 立刻清掉 |
+| `ownerDeviceId` | M | 現有 | 擁有者（建立它的那台）的裝置 ID（2026-11-25，spec §9.3b）。nil = 沒有擁有者資料，視為這台；換機交出後是換機代碼 |
+| `ownerDeviceName` | M | 現有 | 擁有者的收銀裝置名稱，顯示「來自 …」；匯出時這台擁有的更新成目前名稱 |
+| `ownerSince` | M | 現有 | 成為擁有者的時間；擁有者不同時以較晚的為準（spec §9.3） |
 
 ### CDUserProfileEntity
 
@@ -236,8 +235,6 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `id` | R | 現有 | 主鍵（UUID，首次儲存時自產） |
 | `name` | L | 現有 | |
 | `imageData` | **X** | 現有 | 本機頭貼 |
-| `createdAt` | R | 現有 | |
-| `updatedAt` | M | 現有 | |
 
 ---
 
@@ -277,8 +274,6 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `id` | R | 現有 |
 | `type` | L | 現有 |
 | `value` | L | 現有 |
-| `updatedAt` | L | **新增** | 新增、改內容、刪除時更新；舊 JSON 缺欄位時為 `.distantPast` |
-| `deletedAt` | L | **新增** | 軟刪除標記。JSON 內保留已刪除的折扣，`EventModel.discounts` 只含 `deletedAt == nil` 的；存檔時跟已存 JSON 比對決定誰被刪 |
 
 ### AppliedDiscount（存於 `CDTransactionEntity.appliedDiscountsData`）
 
@@ -308,8 +303,6 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `isDisabled` | L | 現有 | |
 | `createdAt` | L | 現有 | 建立時間；`sortOrder` 相同時依此排序 |
 | `sortOrder` | L | 現有 | 同一 kind 內的顯示順序（排序畫面寫入，新增時排在最後）。只影響顯示，組合的自動套用順序仍由系統決定（2026-11-04） |
-| `updatedAt` | L | **新增** | 新增、改內容、刪除時更新；舊 JSON 缺欄位時為 `.distantPast` |
-| `deletedAt` | L | **新增** | 軟刪除標記。JSON 內保留已刪除的套餐，`EventModel.bundles` 與所有守衛只看 `deletedAt == nil` 的（`EventJSONRecords`）；單獨刪套餐時照片檔立刻刪 |
 | `imageUpdatedAt` | L | **新增** | 套餐照片最後更換時間；`BundleImageView` 靠它在換照片後立即重讀檔 |
 
 ---
@@ -500,3 +493,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-11-04 | §4 新增 `CDTransactionVoidEntity`（交易作廢紀錄，流水帳、無 relationship，10 個屬性）；§2 掃描基準 CoreData 行依 model 檔重算為 8 entity / 91 屬性 / 10 關聯 |
 | 2026-11-04 | §5 `BundleModel` 加回 `sortOrder`（只決定顯示順序；在 `bundlesData` 內，不改 CoreData schema）、補上既有的 `createdAt` 列 |
 | 2026-11-12 | 第 1 批 Task 8：`CDQRCodeEntity` 改為集合（多個收款碼、軟刪除）；預設與場次上次用的只存 UserDefaults，不在 §4 |
+| 2026-11-25 | 場次擁有者制（spec §9.2–§9.7）：Event、QRCode 加 `ownerDeviceId`／`ownerDeviceName`／`ownerSince`；全部 entity 的 `updatedAt`、Category 與 UserProfile 的 `createdAt`、InventoryChange 的 `bundleId` 刪除；§5 `BundleModel`、`DiscountModel` 的 `updatedAt`、`deletedAt` 刪除（刪除直接從 JSON 拿掉） |

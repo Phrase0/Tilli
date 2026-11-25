@@ -68,7 +68,6 @@ enum CheckoutRecorder {
                 customReason: nil,
                 transactionId: transaction.id,
                 timestamp: changeTimestamp,
-                bundleId: isFixedBundle ? item.bundleId : nil,
                 bundleName: isFixedBundle ? item.bundleName : nil
             )
         }

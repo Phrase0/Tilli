@@ -29,7 +29,7 @@ class QRCodeRepository: ObservableObject {
         qrCodes = fetchEntities().map { $0.toModel() }
     }
 
-    /// 新增收款碼，排在最後
+    /// 新增收款碼，排在最後；擁有者是這台
     @discardableResult
     func add(name: String, imageData: Data?, now: Date = Date()) -> QRCodeModel {
         let nextOrder = (fetchEntities().map { Int($0.sortOrder) }.max() ?? -1) + 1
@@ -38,22 +38,22 @@ class QRCodeRepository: ObservableObject {
             imageData: imageData,
             sortOrder: nextOrder,
             createdAt: now,
-            updatedAt: now
+            ownership: .thisDevice(since: now, deviceName: DeviceName.current())
         )
         let entity = CDQRCodeEntity(context: context)
         entity.update(from: model, context: context)
-        entity.touch(at: now)
+        entity.ownership = model.ownership
         saveContext()
         load()
         return model
     }
 
-    /// 改名、換圖（不改排序與刪除狀態）
+    /// 改名、換圖（不改排序與刪除狀態）。別台的收款碼不能改（spec §9.3b），直接略過
     func update(_ model: QRCodeModel, now: Date = Date()) {
-        guard let entity = fetchEntities().first(where: { $0.id == model.id }) else { return }
+        guard let entity = fetchEntities().first(where: { $0.id == model.id }),
+              entity.ownership.isOwnedByThisDevice else { return }
         entity.name = model.name
         entity.imageData = model.imageData
-        entity.touch(at: now)
         saveContext()
         load()
     }
@@ -63,7 +63,6 @@ class QRCodeRepository: ObservableObject {
         guard let entity = fetchEntities().first(where: { $0.id == id }) else { return }
         entity.deletedAt = now
         entity.imageData = nil
-        entity.touch(at: now)
         saveContext()
         load()
     }
@@ -77,7 +76,6 @@ class QRCodeRepository: ObservableObject {
         }
         for (index, entity) in sorted.enumerated() where Int(entity.sortOrder) != index {
             entity.sortOrder = Int16(clamping: index)
-            entity.touch(at: now)
         }
         saveContext()
         load()

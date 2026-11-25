@@ -19,6 +19,7 @@ struct EventModel: Identifiable, Codable, Hashable {
     var discounts: [DiscountModel] = [] // 場次可用的折扣選項
     var bundles: [BundleModel] = []     // 場次的組合與套餐
     var deletedAt: Date? = nil          // 軟刪除時間（nil 表示未刪除）
+    var ownership = Ownership()         // 擁有者（§9.2）；寫入 CoreData 由 Repository／匯入處理，`update(from:)` 不動它
 
     // 計算屬性：顯示用的日期（= startDate）
     var displayDate: Date {
@@ -157,13 +158,13 @@ extension EventModel {
         self.createdAt = entity.createdAt
         self.currency = entity.currency
         self.deletedAt = entity.deletedAt
+        self.ownership = entity.ownership
 
         // Categories 按 sortOrder 排序
         self.categories = SoftDeleteOps.activeCategories(of: entity)
             .sorted { $0.sortOrder < $1.sortOrder }
             .map { CategoryModel(entity: $0) }
 
-        // 只含未刪除的折扣、套餐（已刪除的留在 JSON 內）
         self.discounts = entity.activeDiscounts
         self.bundles = entity.activeBundles
     }

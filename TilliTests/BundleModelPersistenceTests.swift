@@ -89,8 +89,6 @@ final class BundleModelPersistenceTests: XCTestCase {
 
         XCTAssertTrue(repository.saveBundles(bundles, forEventId: event.id, now: stamp))
 
-        XCTAssertEqual(EventModel(entity: event).bundles, bundles.map { var b = $0; b.updatedAt = stamp; return b })
-        XCTAssertNotNil(event.updatedAt)
     }
 
     func testSaveBundlesReturnsFalseForUnknownEvent() {
@@ -101,7 +99,6 @@ final class BundleModelPersistenceTests: XCTestCase {
         let event = makeEvent()
         let stamp = Date(timeIntervalSince1970: 1_800_000_000)
         var original = BundleModel.fixedMock(name: "原本的套餐")
-        original.updatedAt = stamp
         XCTAssertTrue(repository.saveBundles([original], forEventId: event.id, now: stamp))
 
         // NaN 日期無法編成 JSON → encode 失敗
@@ -116,7 +113,6 @@ final class BundleModelPersistenceTests: XCTestCase {
         let event = makeEvent()
         let stamp = Date(timeIntervalSince1970: 1_800_000_000)
         var original = BundleModel.fixedMock()
-        original.updatedAt = stamp
         XCTAssertTrue(repository.saveBundles([original], forEventId: event.id, now: stamp))
 
         var stale = EventModel(entity: event)
@@ -140,40 +136,8 @@ final class BundleModelPersistenceTests: XCTestCase {
 
         XCTAssertTrue(repository.saveBundles([b2], forEventId: event.id, now: now))
 
-        let stored = event.storedBundles
-        XCTAssertEqual(stored.count, 2)
-        let deleted = stored.first { $0.id == b1.id }
-        XCTAssertEqual(deleted?.deletedAt, now)
-        XCTAssertEqual(deleted?.updatedAt, now)
+        XCTAssertEqual(event.activeBundles.map(\.id), [b2.id], "刪除的套餐從 JSON 拿掉")
         XCTAssertEqual(EventModel(entity: event).bundles.map(\.id), [b2.id])
-    }
-
-    func testDeletedBundleStaysDeletedOnLaterSaves() {
-        let event = makeEvent()
-        let b1 = BundleModel.fixedMock(name: "套餐一")
-        let b2 = BundleModel.fixedMock(name: "套餐二")
-        XCTAssertTrue(repository.saveBundles([b1, b2], forEventId: event.id))
-        XCTAssertTrue(repository.saveBundles([b2], forEventId: event.id, now: now))
-
-        XCTAssertTrue(repository.saveBundles([b2], forEventId: event.id, now: now.addingTimeInterval(100)))
-
-        XCTAssertEqual(event.storedBundles.first { $0.id == b1.id }?.deletedAt, now, "刪除時間不被後續存檔覆蓋")
-    }
-
-    func testEditingBundleBumpsUpdatedAtOnlyForChanged() {
-        let event = makeEvent()
-        let t0 = Date(timeIntervalSince1970: 1_700_000_000)
-        let b1 = BundleModel.fixedMock(name: "套餐一")
-        let b2 = BundleModel.fixedMock(name: "套餐二")
-        XCTAssertTrue(repository.saveBundles([b1, b2], forEventId: event.id, now: t0))
-
-        var edited = b1
-        edited.name = "改名套餐"
-        XCTAssertTrue(repository.saveBundles([edited, b2], forEventId: event.id, now: now))
-
-        let bundles = EventModel(entity: event).bundles
-        XCTAssertEqual(bundles.first { $0.id == b1.id }?.updatedAt, now)
-        XCTAssertEqual(bundles.first { $0.id == b2.id }?.updatedAt, t0)
     }
 
     func testDecodingOldBundleJSONWithoutNewFields() throws {
@@ -183,8 +147,6 @@ final class BundleModelPersistenceTests: XCTestCase {
         [{"id":"\(id.uuidString)","name":"舊套餐","price":100,"mode":{"fixed":{}},"productIds":["\(p1.uuidString)","\(p2.uuidString)"]}]
         """
         let decoded = try JSONDecoder().decode([BundleModel].self, from: Data(json.utf8))
-        XCTAssertEqual(decoded.first?.updatedAt, .distantPast)
-        XCTAssertNil(decoded.first?.deletedAt)
         XCTAssertNil(decoded.first?.imageUpdatedAt)
     }
 
@@ -193,21 +155,18 @@ final class BundleModelPersistenceTests: XCTestCase {
         [{"id":"\(UUID().uuidString)","type":"percentage","value":10}]
         """
         let decoded = try JSONDecoder().decode([DiscountModel].self, from: Data(json.utf8))
-        XCTAssertEqual(decoded.first?.updatedAt, .distantPast)
-        XCTAssertNil(decoded.first?.deletedAt)
+        XCTAssertEqual(decoded.first?.value, 10)
     }
 
     func testInventoryChangeBundleFieldsRoundTripThroughEntity() {
-        let bundleId = UUID()
         let model = InventoryChangeModel(
             productId: UUID(), change: -1, reason: .salesOut, timestamp: Date(),
-            bundleId: bundleId, bundleName: "午餐套餐"
+            bundleName: "午餐套餐"
         )
         let entity = CDInventoryChangeEntity(context: context)
         entity.update(from: model, context: context)
 
         let back = entity.toModel()
-        XCTAssertEqual(back.bundleId, bundleId)
         XCTAssertEqual(back.bundleName, "午餐套餐")
     }
 }

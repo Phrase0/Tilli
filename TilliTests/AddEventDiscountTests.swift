@@ -194,11 +194,8 @@ final class AddEventDiscountTests: XCTestCase {
         model.discounts = [keep]
         repository.updateEvent(model, now: now)
 
-        let stored = event.storedDiscounts
-        XCTAssertEqual(stored.count, 2)
-        XCTAssertEqual(stored.first { $0.id == drop.id }?.deletedAt, now)
-        XCTAssertNil(stored.first { $0.id == keep.id }?.deletedAt)
-        XCTAssertEqual(EventModel(entity: event).discounts.map(\.id), [keep.id], "讀取端看不到已刪除的折扣")
+        XCTAssertEqual(event.activeDiscounts.map(\.id), [keep.id], "刪除的折扣從 JSON 拿掉")
+        XCTAssertEqual(EventModel(entity: event).discounts.map(\.id), [keep.id])
     }
 
     // MARK: - 類別（與折扣同一套輸入規則）

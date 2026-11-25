@@ -32,7 +32,6 @@ class InventoryChangeRepository: ObservableObject {
         let entity = CDInventoryChangeEntity(context: context)
         entity.update(from: change, context: context)
         entity.deviceName = deviceName
-        entity.touch(at: date)
         entity.event = event
         entity.eventId = event.id
         entity.product = product

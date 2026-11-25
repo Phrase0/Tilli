@@ -41,7 +41,6 @@ struct SectionFixture {
             let category = CDCategoryEntity(context: context)
             category.id = UUID()
             category.name = categoryName
-            category.createdAt = Date()
             category.isDisabled = false
             category.sortOrder = Int16(order)
             category.event = event
