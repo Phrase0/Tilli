@@ -20,25 +20,25 @@ struct BackupManifest: Codable, Equatable {
     var createdAt: Date
     var deviceName: String
     var scope: BackupScope
-    /// 匯出那台的裝置 ID（spec §9.3：判斷檔案是不是擁有者匯出的）；舊檔沒有
+    /// 匯出那台的裝置 ID（判斷檔案是不是擁有者匯出的；整個 App 還原時這台換成它）
     var deviceId: UUID?
-    /// 換機檔的換機代碼（spec §9.6）：擁有者是這個代碼的場次與收款碼，覆蓋後改由新手機管理
-    var transferCode: UUID?
+    /// 整個 App 的備份：匯出那台的帳號代碼，同一個 Apple ID 才能還原；單一場次檔沒有
+    var accountCode: UUID?
 
     init(formatVersion: Int = BackupCodec.currentFormatVersion, appVersion: String = "",
          createdAt: Date = Date(), deviceName: String = "", scope: BackupScope = .full,
-         deviceId: UUID? = nil, transferCode: UUID? = nil) {
+         deviceId: UUID? = nil, accountCode: UUID? = nil) {
         self.formatVersion = formatVersion
         self.appVersion = appVersion
         self.createdAt = createdAt
         self.deviceName = deviceName
         self.scope = scope
         self.deviceId = deviceId
-        self.transferCode = transferCode
+        self.accountCode = accountCode
     }
 
     private enum CodingKeys: String, CodingKey {
-        case formatVersion, appVersion, createdAt, deviceName, scope, deviceId, transferCode
+        case formatVersion, appVersion, createdAt, deviceName, scope, deviceId, accountCode
     }
 
     init(from decoder: Decoder) throws {
@@ -49,7 +49,7 @@ struct BackupManifest: Codable, Equatable {
         deviceName = try c.decodeIfPresent(String.self, forKey: .deviceName) ?? ""
         scope = try c.decodeIfPresent(BackupScope.self, forKey: .scope) ?? .full
         deviceId = try c.decodeIfPresent(UUID.self, forKey: .deviceId)
-        transferCode = try c.decodeIfPresent(UUID.self, forKey: .transferCode)
+        accountCode = try c.decodeIfPresent(UUID.self, forKey: .accountCode)
     }
 }
 
@@ -69,7 +69,7 @@ struct EventRecord: Codable, Equatable {
     var purgedAt: Date? = nil
     var bundles: [BundleModel] = []
     var discounts: [DiscountModel] = []
-    /// 擁有者（spec §9.2）；舊檔沒有時為空（視為沒有擁有者資料）
+    /// 擁有者；檔案裡沒有時為空（視為沒有擁有者資料）
     var owner = Ownership()
 
     init(id: UUID, title: String = "", currency: String = "", dateType: String = "",

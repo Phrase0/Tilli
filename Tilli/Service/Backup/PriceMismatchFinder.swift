@@ -2,7 +2,7 @@
 //  PriceMismatchFinder.swift
 //  Tilli
 //
-//  匯入結果的「價格跟目前不同」提示（spec §9.5）：只提示，不改任何資料。
+//  匯入結果的「價格跟目前不同」提示：只提示，不改任何資料。
 //
 
 import Foundation

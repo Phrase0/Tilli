@@ -2,7 +2,7 @@
 //  BackupMergerTests.swift
 //  TilliTests
 //
-//  合併的純規則（spec §9.3、§9.3b、§9.5）：要不要採用檔案的設定（擁有者）、新收款碼的排序、價格差。
+//  合併的純規則：要不要採用檔案的設定（擁有者）、新收款碼的排序、價格差。
 //  寫進 CoreData 的整合行為在 BackupImporterTests、HelperRoundTripTests。
 //
 
@@ -21,55 +21,44 @@ final class BackupMergerTests: XCTestCase {
     private let categoryId = UUID()
     private let productId = UUID()
 
-    private func owner(_ id: UUID?, since: TimeInterval?) -> Ownership {
-        Ownership(deviceId: id, deviceName: "x", since: since.map(t))
+    private func owner(_ id: UUID?) -> Ownership {
+        Ownership(deviceId: id, deviceName: "x", since: t(0))
     }
 
-    // MARK: - 擁有者（§9.3 規則 1–3）
-
-    func testAdoptsWhenThisDeviceHasNoCopy_102() {
-        XCTAssertTrue(BackupMerger.adoptsIncoming(local: nil, incoming: owner(ownerA, since: 0),
-                                                  fileDeviceId: helperB, thisDevice: me))
+    private func adopts(local: Ownership?, incoming: Ownership, file: UUID?) -> Bool {
+        BackupMerger.adoptsIncoming(local: local, incoming: incoming, fileDeviceId: file, thisDevice: me)
     }
 
-    func testSameOwnerAdoptsOnlyWhenFileComesFromOwner_103_104() {
-        let local = owner(ownerA, since: 0)
-        XCTAssertTrue(BackupMerger.adoptsIncoming(local: local, incoming: owner(ownerA, since: 0),
-                                                  fileDeviceId: ownerA, thisDevice: me),
-                      "幫手收到擁有者的檔：用檔案的設定")
-        XCTAssertFalse(BackupMerger.adoptsIncoming(local: local, incoming: owner(ownerA, since: 0),
-                                                   fileDeviceId: helperB, thisDevice: me),
-                       "幫手之間互傳：設定不變")
+    // MARK: - 擁有者（管理權固定）
+
+    func testAdoptsWhenThisDeviceHasNoCopy() {
+        XCTAssertTrue(adopts(local: nil, incoming: owner(ownerA), file: helperB))
     }
 
-    func testOwnerKeepsOwnSettingsWhenHelperSendsBack_104() {
-        XCTAssertFalse(BackupMerger.adoptsIncoming(local: owner(me, since: 0), incoming: owner(me, since: 0),
-                                                   fileDeviceId: helperB, thisDevice: me))
-        XCTAssertFalse(BackupMerger.adoptsIncoming(local: owner(me, since: 0), incoming: owner(me, since: 0),
-                                                   fileDeviceId: me, thisDevice: me),
-                       "自己舊的匯出檔不會蓋掉這台")
+    func testHelperAdoptsOnlyWhenFileComesFromOwner() {
+        XCTAssertTrue(adopts(local: owner(ownerA), incoming: owner(ownerA), file: ownerA), "幫手收到擁有者的檔：用檔案的設定")
+        XCTAssertFalse(adopts(local: owner(ownerA), incoming: owner(ownerA), file: helperB), "幫手之間互傳：設定不變")
     }
 
-    func testDifferentOwnersLaterSinceWins_105() {
-        // 新手機（me）10 點接手，舊手機（A）的檔還寫著自己是擁有者
-        XCTAssertFalse(BackupMerger.adoptsIncoming(local: owner(me, since: 10), incoming: owner(ownerA, since: 0),
-                                                   fileDeviceId: ownerA, thisDevice: me))
-        // 反過來：這台是舊手機，收到新手機的檔
-        XCTAssertTrue(BackupMerger.adoptsIncoming(local: owner(me, since: 0), incoming: owner(ownerA, since: 10),
-                                                  fileDeviceId: ownerA, thisDevice: me))
+    func testOwnerAlwaysKeepsOwnSettings() {
+        XCTAssertFalse(adopts(local: owner(me), incoming: owner(me), file: helperB))
+        XCTAssertFalse(adopts(local: owner(me), incoming: owner(me), file: me), "自己舊的匯出檔不會蓋掉這台")
+        XCTAssertFalse(adopts(local: owner(me), incoming: owner(helperB), file: helperB), "擁有者被改過的檔：不採用")
     }
 
-    func testMissingOwnerTreatedAsThisDeviceAndFileDevice_100() {
-        // 這台的舊紀錄沒有擁有者 → 視為這台；舊檔沒有擁有者 → 視為匯出那台
-        XCTAssertFalse(BackupMerger.adoptsIncoming(local: Ownership(), incoming: Ownership(),
-                                                   fileDeviceId: helperB, thisDevice: me))
-        XCTAssertTrue(BackupMerger.adoptsIncoming(local: owner(ownerA, since: 0), incoming: Ownership(),
-                                                  fileDeviceId: ownerA, thisDevice: me))
+    /// 管理權固定：檔案的擁有者跟這台記的不同時不採用（竄改的檔案改不了別人的手機）
+    func testDifferentOwnerNeverAdopted() {
+        XCTAssertFalse(adopts(local: owner(ownerA), incoming: owner(helperB), file: helperB))
     }
 
-    // MARK: - 收款碼排序（§9.3b）
+    func testMissingOwnerTreatedAsThisDeviceAndFileDevice() {
+        XCTAssertFalse(adopts(local: Ownership(), incoming: Ownership(), file: helperB))
+        XCTAssertTrue(adopts(local: owner(ownerA), incoming: Ownership(), file: ownerA))
+    }
 
-    func testNewQRCodesAppendedAfterLocalSortOrder_109() {
+    // MARK: - 收款碼排序
+
+    func testNewQRCodesAppendedAfterLocalSortOrder() {
         func code(_ name: String, sortOrder: Int) -> QRCodeModel {
             QRCodeModel(name: name, imageData: Data([1]), sortOrder: sortOrder, createdAt: t(0))
         }
@@ -79,7 +68,7 @@ final class BackupMergerTests: XCTestCase {
         XCTAssertEqual(placed.map(\.sortOrder), [5, 6], "接在這台最大值後面")
     }
 
-    // MARK: - 價格不同步（§9.5）
+    // MARK: - 價格不同步
 
     private func event(title: String = "南港") -> EventRecord {
         EventRecord(id: eventId, title: title, currency: "TWD", dateType: "single", startDate: t(0), createdAt: t(0))
@@ -98,7 +87,7 @@ final class BackupMergerTests: XCTestCase {
                                      totalAmount: price * Decimal(quantity), timestamp: t(5))
     }
 
-    func testPriceMismatchListsOldPriceWithDifference_90() {
+    func testPriceMismatchListsOldPriceWithDifference() {
         let same = UUID()
         let products = [product(price: 70), product(same, name: "銅鑼燒", price: 50)]
         let txs = [transaction(price: 60, quantity: 2), transaction(price: 60, quantity: 1),
@@ -126,14 +115,14 @@ final class BackupMergerTests: XCTestCase {
                                               difference: Decimal(string: "1.5")!, currency: .usd)])
     }
 
-    func testPriceMismatchSplitsByDistinctOldPrice_91() {
+    func testPriceMismatchSplitsByDistinctOldPrice() {
         let txs = [transaction(price: 60, quantity: 1), transaction(price: 65, quantity: 2)]
         let result = PriceMismatchFinder.find(newTransactions: txs, products: [product(price: 70)], events: [event()])
         XCTAssertEqual(result.map(\.soldPrice), [60, 65])
         XCTAssertEqual(result.map(\.difference), [10, 10])
     }
 
-    func testPriceMismatchIgnoresDeletedProducts_92() {
+    func testPriceMismatchIgnoresDeletedProducts() {
         let result = PriceMismatchFinder.find(newTransactions: [transaction(price: 60)],
                                               products: [product(price: 70, deletedAt: t(1))], events: [event()])
         XCTAssertTrue(result.isEmpty)

@@ -71,7 +71,7 @@ class InventoryViewModel: ObservableObject {
     /// 確認視窗按鈕動作產生的結果訊息，等確認視窗關閉（`alertDidDismiss`）後才顯示。
     /// SwiftUI 關閉 alert 時會把 `showAlert` 設回 false，在按鈕動作裡直接設 true 會被蓋掉。
     private(set) var pendingResultMessage: String?
-    // MARK: - 共用中場次的改價提醒（spec §7.4）
+    // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）
     /// 工作區的「要重新傳給對方嗎」提醒是否顯示
     @Published var showsRepriceReminder = false
     /// 有改價但提醒還沒顯示：表單關閉、確認視窗關閉之後才顯示，避免被 SwiftUI 吞掉

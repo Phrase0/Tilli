@@ -2,7 +2,7 @@
 //  BackupStoreTests.swift
 //  TilliTests
 //
-//  備份檔存放：檔名（裝置名稱、種類、手機所在地時間，spec §7.5）、依種類列出（含 iCloud 未下載佔位檔）、
+//  備份檔存放：檔名（裝置名稱、種類、手機所在地時間）、依種類列出（含 iCloud 未下載佔位檔）、
 //  保留份數（依建立時間、可只算這台、可保護正在匯入的檔）。
 //
 
@@ -30,7 +30,7 @@ final class BackupStoreTests: XCTestCase {
 
     private func stamp(_ date: Date) -> String { DateFormatter.fileTimestamp.string(from: date) }
 
-    func testPruneKeepsNewestSeven_82() throws {
+    func testPruneKeepsNewestSeven() throws {
         let store = BackupStore(directory: dir)
         for i in 0..<8 {
             _ = try store.write(Data([UInt8(i)]), kind: .auto, createdAt: date(Double(i) * 10), deviceName: "iPhone")
@@ -42,8 +42,8 @@ final class BackupStoreTests: XCTestCase {
         XCTAssertEqual(names.first, BackupStore.fileName(kind: .auto, date: date(70), deviceName: "iPhone"))
     }
 
-    /// 82：清理只算同一種類；手動匯出、別的種類都不動
-    func testPruneOnlyTouchesItsKind_82() throws {
+    /// 清理只算同一種類；手動匯出、別的種類都不動
+    func testPruneOnlyTouchesItsKind() throws {
         let store = BackupStore(directory: dir)
         for i in 0..<3 {
             _ = try store.write(Data([1]), kind: .auto, createdAt: date(Double(i)), deviceName: "iPhone")
@@ -69,7 +69,7 @@ final class BackupStoreTests: XCTestCase {
         XCTAssertEqual(store.files(kind: .auto).map(\.fileName), [early.lastPathComponent])
     }
 
-    func testPruneKeepsProtectedFile_82c() throws {
+    func testPruneKeepsProtectedFile() throws {
         let store = BackupStore(directory: dir)
         var urls: [URL] = []
         for i in 0..<3 {
@@ -80,7 +80,7 @@ final class BackupStoreTests: XCTestCase {
                        [urls[0].lastPathComponent, urls[2].lastPathComponent])
     }
 
-    func testUnavailableStoreDoesNotThrow_83() {
+    func testUnavailableStoreDoesNotThrow() {
         let store = BackupStore(directory: nil)
         XCTAssertFalse(store.isAvailable)
         XCTAssertEqual(store.files(kind: .auto), [])
@@ -88,8 +88,8 @@ final class BackupStoreTests: XCTestCase {
         store.prune(keep: 7, kind: .auto)
     }
 
-    /// 82b：檔名 Tilli-<裝置>-<種類>-yyyyMMdd_HHmmss.tilli，時間是手機所在地時區
-    func testFileNamesFollowSpec_82b() throws {
+    /// 檔名 Tilli-<裝置>-<種類>-yyyyMMdd_HHmmss.tilli，時間是手機所在地時區
+    func testFileNamesFollowSpec() throws {
         let at = date(0)
         XCTAssertEqual(BackupStore.fileName(kind: .auto, date: at, deviceName: "小美的 iPhone"),
                        "Tilli-小美的 iPhone-auto-\(stamp(at)).tilli")
@@ -145,7 +145,7 @@ final class BackupStoreTests: XCTestCase {
         XCTAssertEqual(placeholder.createdAt, BackupStore.parse(fileName: name)?.stampedAt, "佔位檔用檔名裡的時間")
     }
 
-    /// R17：同一個 Apple ID 的兩台共用 iCloud 資料夾；自動備份只刪這台的舊檔，每台各留 7 份
+    /// 同一個 Apple ID 的兩台共用 iCloud 資料夾；自動備份只刪這台的舊檔，每台各留 7 份
     func testPruneForDeviceKeepsSevenPerDeviceAndLeavesOthers() throws {
         let store = BackupStore(directory: dir)
         for i in 0..<9 { _ = try store.write(Data([1]), kind: .auto, createdAt: date(Double(i) * 10), deviceName: "iPhone") }

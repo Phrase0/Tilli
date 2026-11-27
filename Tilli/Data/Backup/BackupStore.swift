@@ -4,7 +4,7 @@
 //
 //  App 自己寫的備份檔放的資料夾：iCloud 容器 Documents/（「檔案」App › iCloud 雲碟 › Tilli），
 //  或 App 的 Documents/（「檔案」App › 我的 iPhone › Tilli）。
-//  檔名 Tilli-<裝置名稱>-<種類>-yyyyMMdd_HHmmss.tilli（spec §7.5）：時間是手機所在地時區，
+//  檔名 Tilli-<裝置名稱>-<種類>-yyyyMMdd_HHmmss.tilli：時間是手機所在地時區，
 //  種類是 auto（自動備份）或 before-restore（還原前備份）。同一個 Apple ID 的多台裝置共用 iCloud 資料夾，
 //  靠裝置名稱分辨，清理時只動這台、這個種類的檔。
 //  還原不從這裡列清單，使用者用「從檔案選擇」挑檔案。

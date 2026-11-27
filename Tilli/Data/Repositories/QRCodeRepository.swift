@@ -48,7 +48,7 @@ class QRCodeRepository: ObservableObject {
         return model
     }
 
-    /// 改名、換圖（不改排序與刪除狀態）。別台的收款碼不能改（spec §9.3b），直接略過
+    /// 改名、換圖（不改排序與刪除狀態）。別台的收款碼不能改，直接略過
     func update(_ model: QRCodeModel, now: Date = Date()) {
         guard let entity = fetchEntities().first(where: { $0.id == model.id }),
               entity.ownership.isOwnedByThisDevice else { return }

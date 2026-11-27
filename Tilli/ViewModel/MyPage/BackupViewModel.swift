@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  「我的」頁的備份區：自動備份開關與狀態（上次備份時間與檔名、上次還原前備份的檔名）、匯出整個 App、
-//  換新手機（產生換機檔，分享完成後這台的場次與收款碼交給新手機，spec §9.6）、
+//  匯出前沒設定收銀裝置名稱時先跳出填寫、沒開 iCloud 雲碟不能匯出整個 App（整個 App 的備份只能還原到同一個 Apple ID 的手機）、
 //  「從檔案選擇」一個 .tilli 在背景讀檔解碼後交給匯入流程。
 //  自動備份在背景寫完（`autoBackupDidFinish`）或 App 回到前景（View 呼叫 `load()`）時更新狀態。
 //
@@ -27,10 +27,8 @@ final class BackupViewModel: ObservableObject {
     @Published var shareItem: ShareFileItem?
     /// 分享完成後顯示「匯出成功」
     @Published var showExportSuccess = false
-    /// 換機檔分享完成、已交給新手機
-    @Published var showTransferSuccess = false
-    /// 「換新手機」的確認視窗
-    @Published var showTransferConfirm = false
+    /// 匯出前要先填收銀裝置名稱
+    @Published var showDeviceNamePrompt = false
     /// 有值時打開匯入流程
     @Published var importRequest: ImportFileRequest?
     /// 有值時顯示錯誤提示
@@ -42,8 +40,6 @@ final class BackupViewModel: ObservableObject {
     private let now: () -> Date
     private var iCloudAvailable = false
     private var autoBackupObserver: AnyCancellable?
-    /// 正在分享的換機檔的換機代碼；分享完成才交出擁有權
-    private var pendingTransferCode: UUID?
 
     init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
          resolveICloud: @escaping () async -> BackupStore = { await BackupStore.iCloud() },
@@ -108,14 +104,28 @@ final class BackupViewModel: ObservableObject {
 
     // MARK: - 匯出
 
-    /// 「匯出備份」：產生整個 App 的 .tilli 檔後打開分享面板
+    /// 按下「匯出備份」：還沒設定收銀裝置名稱就先跳出填寫（存好後由 View 呼叫 `exportAll`）
+    func requestExportAll() async {
+        guard DeviceName.isCustomized(defaults: defaults) else {
+            showDeviceNamePrompt = true
+            return
+        }
+        await exportAll()
+    }
+
+    /// 產生整個 App 的 .tilli 檔後打開分享面板；沒開 iCloud 雲碟時只顯示說明
     func exportAll() async {
         guard !isExporting else { return }
+        guard let accountCode = AccountIdentity.exportCode(defaults: defaults) else {
+            // 匯出整個 App 要開啟 iCloud 雲碟：備份只能還原到同一個 Apple ID 的手機。換手機也可以用 iPhone 的「快速開始」。
+            errorMessage = String.localized("backupExportNeedsICloud")
+            return
+        }
         isExporting = true
         defer { isExporting = false }
         await Task.waitForNextFrame()
         do {
-            shareItem = ShareFileItem(url: try await makeExportFile())
+            shareItem = ShareFileItem(url: try await makeExportFile(accountCode: accountCode))
         } catch {
             // 匯出失敗，請再試一次
             errorMessage = String.localized("backupExportFailed")
@@ -123,13 +133,14 @@ final class BackupViewModel: ObservableObject {
     }
 
     /// 整個 App 的 .tilli 暫存檔：讀資料在主執行緒（viewContext），編碼與寫檔在背景
-    func makeExportFile() async throws -> URL {
+    func makeExportFile(accountCode: UUID?) async throws -> URL {
         let date = now()
         let deviceName = DeviceName.current(defaults: defaults)
         do {
             let snapshot = try BackupExporter.snapshot(scope: .full, context: context,
                                                        deviceName: deviceName,
-                                                       appVersion: Bundle.main.appVersion, now: date)
+                                                       appVersion: Bundle.main.appVersion, now: date,
+                                                       accountCode: accountCode)
             return try await BackupFileIO.writeShareFileInBackground(
                 snapshot, title: BackupFileIO.fullExportTitle(deviceName: deviceName), date: date)
         } catch {
@@ -137,47 +148,11 @@ final class BackupViewModel: ObservableObject {
         }
     }
 
-    /// 「換新手機」確認後：產生換機檔（這台擁有的場次與收款碼寫成換機代碼）後打開分享面板。
-    /// 分享完成前這台什麼都不變
-    func exportTransfer() async {
-        guard !isExporting else { return }
-        isExporting = true
-        defer { isExporting = false }
-        await Task.waitForNextFrame()
-        let date = now()
-        let code = UUID()
-        let deviceName = DeviceName.current(defaults: defaults)
-        do {
-            let snapshot = try BackupExporter.snapshot(scope: .full, context: context, deviceName: deviceName,
-                                                       appVersion: Bundle.main.appVersion, now: date,
-                                                       transferCode: code)
-            let url = try await BackupFileIO.writeShareFileInBackground(
-                snapshot, title: BackupFileIO.transferExportTitle(deviceName: deviceName), date: date)
-            pendingTransferCode = code
-            shareItem = ShareFileItem(url: url)
-        } catch {
-            // 匯出失敗，請再試一次
-            errorMessage = String.localized("backupExportFailed")
-        }
-    }
-
-    /// 分享面板回報結果：真的傳出或存好就跳「匯出成功」（與 CSV 匯出同寫法）；取消不跳。
-    /// 換機檔分享完成時，這台擁有的場次與收款碼交給新手機（spec §9.6）
+    /// 分享面板回報結果：真的傳出或存好就跳「匯出成功」（與 CSV 匯出同寫法）；取消不跳
     func shareFinished(completed: Bool) {
         shareItem = nil
-        let transferCode = pendingTransferCode
-        pendingTransferCode = nil
         guard completed else { return }
-        if let transferCode {
-            guard OwnershipTransfer.handOver(to: transferCode, context: context, now: now(), defaults: defaults) else {
-                // 匯出失敗，請再試一次
-                errorMessage = String.localized("backupExportFailed")
-                return
-            }
-            showTransferSuccess = true
-        } else {
-            showExportSuccess = true
-        }
+        showExportSuccess = true
     }
 
     // MARK: - 還原

@@ -2,7 +2,7 @@
 //  SharedEventRegistryTests.swift
 //  TilliTests
 //
-//  「共用中的場次」紀錄（spec §7.4）：只存 UserDefaults，不碰場次資料。
+//  「共用中的場次」紀錄：只存 UserDefaults，不碰場次資料。
 //
 
 import XCTest
@@ -27,7 +27,7 @@ final class SharedEventRegistryTests: XCTestCase {
         super.tearDown()
     }
 
-    func testIsSharedOnlyWhenMarkedAndNotEnded_94() {
+    func testIsSharedOnlyWhenMarkedAndNotEnded() {
         let calendar = Calendar.current
         let noEnd = EventModel.mock(endDate: nil)
         let endsToday = EventModel.mock(endDate: calendar.startOfDay(for: now))
@@ -46,7 +46,7 @@ final class SharedEventRegistryTests: XCTestCase {
         XCTAssertNil(SharedEventRegistry.lastSharedAt(UUID(), defaults: defaults))
     }
 
-    func testMarkSharedDoesNotTouchEvent_93() throws {
+    func testMarkSharedDoesNotTouchEvent() throws {
         let container = TestStore.makeInMemoryContainer()
         let context = container.viewContext
         let event = CDEventEntity(context: context)

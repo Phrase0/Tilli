@@ -13,18 +13,16 @@ struct QRCodeModel: Identifiable, Codable, Hashable {
     var imageData: Data?              // 本地圖片資料；刪除後為 nil
     var sortOrder: Int = 0
     var createdAt: Date = Date()
-    var ownership = Ownership()      // 擁有者（§9.3b）；寫入 CoreData 由 Repository／匯入處理
+    var ownership = Ownership()      // 擁有者（建立它的那台）；寫入 CoreData 由 Repository／匯入處理
     var deletedAt: Date?              // 軟刪除時間（nil 表示未刪除）
 
-    /// 別台來的收款碼只能用、只能刪（spec §9.3b）
+    /// 別台來的收款碼只能用、只能刪
     var isOwnedByThisDevice: Bool { ownership.isOwnedByThisDevice }
 
-    /// 不是這台的收款碼的標籤：「來自 X」；換機交出去的是「已交給新手機」
+    /// 不是這台的收款碼的標籤：「來自 X」
     var ownerLabel: String? {
         guard !isOwnedByThisDevice else { return nil }
-        guard let name = ownership.deviceName, !name.isEmpty else {
-            return String.localized("ownershipHandedOver")
-        }
+        let name = ownership.deviceName ?? ""
         return String.localized("ownershipFrom \(name)")
     }
 

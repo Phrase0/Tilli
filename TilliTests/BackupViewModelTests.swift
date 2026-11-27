@@ -23,6 +23,7 @@ final class BackupViewModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
         container = TestStore.makeInMemoryContainer()
+        AccountIdentity.override = [UUID()]  // 有開 iCloud 雲碟
         UserDefaults().removePersistentDomain(forName: suiteName)
         defaults = UserDefaults(suiteName: suiteName)
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("BackupViewModelTests-\(UUID().uuidString)")
@@ -44,38 +45,34 @@ final class BackupViewModelTests: XCTestCase {
                         now: { Date(timeIntervalSince1970: 1_800_000_000) })
     }
 
-    /// 111：換新手機：分享完成才把這台的場次交給換機代碼；取消不變
-    func testTransferHandsOverOnlyAfterCompletedShare_111() async throws {
-        let context = container.viewContext
-        let event = CDEventEntity(context: context)
-        event.id = UUID()
-        event.title = "南港"
-        event.startDate = Date(timeIntervalSince1970: 1_800_000_000)
-        event.dateType = EventDateType.single.rawValue
-        event.createdAt = event.startDate
-        event.currency = "TWD"
-        try context.save()
+    /// 匯出前沒設定收銀裝置名稱：先跳出填寫，不產生檔案
+    func testExportRequiresDeviceName() async throws {
         let vm = makeViewModel()
+        await vm.requestExportAll()
+        XCTAssertTrue(vm.showDeviceNamePrompt)
+        XCTAssertNil(vm.shareItem)
 
-        await vm.exportTransfer()
-        let cancelled = try XCTUnwrap(vm.shareItem?.url)
-        files.append(cancelled)
-        XCTAssertTrue(cancelled.lastPathComponent.contains("-transfer-"))
-        let code = try XCTUnwrap(try BackupCodec.decode(try Data(contentsOf: cancelled)).manifest.transferCode)
-        vm.shareFinished(completed: false)
-        XCTAssertTrue(event.ownership.isOwnedByThisDevice, "取消分享：這台還是擁有者")
-        XCTAssertFalse(vm.showTransferSuccess)
+        DeviceName.set("攤位 iPad", defaults: defaults)
+        vm.showDeviceNamePrompt = false
+        await vm.requestExportAll()
+        XCTAssertFalse(vm.showDeviceNamePrompt)
+        files.append(try XCTUnwrap(vm.shareItem?.url))
+    }
 
-        await vm.exportTransfer()
-        let sent = try XCTUnwrap(vm.shareItem?.url)
-        files.append(sent)
-        let sentCode = try XCTUnwrap(try BackupCodec.decode(try Data(contentsOf: sent)).manifest.transferCode)
-        XCTAssertNotEqual(code, sentCode, "每次產生新的換機代碼")
-        vm.shareFinished(completed: true)
-        XCTAssertEqual(event.ownerDeviceId, sentCode)
-        XCTAssertTrue(vm.showTransferSuccess)
-        XCTAssertFalse(vm.showExportSuccess)
-        OwnershipLocalState.reset(defaults: defaults)
+    /// 沒開 iCloud 雲碟：不能匯出整個 App（整個 App 的備份只能還原到同一個 Apple ID）；有開時檔案帶帳號代碼
+    func testExportAllNeedsICloudAndCarriesAccountCode() async throws {
+        let account = UUID()
+        AccountIdentity.override = []
+        let vm = makeViewModel()
+        await vm.exportAll()
+        XCTAssertNil(vm.shareItem)
+        XCTAssertEqual(vm.errorMessage, String.localized("backupExportNeedsICloud"))
+
+        AccountIdentity.override = [account]
+        await vm.exportAll()
+        let url = try XCTUnwrap(vm.shareItem?.url)
+        files.append(url)
+        XCTAssertEqual(try BackupCodec.decode(try Data(contentsOf: url)).manifest.accountCode, account)
     }
 
     func testExportAllProducesFullBackupShareFile() async throws {
@@ -96,8 +93,8 @@ final class BackupViewModelTests: XCTestCase {
                                                 deviceName: "攤位 iPad"))
     }
 
-    /// 82e：分享面板回報完成就顯示「匯出成功」（不等面板關閉的通知）；取消不顯示
-    func testExportSuccessShownOnlyAfterCompletedShare_82e() async throws {
+    /// 分享面板回報完成就顯示「匯出成功」（不等面板關閉的通知）；取消不顯示
+    func testExportSuccessShownOnlyAfterCompletedShare() async throws {
         let vm = makeViewModel()
         await vm.exportAll()
         files.append(try XCTUnwrap(vm.shareItem?.url))
@@ -142,8 +139,8 @@ final class BackupViewModelTests: XCTestCase {
         XCTAssertNil(vm.lastBackupFileName)
     }
 
-    /// 82d：自動備份在背景寫完後，開著的頁面不用重進就顯示新的時間與檔名
-    func testAutoBackupFinishRefreshesStatus_82d() async throws {
+    /// 自動備份在背景寫完後，開著的頁面不用重進就顯示新的時間與檔名
+    func testAutoBackupFinishRefreshesStatus() async throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         let vm = makeViewModel(iCloud: BackupStore(directory: dir))

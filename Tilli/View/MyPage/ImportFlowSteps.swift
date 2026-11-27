@@ -46,7 +46,7 @@ struct ImportChooseModeStep: View {
                         .foregroundColor(DesignSystem.ColorToken.muted)
                 }
 
-                if !viewModel.allowsMerge && !viewModel.isTransferFile {
+                if !viewModel.allowsMerge {
                     // 要把兩台的交易合在一起？到場次「⋯」→ 匯出這個場次，在另一台合併。
                     Text("importFullMergeHint")
                         .font(DesignSystem.Typography.caption)
@@ -60,7 +60,7 @@ struct ImportChooseModeStep: View {
                     .foregroundColor(DesignSystem.ColorToken.muted)
             }
             .padding(DesignSystem.Spacing.md)
-            .disabled(viewModel.isWorking)
+            .disabled(viewModel.isWorking || !viewModel.hasDeviceName)
         }
     }
 
@@ -69,10 +69,6 @@ struct ImportChooseModeStep: View {
             if let title = viewModel.eventTitle {
                 // 場次「%@」
                 Text("importFileEvent \(title)")
-                    .font(DesignSystem.Typography.body).fontWeight(.semibold)
-            } else if viewModel.isTransferFile {
-                // 換機檔：完成後由這台管理檔案裡的場次與收款碼
-                Text("importFileTransfer")
                     .font(DesignSystem.Typography.body).fontWeight(.semibold)
             } else {
                 // 整個 App 的備份
@@ -87,6 +83,8 @@ struct ImportChooseModeStep: View {
             Text("importFileCounts \(viewModel.fileEventCount) \(viewModel.fileTransactionCount)")
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.muted)
+            DeviceNameSavedLabel()
+                .padding(.top, DesignSystem.Spacing.xxs)
         }
         .foregroundColor(DesignSystem.ColorToken.ink)
         .backupCard()
@@ -101,7 +99,6 @@ struct ImportResultStep: View {
     let priceRows: [String]
     /// 合併提示（ViewModel 組好）
     var noticeRows: [String] = []
-    let showsDeviceNameHint: Bool
     let onDone: () -> Void
 
     var body: some View {
@@ -138,9 +135,6 @@ struct ImportResultStep: View {
                     }
                     if !summary.priceMismatches.isEmpty {
                         priceCard
-                    }
-                    if showsDeviceNameHint {
-                        deviceNameCard
                     }
                 }
                 .padding(DesignSystem.Spacing.md)
@@ -189,23 +183,6 @@ struct ImportResultStep: View {
                 .foregroundColor(DesignSystem.ColorToken.muted)
         }
         .foregroundColor(DesignSystem.ColorToken.ink)
-        .backupCard()
-    }
-
-    private var deviceNameCard: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            // 這台還沒設定收銀裝置名稱，兩台的交易會分不出是誰收的。
-            Text("importDeviceNameHint")
-                .font(DesignSystem.Typography.body)
-                .foregroundColor(DesignSystem.ColorToken.ink)
-            NavigationLink {
-                DeviceNameEditView()
-            } label: {
-                // 設定名稱
-                BackupButtonLabel(title: "importDeviceNameAction", kind: .secondary)
-            }
-            .buttonStyle(.plain)
-        }
         .backupCard()
     }
 }

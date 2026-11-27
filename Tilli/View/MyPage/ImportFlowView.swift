@@ -62,6 +62,7 @@ struct ImportFlowView: View {
                 } message: { _ in
                     Text(verbatim: viewModel.overwriteMessage ?? "")
                 }
+                .modifier(ImportDeviceNamePrompt(viewModel: viewModel, onCancelImport: { dismiss() }))
         }
         .interactiveDismissDisabled(viewModel.isWorking)
     }
@@ -73,8 +74,7 @@ struct ImportFlowView: View {
             ImportChooseModeStep(viewModel: viewModel)
         case .finished(let summary):
             ImportResultStep(summary: summary, priceRows: viewModel.priceRows,
-                             noticeRows: viewModel.noticeRows,
-                             showsDeviceNameHint: viewModel.shouldPromptDeviceName) {
+                             noticeRows: viewModel.noticeRows) {
                 dismiss()
             }
         case .failed(let error):
@@ -87,5 +87,23 @@ struct ImportFlowView: View {
         case .chooseMode: return true
         case .finished, .failed: return false
         }
+    }
+}
+
+/// 匯入前沒設定收銀裝置名稱：先填，取消就不匯入
+private struct ImportDeviceNamePrompt: ViewModifier {
+    @ObservedObject var viewModel: ImportFlowViewModel
+    let onCancelImport: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $viewModel.showDeviceNamePrompt) {
+                DeviceNameRequiredSheet(onSaved: { viewModel.deviceNameSaved() },
+                                        onCancel: {
+                                            viewModel.showDeviceNamePrompt = false
+                                            viewModel.cancel()
+                                            onCancelImport()
+                                        })
+            }
     }
 }

@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  場次 ⋯ →「匯出這個場次」：勾選要一起帶上的收款碼（預設全勾，可全部不帶），
-//  按「匯出」產生 .tilli 檔並打開分享面板；分享完成才記為「共用中」。
+//  還沒設定收銀裝置名稱時先跳出填寫。按「匯出」產生 .tilli 檔並打開分享面板；分享完成才記為「共用中」。
 //
 
 import SwiftUI
@@ -11,6 +11,7 @@ import SwiftUI
 struct ExportEventView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: ExportEventViewModel
+    @State private var deviceNameJustSaved = false
 
     init(event: EventModel, qrCodes: [QRCodeModel]) {
         _viewModel = StateObject(wrappedValue: ExportEventViewModel(event: event, qrCodes: qrCodes))
@@ -32,6 +33,7 @@ struct ExportEventView: View {
                                 .foregroundColor(DesignSystem.ColorToken.muted)
                         }
                         qrCodeCard
+                        DeviceNameSavedLabel()
                     }
                     .padding(DesignSystem.Spacing.md)
                 }
@@ -67,6 +69,17 @@ struct ExportEventView: View {
                 ActivityViewController(activityItems: [item.url]) { completed in
                     viewModel.shareFinished(completed: completed)
                 }
+            }
+            // 名稱填好、填寫畫面完全關掉後才匯出（同時開兩個畫面時分享面板會開不出來）
+            .sheet(isPresented: $viewModel.showDeviceNamePrompt, onDismiss: {
+                guard deviceNameJustSaved else { return }
+                deviceNameJustSaved = false
+                Task { await viewModel.export() }
+            }) {
+                DeviceNameRequiredSheet(onSaved: {
+                    deviceNameJustSaved = true
+                    viewModel.showDeviceNamePrompt = false
+                }, onCancel: { viewModel.showDeviceNamePrompt = false })
             }
             // 匯出成功
             .alert("backupExportSuccess", isPresented: $viewModel.showExportSuccess) {

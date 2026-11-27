@@ -2,10 +2,12 @@
 //  ImportFlowViewModel.swift
 //  Tilli
 //
-//  匯入 .tilli 檔的流程（spec §7.3、§9.3、§9.5）：
+//  匯入 .tilli 檔的流程：
 //  整個 App 的檔案只能覆蓋；單一場次檔可選覆蓋或合併。
 //    覆蓋：確認視窗（列出這台不在檔案裡、覆蓋後會消失的資料）→ 寫入 → 結果
 //    合併：直接寫入 → 結果（場次設定跟著擁有者，沒有確認清單）
+//  整個 App 的備份只能還原到同一個 Apple ID 的手機（或這台自己匯出的），不行時直接顯示原因。
+//  還沒設定收銀裝置名稱時先跳出填寫，沒填不能匯入。
 //  寫入前先把目前資料備份一份，只存本機（「檔案」App › 我的 iPhone › Tilli）。
 //
 
@@ -42,6 +44,8 @@ final class ImportFlowViewModel: ObservableObject {
     /// 寫入中（還原前備份＋匯入）
     @Published private(set) var isWorking = false
     @Published private(set) var isCancelled = false
+    /// 匯入前要先填收銀裝置名稱
+    @Published var showDeviceNamePrompt = false
 
     /// 檔案內容；讀不懂時為 nil（step 為 .failed）
     let snapshot: BackupSnapshot?
@@ -69,7 +73,13 @@ final class ImportFlowViewModel: ObservableObject {
         switch decoded {
         case .success(let s):
             snapshot = s
-            step = .chooseMode
+            let check = s.manifest.scope == .full ? BackupImporter.restoreCheck(s, defaults: defaults) : .allowed
+            if check == .allowed {
+                step = .chooseMode
+                showDeviceNamePrompt = !DeviceName.isCustomized(defaults: defaults)
+            } else {
+                step = .failed(.restoreNotAllowed(check))
+            }
         case .failure(let error):
             snapshot = nil
             step = .failed(error)
@@ -110,24 +120,25 @@ final class ImportFlowViewModel: ObservableObject {
         return String.localized("importOverwriteHintFull")
     }
 
-    /// 整個 App 的檔案只能覆蓋（spec §7.3）
+    /// 整個 App 的檔案只能覆蓋；合併只用單一場次檔
     var allowsMerge: Bool {
         guard let snapshot, case .event = snapshot.manifest.scope else { return false }
         return true
     }
 
-    /// 換機檔（spec §9.6）
-    var isTransferFile: Bool { snapshot?.manifest.transferCode != nil }
+    /// 收銀裝置名稱填好了（沒填不能匯入）
+    var hasDeviceName: Bool { DeviceName.isCustomized(defaults: defaults) }
 
-    /// 這台還沒設定收銀裝置名稱：匯入別台的資料後兩台交易分不出來，提醒去設定（spec §4）
-    var shouldPromptDeviceName: Bool {
-        !DeviceName.isCustomized(defaults: defaults)
+    /// 名稱填好：關掉填寫視窗（畫面會顯示「收銀裝置：<名稱>」）
+    func deviceNameSaved() {
+        showDeviceNamePrompt = false
+        objectWillChange.send()
     }
 
     // MARK: - 覆蓋
 
     func requestOverwrite() {
-        guard let snapshot else { return }
+        guard let snapshot, hasDeviceName else { return }
         switch snapshot.manifest.scope {
         case .full:
             overwriteConfirmation = .full(BackupImporter.localOnlyCounts(comparedWith: snapshot, context: context))
@@ -182,7 +193,7 @@ final class ImportFlowViewModel: ObservableObject {
     private enum Mode { case overwrite, merge }
 
     private func write(_ mode: Mode) async {
-        guard let snapshot, !isCancelled, !isWorking else { return }
+        guard let snapshot, !isCancelled, !isWorking, hasDeviceName else { return }
         isWorking = true
         defer { isWorking = false }
         await Task.waitForNextFrame()
@@ -244,9 +255,11 @@ final class ImportFlowViewModel: ObservableObject {
         let current: BackupSnapshot
         let deviceName = DeviceName.current(defaults: defaults)
         do {
+            // 還原前備份只在這台用：不產生帳號代碼
             current = try BackupExporter.snapshot(scope: .full, context: context,
                                                   deviceName: deviceName,
-                                                  appVersion: Bundle.main.appVersion, now: date)
+                                                  appVersion: Bundle.main.appVersion, now: date,
+                                                  accountCode: AccountIdentity.exportCode(createIfMissing: false, defaults: defaults))
         } catch {
             return false
         }
@@ -279,7 +292,7 @@ final class ImportFlowViewModel: ObservableObject {
 
     // MARK: - 結果文字
 
-    /// 合併結果的提示文字（spec §9.3）
+    /// 合併結果的提示文字
     var noticeRows: [String] {
         guard case .finished(let summary) = step else { return [] }
         return summary.notices.map(Self.noticeText)
@@ -287,12 +300,6 @@ final class ImportFlowViewModel: ObservableObject {
 
     static func noticeText(_ notice: MergeNotice) -> String {
         switch notice {
-        case let .ownershipMovedAway(eventName, ownerName):
-            // 「%1$@」已改由 %2$@ 管理，這台之後只能收銀、作廢。
-            return String.localized("importNoticeOwnershipMoved \(eventName) \(ownerName)")
-        case .staleSettingsIgnored(let eventName):
-            // 「%@」：另一台在交出管理之後改的設定沒有採用。
-            return String.localized("importNoticeStaleSettings \(eventName)")
         case .mergedIntoDeletedEvent(let eventName):
             // 「%@」在這台已刪除，交易已併入，可到「最近刪除」復原後查看。
             return String.localized("importNoticeDeletedEvent \(eventName)")
@@ -334,6 +341,18 @@ final class ImportFlowViewModel: ObservableObject {
         case .writeFailed:
             // 匯入失敗，資料沒有變更
             return String.localized("importErrorWriteFailed")
+        case .restoreNotAllowed(let check):
+            switch check {
+            case .differentAccount:
+                // 這份備份屬於別的 Apple ID，只能還原到同一個 Apple ID 的手機。要給幫手請用場次的「匯出這個場次」。
+                return String.localized("importErrorOtherAppleID")
+            case .thisDeviceUnverified:
+                // 請登入同一個 Apple ID、開啟 iCloud 雲碟並連上網路後再試一次。
+                return String.localized("importErrorICloudUnavailable")
+            case .sourceHasNoAccount, .allowed:
+                // 這份備份無法還原到這台手機。
+                return String.localized("importErrorNoAccount")
+            }
         }
     }
 }

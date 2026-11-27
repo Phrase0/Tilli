@@ -47,7 +47,7 @@ enum BackupFileIO {
             .trimmingCharacters(in: .whitespaces)
     }
 
-    /// 分享用檔名：「Tilli-<名稱>-yyyyMMdd_HHmmss.tilli」（手機所在地時間，spec §7.5）；名稱經 `fileNameSafe` 整理
+    /// 分享用檔名：「Tilli-<名稱>-yyyyMMdd_HHmmss.tilli」（手機所在地時間）；名稱經 `fileNameSafe` 整理
     static func shareFileName(title: String, date: Date) -> String {
         "Tilli-\(fileNameSafe(title))-\(DateFormatter.fileTimestamp.string(from: date)).\(BackupCodec.fileExtension)"
     }
@@ -55,11 +55,6 @@ enum BackupFileIO {
     /// 匯出整個 App 時檔名裡的名稱：「<裝置名稱>-all」
     static func fullExportTitle(deviceName: String) -> String {
         BackupStore.sanitizedDeviceName(deviceName) + "-all"
-    }
-
-    /// 換機檔：Tilli-<裝置名稱>-transfer-<時間>.tilli（spec §7.5、§9.6）
-    static func transferExportTitle(deviceName: String) -> String {
-        BackupStore.sanitizedDeviceName(deviceName) + "-transfer"
     }
 
     /// 寫進暫存目錄裡獨立的子資料夾（同名檔不互相覆蓋），回傳交給分享面板的 URL

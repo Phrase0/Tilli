@@ -2,10 +2,10 @@
 //  Ownership.swift
 //  Tilli
 //
-//  場次與收款碼的擁有者（spec §9.2）：建立它的那台。不是擁有者的手機只能用，不能改設定（§9.7）。
-//  - `ownerDeviceId == nil`：沒有擁有者資料（舊紀錄、舊格式檔案），視為這台擁有。
-//  - 換新手機交出去後，擁有者是換機代碼（一個新的 UUID），這台就不是擁有者了（§9.6）。
-//  這台本機的紀錄（不進備份）：可以「改由這台管理」的場次與收款碼、自己排過順序的場次。
+//  場次與收款碼的擁有者：建立它的那台，管理權固定、不能轉移。不是擁有者的手機只能收銀、作廢、排序，不能改設定。
+//  - `ownerDeviceId == nil`：沒有擁有者資料（只有測試資料），視為這台擁有。
+//  - 整個 App 還原後這台的裝置 ID 換成備份裡的（`DeviceIdentity`），所以換手機後仍是同一個擁有者。
+//  這台本機的紀錄（不進備份）：自己排過順序的場次。
 //
 
 import Foundation
@@ -21,7 +21,7 @@ struct Ownership: Codable, Hashable {
 
     var isOwnedByThisDevice: Bool { isOwned(by: DeviceIdentity.current) }
 
-    /// 這台成為擁有者
+    /// 這台成為擁有者（建立時）
     static func thisDevice(since: Date, deviceName: String) -> Ownership {
         Ownership(deviceId: DeviceIdentity.current, deviceName: deviceName, since: since)
     }
@@ -51,31 +51,9 @@ extension CDQRCodeEntity {
 
 /// 這台本機的擁有權相關紀錄（UserDefaults，不進備份）
 enum OwnershipLocalState {
-    static let claimableEventsKey = "ownershipClaimableEventIds"
-    static let claimableQRCodesKey = "ownershipClaimableQRCodeIds"
     static let locallyOrderedEventsKey = "ownershipLocallyOrderedEventIds"
 
-    // MARK: 可以「改由這台管理」（§9.6：整個 App 覆蓋來的、這台換機交出去的）
-
-    static func claimableEventIds(defaults: UserDefaults = .standard) -> Set<UUID> { ids(claimableEventsKey, defaults) }
-    static func claimableQRCodeIds(defaults: UserDefaults = .standard) -> Set<UUID> { ids(claimableQRCodesKey, defaults) }
-
-    static func setClaimable(eventIds: Set<UUID>, qrCodeIds: Set<UUID>, defaults: UserDefaults = .standard) {
-        set(eventIds, claimableEventsKey, defaults)
-        set(qrCodeIds, claimableQRCodesKey, defaults)
-    }
-
-    static func addClaimable(eventIds: Set<UUID>, qrCodeIds: Set<UUID>, defaults: UserDefaults = .standard) {
-        set(claimableEventIds(defaults: defaults).union(eventIds), claimableEventsKey, defaults)
-        set(claimableQRCodeIds(defaults: defaults).union(qrCodeIds), claimableQRCodesKey, defaults)
-    }
-
-    static func removeClaimable(eventIds: Set<UUID>, qrCodeIds: Set<UUID>, defaults: UserDefaults = .standard) {
-        set(claimableEventIds(defaults: defaults).subtracting(eventIds), claimableEventsKey, defaults)
-        set(claimableQRCodeIds(defaults: defaults).subtracting(qrCodeIds), claimableQRCodesKey, defaults)
-    }
-
-    // MARK: 不是擁有者時自己排過順序的場次（§9.7：擁有者傳新版來也保留這台的順序）
+    // MARK: 不是擁有者時自己排過順序的場次（擁有者傳新版來也保留這台的順序）
 
     static func isLocallyOrdered(_ eventId: UUID, defaults: UserDefaults = .standard) -> Bool {
         ids(locallyOrderedEventsKey, defaults).contains(eventId)
@@ -87,9 +65,7 @@ enum OwnershipLocalState {
 
     /// 整個 App 覆蓋後清掉（舊的紀錄對不上新資料）
     static func reset(defaults: UserDefaults = .standard) {
-        for key in [claimableEventsKey, claimableQRCodesKey, locallyOrderedEventsKey] {
-            defaults.removeObject(forKey: key)
-        }
+        defaults.removeObject(forKey: locallyOrderedEventsKey)
     }
 
     private static func ids(_ key: String, _ defaults: UserDefaults) -> Set<UUID> {

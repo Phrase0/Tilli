@@ -118,9 +118,9 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `createdAt` | R | 現有 | |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
 | `purgedAt` | M | 現有 | 在「最近刪除」永久刪除的時間（2026-11-18）。有值 = 不再列出、不能復原、圖片已清；tombstone 照常保留，合併時跟著擁有者的場次設定帶過去 |
-| `ownerDeviceId` | M | 現有 | 擁有者（建立它的那台）的裝置 ID（2026-11-25，spec §9.2）。nil = 沒有擁有者資料，視為這台；換機交出後是換機代碼 |
+| `ownerDeviceId` | M | 現有 | 擁有者（建立它的那台）的裝置 ID（2026-11-25，spec §9.2）。nil = 沒有擁有者資料，視為這台（只有測試資料）。管理權固定，不會被檔案改掉（2026-11-26） |
 | `ownerDeviceName` | M | 現有 | 擁有者的收銀裝置名稱，顯示「來自 …」；匯出時這台擁有的更新成目前名稱 |
-| `ownerSince` | M | 現有 | 成為擁有者的時間；擁有者不同時以較晚的為準（spec §9.3） |
+| `ownerSince` | M | 現有 | 成為擁有者的時間（建立時）；不拿來比先後（2026-11-26） |
 
 ### CDCategoryEntity
 
@@ -222,9 +222,9 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `imageData` | **X** | 現有 | 型別為 optional |
 | `createdAt` | R | 現有 | |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。刪除時 `imageData` 立刻清掉 |
-| `ownerDeviceId` | M | 現有 | 擁有者（建立它的那台）的裝置 ID（2026-11-25，spec §9.3b）。nil = 沒有擁有者資料，視為這台；換機交出後是換機代碼 |
+| `ownerDeviceId` | M | 現有 | 擁有者（建立它的那台）的裝置 ID（2026-11-25，spec §9.3b）。nil = 沒有擁有者資料，視為這台（只有測試資料）。收款碼不會交給別人管理 |
 | `ownerDeviceName` | M | 現有 | 擁有者的收銀裝置名稱，顯示「來自 …」；匯出時這台擁有的更新成目前名稱 |
-| `ownerSince` | M | 現有 | 成為擁有者的時間；擁有者不同時以較晚的為準（spec §9.3） |
+| `ownerSince` | M | 現有 | 成為擁有者的時間（建立時）；不拿來比先後（2026-11-26） |
 
 ### CDUserProfileEntity
 
@@ -494,3 +494,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-11-04 | §5 `BundleModel` 加回 `sortOrder`（只決定顯示順序；在 `bundlesData` 內，不改 CoreData schema）、補上既有的 `createdAt` 列 |
 | 2026-11-12 | 第 1 批 Task 8：`CDQRCodeEntity` 改為集合（多個收款碼、軟刪除）；預設與場次上次用的只存 UserDefaults，不在 §4 |
 | 2026-11-25 | 場次擁有者制（spec §9.2–§9.7）：Event、QRCode 加 `ownerDeviceId`／`ownerDeviceName`／`ownerSince`；全部 entity 的 `updatedAt`、Category 與 UserProfile 的 `createdAt`、InventoryChange 的 `bundleId` 刪除；§5 `BundleModel`、`DiscountModel` 的 `updatedAt`、`deletedAt` 刪除（刪除直接從 JSON 拿掉） |
+| 2026-11-26 | 管理權固定（spec §9.2、§9.6）：`ownerSince` 不再拿來比先後；拿掉換機檔，manifest 的 `transferCode` 移除、加 `accountCode`（整個 App 的備份綁 Apple ID）；裝置 ID 改存 UserDefaults，整個 App 還原時換成備份裡的。同日曾短暫加過 `ownerGeneration`、`ownerFromCode`，已拿掉 |

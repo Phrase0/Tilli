@@ -11,7 +11,7 @@ import XCTest
 import CoreData
 @testable import Tilli
 
-// MARK: - 2.1 平均單價（純函式）
+// MARK: - 平均單價（純函式）
 
 final class ProductSalesStatsTests: XCTestCase {
 
@@ -68,7 +68,7 @@ final class ProductSalesStatsTests: XCTestCase {
     }
 }
 
-// MARK: - 2.2 排行 + 未售出（走真實的 EventDataSource）
+// MARK: - 排行 + 未售出（走真實的 EventDataSource）
 
 @MainActor
 final class ProductPerformanceSplitTests: XCTestCase {

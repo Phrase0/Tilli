@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">166 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">167 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -82,7 +82,7 @@ a { color: var(--accent); }
 <article class="card" id="page-EventsView">
   <header><h3>場次列表</h3><code class="type">EventsView</code></header>
   <div class="desc"><p>打開 App 第一個看到的畫面，列出所有場次。</p>
-<ul><li>可切換「列表」與「日曆」兩種顯示；列表分成今天、即將到來、已結束，可搜尋。</li><li>新增、編輯、複製、匯出場次；單筆或批次刪除（軟刪除，可在最近刪除復原）。</li><li>別台建立的場次標「來自 X」（換機交出去的標「已交給新手機」），選單沒有「編輯」；刪除時若有上次匯出後才收的交易，確認視窗多一行「有 N 筆交易還沒傳回 X」（spec §9.7）。</li><li>用備份還原後，別台擁有的場次在上方提示「N 個場次來自 X」→「全部改由這台管理」；可接手的場次選單也有「改由這台管理」（spec §9.6）。</li><li>點場次進入場次工作區，預設分頁依場次狀態決定：沒有商品或未開始 → 管理商品、進行中 → 收銀、已結束 → 報表。</li><li>右上角進「我的」。</li></ul></div>
+<ul><li>可切換「列表」與「日曆」兩種顯示；列表分成今天、即將到來、已結束，可搜尋。</li><li>新增、編輯、複製、匯出場次；單筆或批次刪除（軟刪除，可在最近刪除復原）。</li><li>別台建立的場次標「來自 X」，選單沒有「編輯」；刪除時若有上次匯出後才收的交易，確認視窗多一行「有 N 筆交易還沒傳回 X」（spec §9.7）。</li><li>點場次進入場次工作區，預設分頁依場次狀態決定：沒有商品或未開始 → 管理商品、進行中 → 收銀、已結束 → 報表。</li><li>右上角進「我的」。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>根畫面</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯場次</code> <code>場次工作區</code> <code>場次日曆</code> <code>匯出這個場次</code> <code>我的</code></dd>
@@ -104,7 +104,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-ExportEventView">
   <header><h3>匯出這個場次</h3><code class="type">ExportEventView</code></header>
-  <div class="desc"><p>場次 ⋯ →「匯出這個場次」：「要一起帶上哪些收款碼？」清單（列出這台所有收款碼，預設全勾，可全部不帶），按「匯出」產生 <code>Tilli-&lt;場次名稱&gt;-yyyyMMdd_HHmmss.tilli</code>（編碼與寫檔在背景，畫面顯示進度）、跳分享面板；分享面板回報完成才把這個場次記為「共用中」（<code>UserDefaults</code>），取消分享不記。</p></div>
+  <div class="desc"><p>場次 ⋯ →「匯出這個場次」：「要一起帶上哪些收款碼？」清單（列出這台所有收款碼，預設全勾，可全部不帶）。還沒設定收銀裝置名稱時先跳出填寫，沒填不能匯出。按「匯出」產生 <code>Tilli-&lt;場次名稱&gt;-yyyyMMdd_HHmmss.tilli</code>（編碼與寫檔在背景，畫面顯示進度）、跳分享面板；分享面板回報完成才把這個場次記為「共用中」（<code>UserDefaults</code>），取消分享不記。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code> <code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -320,19 +320,19 @@ a { color: var(--accent); }
 <article class="card" id="page-BackupView">
   <header><h3>備份與還原</h3><code class="type">BackupView</code></header>
   <div class="desc"><p>「我的」→ 備份與還原。</p>
-<ul><li>「自動備份到 iCloud」開關（預設關，存 <code>UserDefaults</code>）；下方狀態：關閉時「自動備份已關閉」，打開時「上次備份：時間」與上次備份的檔名，iCloud 不可用時「iCloud 未開啟」。自動備份在背景寫完、或 App 回到前景時，狀態馬上更新。</li><li>「匯出備份」：整個 App 產生 <code>Tilli-&lt;裝置名稱&gt;-all-yyyyMMdd_HHmmss.tilli</code>（手機所在地時間），跳分享面板；分享完成後跳「匯出成功」。</li><li>「換新手機」：確認後產生換機檔 <code>Tilli-&lt;裝置名稱&gt;-transfer-&lt;時間&gt;.tilli</code>；分享完成時這台擁有的場次與收款碼交給新手機，這台之後只能收銀（spec §9.6）。</li><li>「從檔案選擇」一個 <code>.tilli</code>：先在背景讀檔與解碼（按鈕顯示讀取中），再開匯入流程。App 內不列備份清單；說明文字寫出自動備份（iCloud 雲碟 › Tilli）與還原前備份（我的 iPhone › Tilli）的位置，並顯示上次還原前備份的檔名。</li></ul></div>
+<ul><li>「自動備份到 iCloud」開關（預設關，存 <code>UserDefaults</code>）；下方狀態：關閉時「自動備份已關閉」，打開時「上次備份：時間」與上次備份的檔名，iCloud 不可用時「iCloud 未開啟」。自動備份在背景寫完、或 App 回到前景時，狀態馬上更新。</li><li>「匯出備份」：還沒設定收銀裝置名稱時先跳出填寫（沒填不能匯出），下方顯示「收銀裝置：&lt;名稱&gt;」；要開 iCloud 雲碟（整個 App 的備份綁 Apple ID），沒開時跳說明；整個 App 產生 <code>Tilli-&lt;裝置名稱&gt;-all-yyyyMMdd_HHmmss.tilli</code>（手機所在地時間），跳分享面板；分享完成後跳「匯出成功」。換手機用備份覆蓋或 iPhone 快速開始（spec §9.6）。</li><li>「從檔案選擇」一個 <code>.tilli</code>：先在背景讀檔與解碼（按鈕顯示讀取中），再開匯入流程。App 內不列備份清單；說明文字寫出自動備份（iCloud 雲碟 › Tilli）與還原前備份（我的 iPhone › Tilli）的位置，並顯示上次還原前備份的檔名。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><code>匯入備份</code></dd>
     <dt>ViewModel</dt><dd><code>BackupViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupStore</code> <code>OwnershipTransfer</code> <code>Persistence</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupStore</code> <code>Persistence</code></dd>
     
   </dl>
 </article>
 <article class="card" id="page-ImportFlowView">
   <header><h3>匯入備份</h3><code class="type">ImportFlowView</code></header>
   <div class="desc"><p>匯入 <code>.tilli</code> 檔的流程視窗（從備份與還原，或從其他 App 點開 <code>.tilli</code>，冷啟動也可）。檔案先在背景讀取與解碼（從其他 App 點開時畫面中間顯示讀取中），視窗拿到的是解碼好的內容或錯誤。</p>
-<ul><li>先顯示檔案資訊（整個 App／換機檔／場次名稱、來源裝置與時間、場次與交易數）。整個 App 的檔案只能「覆蓋」（下方說明要合併交易請用「匯出這個場次」）；單一場次檔可選「合併」或「覆蓋」。</li><li>覆蓋：先跳確認視窗。整個 App 列出會被取代的範圍，這台有、檔案沒有的場次與交易時加一行數量；單一場次寫明只換這個場次，這台有檔案裡沒有的交易時加一行筆數。換機檔覆蓋後場次改由這台管理。</li><li>合併：沒有確認清單，場次設定跟著擁有者、交易取聯集（spec §9.3）。</li><li>寫入前取消就不寫入；寫入前先備份目前資料（只存本機「檔案」App › 我的 iPhone › Tilli）。</li><li>結果：新增交易、商品數，擁有權提示（改由別台管理、另一台的設定沒採用、場次在這台已刪除），「賣超過庫存」「價格跟目前不同」提示（金額依場次幣別）；這台還沒設定收銀裝置名稱時提醒去設定。</li><li>讀不懂的檔案顯示「檔案無法讀取」，格式比 App 新顯示「請更新 App 後再匯入」。</li><li>各步驟畫面在 <code>ImportFlowSteps.swift</code>。</li></ul></div>
+<ul><li>還沒設定收銀裝置名稱時先跳出填寫，沒填不能匯入（取消就關掉流程）；存好後檔案資訊下方顯示「收銀裝置：&lt;名稱&gt;」。</li><li>先顯示檔案資訊（整個 App／場次名稱、來源裝置與時間、場次與交易數）。整個 App 的檔案只能「覆蓋」（下方說明要合併交易請用「匯出這個場次」）；單一場次檔可選「合併」或「覆蓋」。</li><li>覆蓋：先跳確認視窗。整個 App 列出會被取代的範圍，這台有、檔案沒有的場次與交易時加一行數量；單一場次寫明只換這個場次，這台有檔案裡沒有的交易時加一行筆數。整個 App 的備份只能還原到同一個 Apple ID 的手機，不行時直接顯示原因；還原後這台就是備份那台（spec §7.3、§9.6）。</li><li>合併：沒有確認清單，場次設定跟著擁有者、交易取聯集（spec §9.3）。</li><li>寫入前取消就不寫入；寫入前先備份目前資料（只存本機「檔案」App › 我的 iPhone › Tilli）。</li><li>結果：新增交易、商品數，場次在這台已刪除的提示，「賣超過庫存」「價格跟目前不同」提示（金額依場次幣別）。</li><li>讀不懂的檔案顯示「檔案無法讀取」，格式比 App 新顯示「請更新 App 後再匯入」。</li><li>各步驟畫面在 <code>ImportFlowSteps.swift</code>。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>備份與還原</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -689,7 +689,6 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDQRCodeEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
@@ -866,7 +865,6 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDQRCodeEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
@@ -956,7 +954,6 @@ a { color: var(--accent); }
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
-    CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventRepository[&quot;EventRepository&quot;]
@@ -994,7 +991,6 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDQRCodeEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
@@ -1096,7 +1092,6 @@ a { color: var(--accent); }
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
-    CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventRepository[&quot;EventRepository&quot;]
@@ -1122,7 +1117,6 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDQRCodeEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
@@ -1251,7 +1245,6 @@ a { color: var(--accent); }
     CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
-    OwnershipTransfer[&quot;OwnershipTransfer&quot;]
     Persistence[&quot;Persistence&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
@@ -1292,7 +1285,6 @@ a { color: var(--accent); }
   BackupViewModel --&gt; BackupExporter
   BackupViewModel --&gt; BackupFileIO
   BackupViewModel --&gt; BackupStore
-  BackupViewModel --&gt; OwnershipTransfer
   BackupViewModel --&gt; Persistence
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
@@ -1303,7 +1295,6 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDQRCodeEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
@@ -1311,7 +1302,6 @@ a { color: var(--accent); }
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
-  ImportFlowSteps --&gt; DeviceNameEditView
   ImportFlowSteps --&gt; ImportFlowViewModel
   ImportFlowView --&gt; BackupFileIO
   ImportFlowView --&gt; ImportFlowSteps
@@ -1340,8 +1330,6 @@ a { color: var(--accent); }
   MyView --&gt; QRCodeListView
   MyView --&gt; RecentlyDeletedView
   MyView --&gt; TilliProSheetView
-  OwnershipTransfer --&gt; CDEventEntity_CoreDataClass
-  OwnershipTransfer --&gt; CDQRCodeEntity_CoreDataClass
   PriceMismatchFinder --&gt; BackupSnapshot
   ProfileEditView --&gt; ProfileEditViewModel
   ProfileEditViewModel --&gt; UserRepository
@@ -1629,7 +1617,7 @@ a { color: var(--accent); }
     App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
     RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
     App-&gt;&gt;Repo: purgeExpiredDeletedImages()（.task）
-</pre></div></section><section class="seq" id="seq-07-backup-merge"><h2>備份與合併匯入</h2><p>擁有者「匯出這個場次」→ 用 AirDrop 傳給另一台 → 另一台點開 <code>.tilli</code> → 選合併 → 先備份目前資料 → 一次存檔寫入 → 結果畫面。合併沒有確認清單：場次設定整份跟著擁有者（<code>BackupMerger.adoptsIncoming</code>）， 交易等流水帳取聯集（spec §9.3）。整個 App 的檔案只能覆蓋：確認視窗後呼叫 <code>BackupImporter.overwrite</code>； 單一場次檔也可以覆蓋（<code>overwriteEvent</code>）。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-07-backup-merge"><h2>備份與合併匯入</h2><p>擁有者「匯出這個場次」→ 用 AirDrop 傳給另一台 → 另一台點開 <code>.tilli</code> → 選合併 → 先備份目前資料 → 一次存檔寫入 → 結果畫面。合併沒有確認清單：場次設定整份跟著擁有者（<code>BackupMerger.adoptsIncoming</code>；管理權固定，擁有者不會因為合併改變）， 交易等流水帳取聯集（spec §9.3）。整個 App 的檔案只能覆蓋：確認視窗後呼叫 <code>BackupImporter.overwrite</code>； 整個 App 只能還原到同一個 Apple ID 的手機（<code>RestoreCheck</code>），還原後這台的裝置 ID 換成備份裡的（<code>DeviceIdentity.adopt</code>）。 單一場次檔也可以覆蓋（<code>overwriteEvent</code>）。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor A as 擁有者
     participant ExportEventView
     participant ExportEventViewModel
@@ -1648,6 +1636,7 @@ a { color: var(--accent); }
 
     A-&gt;&gt;ExportEventView: 場次 ⋯ → 匯出這個場次，勾選收款碼，按「匯出」
     ExportEventView-&gt;&gt;ExportEventViewModel: makeFile()
+    Note over ExportEventViewModel: 還沒設定收銀裝置名稱 → 先填（沒填不能匯出）
     ExportEventViewModel-&gt;&gt;BackupExporter: snapshot(scope: .event(id), qrCodeIds)
     BackupExporter-&gt;&gt;DB: 讀場次、類別、商品、全部流水帳、勾選的收款碼（帶擁有者、這台的裝置 ID）
     ExportEventViewModel-&gt;&gt;BackupCodec: 背景 encode → 暫存檔 Tilli-&lt;場次&gt;-yyyyMMdd_HHmmss.tilli
@@ -1662,15 +1651,16 @@ a { color: var(--accent); }
     OpenedFileViewModel-&gt;&gt;BackupCodec: 背景 decode → ImportFileRequest（快照或錯誤）
     TilliApp-&gt;&gt;ImportFlowView: 開啟匯入視窗
     ImportFlowView-&gt;&gt;ImportFlowViewModel: init(decoded)（壞檔／格式太新 → 顯示錯誤，不寫入）
+    Note over ImportFlowView: 還沒設定收銀裝置名稱 → 先填（沒填不能匯入）
     B-&gt;&gt;ImportFlowView: 選「合併」（只有單一場次檔有這個選項）
     ImportFlowViewModel-&gt;&gt;BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；只寫本機）
     ImportFlowViewModel-&gt;&gt;BackupImporter: mergeEvent(snapshot, eventId)
     BackupImporter-&gt;&gt;BackupMerger: adoptsIncoming(這台的擁有者, 檔案的擁有者, 匯出那台)
-    BackupImporter-&gt;&gt;DB: 採用檔案 → 寫場次設定與擁有者（保留這台排過的順序）；否則只補缺的；流水帳取聯集；收款碼照 §9.3b；重算庫存；一次存檔（失敗 rollback）
+    BackupImporter-&gt;&gt;DB: 採用檔案 → 寫場次設定（擁有者不變，保留這台排過的順序）；否則只補缺的；流水帳取聯集；收款碼照 §9.3b；重算庫存；一次存檔（失敗 rollback）
     BackupImporter-&gt;&gt;SharedEventRegistry: markShared
-    BackupImporter--&gt;&gt;ImportFlowViewModel: MergeReport（新增筆數、超賣、價格不同、擁有權提示）
+    BackupImporter--&gt;&gt;ImportFlowViewModel: MergeReport（新增筆數、超賣、價格不同、場次已刪除提示）
     Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼、個人資料重新載入
-    ImportFlowView--&gt;&gt;B: 結果：新增交易／商品數、擁有權提示、賣超過庫存、價格跟目前不同
+    ImportFlowView--&gt;&gt;B: 結果：新增交易／商品數、場次已刪除提示、賣超過庫存、價格跟目前不同
 </pre></div></section>
   </section>
 </main>

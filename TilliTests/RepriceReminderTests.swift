@@ -2,7 +2,7 @@
 //  RepriceReminderTests.swift
 //  TilliTests
 //
-//  共用中場次的改價提醒（spec §7.4）：只有改了會影響收款金額的設定才提醒，
+//  共用中場次的改價提醒：只有改了會影響收款金額的設定才提醒，
 //  提醒在表單關閉後才由上一頁顯示。
 //
 
@@ -43,7 +43,7 @@ final class RepriceReminderTests: XCTestCase {
 
     // MARK: - 商品單價
 
-    func testPriceChangeOnSharedEventShowsReminder_94() {
+    func testPriceChangeOnSharedEventShowsReminder() {
         let event = sharedEvent()
         let product = ProductModel.mock(eventId: event.id, price: 60)
         let vm = productVM(event: event, product: product)
@@ -53,7 +53,7 @@ final class RepriceReminderTests: XCTestCase {
         XCTAssertTrue(vm.repriceReminderNeeded(for: edited))
     }
 
-    func testRenameOrStockChangeDoesNotShowReminder_94() {
+    func testRenameOrStockChangeDoesNotShowReminder() {
         let event = sharedEvent()
         let product = ProductModel.mock(eventId: event.id, price: 60, stock: 10)
         let vm = productVM(event: event, product: product)
@@ -65,7 +65,7 @@ final class RepriceReminderTests: XCTestCase {
         XCTAssertFalse(vm.repriceReminderNeeded(for: edited))
     }
 
-    func testNewProductOnSharedEventDoesNotShowReminder_94() {
+    func testNewProductOnSharedEventDoesNotShowReminder() {
         let event = sharedEvent()
         let vm = AddNewProductViewModel(event: event)
         vm.sharedDefaults = defaults
@@ -74,7 +74,7 @@ final class RepriceReminderTests: XCTestCase {
         XCTAssertFalse(vm.repriceReminderNeeded(for: ProductModel.mock(eventId: event.id, price: 60)))
     }
 
-    func testUnsharedEventNeverShowsReminder_94() {
+    func testUnsharedEventNeverShowsReminder() {
         let event = EventModel.mock(endDate: nil)   // 沒有共用紀錄
         let product = ProductModel.mock(eventId: event.id, price: 60)
         let vm = productVM(event: event, product: product)
@@ -97,7 +97,7 @@ final class RepriceReminderTests: XCTestCase {
         XCTAssertFalse(eventVM.repriceReminderNeeded(saved: eventVM.save()))
     }
 
-    func testEndedSharedEventDoesNotShowReminder_94() {
+    func testEndedSharedEventDoesNotShowReminder() {
         let calendar = Calendar.current
         let event = EventModel.mock(endDate: calendar.date(byAdding: .day, value: -1, to: now))
         SharedEventRegistry.markShared(event.id, at: now, defaults: defaults)
@@ -110,7 +110,7 @@ final class RepriceReminderTests: XCTestCase {
 
     // MARK: - 套餐／組合價格
 
-    func testBundlePriceChangeShowsReminderButRenameDoesNot_94() {
+    func testBundlePriceChangeShowsReminderButRenameDoesNot() {
         let event = sharedEvent()
         let product = ProductModel.mock(eventId: event.id, price: 60)
         let bundle = BundleModel.fixedMock(name: "套餐", price: 50, productIds: [product.id])
@@ -127,7 +127,7 @@ final class RepriceReminderTests: XCTestCase {
         XCTAssertTrue(vm.repriceReminderNeeded(for: repriced))
     }
 
-    func testNewBundleDoesNotShowReminder_94() {
+    func testNewBundleDoesNotShowReminder() {
         let event = sharedEvent()
         let product = ProductModel.mock(eventId: event.id, price: 60)
         let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, products: [product])
@@ -138,7 +138,7 @@ final class RepriceReminderTests: XCTestCase {
 
     // MARK: - 折扣
 
-    func testDiscountAddEditDeleteShowReminder_94() {
+    func testDiscountAddEditDeleteShowReminder() {
         let keep = DiscountModel.percentage(10)
         let drop = DiscountModel.amount(5)
         let event = sharedEvent(discounts: [keep, drop])
@@ -179,7 +179,7 @@ final class RepriceReminderTests: XCTestCase {
         return vm
     }
 
-    func testReminderOnlyPresentedAfterPendingIsReleased_94() {
+    func testReminderOnlyPresentedAfterPendingIsReleased() {
         let vm = inventoryVM(event: sharedEvent())
         vm.presentPendingRepriceReminder()
         XCTAssertFalse(vm.repriceReminderPending, "沒有待處理時不動作")
@@ -195,7 +195,7 @@ final class RepriceReminderTests: XCTestCase {
         XCTAssertFalse(vm.repriceReminderPending)
     }
 
-    func testDeletingBundleOnSharedEventQueuesReminder_94() {
+    func testDeletingBundleOnSharedEventQueuesReminder() {
         let shared = inventoryVM(event: sharedEvent())
         shared.noteBundleDeleted()
         XCTAssertTrue(shared.repriceReminderPending)

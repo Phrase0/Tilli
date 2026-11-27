@@ -19,18 +19,15 @@ struct EventModel: Identifiable, Codable, Hashable {
     var discounts: [DiscountModel] = [] // 場次可用的折扣選項
     var bundles: [BundleModel] = []     // 場次的組合與套餐
     var deletedAt: Date? = nil          // 軟刪除時間（nil 表示未刪除）
-    var ownership = Ownership()         // 擁有者（§9.2）；寫入 CoreData 由 Repository／匯入處理，`update(from:)` 不動它
+    var ownership = Ownership()         // 擁有者（建立它的那台）；寫入 CoreData 由 Repository／匯入處理，`update(from:)` 不動它
 
-    /// 這台能不能改這個場次的設定（spec §9.7）
+    /// 這台能不能改這個場次的設定（不是擁有者時只能收銀、作廢、排序）
     var isOwnedByThisDevice: Bool { ownership.isOwnedByThisDevice }
 
-    /// 不是這台擁有時，場次卡片上的標籤：「來自 X」；換機交出去的是「已交給新手機」
+    /// 不是這台擁有時，場次卡片上的標籤：「來自 X」
     var ownerLabel: String? {
         guard !isOwnedByThisDevice else { return nil }
-        guard let name = ownership.deviceName, !name.isEmpty else {
-            // 已交給新手機
-            return String.localized("ownershipHandedOver")
-        }
+        let name = ownership.deviceName ?? ""
         // 來自 %@
         return String.localized("ownershipFrom \(name)")
     }

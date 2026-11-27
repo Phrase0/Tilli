@@ -20,7 +20,7 @@ enum AutoBackupPolicy {
         return now.timeIntervalSince(lastBackupAt) >= minInterval
     }
 
-    /// 內容跟上次備份不同才備份（spec §7.1；匯入的資料也算得到）
+    /// 內容跟上次備份不同才備份（匯入的資料也算得到）
     static func hasChanged(contentHash: String, lastContentHash: String?) -> Bool {
         contentHash != lastContentHash
     }

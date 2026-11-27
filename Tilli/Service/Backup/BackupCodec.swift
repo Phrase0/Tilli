@@ -13,6 +13,8 @@ enum BackupError: Error, Equatable {
     case writeFailed
     /// 單一場次覆蓋：檔案裡沒有要覆蓋的那個場次（不寫入任何東西）
     case eventNotInFile
+    /// 整個 App 的備份不能還原到這台（不是同一個 Apple ID 等）
+    case restoreNotAllowed(RestoreCheck)
 }
 
 enum BackupCodec {

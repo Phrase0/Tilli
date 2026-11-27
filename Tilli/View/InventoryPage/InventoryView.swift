@@ -76,7 +76,7 @@ struct InventoryView: View {
             }
 
             // 場次內還沒有商品 → 直接新增商品；有商品後才能建套餐／組合，選單貼著 ＋ 彈出。
-            // 不是這台的場次不能新增（spec §9.7）
+            // 不是這台的場次不能新增商品、套餐
             if !viewModel.event.isOwnedByThisDevice {
                 EmptyView()
             } else if viewModel.hasAnyProduct {

@@ -2,8 +2,8 @@
 //  OwnershipTests.swift
 //  TilliTests
 //
-//  場次擁有者（spec §9.2、§9.6、§9.7；§12.1 第 100、101、110–113、115–117 項）：
-//  建立時記擁有者、不是擁有者時寫入被拒絕、換新手機、接手、刪除時還沒傳回的交易。
+//  場次擁有者：
+//  建立時記擁有者、不是擁有者時寫入被拒絕、整個 App 的備份綁 Apple ID 與還原後延續、刪除時還沒傳回的交易。
 //
 
 import XCTest
@@ -79,14 +79,9 @@ final class OwnershipTests: XCTestCase {
         return p
     }
 
-    // MARK: - 100、101
+    // MARK: - 建立時記擁有者
 
-    func testDeviceIdentityIsStable_101() {
-        DeviceIdentity.override = nil
-        XCTAssertEqual(DeviceIdentity.current, DeviceIdentity.current)
-    }
-
-    func testNewEventAndQRCodeOwnedByThisDevice_100() throws {
+    func testNewEventAndQRCodeOwnedByThisDevice() throws {
         let repository = EventRepository(container: container)
         let event = EventModel(title: "新場次", startDate: t0, endDate: nil, dateType: .single, categories: [],
                                createdAt: t0)
@@ -99,14 +94,14 @@ final class OwnershipTests: XCTestCase {
         XCTAssertEqual(qr.ownership.deviceId, me)
     }
 
-    func testRecordsWithoutOwnerTreatedAsThisDevice_100() {
+    func testRecordsWithoutOwnerTreatedAsThisDevice() {
         XCTAssertTrue(Ownership().isOwned(by: me))
         XCTAssertTrue(makeEvent(owner: nil).ownership.isOwnedByThisDevice)
     }
 
-    // MARK: - 115、116：不是擁有者時寫入被拒絕，排序只存這台
+    // MARK: - 不是擁有者時寫入被拒絕，排序只存這台
 
-    func testWritesRejectedWhenNotOwner_115() throws {
+    func testWritesRejectedWhenNotOwner() throws {
         let event = makeEvent(owner: other)
         let product = makeProduct(in: event)
         let bundle = BundleModel.fixedMock(name: "套餐", productIds: [product.id])
@@ -135,7 +130,7 @@ final class OwnershipTests: XCTestCase {
         XCTAssertEqual(event.title, "南港")
     }
 
-    func testReorderAllowedAndRememberedWhenNotOwner_116() throws {
+    func testReorderAllowedAndRememberedWhenNotOwner() throws {
         let event = makeEvent(owner: other)
         let product = makeProduct(in: event)
         let b1 = BundleModel.fixedMock(name: "一", productIds: [product.id])
@@ -172,82 +167,112 @@ final class OwnershipTests: XCTestCase {
         XCTAssertFalse(QRCodeEditViewModel(code: QRCodeModel(entity: entity)).isEditable)
     }
 
-    // MARK: - 111、112：換新手機
+    // MARK: - 整個 App 的備份綁 Apple ID，還原就是那台手機
 
-    func testHandOverGivesOwnedRecordsToTransferCode_111() throws {
-        let mine = makeEvent(owner: me)
-        let helperCopy = makeEvent(owner: other, title: "幫手場次")
-        let qr = CDQRCodeEntity(context: context)
-        qr.update(from: QRCodeModel(name: "碼", imageData: Data([1]), createdAt: t0), context: context)
-        try context.save()
-        let code = UUID()
-
-        XCTAssertTrue(OwnershipTransfer.handOver(to: code, context: context, now: t0, defaults: defaults))
-
-        XCTAssertEqual(mine.ownerDeviceId, code)
-        XCTAssertNil(mine.ownerDeviceName, "顯示「已交給新手機」")
-        XCTAssertEqual(qr.ownerDeviceId, code)
-        XCTAssertEqual(helperCopy.ownerDeviceId, other, "別台的場次不動")
-        XCTAssertEqual(OwnershipLocalState.claimableEventIds(defaults: defaults), [mine.id], "沒換成可以拿回來")
-        XCTAssertEqual(EventModel(entity: mine).ownerLabel, String.localized("ownershipHandedOver"))
-    }
-
-    func testOverwriteWithTransferFileMakesThisDeviceOwner_112() throws {
-        // 舊手機產生換機檔
+    /// 舊手機（other）擁有「南港」與收款碼；匯出整個 App
+    private func exportOldPhoneBackup(accountCode: UUID?) throws -> (file: BackupSnapshot, eventId: UUID) {
         DeviceIdentity.override = other
+        let account = AccountIdentity.override
         let source = TestStore.makeInMemoryContainer().viewContext
-        let event = CDEventEntity(context: source)
-        event.id = UUID()
-        event.title = "南港"
-        event.startDate = t0
-        event.dateType = EventDateType.single.rawValue
-        event.createdAt = t0
-        event.currency = "TWD"
-        try source.save()
-        let code = UUID()
-        let file = try BackupExporter.snapshot(scope: .full, context: source, deviceName: "舊手機",
-                                               appVersion: "1", now: t0, transferCode: code)
-        XCTAssertEqual(file.events.first?.owner.deviceId, code)
-
-        // 新手機覆蓋
-        DeviceIdentity.override = me
-        let now = t0.addingTimeInterval(100)
-        try BackupImporter.overwrite(with: file, context: context, now: now, defaults: defaults)
-
-        let stored = try XCTUnwrap(try context.fetch(CDEventEntity.fetchRequest()).first)
-        XCTAssertEqual(stored.ownerDeviceId, me)
-        XCTAssertEqual(stored.ownerSince, now)
-        XCTAssertTrue(OwnershipLocalState.claimableEventIds(defaults: defaults).isEmpty)
-    }
-
-    /// 113：一般備份覆蓋後，別台擁有的場次可以接手；接手後擁有者換成這台
-    func testOverwriteWithNormalBackupMakesOthersClaimable_113() throws {
-        DeviceIdentity.override = other
-        let source = TestStore.makeInMemoryContainer().viewContext
-        let event = CDEventEntity(context: source)
-        event.id = UUID()
-        event.title = "南港"
-        event.startDate = t0
-        event.dateType = EventDateType.single.rawValue
-        event.createdAt = t0
-        event.currency = "TWD"
+        AccountIdentity.override = account
+        let e = CDEventEntity(context: source)
+        e.id = UUID()
+        e.title = "南港"
+        e.startDate = t0
+        e.dateType = EventDateType.single.rawValue
+        e.createdAt = t0
+        e.currency = "TWD"
+        e.ownership = Ownership(deviceId: other, deviceName: "舊手機", since: t0)
+        let qr = CDQRCodeEntity(context: source)
+        qr.update(from: QRCodeModel(name: "碼", imageData: Data([1]), createdAt: t0), context: source)
+        qr.ownership = Ownership(deviceId: other, deviceName: "舊手機", since: t0)
         try source.save()
         let file = try BackupExporter.snapshot(scope: .full, context: source, deviceName: "舊手機",
-                                               appVersion: "1", now: t0)
-
+                                               appVersion: "1", now: t0, accountCode: accountCode)
         DeviceIdentity.override = me
+        return (file, e.id)
+    }
+
+    private func storedEvent(_ id: UUID) throws -> CDEventEntity {
+        let request = CDEventEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+        return try XCTUnwrap(try context.fetch(request).first)
+    }
+
+    func testDeviceIdentityStoredInDefaultsAndAdoptedOnRestore() {
+        DeviceIdentity.override = nil
+        defer { DeviceIdentity.override = me }
+        let first = DeviceIdentity.current(defaults: defaults)
+        XCTAssertEqual(DeviceIdentity.current(defaults: defaults), first, "第一次產生後固定")
+        DeviceIdentity.adopt(other, defaults: defaults)
+        XCTAssertEqual(DeviceIdentity.current(defaults: defaults), other)
+    }
+
+    func testFullRestoreBecomesSourceDevice() throws {
+        let account = UUID()
+        AccountIdentity.override = [account]
+        defer { AccountIdentity.override = [] }
+        let (file, eventId) = try exportOldPhoneBackup(accountCode: account)
+
         try BackupImporter.overwrite(with: file, context: context, now: t0, defaults: defaults)
-        XCTAssertEqual(OwnershipLocalState.claimableEventIds(defaults: defaults), [event.id])
 
-        let repository = EventRepository(container: container)
-        XCTAssertTrue(repository.claimOwnership(eventIds: [event.id], now: t0.addingTimeInterval(50), defaults: defaults))
-        let stored = try XCTUnwrap(try context.fetch(CDEventEntity.fetchRequest()).first)
-        XCTAssertEqual(stored.ownerDeviceId, me)
-        XCTAssertTrue(OwnershipLocalState.claimableEventIds(defaults: defaults).isEmpty)
+        XCTAssertEqual(DeviceIdentity.current, other, "這台變成備份那台")
+        XCTAssertTrue(try storedEvent(eventId).ownership.isOwnedByThisDevice, "不用回答問題就能改")
+        let qr = try XCTUnwrap(try context.fetch(CDQRCodeEntity.fetchRequest()).first)
+        XCTAssertTrue(qr.ownership.isOwnedByThisDevice)
     }
 
-    /// 113：場次檔合併來的（幫手）不能接手
-    func testMergedEventIsNotClaimable_113() throws {
+    func testFullRestoreRefusedUnlessSameAppleID() throws {
+        let cases: [(file: UUID?, here: Set<UUID>, expected: RestoreCheck)] = [
+            (UUID(), [UUID()], .differentAccount),
+            (UUID(), [], .thisDeviceUnverified),
+            (nil, [UUID()], .sourceHasNoAccount),
+        ]
+        defer { AccountIdentity.override = [] }
+        let mine = makeEvent(owner: me, title: "我的場次")
+        try context.save()
+        for c in cases {
+            AccountIdentity.override = c.here
+            let (file, _) = try exportOldPhoneBackup(accountCode: c.file)
+            XCTAssertThrowsError(try BackupImporter.overwrite(with: file, context: context, now: t0, defaults: defaults)) {
+                XCTAssertEqual($0 as? BackupError, .restoreNotAllowed(c.expected))
+            }
+            XCTAssertEqual(DeviceIdentity.current, me, "裝置 ID 不變")
+            XCTAssertEqual(try context.fetch(CDEventEntity.fetchRequest()).map(\.title), [mine.title], "什麼都不寫")
+        }
+    }
+
+    /// 這台自己匯出的備份（例如還原前備份）沒有帳號代碼也能還原
+    func testOwnBackupRestorableWithoutAccount() throws {
+        _ = makeEvent(owner: me)
+        try context.save()
+        let file = try BackupExporter.snapshot(scope: .full, context: context, deviceName: "我",
+                                               appVersion: "1", now: t0, accountCode: nil)
+        XCTAssertNoThrow(try BackupImporter.overwrite(with: file, context: context, now: t0, defaults: defaults))
+    }
+
+    /// 單一場次覆蓋：這台已有這個場次時，擁有者維持這台記的（管理權固定，114）
+    func testOverwritingEventKeepsLocalOwner() throws {
+        for localOwner in [me, other] {
+            let eventId = makeEvent(owner: localOwner).id
+            try context.save()
+            var file = try BackupExporter.snapshot(scope: .event(eventId), context: context, deviceName: "x",
+                                                   appVersion: "1", now: t0)
+            let forger = UUID()
+            file.events[0].owner = Ownership(deviceId: forger, deviceName: "幫手", since: t0)
+            file.events[0].title = "改過"
+            file.manifest.deviceId = forger
+
+            try BackupImporter.overwriteEvent(with: file, eventId: eventId, incomingQRCodeIds: [], context: context,
+                                              now: t0, defaults: defaults)
+            let stored = try storedEvent(eventId)
+            XCTAssertEqual(stored.title, "改過")
+            XCTAssertEqual(stored.ownerDeviceId, localOwner)
+        }
+    }
+
+    /// 場次檔合併來的（幫手）：只能收銀，標「來自 X」
+    func testMergedEventFromOtherDeviceIsReadOnly() throws {
         DeviceIdentity.override = other
         let source = TestStore.makeInMemoryContainer().viewContext
         let event = CDEventEntity(context: source)
@@ -271,14 +296,12 @@ final class OwnershipTests: XCTestCase {
         vm.load()
         let model = try XCTUnwrap(vm.events.first)
         XCTAssertFalse(model.isOwnedByThisDevice)
-        XCTAssertFalse(vm.canClaim(model))
-        XCTAssertNil(vm.claimBanner)
         XCTAssertEqual(model.ownerLabel, String.localized("ownershipFrom \("老闆")"))
     }
 
-    // MARK: - 117
+    // MARK: - 刪除別台的場次時還沒傳回的交易
 
-    func testUnsentTransactionCountSinceLastShare_117() throws {
+    func testUnsentTransactionCountSinceLastShare() throws {
         let event = makeEvent(owner: other)
         let product = makeProduct(in: event)
         func sale(at seconds: TimeInterval) {

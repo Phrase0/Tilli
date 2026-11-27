@@ -145,33 +145,7 @@ class EventsViewModel: ObservableObject {
         load()
     }
 
-    // MARK: - 擁有者（spec §9.6、§9.7）
-
-    /// 場次「⋯」有沒有「改由這台管理」：不是這台的，且是整個 App 覆蓋來的或這台交出去的
-    func canClaim(_ event: EventModel) -> Bool {
-        !event.isOwnedByThisDevice && OwnershipLocalState.claimableEventIds(defaults: defaults).contains(event.id)
-    }
-
-    func claim(_ event: EventModel) {
-        eventRepository?.claimOwnership(eventIds: [event.id], defaults: defaults)
-        load()
-    }
-
-    /// 場次頁上方的「N 個場次來自 X」提示：用備份還原後、別台擁有、可以接手的場次（換機交出去的不算）
-    var claimBanner: (count: Int, ownerName: String)? {
-        let claimable = events.filter { canClaim($0) && !($0.ownership.deviceName ?? "").isEmpty }
-        guard let first = claimable.first else { return nil }
-        return (claimable.count, first.ownership.deviceName ?? "")
-    }
-
-    /// 「全部改由這台管理」：提示裡的場次，以及可以接手的收款碼
-    func claimAll() {
-        let ids = Set(events.filter { canClaim($0) && !($0.ownership.deviceName ?? "").isEmpty }.map(\.id))
-        eventRepository?.claimOwnership(eventIds: ids,
-                                         qrCodeIds: OwnershipLocalState.claimableQRCodeIds(defaults: defaults),
-                                         defaults: defaults)
-        load()
-    }
+    // MARK: - 擁有者（不是擁有者時只能收銀、作廢、排序、匯出、刪自己的副本）
 
     /// 刪除別台的場次時，上次匯出或匯入之後才收的交易筆數（還沒傳回擁有者）
     func unsentTransactionCount(for event: EventModel) -> Int {

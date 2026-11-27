@@ -691,7 +691,7 @@ class AddEventViewModel: ObservableObject {
         return (minDate, maxDate)
     }
 
-    // MARK: - 共用中場次的改價提醒（spec §7.4）
+    // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）
 
     /// `save()` 之後：場次共用中，且這次新增、修改或刪除了折扣。表單關閉後由場次列表負責顯示提醒。
     @Published var showsRepriceReminder = false

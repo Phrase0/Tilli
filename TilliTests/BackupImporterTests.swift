@@ -3,7 +3,6 @@
 //  TilliTests
 //
 //  匯入寫入：覆蓋（整個 App／單一場次）與合併，一次存檔、失敗全部撤回。
-//  測試名稱的編號對應 spec §12.1。
 //
 
 import XCTest
@@ -219,7 +218,7 @@ final class BackupImporterTests: XCTestCase {
 
     // MARK: - 覆蓋（整個 App）
 
-    func testOverwriteRoundTripIsIdentical_45_75() throws {
+    func testOverwriteRoundTripIsIdentical() throws {
         let source = TestStore.makeInMemoryContainer().viewContext
         populateEverything(source)
         let file = try BackupCodec.encode(export(source))
@@ -233,7 +232,7 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertFalse(context.hasChanges)
     }
 
-    func testOverwriteLeavesNothingFromBefore_76() throws {
+    func testOverwriteLeavesNothingFromBefore() throws {
         let oldBundle = BundleModel.fixedMock(name: "舊套餐")
         let old = makeEvent(context, title: "舊場次", bundles: [oldBundle])
         let oldCategory = makeCategory(context, event: old, name: "舊刪除", deletedAt: t0)
@@ -259,7 +258,7 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertNil(BundleImageStore.data(for: oldBundle.id), "舊的套餐照片檔已刪除")
     }
 
-    func testOverwriteAllowedWhenDeviceHasData_77c() throws {
+    func testOverwriteAllowedWhenDeviceHasData() throws {
         populateEverything(context)
         try context.save()
         let source = TestStore.makeInMemoryContainer().viewContext
@@ -278,8 +277,8 @@ final class BackupImporterTests: XCTestCase {
 
     // MARK: - 合併
 
-    /// 103：幫手收到擁有者的檔：刪除、永久刪除、改名、復原都直接照擁有者的
-    func testMergeAdoptsOwnersSettings_103() throws {
+    /// 幫手收到擁有者的檔：刪除、永久刪除、改名、復原都直接照擁有者的
+    func testMergeAdoptsOwnersSettings() throws {
         let ownerDevice = UUID()
         let e1 = makeEvent(context, title: "E1")
         e1.ownership = Ownership(deviceId: ownerDevice, deviceName: "老闆", since: t0)
@@ -303,8 +302,8 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertFalse(context.hasChanges)
     }
 
-    /// 104：這台是擁有者，幫手傳回的檔改了設定：不採用
-    func testMergeKeepsOwnSettingsWhenFileFromHelper_104() throws {
+    /// 這台是擁有者，幫手傳回的檔改了設定：不採用
+    func testMergeKeepsOwnSettingsWhenFileFromHelper() throws {
         let e = makeEvent(context, title: "南港")
         let p = makeProduct(context, category: makeCategory(context, event: e), price: 70)
         var incoming = try export(context, .event(e.id))
@@ -361,7 +360,7 @@ final class BackupImporterTests: XCTestCase {
                                                               difference: 10, currency: .twd)])
     }
 
-    func testEventImportSetsLastUsedQRCode_79() throws {
+    func testEventImportSetsLastUsedQRCode() throws {
         let e = makeEvent(context, title: "南港")
         var incoming = try export(context, .event(e.id))
         let first = QRCodeModel(name: "老闆的碼", sortOrder: 0, createdAt: t0)
@@ -374,7 +373,7 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertEqual(Set(try fetch(CDQRCodeEntity.self).map(\.id)), [first.id, second.id])
     }
 
-    func testEventImportMarksEventShared_93() throws {
+    func testEventImportMarksEventShared() throws {
         let e = makeEvent(context, title: "南港")
         let incoming = try export(context, .event(e.id))
 
@@ -408,7 +407,7 @@ final class BackupImporterTests: XCTestCase {
 
     // MARK: - 覆蓋（單一場次）
 
-    func testEventOverwriteReplacesOnlyThatEvent_77() throws {
+    func testEventOverwriteReplacesOnlyThatEvent() throws {
         let oldBundle = BundleModel.fixedMock(name: "舊套餐")
         let nangang = makeEvent(context, title: "南港", bundles: [oldBundle])
         let oldCategory = makeCategory(context, event: nangang)
@@ -473,7 +472,7 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertFalse(context.hasChanges)
     }
 
-    func testEventOverwriteReplacesDeletedEventToo_77() throws {
+    func testEventOverwriteReplacesDeletedEventToo() throws {
         let e = makeEvent(context, title: "南港", deletedAt: t0)
         makeCategory(context, event: e, deletedAt: t0, deletedWithEvent: true)
         try context.save()
@@ -491,7 +490,7 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertTrue(try fetch(CDCategoryEntity.self).isEmpty)
     }
 
-    func testEventOverwriteAddsWhenEventMissing_77b() throws {
+    func testEventOverwriteAddsWhenEventMissing() throws {
         let other = makeEvent(context, title: "內湖")
         try context.save()
 
@@ -547,7 +546,7 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertNotNil(try event(e.id), "什麼都不刪")
     }
 
-    func testLocalOnlyTransactionCount_77b() throws {
+    func testLocalOnlyTransactionCount() throws {
         let e = makeEvent(context, title: "南港")
         let c = makeCategory(context, event: e)
         let p = makeProduct(context, category: c)
@@ -566,10 +565,10 @@ final class BackupImporterTests: XCTestCase {
                                                                 context: context), 2)
     }
 
-    // MARK: - 單一場次覆蓋的收款碼（R14）
+    // MARK: - 單一場次覆蓋的收款碼
 
-    /// 109：收款碼跟著擁有者：擁有者匯出的才更新；這台刪掉的再加回來；這台的不刪
-    func testEventImportQRCodesFollowOwner_109() throws {
+    /// 收款碼跟著擁有者：擁有者匯出的才更新；這台刪掉的再加回來；這台的不刪
+    func testEventImportQRCodesFollowOwner() throws {
         let e = makeEvent(context, title: "南港")
         let ownerDevice = UUID()
         let deleted = makeQRCode(context, name: "已刪的碼", deleted: true)
@@ -597,7 +596,7 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertEqual(codes.count, 3)
     }
 
-    /// R18：單一場次覆蓋帶進來的新收款碼也接在這台的收款碼後面
+    /// 單一場次覆蓋帶進來的新收款碼也接在這台的收款碼後面
     func testEventOverwriteAppendsNewQRCodesAfterLocal() throws {
         let e = makeEvent(context, title: "南港")
         makeQRCode(context, name: "我的 0", sortOrder: 0)
@@ -618,7 +617,7 @@ final class BackupImporterTests: XCTestCase {
 
     // MARK: - 失敗
 
-    func testFailureRollsBackEverything_78() throws {
+    func testFailureRollsBackEverything() throws {
         let keptBundle = BundleModel.fixedMock(name: "原本的套餐")
         let e = makeEvent(context, title: "南港", bundles: [keptBundle])
         let c = makeCategory(context, event: e)

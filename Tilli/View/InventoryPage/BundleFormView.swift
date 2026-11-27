@@ -43,15 +43,17 @@ struct BundleFormView: View {
                 // 請輸入名稱
                 TextField("bundleFormNamePlaceholder", text: $viewModel.name)
                     .focused($focusedField, equals: .name)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .price }
+                    // 名稱下面接著是勾選商品，按完成收起鍵盤
+                    .submitLabel(.done)
+                    .onSubmit { focusedField = nil }
 
                 if let error = viewModel.nameError {
                     errorLabel(error)
                 }
             }
 
-            priceSection
+            // 順序（使用者 2026-11-26）：套餐＝名稱、成員、價格；組合＝名稱、候選商品、任選幾個、價格
+            productSection
 
             if !isFixed {
                 Section {
@@ -62,7 +64,7 @@ struct BundleFormView: View {
                 }
             }
 
-            productSection
+            priceSection
         }
         .navigationTitle(navigationTitle)
         .toolbar {

@@ -119,7 +119,7 @@ class EventRepository: ObservableObject {
             print("saveBundles: event not found")
             return false
         }
-        // 不是擁有者時只能改排序（spec §9.7），內容有變就拒絕；只改排序時記為這台排過
+        // 不是擁有者時只能改排序，內容有變就拒絕；只改排序時記為這台排過
         let ownedHere = entity.ownership.isOwnedByThisDevice
         if !ownedHere {
             func ignoringOrder(_ list: [BundleModel]) -> [UUID: BundleModel] {
@@ -164,7 +164,7 @@ class EventRepository: ObservableObject {
                 print("Event not found for update")
                 return
             }
-            // 不是擁有者不能改場次設定（spec §9.7）：只拒絕
+            // 不是擁有者不能改場次設定：只拒絕
             guard entity.ownership.isOwnedByThisDevice else {
                 print("updateEvent: 不是擁有者，不能改場次設定")
                 return
@@ -283,27 +283,6 @@ class EventRepository: ObservableObject {
     ///
     /// 場次、底下尚未刪除的類別與商品標上 `deletedAt`（類別、商品另標 `deletedWithEvent`）。
     /// 交易、作廢紀錄、庫存異動、商品圖片與套餐照片檔都保留（照片檔由啟動時的清理依 30 天規則處理）。
-    /// 改由這台管理（spec §9.6）：場次與可接手的收款碼擁有者換成這台、`ownerSince` = 現在，從可接手清單拿掉。
-    /// 存檔失敗回傳 false 並撤回。
-    @discardableResult
-    func claimOwnership(eventIds: Set<UUID>, qrCodeIds: Set<UUID> = [], now: Date = Date(),
-                        defaults: UserDefaults = .standard) -> Bool {
-        let mine = Ownership.thisDevice(since: now, deviceName: DeviceName.current(defaults: defaults))
-        let eventRequest: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        eventRequest.predicate = NSPredicate(format: "id IN %@", Array(eventIds))
-        for event in (try? context.fetch(eventRequest)) ?? [] { event.ownership = mine }
-        if !qrCodeIds.isEmpty {
-            let qrRequest: NSFetchRequest<CDQRCodeEntity> = CDQRCodeEntity.fetchRequest()
-            qrRequest.predicate = NSPredicate(format: "id IN %@", Array(qrCodeIds))
-            for qrCode in (try? context.fetch(qrRequest)) ?? [] { qrCode.ownership = mine }
-        }
-        guard saveContext() else { return false }
-        OwnershipLocalState.removeClaimable(eventIds: eventIds, qrCodeIds: qrCodeIds, defaults: defaults)
-        fetchEvents()
-        NotificationCenter.default.post(name: .localDataDidChange, object: nil)
-        return true
-    }
-
     func deleteEvent(_ eventId: UUID, now: Date = Date()) {
         guard SoftDeleteOps.deleteEvent(eventId, now: now, in: context) else { return }
         if saveContext() {
@@ -311,7 +290,7 @@ class EventRepository: ObservableObject {
         }
     }
 
-    // MARK: - 最近刪除（會員功能，權限檢查於第 4 批加入）
+    // MARK: - 最近刪除（會員功能，目前還沒有權限檢查）
 
     /// 刪除未滿 30 天的場次，刪除時間新到舊
     func fetchRecentlyDeletedEvents(now: Date = Date()) -> [EventModel] {

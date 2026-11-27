@@ -3,12 +3,13 @@
 //  Tilli
 //
 //  把備份快照寫進 CoreData（備份匯入的唯一實作）。
-//  - `overwrite`：整個 App 覆蓋，清空所有 entity 與 BundleImages/ 後寫入快照（含已刪除的）。
-//    換機檔的場次與收款碼改由這台管理；其他別台擁有的記為可「改由這台管理」（spec §9.6）
-//  - `overwriteEvent`：單一場次覆蓋，只取代同 id 的場次（含已刪除的）與底下的資料；收款碼照 §9.3b；
-//    個人資料與其他場次不動
-//  - `mergeEvent`：單一場次合併（spec §9.3）：流水帳取聯集；場次設定整份採用擁有者那邊（`BackupMerger.adoptsIncoming`）；
-//    收款碼照 §9.3b；庫存走 StockRecalculator
+//  - `overwrite`：整個 App 覆蓋，只能還原到同一個 Apple ID 的手機（或這台自己匯出的，`RestoreCheck`）；
+//    清空所有 entity 與 BundleImages/ 後寫入快照（含已刪除的），這台的裝置 ID 換成備份裡的（新手機就是原本那台）
+//  - `overwriteEvent`：單一場次覆蓋，只取代同 id 的場次（含已刪除的）與底下的資料；這台已有的場次擁有者不變；
+//    收款碼只新增或更新、不刪；個人資料與其他場次不動
+//  - `mergeEvent`：單一場次合併：流水帳取聯集；場次設定整份採用某一邊（`BackupMerger.adoptsIncoming`）；
+//    收款碼只新增或更新、不刪；庫存走 StockRecalculator
+//  管理權固定：檔案裡沒有擁有者資料的視為匯出那台擁有；這台已有的場次與收款碼，擁有者不會被檔案改掉。
 //  三者都是「全部寫進 context → 一次 save()」；任何錯誤 rollback 並 throw `BackupError.writeFailed`。
 //  套餐照片檔、UserDefaults 的紀錄、`localDataDidChange` 都在存檔成功後才處理。
 //  呼叫前 context 不應有未存的變更（失敗時會一起被 rollback，成功時會一起存檔）。
@@ -48,38 +49,21 @@ enum BackupImporter {
 
     // MARK: - 覆蓋（整個 App）
 
+    /// 不是同一個 Apple ID 等不能還原時 throw `BackupError.restoreNotAllowed`，什麼都不寫。
     static func overwrite(with s: BackupSnapshot, context: NSManagedObjectContext,
                           now: Date = Date(), defaults: UserDefaults = .standard) throws {
-        let me = DeviceIdentity.current
-        let myName = DeviceName.current(defaults: defaults)
-        var claimableEvents = Set<UUID>()
-        var claimableQRCodes = Set<UUID>()
-
+        let check = restoreCheck(s, defaults: defaults)
+        guard check == .allowed else { throw BackupError.restoreNotAllowed(check) }
         try commit(context) {
             for name in allEntityNames {
                 let request = NSFetchRequest<NSManagedObject>(entityName: name)
                 request.includesPropertyValues = false
                 for object in try context.fetch(request) { context.delete(object) }
             }
-            let writer = try Writer(context: context, loadExisting: false)
+            let writer = try Writer(context: context, loadExisting: false, fileDeviceId: s.manifest.deviceId)
             try writer.write(s)
             if let profile = s.profile {
                 CDUserProfileEntity(context: context).update(from: profile)
-            }
-            let mine = Ownership.thisDevice(since: now, deviceName: myName)
-            for event in writer.events.values {
-                if let code = s.manifest.transferCode, event.ownerDeviceId == code {
-                    event.ownership = mine
-                } else if !event.ownership.isOwned(by: me) {
-                    claimableEvents.insert(event.id)
-                }
-            }
-            for qrCode in writer.qrCodes.values {
-                if let code = s.manifest.transferCode, qrCode.ownerDeviceId == code {
-                    qrCode.ownership = mine
-                } else if !qrCode.ownership.isOwned(by: me) {
-                    claimableQRCodes.insert(qrCode.id)
-                }
             }
         }
 
@@ -89,8 +73,15 @@ enum BackupImporter {
         }
         writeBundleImages(s.bundleImages)
         OwnershipLocalState.reset(defaults: defaults)
-        OwnershipLocalState.setClaimable(eventIds: claimableEvents, qrCodeIds: claimableQRCodes, defaults: defaults)
+        if let id = s.manifest.deviceId { DeviceIdentity.adopt(id) }
         postDidChange()
+    }
+
+    /// 整個 App 的備份能不能還原到這台：這台自己匯出的，或這台認得備份的帳號代碼（同一個 Apple ID）
+    static func restoreCheck(_ s: BackupSnapshot, defaults: UserDefaults = .standard) -> RestoreCheck {
+        RestoreCheck.check(fileDeviceId: s.manifest.deviceId, fileAccount: s.manifest.accountCode,
+                           thisDevice: DeviceIdentity.current,
+                           thisAccounts: AccountIdentity.knownCodes(defaults: defaults))
     }
 
     /// 整個 App 覆蓋的確認視窗：這台有、檔案沒有的未刪除場次數與交易筆數
@@ -122,6 +113,8 @@ enum BackupImporter {
                                                   eventId as CVarArg, eventId as CVarArg)
             let events = try fetch(CDEventEntity.self, single, context)
             oldBundleIds = events.flatMap { $0.activeBundles.map(\.id) }
+            // 管理權固定：這台已有這個場次時，擁有者維持這台記的
+            let keptOwner = events.first?.ownership
             let doomed: [NSManagedObject] = events
                 + (try fetch(CDCategoryEntity.self, byEventIdOrRelation, context))
                 + (try fetch(CDProductEntity.self, byEventId, context))
@@ -130,9 +123,10 @@ enum BackupImporter {
                 + (try fetch(CDInventoryChangeEntity.self, byEventIdOrRelation, context))
             for object in doomed { context.delete(object) }
 
-            let writer = try Writer(context: context, loadExisting: true)
+            let writer = try Writer(context: context, loadExisting: true, fileDeviceId: s.manifest.deviceId)
             try writer.write(scoped)
-            writer.mergeQRCodes(s.qrCodes, fileDeviceId: s.manifest.deviceId)
+            if let keptOwner { writer.events[eventId]?.ownership = keptOwner }
+            writer.mergeQRCodes(s.qrCodes)
             StockRecalculator.recompute(productIds: Set(scoped.products.map(\.id)), in: context)
         }
 
@@ -171,12 +165,11 @@ enum BackupImporter {
         var oldBundleIds: [UUID] = []
 
         try commit(context) {
-            let writer = try Writer(context: context, loadExisting: true)
+            let writer = try Writer(context: context, loadExisting: true, fileDeviceId: fileDeviceId)
             let existingTransactionIds = writer.transactionIds
             let existingProductIds = Set(writer.products.keys)
             let local = writer.events[eventId]
-            let localOwner = local?.ownership
-            adopted = BackupMerger.adoptsIncoming(local: localOwner, incoming: record.owner,
+            adopted = BackupMerger.adoptsIncoming(local: local?.ownership, incoming: record.owner,
                                                   fileDeviceId: fileDeviceId, thisDevice: me)
             let eventName = adopted ? record.title : (local?.title ?? record.title)
 
@@ -184,22 +177,16 @@ enum BackupImporter {
                 oldBundleIds = local?.activeBundles.map(\.id) ?? []
                 let keepOrder = local != nil && OwnershipLocalState.isLocallyOrdered(eventId, defaults: defaults)
                 let order = keepOrder ? writer.sortOrders(eventId: eventId) : nil
+                let keptOwner = local?.ownership
                 try writer.write(scoped)
+                // 管理權固定：這台已有的場次，擁有者維持這台記的
+                if let keptOwner { writer.events[eventId]?.ownership = keptOwner }
                 if let order { try writer.restore(order, eventId: eventId) }
-                if let localOwner, localOwner.isOwned(by: me), !record.owner.isOwned(by: me) {
-                    report.notices.append(.ownershipMovedAway(eventName: eventName,
-                                                              ownerName: record.owner.deviceName ?? ""))
-                }
             } else {
                 // 設定維持這台的；這台缺的類別、商品補上（流水帳要接得上）
                 try writer.write(scoped, settingsOnlyIfMissing: true)
-                let incomingOwner = record.owner.deviceId ?? fileDeviceId
-                if let localOwner, localOwner.isOwned(by: me), incomingOwner != me,
-                   fileDeviceId != nil, fileDeviceId == incomingOwner {
-                    report.notices.append(.staleSettingsIgnored(eventName: eventName))
-                }
             }
-            writer.mergeQRCodes(s.qrCodes, fileDeviceId: fileDeviceId)
+            writer.mergeQRCodes(s.qrCodes)
 
             let productIds = Set(writer.products.values.filter { $0.eventId == eventId }.map(\.id))
             StockRecalculator.recompute(productIds: productIds, in: context)
@@ -294,6 +281,8 @@ enum BackupImporter {
 /// 關聯（類別→場次、商品→類別、交易與異動→場次）依快照的 id 接上；必填的關聯找不到時留空，存檔驗證會失敗。
 private final class Writer {
     let context: NSManagedObjectContext
+    /// 匯出那台的裝置 ID：檔案裡沒有擁有者資料的視為它擁有
+    let fileDeviceId: UUID?
     var events: [UUID: CDEventEntity] = [:]
     var categories: [UUID: CDCategoryEntity] = [:]
     var products: [UUID: CDProductEntity] = [:]
@@ -302,7 +291,7 @@ private final class Writer {
     var voidIds = Set<UUID>()
     var changeIds = Set<UUID>()
 
-    /// 這台排過的順序（不是擁有者時，擁有者的新版合併後保留，spec §9.7）
+    /// 這台排過的順序（不是擁有者時，擁有者的新版合併後保留）
     struct SortOrders {
         var categories: [UUID: Int16] = [:]
         var products: [UUID: Int16] = [:]
@@ -310,8 +299,9 @@ private final class Writer {
     }
 
     /// `loadExisting`：先讀這台已有的資料（context 內已標記刪除的不算）
-    init(context: NSManagedObjectContext, loadExisting: Bool) throws {
+    init(context: NSManagedObjectContext, loadExisting: Bool, fileDeviceId: UUID?) throws {
         self.context = context
+        self.fileDeviceId = fileDeviceId
         guard loadExisting else { return }
         func load<T: NSManagedObject>(_ type: T.Type) throws -> [T] {
             try context.fetch(NSFetchRequest<T>(entityName: String(describing: type))).filter { !$0.isDeleted }
@@ -372,7 +362,7 @@ private final class Writer {
         e.discountsData = try JSONEncoder().encode(r.discounts)
         e.deletedAt = r.deletedAt
         e.purgedAt = r.purgedAt
-        e.ownership = r.owner
+        e.ownership = filled(r.owner)
         events[r.id] = e
     }
 
@@ -410,15 +400,23 @@ private final class Writer {
     private func upsert(_ model: QRCodeModel) {
         let q = qrCodes[model.id] ?? CDQRCodeEntity(context: context)
         q.update(from: model, context: context)
-        q.ownership = model.ownership
+        q.ownership = filled(model.ownership)
         qrCodes[model.id] = q
     }
 
-    /// 單一場次檔帶來的收款碼（spec §9.3b）：
-    /// 這台沒有 → 新增，排在後面；這台刪掉的 → 再加回來（排在後面）；
-    /// 這台有 → 擁有者規則（`BackupMerger.adoptsIncoming`）判定採用檔案時才更新名稱、圖片、擁有者，排序不變。
+    /// 檔案裡沒有擁有者資料 → 匯出那台
+    private func filled(_ owner: Ownership) -> Ownership {
+        guard owner.deviceId == nil else { return owner }
+        var copy = owner
+        copy.deviceId = fileDeviceId
+        return copy
+    }
+
+    /// 單一場次檔帶來的收款碼：
+    /// 這台沒有 → 新增，排在後面；這台刪掉的 → 再加回來（排在後面），擁有者維持這台記的；
+    /// 這台有 → `BackupMerger.adoptsIncoming` 為真時才更新名稱、圖片，排序與擁有者不變。
     /// 這台的收款碼不刪。
-    func mergeQRCodes(_ incoming: [QRCodeModel], fileDeviceId: UUID?) {
+    func mergeQRCodes(_ incoming: [QRCodeModel]) {
         let me = DeviceIdentity.current
         let appended = BackupMerger.appendingNewQRCodes(
             incoming.filter { qrCodes[$0.id] == nil || qrCodes[$0.id]?.deletedAt != nil },
@@ -426,24 +424,18 @@ private final class Writer {
         let placed = Dictionary(appended.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for model in incoming {
             if let model = placed[model.id] {
-                let existing = qrCodes[model.id]
-                let keepOwner = existing.map {
-                    !BackupMerger.adoptsIncoming(local: $0.ownership, incoming: model.ownership,
-                                                 fileDeviceId: fileDeviceId, thisDevice: me)
-                } ?? false
-                let owner = existing?.ownership
+                let owner = qrCodes[model.id]?.ownership
                 var restored = model
                 restored.deletedAt = nil
                 upsert(restored)
-                if keepOwner, let owner { qrCodes[model.id]?.ownership = owner }
+                if let owner { qrCodes[model.id]?.ownership = owner }
                 continue
             }
             guard let existing = qrCodes[model.id],
-                  BackupMerger.adoptsIncoming(local: existing.ownership, incoming: model.ownership,
+                  BackupMerger.adoptsIncoming(local: existing.ownership, incoming: filled(model.ownership),
                                               fileDeviceId: fileDeviceId, thisDevice: me) else { continue }
             existing.name = model.name
             existing.imageData = model.imageData
-            existing.ownership = model.ownership
         }
     }
 

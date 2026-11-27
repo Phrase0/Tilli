@@ -3,7 +3,6 @@
 //  TilliTests
 //
 //  「匯出這個場次」：收款碼勾選清單與匯出檔。
-//  測試名稱的編號對應 spec §12.1。
 //
 
 import XCTest
@@ -25,6 +24,7 @@ final class ExportEventViewModelTests: XCTestCase {
         container = TestStore.makeInMemoryContainer()
         UserDefaults().removePersistentDomain(forName: suiteName)
         defaults = UserDefaults(suiteName: suiteName)
+        DeviceName.set("老闆", defaults: defaults)
     }
 
     override func tearDown() {
@@ -101,7 +101,7 @@ final class ExportEventViewModelTests: XCTestCase {
         XCTAssertNil(SharedEventRegistry.lastSharedAt(event.id, defaults: defaults))
     }
 
-    func testExportEventMarksEventSharedWhenShareCompleted_93() async throws {
+    func testExportEventMarksEventSharedWhenShareCompleted() async throws {
         let event = try makeEvent(title: "南港")
         let vm = makeViewModel(event, qrCodes: [])
         await vm.export()
@@ -113,7 +113,7 @@ final class ExportEventViewModelTests: XCTestCase {
         XCTAssertEqual(SharedEventRegistry.lastSharedAt(event.id, defaults: defaults), t0.addingTimeInterval(500))
     }
 
-    func testCancelledShareDoesNotMarkShared_93() async throws {
+    func testCancelledShareDoesNotMarkShared() async throws {
         let event = try makeEvent(title: "南港")
         let vm = makeViewModel(event, qrCodes: [])
         await vm.export()
@@ -132,5 +132,14 @@ final class ExportEventViewModelTests: XCTestCase {
         XCTAssertNil(vm.shareItem)
         XCTAssertEqual(vm.errorMessage, String.localized("exportEventNotFound"))
         XCTAssertNil(SharedEventRegistry.lastSharedAt(ghost.id, defaults: defaults))
+    }
+
+    /// 還沒設定收銀裝置名稱：先跳出填寫，不產生檔案
+    func testExportRequiresDeviceName() async throws {
+        defaults.removeObject(forKey: DeviceName.defaultsKey)
+        let vm = makeViewModel(try makeEvent(title: "南港"), qrCodes: [])
+        await vm.export()
+        XCTAssertTrue(vm.showDeviceNamePrompt)
+        XCTAssertNil(vm.shareItem)
     }
 }

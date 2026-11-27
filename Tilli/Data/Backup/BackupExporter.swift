@@ -7,8 +7,8 @@
 //  - .event(id)：該場次與它的類別、商品（含已刪除）、全部交易／作廢／庫存異動、
 //    該場次的套餐照片、qrCodeIds 指定的收款碼（依傳入順序，不存在的略過）；不含個人資料
 //  找不到指定的場次時，快照不含任何場次與資料。
-//  manifest 帶這台的裝置 ID；這台擁有的場次與收款碼，擁有者名稱寫成目前的收銀裝置名稱（spec §9.2）。
-//  `transferCode` 有值時是換機檔（spec §9.6）：這台擁有的場次與收款碼，擁有者寫成這個代碼。
+//  manifest 帶這台的裝置 ID；這台擁有的場次與收款碼，擁有者名稱寫成目前的收銀裝置名稱。
+//  整個 App 的 manifest 另帶帳號代碼（預設沒有就產生；沒開 iCloud 雲碟時為空），單一場次不帶。
 //
 
 import Foundation
@@ -18,18 +18,17 @@ enum BackupExporter {
 
     static func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [],
                          context: NSManagedObjectContext, deviceName: String,
-                         appVersion: String, now: Date, transferCode: UUID? = nil) throws -> BackupSnapshot {
+                         appVersion: String, now: Date,
+                         accountCode: @autoclosure () -> UUID? = AccountIdentity.exportCode()) throws -> BackupSnapshot {
         let device = DeviceIdentity.current
+        let isFull = scope == .full
         let manifest = BackupManifest(appVersion: appVersion, createdAt: now,
                                       deviceName: deviceName, scope: scope,
-                                      deviceId: device, transferCode: transferCode)
+                                      deviceId: device, accountCode: isFull ? accountCode() : nil)
         var snapshot = BackupSnapshot(manifest: manifest)
-        /// 這台擁有的寫成「這台＋目前名稱」（換機檔寫成換機代碼），其他照原樣
+        /// 這台擁有的寫成「這台＋目前名稱」，其他照原樣
         func exported(_ owner: Ownership, createdAt: Date?) -> Ownership {
             guard owner.isOwned(by: device) else { return owner }
-            if let transferCode {
-                return Ownership(deviceId: transferCode, deviceName: nil, since: now)
-            }
             return Ownership(deviceId: device, deviceName: deviceName,
                              since: owner.since ?? createdAt ?? Date(timeIntervalSince1970: 0))
         }

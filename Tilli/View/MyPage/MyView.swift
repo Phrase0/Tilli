@@ -171,7 +171,7 @@ struct MyView: View {
 
             rowDivider
 
-            // 最近刪除（會員功能，權限檢查於第 4 批加入）
+            // 最近刪除（會員功能，目前還沒有權限檢查）
             NavigationLink {
                 RecentlyDeletedView()
             } label: {

@@ -97,7 +97,7 @@ class ProductRepository: ObservableObject {
             }
 
             guard saveContext() else { return false }
-            // 不是擁有者時排序只存這台：擁有者傳新版來也保留（spec §9.7）
+            // 不是擁有者時排序只存這台：擁有者傳新版來也保留
             for eventId in Set(entities.map(\.eventId)) where !isEditable(eventId: eventId) {
                 OwnershipLocalState.markLocallyOrdered(eventId)
             }
@@ -334,7 +334,7 @@ class ProductRepository: ObservableObject {
 
     
 
-    /// 這台是不是這個場次的擁有者（spec §9.7：不是擁有者不能改商品、價格、庫存、上下架）
+    /// 這台是不是這個場次的擁有者（不是擁有者不能改商品、價格、庫存、上下架）
     private func isEditable(eventId: UUID) -> Bool {
         fetchEventEntity(by: eventId)?.ownership.isOwnedByThisDevice ?? true
     }

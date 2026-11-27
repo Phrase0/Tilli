@@ -15,7 +15,7 @@ struct InventoryBundleCard: View {
     let onEdit: () -> Void
     let onToggleDisabled: () -> Void
     let onDelete: () -> Void
-    /// 不是這台的場次時隱藏編輯／下架／刪除選單（spec §9.7）
+    /// 不是這台的場次時隱藏編輯／下架／刪除選單（只能收銀、作廢、排序）
     var isEditable = true
 
     private var isFixed: Bool { bundle.kind == .fixed }

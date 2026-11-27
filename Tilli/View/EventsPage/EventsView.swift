@@ -31,8 +31,6 @@ struct EventsView: View {
     @State private var showBatchDeleteConfirmation = false
     @State private var selectedEvent: EventModel? = nil
     @State private var exportingEvent: EventModel? = nil
-    @State private var claimingEvent: EventModel? = nil
-    @State private var showClaimAllConfirmation = false
     // 改價提醒：編輯表單關閉後（sheet onDismiss）才顯示，避免提醒被關閉中的表單吞掉
     @State private var pendingRepriceEvent: EventModel? = nil
     @State private var repriceReminderEvent: EventModel? = nil
@@ -172,26 +170,6 @@ struct EventsView: View {
         } message: { event in
             Text(verbatim: eventsVM.deleteMessage(for: event))
         }
-        // 改由這台管理「%@」？
-        .alert(
-            Text("ownershipClaimTitle \(claimingEvent?.title ?? "")"),
-            isPresented: Binding(get: { claimingEvent != nil }, set: { if !$0 { claimingEvent = nil } }),
-            presenting: claimingEvent
-        ) { event in
-            Button("ownershipClaim") { eventsVM.claim(event) }
-            Button("commonCancel", role: .cancel) { }
-        } message: { event in
-            // 之後由這台修改價格、商品、庫存。%@ 收到這台傳的檔案後，就不能再修改這個場次。
-            Text("ownershipClaimMessage \(event.ownership.deviceName ?? "")")
-        }
-        // 全部改由這台管理？
-        .alert("ownershipClaimAllTitle", isPresented: $showClaimAllConfirmation) {
-            Button("ownershipClaimAll") { eventsVM.claimAll() }
-            Button("commonCancel", role: .cancel) { }
-        } message: {
-            // 只有舊手機不用了才這樣做。原本那台收到這台傳的檔案後，就不能再修改這些場次。
-            Text("ownershipClaimAllMessage")
-        }
         .alert("eventsDeleteBatchTitle \(eventsVM.selectedCount)", isPresented: $showBatchDeleteConfirmation) {
             Button("commonDelete", role: .destructive) {
                 eventsVM.deleteSelectedEvents()
@@ -220,31 +198,6 @@ struct EventsView: View {
         .sheet(item: $exportingEvent) { event in
             ExportEventView(event: event, qrCodes: qrCodeRepository.qrCodes)
         }
-    }
-
-    // MARK: - 用備份還原後：別台的場次可以改由這台管理（spec §9.6）
-
-    private func claimBannerCard(count: Int, ownerName: String) -> some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-            // %1$lld 個場次來自「%2$@」
-            Text("ownershipBannerTitle \(count) \(ownerName)")
-                .font(DesignSystem.Typography.body).fontWeight(.semibold)
-            // 舊手機不用了？改由這台管理後就能改價格、商品、庫存。
-            Text("ownershipBannerHint")
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.ColorToken.muted)
-            Button {
-                showClaimAllConfirmation = true
-            } label: {
-                // 全部改由這台管理
-                BackupButtonLabel(title: "ownershipClaimAll")
-            }
-            .buttonStyle(.plain)
-        }
-        .foregroundColor(DesignSystem.ColorToken.ink)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .backupCard()
-        .padding(.top, DesignSystem.Spacing.sm)
     }
 
     // MARK: - Search Bar
@@ -296,9 +249,6 @@ struct EventsView: View {
             ZStack(alignment: .bottom) {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        if let banner = eventsVM.claimBanner, !eventsVM.isSelectionMode {
-                            claimBannerCard(count: banner.count, ownerName: banner.ownerName)
-                        }
                         if displayedEvents.isEmpty {
                             emptyStateContent
                         } else {
@@ -458,11 +408,7 @@ struct EventsView: View {
                 onExport: {
                     isSearchFocused = false
                     exportingEvent = event
-                },
-                onClaim: eventsVM.canClaim(event) ? {
-                    isSearchFocused = false
-                    claimingEvent = event
-                } : nil
+                }
             )
         case .simple:
             EventCardView(

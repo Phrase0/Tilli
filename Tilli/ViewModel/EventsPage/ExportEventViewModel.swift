@@ -3,6 +3,7 @@
 //  Tilli
 //
 //  「匯出這個場次」：選要一起帶上的收款碼（預設全勾），產生單一場次的 .tilli 檔交給分享面板。
+//  還沒設定收銀裝置名稱時先跳出填寫，沒填不能匯出。
 //  分享面板回報「完成」才把這個場次記為「共用中」（SharedEventRegistry）；取消分享不記。
 //
 
@@ -31,6 +32,8 @@ final class ExportEventViewModel: ObservableObject {
     @Published var showExportSuccess = false
     /// 有值時顯示錯誤提示
     @Published var errorMessage: String?
+    /// 匯出前要先填收銀裝置名稱
+    @Published var showDeviceNamePrompt = false
 
     private let context: NSManagedObjectContext
     private let defaults: UserDefaults
@@ -58,9 +61,13 @@ final class ExportEventViewModel: ObservableObject {
         selected = qrCodes.map(\.id).filter(ids.contains)
     }
 
-    /// 「匯出」：產生檔案後打開分享面板；失敗時顯示提示
+    /// 「匯出」：還沒設定收銀裝置名稱就先跳出填寫；產生檔案後打開分享面板；失敗時顯示提示
     func export() async {
         guard !isExporting else { return }
+        guard DeviceName.isCustomized(defaults: defaults) else {
+            showDeviceNamePrompt = true
+            return
+        }
         isExporting = true
         defer { isExporting = false }
         await Task.waitForNextFrame()

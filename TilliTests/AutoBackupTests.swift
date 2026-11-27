@@ -48,12 +48,12 @@ final class AutoBackupTests: XCTestCase {
         }
     }
 
-    func testDisabledByDefaultAndNeverBacksUpWhenOff_80b() {
+    func testDisabledByDefaultAndNeverBacksUpWhenOff() {
         XCTAssertFalse(AutoBackupSetting.isEnabled(defaults: defaults))
         XCTAssertFalse(AutoBackupPolicy.isDue(isEnabled: false, lastBackupAt: nil, now: now))
     }
 
-    func testTurningOffKeepsExistingBackups_80b() async throws {
+    func testTurningOffKeepsExistingBackups() async throws {
         let store = BackupStore(directory: dir)
         _ = try store.write(Data([1]), kind: .auto, createdAt: now, deviceName: "iPhone")
         AutoBackupSetting.setEnabled(true, defaults: defaults)
@@ -66,19 +66,19 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertEqual(store.files(kind: .auto).count, 1)
     }
 
-    func testDueWhenIntervalElapsedOrNeverBackedUp_81() {
+    func testDueWhenIntervalElapsedOrNeverBackedUp() {
         XCTAssertTrue(AutoBackupPolicy.isDue(isEnabled: true, lastBackupAt: nil, now: now))
         XCTAssertFalse(AutoBackupPolicy.isDue(isEnabled: true, lastBackupAt: now, now: now.addingTimeInterval(59 * 60)))
         XCTAssertTrue(AutoBackupPolicy.isDue(isEnabled: true, lastBackupAt: now, now: now.addingTimeInterval(60 * 60)))
     }
 
-    func testChangedOnlyWhenHashDiffers_80() {
+    func testChangedOnlyWhenHashDiffers() {
         XCTAssertTrue(AutoBackupPolicy.hasChanged(contentHash: "a", lastContentHash: nil))
         XCTAssertFalse(AutoBackupPolicy.hasChanged(contentHash: "a", lastContentHash: "a"))
         XCTAssertTrue(AutoBackupPolicy.hasChanged(contentHash: "b", lastContentHash: "a"))
     }
 
-    func testContentHashIgnoresManifestButNotData_119() throws {
+    func testContentHashIgnoresManifestButNotData() throws {
         let container = TestStore.makeInMemoryContainer()
         try seedQR(container)
         let context = container.viewContext
@@ -93,7 +93,7 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertNotEqual(before, try hash(at: now), "資料變了：不同")
     }
 
-    func testUnavailableStoreDoesNotThrow_83() async {
+    func testUnavailableStoreDoesNotThrow() async {
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         let ran = await AutoBackupScheduler.runIfNeeded(
             now: now, container: TestStore.makeInMemoryContainer(),
@@ -124,7 +124,7 @@ final class AutoBackupTests: XCTestCase {
     }
 
     /// 18:00 自動備份後，20:00 合併幫手的交易（帶舊時間）→ 內容變了，下次進背景要再備份
-    func testImportAfterLastBackupTriggersNextAutoBackup_119() async throws {
+    func testImportAfterLastBackupTriggersNextAutoBackup() async throws {
         let container = TestStore.makeInMemoryContainer()
         try seedQR(container)
         AutoBackupSetting.setEnabled(true, defaults: defaults)
@@ -143,7 +143,7 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertEqual(store.files(kind: .auto).count, 2)
     }
 
-    /// R17：自動備份的檔名帶這台的裝置名稱，只刪這台超過 7 份的舊檔
+    /// 自動備份的檔名帶這台的裝置名稱，只刪這台超過 7 份的舊檔
     func testRunPrunesOnlyThisDevicesBackups() async throws {
         let container = TestStore.makeInMemoryContainer()
         try seedQR(container)
@@ -165,8 +165,8 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertEqual(files.filter { $0.deviceName == "老闆的 iPad" }.count, 7, "另一台的備份不動")
     }
 
-    /// 82d：寫完發 autoBackupDidFinish，開著的備份頁才會更新
-    func testRunPostsFinishNotification_82d() async throws {
+    /// 寫完發 autoBackupDidFinish，開著的備份頁才會更新
+    func testRunPostsFinishNotification() async throws {
         let container = TestStore.makeInMemoryContainer()
         try seedQR(container)
         AutoBackupSetting.setEnabled(true, defaults: defaults)

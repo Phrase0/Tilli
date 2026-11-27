@@ -27,6 +27,8 @@ struct QRCodeEditView: View {
                     // 名稱，例如 Line Pay、街口
                     TextField("qrCodeNamePlaceholder", text: $viewModel.name)
                         .font(DesignSystem.Typography.body)
+                        // 別台的收款碼不能改名：文字灰色，跟其他鎖住的欄位一樣
+                        .foregroundColor(viewModel.isEditable ? DesignSystem.ColorToken.ink : DesignSystem.ColorToken.muted)
                         .padding(DesignSystem.Spacing.md)
                         .background(DesignSystem.ColorToken.cardSurface)
                         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))

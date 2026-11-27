@@ -12,13 +12,13 @@ struct BackupView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var viewModel = BackupViewModel()
     @State private var showFileImporter = false
+    @State private var deviceNameJustSaved = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
                 autoBackupCard
                 exportCard
-                transferCard
                 restoreSection
             }
             .padding(DesignSystem.Spacing.md)
@@ -42,27 +42,23 @@ struct BackupView: View {
                 viewModel.shareFinished(completed: completed)
             }
         }
-        // 要換新手機嗎？
-        .alert("transferConfirmTitle", isPresented: $viewModel.showTransferConfirm) {
-            // 產生換機檔
-            Button("transferConfirmAction") { Task { await viewModel.exportTransfer() } }
-            Button("commonCancel", role: .cancel) { }
-        } message: {
-            // 接下來會產生換機檔，請傳到新手機並在新手機打開。傳出後，這台的場次改由新手機管理，這台只能收銀。
-            Text("transferConfirmMessage")
-        }
-        // 已交給新手機
-        .alert("transferSuccessTitle", isPresented: $viewModel.showTransferSuccess) {
-            Button("commonConfirm") { }
-        } message: {
-            // 請在新手機打開這個檔案。沒換成的話，可以在場次「⋯」選「改由這台管理」拿回來。
-            Text("transferSuccessMessage")
+        // 匯出前沒設定收銀裝置名稱：先填，沒填不能匯出
+        // 填寫畫面完全關掉後才匯出（同時開兩個畫面時分享面板會開不出來）
+        .sheet(isPresented: $viewModel.showDeviceNamePrompt, onDismiss: {
+            guard deviceNameJustSaved else { return }
+            deviceNameJustSaved = false
+            Task { await viewModel.exportAll() }
+        }) {
+            DeviceNameRequiredSheet(onSaved: {
+                deviceNameJustSaved = true
+                viewModel.showDeviceNamePrompt = false
+            }, onCancel: { viewModel.showDeviceNamePrompt = false })
         }
         // 匯出成功
         .alert("backupExportSuccess", isPresented: $viewModel.showExportSuccess) {
             Button("commonConfirm") { }
         } message: {
-            // 備份檔已匯出。在另一台手機開啟這個檔案即可還原。
+            // 備份檔已匯出。只能在同一個 Apple ID 的手機還原（換手機或手機遺失時用）；要給幫手請用場次的「匯出這個場次」。
             Text("backupExportSuccessMessage")
         }
         .alert(
@@ -109,7 +105,7 @@ struct BackupView: View {
     private var exportCard: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
             Button {
-                Task { await viewModel.exportAll() }
+                Task { await viewModel.requestExportAll() }
             } label: {
                 HStack(spacing: DesignSystem.Spacing.xs) {
                     if viewModel.isExporting {
@@ -125,26 +121,7 @@ struct BackupView: View {
             Text("backupExportHint")
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.muted)
-        }
-        .backupCard()
-    }
-
-    // MARK: - 換新手機（spec §9.6）
-
-    private var transferCard: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            Button {
-                viewModel.showTransferConfirm = true
-            } label: {
-                // 換新手機
-                BackupButtonLabel(title: "transferButton", kind: .secondary, isEnabled: !viewModel.isExporting)
-            }
-            .buttonStyle(.plain)
-            .disabled(viewModel.isExporting)
-            // 把所有資料和場次的管理交給新手機。交出後這台只能收銀。
-            Text("transferHint")
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.ColorToken.muted)
+            DeviceNameSavedLabel()
         }
         .backupCard()
     }

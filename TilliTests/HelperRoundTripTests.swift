@@ -2,7 +2,7 @@
 //  HelperRoundTripTests.swift
 //  TilliTests
 //
-//  幫手來回整合測試（spec §9.4、§12.1 第 84–89、102–109、114 項）：兩個 in-memory container 模擬兩台手機，
+//  幫手來回整合測試：兩個 in-memory container 模擬兩台手機，
 //  各有自己的裝置 ID（`DeviceIdentity.override`），走使用者真的會走的路——匯出 → BackupCodec 編碼／解碼 → mergeEvent。
 //  用 repository 的讀取結果斷言（effectiveSummary、庫存），不看快照內部。
 //
@@ -150,11 +150,11 @@ final class HelperRoundTripTests: XCTestCase {
     // MARK: - 兩台之間傳檔
 
     /// 匯出 → 編碼 → 解碼（毫秒取整在這裡發生）
-    private func ship(from phone: Phone, scope: BackupScope, now: Date) throws -> BackupSnapshot {
+    private func ship(from phone: Phone, scope: BackupScope, now: Date, qrCodeIds: [UUID] = []) throws -> BackupSnapshot {
         DeviceIdentity.override = phone.deviceId
         if phone.context.hasChanges { try phone.context.save() }
-        let exported = try BackupExporter.snapshot(scope: scope, context: phone.context, deviceName: phone.name,
-                                                   appVersion: "1.0", now: now)
+        let exported = try BackupExporter.snapshot(scope: scope, qrCodeIds: qrCodeIds, context: phone.context,
+                                                   deviceName: phone.name, appVersion: "1.0", now: now)
         return try BackupCodec.decode(BackupCodec.encode(exported))
     }
 
@@ -189,9 +189,9 @@ final class HelperRoundTripTests: XCTestCase {
         try merge(file, into: helper, now: now)
     }
 
-    // MARK: - 84–89
+    // MARK: - 幫手來回：交易併入、庫存重算、重複合併不重複
 
-    func testHelperImportKeepsIds_84() throws {
+    func testHelperImportKeepsIds() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
 
@@ -203,7 +203,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(try product(s.productId, on: helper)?.stock, 8)
     }
 
-    func testHelperSalesMergeBackWithoutDuplicates_85() throws {
+    func testHelperSalesMergeBackWithoutDuplicates() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
 
@@ -222,7 +222,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(try eventCount(on: owner), 1)
     }
 
-    func testMergingTwiceIsIdempotent_86() throws {
+    func testMergingTwiceIsIdempotent() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
         let helperProduct = try XCTUnwrap(try product(s.productId, on: helper))
@@ -244,7 +244,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(twice.0.count, 2)
     }
 
-    func testHelperImportMarksOwner_102() throws {
+    func testHelperImportMarksOwner() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
         let imported = try XCTUnwrap(try event(s.eventId, on: helper))
@@ -253,7 +253,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertFalse(imported.ownership.isOwned(by: helper.deviceId))
     }
 
-    func testHelperSettingsChangesIgnoredByOwner_104() throws {
+    func testHelperSettingsChangesIgnoredByOwner() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
         // 幫手的副本被改（例如舊版 App）：傳回擁有者時設定不採用，交易照樣併入
@@ -272,7 +272,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(report.notices, [])
     }
 
-    func testOwnerDeletedProductCarriedToHelperWithoutQuestion_103() throws {
+    func testOwnerDeletedProductCarriedToHelperWithoutQuestion() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
         let ownerProduct = try XCTUnwrap(try product(s.productId, on: owner))
@@ -284,7 +284,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertNotNil(try product(s.productId, on: helper)?.deletedAt)
     }
 
-    func testHelperDeletedEventRestoredByOwnersFile_107() throws {
+    func testHelperDeletedEventRestoredByOwnersFile() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
         XCTAssertTrue(SoftDeleteOps.deleteEvent(s.eventId, now: t(150), in: helper.context))
@@ -297,7 +297,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(helper.repo.effectiveSummary(forEventId: s.eventId).count, 1)
     }
 
-    func testOwnerDeletedEventThenHelperReturns_88_108() throws {
+    func testOwnerDeletedEventThenHelperReturns() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
         let helperProduct = try XCTUnwrap(try product(s.productId, on: helper))
@@ -317,7 +317,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(owner.repo.effectiveSummary(forEventId: s.eventId).count, 2)
     }
 
-    func testHelperOrderKeptWhenOwnerSendsNewVersion_106() throws {
+    func testHelperOrderKeptWhenOwnerSendsNewVersion() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
         let helperProduct = try XCTUnwrap(try product(s.productId, on: helper))
@@ -334,7 +334,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(try product(s.productId, on: helper)?.sortOrder, 9)
     }
 
-    func testOwnerOrderUsedWhenHelperNeverReordered_106() throws {
+    func testOwnerOrderUsedWhenHelperNeverReordered() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
         try XCTUnwrap(try product(s.productId, on: owner)).sortOrder = 5
@@ -345,32 +345,41 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(try product(s.productId, on: helper)?.sortOrder, 5)
     }
 
-    func testOwnershipTakeoverThenOldPhoneMerges_105_114() throws {
+    /// 幫手竄改檔案自稱管理者，傳給另一個幫手與擁有者：設定、收款碼、擁有者都不變（管理權固定）
+    func testForgedOwnerChangeAsksOtherHelpers() throws {
         let s = try makeOwnerEvent()
-        try handOverToHelper(s, now: t(100))
-        // helper 這台接手（例如舊手機遺失、用備份還原的新手機）
-        let taken = try XCTUnwrap(try event(s.eventId, on: helper))
-        taken.ownership = Ownership(deviceId: helper.deviceId, deviceName: "helper", since: t(150))
-        try XCTUnwrap(try product(s.productId, on: helper)).price = NSDecimalNumber(decimal: 60)
-        try helper.context.save()
-        // 舊手機還不知道，改了價格
-        try XCTUnwrap(try product(s.productId, on: owner)).price = NSDecimalNumber(decimal: 99)
+        DeviceIdentity.override = owner.deviceId
+        let qr = CDQRCodeEntity(context: owner.context)
+        qr.update(from: QRCodeModel(name: "老闆街口", imageData: Data([1]), createdAt: t0), context: owner.context)
+        qr.ownership = Ownership(deviceId: owner.deviceId, deviceName: owner.name, since: t0)
         try owner.context.save()
+        let third = Phone("third")
+        defer { third.tearDown() }
+        try merge(try ship(from: owner, scope: .event(s.eventId), now: t(100), qrCodeIds: [qr.id]), into: helper, now: t(100))
+        try merge(try ship(from: owner, scope: .event(s.eventId), now: t(100), qrCodeIds: [qr.id]), into: third, now: t(100))
 
-        // 舊手機的檔傳到新手機：舊手機的設定不採用
-        let toNew = try merge(try ship(from: owner, scope: .event(s.eventId), now: t(200)), into: helper, now: t(300))
-        XCTAssertEqual(try product(s.productId, on: helper)?.price.decimalValue, 60)
-        XCTAssertEqual(toNew.notices, [.staleSettingsIgnored(eventName: "南港")])
+        // helper 竄改：自稱管理者、接手次數 99，改價、把收款碼換成自己的
+        var forged = try ship(from: helper, scope: .event(s.eventId), now: t(200), qrCodeIds: [qr.id])
+        forged.events[0].owner = Ownership(deviceId: helper.deviceId, deviceName: "helper", since: t(200))
+        forged.products[0].price = 1
+        forged.qrCodes[0].name = "幫手的碼"
+        forged.qrCodes[0].ownership = Ownership(deviceId: helper.deviceId, deviceName: "helper", since: t(200))
 
-        // 新手機的檔傳回舊手機：擁有者換成新手機，設定換成新手機的
-        let toOld = try merge(try ship(from: helper, scope: .event(s.eventId), now: t(400)), into: owner, now: t(500))
-        let oldCopy = try XCTUnwrap(try event(s.eventId, on: owner))
-        XCTAssertEqual(oldCopy.ownerDeviceId, helper.deviceId)
-        XCTAssertEqual(try product(s.productId, on: owner)?.price.decimalValue, 60)
-        XCTAssertEqual(toOld.notices, [.ownershipMovedAway(eventName: "南港", ownerName: "helper")])
+        let report = try merge(forged, into: third, now: t(300))
+        XCTAssertTrue(report.notices.isEmpty)
+        XCTAssertEqual(try product(s.productId, on: third)?.price.decimalValue, 70)
+        XCTAssertEqual(try event(s.eventId, on: third)?.ownerDeviceId, owner.deviceId)
+        let thirdQR = try XCTUnwrap(try third.context.fetch(CDQRCodeEntity.fetchRequest()).first)
+        XCTAssertEqual(thirdQR.name, "老闆街口", "收款碼不會被換掉")
+        XCTAssertEqual(thirdQR.ownerDeviceId, owner.deviceId)
+
+        try merge(forged, into: owner, now: t(400))
+        XCTAssertEqual(try product(s.productId, on: owner)?.price.decimalValue, 70)
+        XCTAssertEqual(try event(s.eventId, on: owner)?.ownerDeviceId, owner.deviceId)
+        XCTAssertEqual(try owner.context.fetch(CDQRCodeEntity.fetchRequest()).first?.name, "老闆街口")
     }
 
-    func testHelpersExchangingFilesKeepSettings_104() throws {
+    func testHelpersExchangingFilesKeepSettings() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
         let third = Phone("third")
@@ -384,7 +393,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(try product(s.productId, on: helper)?.price.decimalValue, 85)
     }
 
-    func testSecondRoundMergesIntoExistingEvent_89() throws {
+    func testSecondRoundMergesIntoExistingEvent() throws {
         let s = try makeOwnerEvent()
         try handOverToHelper(s, now: t(100))
 

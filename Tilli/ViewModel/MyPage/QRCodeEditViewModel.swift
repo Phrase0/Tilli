@@ -26,7 +26,7 @@ class QRCodeEditViewModel: ObservableObject {
     }
 
     /// 要有圖片、名稱不能是空白（含全形空白）
-    /// 別台來的收款碼不能改（spec §9.3b）
+    /// 別台來的收款碼不能改名稱和圖片，只能用、只能刪
     var isEditable: Bool { code?.isOwnedByThisDevice ?? true }
 
     var canSave: Bool { isEditable && hasImage && !trimmedName.isEmpty }

@@ -3,7 +3,6 @@
 //  TilliTests
 //
 //  匯入流程（覆蓋／合併、確認清單、還原前備份、結果摘要）。
-//  測試名稱的編號對應 spec §12.1。
 //
 
 import XCTest
@@ -26,6 +25,7 @@ final class ImportFlowViewModelTests: XCTestCase {
         container = TestStore.makeInMemoryContainer()
         UserDefaults().removePersistentDomain(forName: suiteName)
         defaults = UserDefaults(suiteName: suiteName)
+        DeviceName.set("我的 iPhone", defaults: defaults)
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("ImportFlowViewModelTests-\(UUID().uuidString)")
         localDir = base.appendingPathComponent("local")
@@ -128,7 +128,7 @@ final class ImportFlowViewModelTests: XCTestCase {
 
     // MARK: - 覆蓋
 
-    func testEventFileAllowsOverwrite_77() async throws {
+    func testEventFileAllowsOverwrite() async throws {
         let nangang = makeEvent(context, title: "南港")
         let product = makeProduct(context, event: nangang)
         makeTransaction(context, event: nangang, product: product)
@@ -158,8 +158,8 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertEqual(vm.overwriteConfirmation, .full(LocalOnlyCounts(eventCount: 0, transactionCount: 0)))
     }
 
-    /// 110：整個 App 的檔案只能覆蓋；單一場次檔可以合併
-    func testFullFileCannotMerge_110() async throws {
+    /// 整個 App 的檔案只能覆蓋；單一場次檔可以合併
+    func testFullFileCannotMerge() async throws {
         let nangang = makeEvent(context, title: "南港")
         let full = makeViewModel(try BackupCodec.encode(try export()))
         XCTAssertFalse(full.allowsMerge)
@@ -168,8 +168,8 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertTrue(makeViewModel(try BackupCodec.encode(try export(.event(nangang.id)))).allowsMerge)
     }
 
-    /// 110：整個 App 覆蓋的確認視窗算出這台有、檔案沒有的場次與交易
-    func testFullOverwriteMessageListsLocalOnlyEventsAndTransactions_110() throws {
+    /// 整個 App 覆蓋的確認視窗算出這台有、檔案沒有的場次與交易
+    func testFullOverwriteMessageListsLocalOnlyEventsAndTransactions() throws {
         makeEvent(context, title: "南港")
         let file = try BackupCodec.encode(try export())
         let mine = makeEvent(context, title: "這台才有")
@@ -183,7 +183,7 @@ final class ImportFlowViewModelTests: XCTestCase {
                        + String.localized("importOverwriteLocalOnlyFull \(1) \(1)"))
     }
 
-    func testCommitWritesPreRestoreBackupFirst_75() async throws {
+    func testCommitWritesPreRestoreBackupFirst() async throws {
         makeEvent(context, title: "南港")
         let file = try BackupCodec.encode(try export())
         makeEvent(context, title: "這台才有")
@@ -201,8 +201,8 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertFalse(try fetch(CDEventEntity.self).contains { $0.title == "這台才有" })
     }
 
-    /// 82c：還原前備份只寫本機；自動備份開著也一樣（ViewModel 沒有 iCloud 的寫入位置）
-    func testPreRestoreBackupIsLocalOnlyEvenWhenAutoBackupOn_82c() async throws {
+    /// 還原前備份只寫本機；自動備份開著也一樣（ViewModel 沒有 iCloud 的寫入位置）
+    func testPreRestoreBackupIsLocalOnlyEvenWhenAutoBackupOn() async throws {
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         makeEvent(context, title: "南港")
         let vm = makeViewModel(try BackupCodec.encode(try export()))
@@ -234,8 +234,8 @@ final class ImportFlowViewModelTests: XCTestCase {
                        "記下還原前備份的檔名給備份頁顯示")
     }
 
-    /// 82c：從最舊的還原前備份還原時，新寫的還原前備份不會把它清掉
-    func testPreRestorePruneKeepsTheFileBeingImported_82c() async throws {
+    /// 從最舊的還原前備份還原時，新寫的還原前備份不會把它清掉
+    func testPreRestorePruneKeepsTheFileBeingImported() async throws {
         DeviceName.set("小美的 iPhone", defaults: defaults)
         makeEvent(context, title: "南港")
         let data = try BackupCodec.encode(try export())
@@ -290,10 +290,6 @@ final class ImportFlowViewModelTests: XCTestCase {
     }
 
     func testNoticeTextForEachNotice() {
-        XCTAssertEqual(ImportFlowViewModel.noticeText(.ownershipMovedAway(eventName: "南港", ownerName: "新手機")),
-                       String.localized("importNoticeOwnershipMoved \("南港") \("新手機")"))
-        XCTAssertEqual(ImportFlowViewModel.noticeText(.staleSettingsIgnored(eventName: "南港")),
-                       String.localized("importNoticeStaleSettings \("南港")"))
         XCTAssertEqual(ImportFlowViewModel.noticeText(.mergedIntoDeletedEvent(eventName: "南港")),
                        String.localized("importNoticeDeletedEvent \("南港")"))
     }
@@ -323,11 +319,39 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertEqual(makeViewModel(try BackupCodec.encode(newer)).step, .failed(.newerFormat(2)))
     }
 
-    func testPromptsDeviceNameWhenNotCustomized() throws {
-        let data = try BackupCodec.encode(try export())
-        XCTAssertTrue(makeViewModel(data).shouldPromptDeviceName)
+    /// 還沒設定收銀裝置名稱：跳出填寫，沒填不能匯入
+    func testDeviceNameRequiredBeforeImport() async throws {
+        let nangang = makeEvent(context, title: "南港")
+        let data = try BackupCodec.encode(try export(.event(nangang.id)))
+        XCTAssertFalse(makeViewModel(data).showDeviceNamePrompt)
+
+        defaults.removeObject(forKey: DeviceName.defaultsKey)
+        let vm = makeViewModel(data)
+        XCTAssertTrue(vm.showDeviceNamePrompt)
+        await vm.chooseMerge()
+        XCTAssertEqual(vm.step, .chooseMode, "沒填不能匯入")
+        XCTAssertEqual(BackupStore(directory: localDir).files(kind: .beforeRestore).count, 0)
+
         DeviceName.set("小幫手", defaults: defaults)
-        XCTAssertFalse(makeViewModel(data).shouldPromptDeviceName)
+        vm.deviceNameSaved()
+        XCTAssertFalse(vm.showDeviceNamePrompt)
+        await vm.chooseMerge()
+        guard case .finished = vm.step else { return XCTFail("step = \(vm.step)") }
+    }
+
+    /// 整個 App 的備份只能還原到同一個 Apple ID（或這台自己匯出的）：不行時直接顯示原因，什麼都不寫
+    func testFullBackupFromOtherAppleIDFailsImmediately() throws {
+        var file = try export()
+        let account = UUID()
+        file.manifest.deviceId = UUID()
+        file.manifest.accountCode = account
+        defer { AccountIdentity.override = [] }
+        AccountIdentity.override = [UUID()]
+        let vm = makeViewModel(try BackupCodec.encode(file))
+        XCTAssertEqual(vm.step, .failed(.restoreNotAllowed(.differentAccount)))
+
+        AccountIdentity.override = [account]
+        XCTAssertEqual(makeViewModel(try BackupCodec.encode(file)).step, .chooseMode)
     }
 
     func testQRCodeRepositoryReloadsAfterImport() async throws {
@@ -343,7 +367,7 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertEqual(repository.qrCodes.map(\.name), ["LINE Pay"])
     }
 
-    // MARK: - 畫面文字（R16：由 ViewModel 組好）
+    // MARK: - 畫面文字（由 ViewModel 組好）
 
     func testOverwriteMessageListsLocalOnlyTransactionsOnlyWhenAny() throws {
         let nangang = makeEvent(context, title: "南港")

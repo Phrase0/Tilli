@@ -221,7 +221,7 @@ final class BundleFormViewModel: ObservableObject {
         return bundles
     }
 
-    // MARK: - 共用中場次的改價提醒（spec §7.4）
+    // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）
 
     /// 存檔成功後：場次共用中，且這次改了既有套餐／組合的價格。表單關閉後由上一頁負責顯示提醒。
     @Published var showsRepriceReminder = false

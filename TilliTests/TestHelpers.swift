@@ -157,8 +157,10 @@ extension DiscountModel {
 
 enum TestStore {
     /// 每次呼叫都建立一個獨立的 in-memory container，測試之間不互相污染
+    /// 也把帳號代碼設成「沒開 iCloud 雲碟」：測試不讀寫模擬器真的 iCloud 鍵值儲存（要代碼的測試自己設）
     static func makeInMemoryContainer() -> NSPersistentContainer {
-        PersistenceController(inMemory: true).container
+        AccountIdentity.override = []
+        return PersistenceController(inMemory: true).container
     }
 }
 
