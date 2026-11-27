@@ -2,7 +2,7 @@
 //  ExportEventViewModel.swift
 //  Tilli
 //
-//  「匯出這個場次」：選要一起帶上的收款碼（預設全勾），產生單一場次的 .tilli 檔交給分享面板。
+//  「匯出這個場次」：選要一起帶上的收款碼（預設都不勾），產生單一場次的 .tilli 檔交給分享面板。
 //  還沒設定收銀裝置名稱時先跳出填寫，沒填不能匯出。
 //  分享面板回報「完成」才把這個場次記為「共用中」（SharedEventRegistry）；取消分享不記。
 //
@@ -44,7 +44,7 @@ final class ExportEventViewModel: ObservableObject {
          defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init) {
         self.event = event
         self.qrCodes = qrCodes
-        self.selected = qrCodes.map(\.id)
+        self.selected = []
         self.context = context
         self.defaults = defaults
         self.now = now

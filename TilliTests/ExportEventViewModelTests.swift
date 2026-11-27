@@ -68,24 +68,26 @@ final class ExportEventViewModelTests: XCTestCase {
                                     defaults: defaults, now: { now })
     }
 
-    func testExportEventDefaultsToAllQRCodesInListOrder() throws {
+    /// 收款碼預設都不勾；勾選後依清單順序帶上
+    func testExportEventDefaultsToNoQRCodesAndKeepsListOrder() throws {
         let event = try makeEvent(title: "南港")
         let qrCodes = try makeQRCodes(["LINE Pay", "街口", "台灣 Pay"])
         let vm = makeViewModel(event, qrCodes: qrCodes)
-        XCTAssertEqual(vm.selected, qrCodes.map(\.id))
+        XCTAssertTrue(vm.selected.isEmpty)
 
-        // 取消再勾回來仍維持清單順序
+        // 不照勾選順序，維持清單順序
+        vm.toggle(qrCodes[2].id)
         vm.toggle(qrCodes[0].id)
-        XCTAssertEqual(vm.selected, [qrCodes[1].id, qrCodes[2].id])
-        vm.toggle(qrCodes[0].id)
-        XCTAssertEqual(vm.selected, qrCodes.map(\.id))
+        XCTAssertEqual(vm.selected, [qrCodes[0].id, qrCodes[2].id])
+        vm.toggle(qrCodes[2].id)
+        XCTAssertEqual(vm.selected, [qrCodes[0].id])
     }
 
     func testExportWritesEventFileWithSelectedQRCodes() async throws {
         let event = try makeEvent(title: "南港")
         let qrCodes = try makeQRCodes(["LINE Pay", "街口"])
         let vm = makeViewModel(event, qrCodes: qrCodes)
-        vm.toggle(qrCodes[0].id)
+        vm.toggle(qrCodes[1].id)
 
         await vm.export()
         let url = try XCTUnwrap(vm.shareItem?.url)
