@@ -67,6 +67,8 @@ struct POSView: View {
 
 畫面只讀 ViewModel 的 `@Published` 結果：不在畫面裡直接讀 Repository 的清單（例如 `eventRepository.events`），也不在 `body` 裡呼叫 Repository 現算（例如每張卡片查一次交易摘要）。前者在別的 Repository 寫入時不會更新；後者在 Repository 傳入前算出空值且不會重畫，每次重畫也都重查資料庫。場次頁（`EventsViewModel.load()`）與收銀、交易紀錄、最近刪除都照這個寫法。
 
+**唯一的例外：匯入。** 匯入（覆蓋、合併）是從匯入視窗寫進資料庫，使用者可能還停在某一頁，`onAppear` 不會觸發。所以匯入成功後發 `localDataDidChange`：場次列表、`QRCodeRepository`、個人資料直接收這個通知重新載入；場次工作區裡的分頁由 `EventDataSource` 收通知重新載入後發 `didReloadAfterImport`，收銀、管理商品、報表的 ViewModel 收到就用資料源目前的資料重整畫面（不再查一次 DB）。新增會在畫面上留一份資料副本的分頁時，也要接 `didReloadAfterImport`（2026-11-27：幫手停在商品頁時合併擁有者的檔，被刪掉的商品要切頁才消失）。
+
 **不要用的 pattern：**
 
 | 禁止 pattern | 原因 | 替代方式 |

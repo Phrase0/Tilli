@@ -44,13 +44,21 @@ final class EventDataSource: ObservableObject {
     /// 匯入寫入後重新載入（存著才會持續收到；跟著這個物件釋放而取消）
     private var localDataObserver: AnyCancellable?
 
+    /// 匯入寫入後重新載入完成時發送：各分頁收到後從這份資料重新整理自己的畫面資料
+    /// （各分頁平常只在出現時取一次，停在頁面上時靠這個更新）
+    let didReloadAfterImport = PassthroughSubject<Void, Never>()
+
     init(event: EventModel) {
         self.event = event
         self.categories = event.categories
         localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                MainActor.assumeIsolated { self?.reload() }
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.reload()
+                    self.didReloadAfterImport.send()
+                }
             }
     }
 

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Foundation
+import Combine
 
 enum ProductLayoutMode: String, Codable {
     case list
@@ -30,6 +31,8 @@ class POSViewModel: ObservableObject {
 
     /// 場次工作區的共用資料源
     private let dataSource: EventDataSource
+    /// 匯入後資料源重新載入時，停在收銀頁也更新商品（跟著這個物件釋放而取消）
+    private var importObserver: AnyCancellable?
 
     /// ⭐ event / categories / products 一律一起從 dataSource 取同一份快照，
     /// 商品與類別永遠是同一個時間點的資料
@@ -163,6 +166,9 @@ class POSViewModel: ObservableObject {
         } else {
             self.layoutMode = .list
         }
+        importObserver = dataSource.didReloadAfterImport.sink { [weak self] in
+            self?.applySnapshot()
+        }
     }
     
     
@@ -216,8 +222,13 @@ class POSViewModel: ObservableObject {
     
     /// 從共用資料源重新取一份快照（跨頁回來、結帳完成時呼叫）
     func loadProducts() {
-        let previousNames = Dictionary(products.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         dataSource.reload()
+        applySnapshot()
+    }
+
+    /// 用資料源目前的資料更新畫面（不重新查 DB；匯入後資料源已經重新載入過）
+    private func applySnapshot() {
+        let previousNames = Dictionary(products.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         event = dataSource.event
         categories = dataSource.categories
         products = dataSource.products

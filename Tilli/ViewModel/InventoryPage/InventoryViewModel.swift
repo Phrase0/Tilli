@@ -57,6 +57,8 @@ class InventoryViewModel: ObservableObject {
     @Published var selectedTimeRange: ReportTimeRange
     /// 場次內所有商品（含已下架）；已下架的留在原類別、原位置，只在卡片上標「已下架」
     @Published var inventoryItems: [InventoryProductItem] = []
+    /// 匯入後資料源重新載入時，停在管理商品頁也更新（跟著這個物件釋放而取消）
+    private var importObserver: AnyCancellable?
 
     // MARK: - Export Properties
     @Published var selectedExportType: InventoryExportType = .all
@@ -138,6 +140,9 @@ class InventoryViewModel: ObservableObject {
     init(dataSource: EventDataSource) {
         self.dataSource = dataSource
         self.selectedTimeRange = ReportTimeRange(event: dataSource.event)
+        importObserver = dataSource.didReloadAfterImport.sink { [weak self] in
+            self?.applySnapshot()
+        }
     }
 
     // MARK: - Public Methods
@@ -155,15 +160,22 @@ class InventoryViewModel: ObservableObject {
     /// 已下架的商品留在原類別、原位置，卡片灰掉並標「已下架」，與套餐／組合一致。
     func loadData() {
         dataSource.reload()
+        applySnapshot()
+    }
 
+    /// 用資料源目前的資料重建商品卡片（不重新查 DB）；展開中的卡片維持展開
+    private func applySnapshot() {
         let allChanges = dataSource.inventoryChanges
+        let expanded = Set(inventoryItems.filter(\.isExpanded).map(\.id))
 
         inventoryItems = dataSource.products.map { product in
-            InventoryProductItem(
+            var item = InventoryProductItem(
                 id: product.id,
                 product: product,
                 changes: allChanges.filter { $0.productId == product.id }
             )
+            item.isExpanded = expanded.contains(product.id)
+            return item
         }
     }
 
