@@ -229,19 +229,13 @@ struct InventoryView: View {
             currency: event.currency,
             showsDeviceNames: viewModel.showsDeviceNames,
             onToggle: { viewModel.toggleExpanded(for: item.id) },
-            actionType: viewModel.getActionType(for: item.id),
             onEdit: {
                 formTarget = .edit(item.product)
             },
-            onDisableOrDelete: {
-                switch viewModel.getActionType(for: item.id) {
-                case .disable:
-                    viewModel.handleDisableAction(for: item.id)
-                case .delete:
-                    viewModel.handleDeleteAction(for: item.id)
-                }
-            },
+            onDisable: { viewModel.handleDisableAction(for: item.id) },
             onRestore: { viewModel.handleRestoreAction(for: item.id) },
+            onDelete: { viewModel.handleDeleteAction(for: item.id) },
+            canDelete: viewModel.canDeleteProduct(item.id),
             isEditable: viewModel.event.isOwnedByThisDevice
         )
     }

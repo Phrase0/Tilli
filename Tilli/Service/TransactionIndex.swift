@@ -45,6 +45,14 @@ struct TransactionIndex {
         soldProductIds.contains(productId)
     }
 
+    /// 這些商品裡有沒有任何一個賣過。
+    ///
+    /// 刪除類別用這個判斷：傳入類別底下還在的商品（含已下架），有一個賣過就不能刪；
+    /// 已刪除商品的交易不擋。
+    func hasTransaction(anyOf productIds: some Sequence<UUID>) -> Bool {
+        productIds.contains { soldProductIds.contains($0) }
+    }
+
     /// ⭐ 一律用 `SummaryItem.categoryId` 快照判斷。
     ///
     /// 「這個類別曾經賣過東西嗎」問的是歷史事實：商品之後被搬到別的類別，

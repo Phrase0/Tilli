@@ -206,8 +206,8 @@ final class RecentlyDeletedTests: XCTestCase {
         try context.save()
         XCTAssertTrue(eventRepository.permanentlyDeleteEvents([event.id], now: now))
 
-        XCTAssertFalse(eventRepository.restoreEvent(event.id, now: now))
-        XCTAssertFalse(eventRepository.restoreEvents([event.id], now: now))
+        XCTAssertFalse(eventRepository.restoreEvent(event.id))
+        XCTAssertFalse(eventRepository.restoreEvents([event.id]))
         XCTAssertNotNil(event.deletedAt)
     }
 
@@ -216,7 +216,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let alive = try makeEvent(title: "沒刪")
         try context.save()
 
-        XCTAssertFalse(eventRepository.restoreEvents([events[0].id, alive.id], now: now))
+        XCTAssertFalse(eventRepository.restoreEvents([events[0].id, alive.id]))
         XCTAssertNotNil(events[0].deletedAt, "其中一個不能復原 → 全部撤回")
     }
 
@@ -245,7 +245,7 @@ final class RecentlyDeletedTests: XCTestCase {
         try context.save()
         eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
-        XCTAssertTrue(eventRepository.restoreEvent(event.id, now: now))
+        XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         XCTAssertNil(event.deletedAt)
         XCTAssertNil(category.deletedAt)
@@ -264,13 +264,13 @@ final class RecentlyDeletedTests: XCTestCase {
         try context.save()
         eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
-        XCTAssertTrue(eventRepository.restoreEvent(event.id, now: now))
+        XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         XCTAssertEqual(gone.deletedAt, earlier, "先前單獨刪除且沒交易的維持刪除")
         XCTAssertNil(category.deletedAt)
     }
 
-    func testRestoreBringsBackPreviouslyDeletedProductThatHasTransactions() throws {
+    func testRestoreKeepsPreviouslyDeletedProductAndCategoryEvenWithTransactions() throws {
         let event = try makeEvent()
         let category = makeCategory(in: event)
         let sold = makeProduct(in: category, event: event, name: "賣過")
@@ -281,11 +281,12 @@ final class RecentlyDeletedTests: XCTestCase {
         try context.save()
         eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
-        XCTAssertTrue(eventRepository.restoreEvent(event.id, now: now))
+        XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
-        XCTAssertNil(sold.deletedAt)
-        XCTAssertNil(category.deletedAt, "有交易的商品所屬的已刪除類別一併救回")
-        XCTAssertFalse(sold.deletedWithEvent)
+        XCTAssertEqual(sold.deletedAt, earlier, "單獨刪掉的商品就算有交易也維持刪除")
+        XCTAssertEqual(category.deletedAt, earlier, "單獨刪掉的類別維持刪除")
+        XCTAssertEqual(TransactionRepository(container: container).effectiveSummary(forEventId: event.id).count, 1,
+                       "交易照樣算進報表")
     }
 
     func testRestoreKeepsDisabledState() throws {
@@ -296,7 +297,7 @@ final class RecentlyDeletedTests: XCTestCase {
         try context.save()
         eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
-        XCTAssertTrue(eventRepository.restoreEvent(event.id, now: now))
+        XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         XCTAssertTrue(disabled.isDisabled)
         XCTAssertFalse(enabled.isDisabled)
@@ -321,7 +322,7 @@ final class RecentlyDeletedTests: XCTestCase {
         try context.save()
         eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
-        XCTAssertTrue(eventRepository.restoreEvent(event.id, now: now))
+        XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         XCTAssertEqual(product.stock, 7)
     }
@@ -329,7 +330,7 @@ final class RecentlyDeletedTests: XCTestCase {
     func testRestoreDoesNothingForNonDeletedEvent() throws {
         let event = try makeEvent()
         try context.save()
-        XCTAssertFalse(eventRepository.restoreEvent(event.id, now: now))
+        XCTAssertFalse(eventRepository.restoreEvent(event.id))
     }
 
     func testRestoredEventTransactionsCountInReports() throws {
@@ -342,7 +343,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let before = repository.effectiveSummary(forEventId: event.id)
         eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
-        XCTAssertTrue(eventRepository.restoreEvent(event.id, now: now))
+        XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         let after = repository.effectiveSummary(forEventId: event.id)
         XCTAssertEqual(after.count, before.count)

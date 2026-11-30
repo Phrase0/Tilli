@@ -360,6 +360,26 @@ final class BackupImporterTests: XCTestCase {
                                                               difference: 10, currency: .twd)])
     }
 
+    /// 擁有者改價前賣的交易，幫手合併時不列：幫手不能改價，這些也是擁有者自己的正確交易
+    func testHelperMergeDoesNotReportPriceMismatches() throws {
+        let ownerDevice = UUID()
+        let e = makeEvent(context, title: "南港")
+        e.ownership = Ownership(deviceId: ownerDevice, deviceName: "老闆", since: t0)
+        let c = makeCategory(context, event: e)
+        let p = makeProduct(context, category: c, name: "抹茶大福", price: 60)
+        var incoming = fromOwner(try export(context), device: ownerDevice)
+        let i = incoming.products.firstIndex { $0.id == p.id }!
+        incoming.products[i].price = 70
+        incoming.transactions.append(transactionModel(eventId: e.id, productId: p.id, categoryId: c.id,
+                                                      quantity: 3, price: 60))
+
+        let report = try merge(incoming, eventId: e.id)
+
+        XCTAssertEqual(try product(p.id)?.price, 70, "採用擁有者的新價格")
+        XCTAssertEqual(report.newTransactionCount, 1)
+        XCTAssertEqual(report.priceMismatches, [], "幫手不顯示價格跟目前不同")
+    }
+
     func testEventImportSetsLastUsedQRCode() throws {
         let e = makeEvent(context, title: "南港")
         var incoming = try export(context, .event(e.id))

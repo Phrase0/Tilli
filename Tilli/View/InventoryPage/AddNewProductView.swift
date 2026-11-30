@@ -100,13 +100,13 @@ struct AddNewProductView: View {
                     .focused($focusedField, equals: .name)
                     .submitLabel(.next)
                     .onSubmit { focusedField = .price }
-                    .disabled(viewModel.isEditingWithTransaction)
-                    .foregroundColor(viewModel.isEditingWithTransaction ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+                    .disabled(viewModel.isNameAndCategoryLocked)
+                    .foregroundColor(viewModel.isNameAndCategoryLocked ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
                     .onChange(of: viewModel.name) {
                         viewModel.enforceProductNameLimit()
                     }
 
-                if !viewModel.isEditingWithTransaction {
+                if !viewModel.isNameAndCategoryLocked {
                     HStack {
                         Text("\(viewModel.name.count)/\(viewModel.productNameMaxLength)")
                             .font(DesignSystem.Typography.caption)
@@ -120,8 +120,6 @@ struct AddNewProductView: View {
                 TextField(viewModel.pricePlaceholder, text: $viewModel.price)
                     .keyboardType(viewModel.supportsDecimal ? .decimalPad : .numberPad)
                     .focused($focusedField, equals: .price)
-                    .disabled(viewModel.isEditingWithTransaction)
-                    .foregroundColor(viewModel.isEditingWithTransaction ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
                     .onChange(of: viewModel.price) {
                         let validatedPrice = viewModel.validateAndFormatPrice(viewModel.price)
                         if validatedPrice != viewModel.price {
@@ -129,7 +127,7 @@ struct AddNewProductView: View {
                         }
                     }
 
-                if viewModel.shouldShowPriceHint && !viewModel.isEditingWithTransaction {
+                if viewModel.shouldShowPriceHint {
                     Text(viewModel.priceHintText)
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.alertRed)
@@ -195,16 +193,16 @@ struct AddNewProductView: View {
                 label: {
                     HStack {
                         Text(viewModel.sortedCategories.first { $0.id == viewModel.selectedCategoryID }?.name ?? String.localized("addProductCategoryPlaceholder"))
-                            .foregroundColor(viewModel.isEditingWithTransaction ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+                            .foregroundColor(viewModel.isNameAndCategoryLocked ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
                         Spacer()
                         Image(systemName: "chevron.up.chevron.down")
                             .font(DesignSystem.Typography.caption)
                             .foregroundColor(DesignSystem.ColorToken.muted)
                     }
                 }
-                .disabled(viewModel.isEditingWithTransaction)
+                .disabled(viewModel.isNameAndCategoryLocked)
 
-                if viewModel.isEditingWithTransaction {
+                if viewModel.isNameAndCategoryLocked {
                     HStack {
                         Image(systemName: "info.circle")
                             .foregroundColor(DesignSystem.ColorToken.alertRed)

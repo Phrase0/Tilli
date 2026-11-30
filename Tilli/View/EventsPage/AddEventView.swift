@@ -242,6 +242,12 @@ struct AddEventView: View {
                         Text(category.name)
                             .foregroundColor(DesignSystem.ColorToken.muted)
                             .swipeActions(edge: .trailing) {
+                                if viewModel.canDeleteCategory(category.id) {
+                                    // 刪除
+                                    Button("commonDelete", role: .destructive) {
+                                        viewModel.handleDeleteAction(for: category)
+                                    }
+                                }
                                 // 復原
                                 Button("addEventRestore") {
                                     viewModel.handleRestoreAction(for: category.id)
@@ -473,20 +479,19 @@ struct AddEventView: View {
         }
     }
 
+    /// 底下還在的商品都沒賣過：刪除、停用並列；否則只有停用
     @ViewBuilder
     private func swipeActionsContent(for category: CategoryModel) -> some View {
-        switch viewModel.getSwipeAction(for: category) {
-        case .disable:
-            // 停用
-            Button("addEventDisable") {
-                viewModel.handleDisableAction(for: category.id)
-            }
-            .tint(DesignSystem.ColorToken.muted)
-        case .delete:
+        if viewModel.canDeleteCategory(category.id) {
             // 刪除
             Button("commonDelete", role: .destructive) {
                 viewModel.handleDeleteAction(for: category)
             }
         }
+        // 停用
+        Button("addEventDisable") {
+            viewModel.handleDisableAction(for: category.id)
+        }
+        .tint(DesignSystem.ColorToken.muted)
     }
 }

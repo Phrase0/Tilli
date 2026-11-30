@@ -117,6 +117,13 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         transaction.event = event
     }
 
+    /// 擁有者沒賣過時刪了大福，幫手賣過的交易之後才合併進來：大福維持刪除，但有交易
+    private func markDeletedByOwnerBeforeSalesArrived(_ fixture: Fixture) {
+        let daifuku = (fixture.dessert.products as? Set<CDProductEntity>)?.first { $0.id == fixture.daifukuId }
+        daifuku?.deletedAt = now
+        try? context.save()
+    }
+
     // MARK: - Repository：移除類別連帶處理套餐／組合
 
     func testRemoveCategoryCascadesToBundles() throws {
@@ -146,9 +153,40 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
 
         repository.updateEvent(model, now: now)
 
-        XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 1, "有交易的類別照舊擋住")
+        XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 1, "底下還有賣過的商品就擋住")
         XCTAssertEqual(try count(CDProductEntity.self, id: fixture.daifukuId), 1)
         XCTAssertEqual(fixture.event.activeBundles, [fixture.teaSet, fixture.combo], "套餐不動")
+    }
+
+    func testCategoryWithDisabledSoldProductStillBlocked() throws {
+        let fixture = try makeFixture()
+        let dessertId = fixture.dessert.id
+        makeTransaction(in: fixture.event, productId: fixture.daifukuId, categoryId: dessertId)
+        let daifuku = try XCTUnwrap((fixture.dessert.products as? Set<CDProductEntity>)?.first)
+        daifuku.isDisabled = true
+        try context.save()
+        var model = EventModel(entity: fixture.event)
+        model.categories.removeAll { $0.id == dessertId }
+
+        repository.updateEvent(model, now: now)
+
+        XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 1, "下架的商品還在，照樣擋住")
+    }
+
+    func testCategoryWhoseSoldProductsWereDeletedCanBeDeleted() throws {
+        let fixture = try makeFixture()
+        let dessertId = fixture.dessert.id
+        makeTransaction(in: fixture.event, productId: fixture.daifukuId, categoryId: dessertId)
+        try context.save()
+        markDeletedByOwnerBeforeSalesArrived(fixture)
+        var model = EventModel(entity: fixture.event)
+        model.categories.removeAll { $0.id == dessertId }
+
+        repository.updateEvent(model, now: now)
+
+        XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 0, "賣過的商品已刪除，類別可以刪")
+        XCTAssertEqual(TransactionRepository(container: container).fetchTransactions(forEventId: fixture.event.id).count, 1,
+                       "交易還在")
     }
 
     // MARK: - 設定頁：確認視窗先列出影響
@@ -195,6 +233,19 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
 
         XCTAssertTrue(viewModel.alertMessage.contains("雙拼套餐"), viewModel.alertMessage)
         XCTAssertFalse(viewModel.alertMessage.contains("任選 2 件"), viewModel.alertMessage)
+    }
+
+    func testCanDeleteCategoryOnlyWhenNoRemainingProductWasSold() throws {
+        let fixture = try makeFixture()
+        makeTransaction(in: fixture.event, productId: fixture.daifukuId, categoryId: fixture.dessert.id)
+        try context.save()
+
+        let viewModel = makeViewModel(for: fixture)
+        XCTAssertFalse(viewModel.canDeleteCategory(fixture.dessert.id), "大福賣過 → 只能停用")
+        XCTAssertTrue(viewModel.canDeleteCategory(fixture.drink.id), "飲料沒賣過 → 刪除、停用都可以")
+
+        markDeletedByOwnerBeforeSalesArrived(fixture)
+        XCTAssertTrue(makeViewModel(for: fixture).canDeleteCategory(fixture.dessert.id), "賣過的商品已刪除，類別可以刪")
     }
 
     func testDeleteActionOnUnreferencedCategoryKeepsPlainConfirmation() throws {

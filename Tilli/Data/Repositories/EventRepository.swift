@@ -207,20 +207,20 @@ class EventRepository: ObservableObject {
         // 找出需要更新的 categories
         let categoriesToUpdate = newCategories.filter { existingCategoryIds.contains($0.id) }
 
-        // 刪除不再需要的 categories（但要檢查是否有交易記錄）
+        // 刪除不再需要的 categories：類別底下還在的商品（含已下架）有一個賣過就不刪；
+        // 已刪除商品的交易不擋。判斷用 `TransactionIndex.hasTransaction(anyOf:)`，
+        // 與 `AddEventViewModel.canDeleteCategory` 同一份答案。
         //
         // 守衛（repository 是最後一道防線）**只拒絕、不偷偷做別的事**：
-        // 有交易的類別原封不動留著，UI 重載後會看到它還在。
-        //
-        // ⭐ 判斷一律用 `SummaryItem.categoryId` 快照（`TransactionIndex`），
-        // 與 `AddEventViewModel.getSwipeAction` 用同一份答案；商品之後搬到別的類別，答案也不變。
+        // 擋下的類別原封不動留著，UI 重載後會看到它還在。
         //
         // 刪除類別會一併刪除（軟刪除）底下商品；這些商品被套餐／組合使用時，同一次存檔連帶處理
         // （規則見 `BundleDeletionImpact`，設定頁的確認視窗已先列出同一份影響）。
         let index = transactionIndex(forEventId: entity.id)
         let removable = categoriesToDelete.filter { categoryEntity in
-            guard let index, !index.hasTransaction(categoryId: categoryEntity.id) else {
-                print("🔴 類別「\(categoryEntity.name)」已有交易紀錄（或索引建立失敗），不予刪除")
+            let productIds = SoftDeleteOps.activeProducts(of: categoryEntity).map(\.id)
+            guard let index, !index.hasTransaction(anyOf: productIds) else {
+                print("🔴 類別「\(categoryEntity.name)」底下有賣過的商品（或索引建立失敗），不予刪除")
                 return false
             }
             return true
@@ -304,8 +304,8 @@ class EventRepository: ObservableObject {
     }
 
     /// 復原已刪除的場次（規則見 `SoftDeleteOps.restoreEvent`）。存檔失敗回傳 false 並撤回。
-    func restoreEvent(_ eventId: UUID, now: Date = Date()) -> Bool {
-        guard SoftDeleteOps.restoreEvent(eventId, now: now, in: context) else { return false }
+    func restoreEvent(_ eventId: UUID) -> Bool {
+        guard SoftDeleteOps.restoreEvent(eventId, in: context) else { return false }
         guard saveContext() else { return false }
         fetchEvents()
         return true
@@ -313,9 +313,9 @@ class EventRepository: ObservableObject {
 
     /// 一次復原多個場次（「最近刪除」的全部復原／復原勾選的），同一次存檔。
     /// 任何一個不能復原（找不到、未刪除、已永久刪除）就全部撤回並回傳 false。
-    func restoreEvents(_ eventIds: [UUID], now: Date = Date()) -> Bool {
+    func restoreEvents(_ eventIds: [UUID]) -> Bool {
         for id in eventIds {
-            guard SoftDeleteOps.restoreEvent(id, now: now, in: context) else {
+            guard SoftDeleteOps.restoreEvent(id, in: context) else {
                 context.rollback()
                 return false
             }

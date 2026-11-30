@@ -3,7 +3,8 @@
 //  Tilli
 //
 //  管理商品頁的商品卡片（可展開看庫存與異動紀錄）。
-//  已下架的商品留在原類別、原位置：卡片灰掉、名稱後標「已下架」，⋯ 選單為「編輯／上架」（與套餐／組合一致）。
+//  已下架的商品留在原類別、原位置：卡片灰掉、名稱後標「已下架」。
+//  ⋯ 選單：編輯、下架（已下架時為上架）、刪除；賣過的商品沒有刪除（只能下架）。
 //
 
 import SwiftUI
@@ -15,10 +16,12 @@ struct InventoryProductCard: View {
     /// 這個場次的異動來自兩台以上裝置時才顯示裝置名稱
     let showsDeviceNames: Bool
     let onToggle: () -> Void
-    let actionType: ProductActionType
     let onEdit: () -> Void
-    let onDisableOrDelete: () -> Void
+    let onDisable: () -> Void
     let onRestore: () -> Void
+    let onDelete: () -> Void
+    /// 沒賣過才能刪
+    let canDelete: Bool
     /// 不是這台的場次時隱藏編輯／下架／刪除選單（只能收銀、作廢、排序）
     var isEditable = true
 
@@ -114,21 +117,20 @@ struct InventoryProductCard: View {
                     Label("bundleMenuEnable", systemImage: "arrow.uturn.backward")
                 }
             } else {
-                switch actionType {
-                case .disable:
-                    Button {
-                        onDisableOrDelete()
-                    } label: {
-                        // 下架
-                        Label("inventoryMenuDisable", systemImage: "minus.circle")
-                    }
-                case .delete:
-                    Button(role: .destructive) {
-                        onDisableOrDelete()
-                    } label: {
-                        // 刪除
-                        Label("inventoryMenuDelete", systemImage: "trash")
-                    }
+                Button {
+                    onDisable()
+                } label: {
+                    // 下架
+                    Label("inventoryMenuDisable", systemImage: "minus.circle")
+                }
+            }
+
+            if canDelete {
+                Button(role: .destructive) {
+                    onDelete()
+                } label: {
+                    // 刪除
+                    Label("inventoryMenuDelete", systemImage: "trash")
                 }
             }
         } label: {

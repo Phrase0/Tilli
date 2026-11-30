@@ -50,6 +50,9 @@ class AddEventViewModel: ObservableObject {
     /// 交易索引（建立一次，之後都是 Set.contains）
     private var transactionIndex: TransactionIndex = .empty
 
+    /// 底下還有賣過的商品（含已下架）的類別：只能停用、不能刪。表單開啟時算一次
+    private var categoriesWithSoldProducts: Set<UUID> = []
+
     // 判斷是否有交易記錄（用於決定是否可編輯幣別）
     var isEditingWithTransaction: Bool {
         return hasTransaction()
@@ -147,6 +150,13 @@ class AddEventViewModel: ObservableObject {
         self.transactionIndex = editingEvent.map {
             TransactionIndex(transactions: transactionDataManager.fetchTransactions(forEventId: $0.id))
         } ?? .empty
+        let products = editingEvent.map { productRepository.fetchProducts(forEventId: $0.id) } ?? []
+        let index = transactionIndex
+        self.categoriesWithSoldProducts = Set(
+            Dictionary(grouping: products, by: \.categoryId)
+                .filter { index.hasTransaction(anyOf: $0.value.map(\.id)) }
+                .keys
+        )
     }
 
     func updateCategoryName(id: UUID, newName: String) {
@@ -415,10 +425,8 @@ class AddEventViewModel: ObservableObject {
         return nil
     }
     
-    /// 檢查類別是否有交易記錄（唯一答案來源是 `TransactionIndex`）
-    ///
-    /// ⭐ 一律用 `SummaryItem.categoryId` 快照，與 `EventRepository` 的刪除守衛用同一份索引，
-    /// UI 與 repository 的答案一致。
+    /// 檢查類別是否有交易記錄（唯一答案來源是 `TransactionIndex`），決定類別名稱能不能改。
+    /// 一律用 `SummaryItem.categoryId` 快照；不傳類別時問整個場次（決定幣別能不能改）。
     func hasTransaction(for categoryId: UUID? = nil) -> Bool {
         guard let categoryId else { return transactionIndex.hasAnyTransaction }
         return transactionIndex.hasTransaction(categoryId: categoryId)
@@ -442,10 +450,9 @@ class AddEventViewModel: ObservableObject {
     
     // MARK: - Alert 處理邏輯
     
-    /// 處理停用操作
+    /// 處理停用操作（任何類別都能停用）
     func handleDisableAction(for categoryId: UUID) {
-        // 已有交易記錄不可刪除，只能停用
-        alertMessage = String.localized("addEventCategoryCannotDelete")
+        alertTitle = nil
         categoryPendingDeletion = categoryId
         isDisableAction = true
         showAlert = true
@@ -539,13 +546,10 @@ class AddEventViewModel: ObservableObject {
         alertTitle = nil
     }
     
-    /// 處理 Swipe Actions
-    func getSwipeAction(for category: CategoryModel) -> SwipeActionType {
-        if hasTransaction(for: category.id) {
-            return .disable
-        } else {
-            return .delete
-        }
+    /// 類別能不能刪：底下還在的商品（含已下架）都沒賣過才能刪；已刪除商品的交易不擋。
+    /// 與 `EventRepository` 移除類別的守衛同一份判斷（`TransactionIndex.hasTransaction(anyOf:)`）。
+    func canDeleteCategory(_ categoryId: UUID) -> Bool {
+        !categoriesWithSoldProducts.contains(categoryId)
     }
     
     /// 驗證保存條件
@@ -768,11 +772,10 @@ class AddEventViewModel: ObservableObject {
             )
         } else if categoryPendingDeletion != nil {
             if isDisableAction {
-                // 停用操作的警告
                 // 確認停用 / 確認 / 取消
                 return Alert(
                     title: Text("addEventConfirmDisableTitle"),
-                    message: Text(alertMessage),
+                    message: nil,
                     primaryButton: .default(Text("commonConfirm")) { [weak self] in
                         self?.confirmDeletionAction()
                     },
@@ -806,11 +809,6 @@ class AddEventViewModel: ObservableObject {
 }
 
 // MARK: - Helper Enums
-
-enum SwipeActionType {
-    case delete
-    case disable
-}
 
 enum ValidationResult {
     case success

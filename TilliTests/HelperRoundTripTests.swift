@@ -312,7 +312,7 @@ final class HelperRoundTripTests: XCTestCase {
         XCTAssertEqual(owner.repo.fetchTransactions(forEventId: s.eventId).count, 2, "交易照樣併入")
         XCTAssertEqual(report.notices, [.mergedIntoDeletedEvent(eventName: "南港")])
 
-        XCTAssertTrue(SoftDeleteOps.restoreEvent(s.eventId, now: t(500), in: owner.context))
+        XCTAssertTrue(SoftDeleteOps.restoreEvent(s.eventId, in: owner.context))
         try owner.context.save()
         XCTAssertEqual(owner.repo.effectiveSummary(forEventId: s.eventId).count, 2)
     }

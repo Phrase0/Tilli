@@ -108,7 +108,7 @@ final class RecentlyDeletedViewModel: ObservableObject {
         pendingAction = nil
         switch action {
         case let .restore(ids, _):
-            _ = repository.restoreEvents(ids, now: now)
+            _ = repository.restoreEvents(ids)
         case let .delete(ids, _):
             _ = repository.permanentlyDeleteEvents(ids, now: now)
         }

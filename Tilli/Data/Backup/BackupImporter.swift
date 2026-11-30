@@ -200,7 +200,10 @@ enum BackupImporter {
             }
             let effective = TransactionVoidIndex(voids: scoped.voids).effective(newTransactions)
             report.oversold = writer.oversold(among: productIds)
-            report.priceMismatches = writer.priceMismatches(newTransactions: effective)
+            // 價格跟目前不同只給擁有者看：幫手不能改價，擁有者的舊價交易對幫手只是雜訊
+            if writer.events[eventId]?.ownership.isOwned(by: me) == true {
+                report.priceMismatches = writer.priceMismatches(newTransactions: effective)
+            }
         }
 
         if adopted {

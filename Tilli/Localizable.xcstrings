@@ -294,22 +294,6 @@
         }
       }
     },
-    "addEventCategoryCannotDelete" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cannot delete — this category has transaction records. It can only be disabled."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已有交易記錄不可刪除，只能停用"
-          }
-        }
-      }
-    },
     "addEventCategoryDuplicate" : {
       "localizations" : {
         "en" : {
@@ -1211,13 +1195,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This product has transactions. Name, price, and category cannot be changed."
+            "value" : "This product has transactions. Name and category cannot be changed."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此商品已有交易記錄，無法更改名稱、價格和類別"
+            "value" : "此商品已有交易記錄，無法更改名稱和類別"
           }
         }
       }

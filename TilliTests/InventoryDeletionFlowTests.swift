@@ -146,6 +146,14 @@ final class InventoryDeletionFlowTests: XCTestCase {
         XCTAssertFalse(viewModel.showAlert, "成功時不跳提示")
     }
 
+    func testOnlyUnsoldProductsCanBeDeleted() throws {
+        try sell(products["大福"]!)
+        let viewModel = try makeViewModel()
+
+        XCTAssertFalse(viewModel.canDeleteProduct(products["大福"]!.id), "賣過的只能下架")
+        XCTAssertTrue(viewModel.canDeleteProduct(products["抹茶"]!.id), "沒賣過的下架、刪除都可以")
+    }
+
     // MARK: - 結果提示在確認視窗關閉後才顯示
 
     func testFailureMessageShownAfterConfirmationCloses() async throws {

@@ -100,9 +100,6 @@ class InventoryViewModel: ObservableObject {
         DeviceName.showsDeviceNames(dataSource.inventoryChanges.map(\.deviceName))
     }
 
-    /// 交易索引（唯一的「有沒有賣過」答案來源）
-    var transactionIndex: TransactionIndex { dataSource.transactionIndex }
-
     // MARK: - Computed Properties
 
     /// 從 event 取得類別列表（只顯示啟用的，按 sortOrder 排序）
@@ -417,11 +414,6 @@ class InventoryViewModel: ObservableObject {
 
     // MARK: - 商品管理（編輯／下架／刪除／復原）
 
-    /// 檢查產品是否有交易記錄
-    func hasTransaction(for productId: UUID) -> Bool {
-        transactionIndex.hasTransaction(productId: productId)
-    }
-
     func removeProduct(byId productId: UUID) {
         guard let productRepo = productRepository else { return }
         let result = productRepo.deleteProduct(productId)
@@ -488,10 +480,14 @@ class InventoryViewModel: ObservableObject {
         productRepo.enableProduct(productId)
     }
 
+    /// 賣過的商品只能下架、不能刪（與 `ProductRepository.deleteProduct` 的守衛同一份判斷）
+    func canDeleteProduct(_ productId: UUID) -> Bool {
+        !dataSource.transactionIndex.hasTransaction(productId: productId)
+    }
+
     /// 處理下架操作
     func handleDisableAction(for productId: UUID) {
-        // 已有交易記錄不可刪除，只能下架
-        alertMessage = String.localized("productDetailCannotDelete")
+        alertTitle = nil
         productPendingDeletion = productId
         isDisableAction = true
         showAlert = true
@@ -560,11 +556,6 @@ class InventoryViewModel: ObservableObject {
         alertTitle = nil
     }
 
-    /// 判斷商品動作類型（有交易記錄只能下架，否則可直接刪除）
-    func getActionType(for productId: UUID) -> ProductActionType {
-        hasTransaction(for: productId) ? .disable : .delete
-    }
-
     /// 建立商品管理相關的 Alert
     func createAlert() -> Alert {
         if productPendingRestore != nil {
@@ -582,11 +573,10 @@ class InventoryViewModel: ObservableObject {
             )
         } else if productPendingDeletion != nil {
             if isDisableAction {
-                // 下架操作的警告
                 // 確認下架 / 確認 / 取消
                 return Alert(
                     title: Text("productDetailConfirmDisableTitle"),
-                    message: Text(alertMessage),
+                    message: nil,
                     primaryButton: .default(Text("commonConfirm")) { [weak self] in
                         self?.confirmDeletionAction()
                     },
@@ -709,11 +699,4 @@ extension InventoryViewModel {
         loadData()
         return true
     }
-}
-
-// MARK: - Helper Enums
-
-enum ProductActionType {
-    case delete
-    case disable
 }

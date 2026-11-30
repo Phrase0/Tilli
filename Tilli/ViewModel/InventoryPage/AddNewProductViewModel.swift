@@ -62,8 +62,6 @@ class AddNewProductViewModel: ObservableObject {
     /// 原始庫存（編輯模式用於計算變化量）
     private(set) var originalStock: Int = 0
     
-    // MARK: - 用於獲取最新狀態的 DataManager
-    private var transactionDataManager: TransactionRepository?
 
     /// 交易索引（建立一次，之後都是 Set.contains）
     private var transactionIndex: TransactionIndex = .empty
@@ -194,10 +192,10 @@ class AddNewProductViewModel: ObservableObject {
         selectedCategory != nil // 直接使用 selectedCategory 而不是 selectedCategoryID
     }
     
-    /// 檢查編輯中的產品是否有交易記錄（限制編輯）
-    var isEditingWithTransaction: Bool {
+    /// 編輯中的商品有交易時，名稱和類別不能改（價格、庫存、圖片照常可改）
+    var isNameAndCategoryLocked: Bool {
         guard let product = editingProduct else { return false }
-        return hasTransaction(for: product.id)
+        return transactionIndex.hasTransaction(productId: product.id)
     }
 
     // MARK: - 庫存異動計算屬性
@@ -258,20 +256,13 @@ class AddNewProductViewModel: ObservableObject {
     }
 
     // MARK: - 更新 DataManager 引用
-    /// 更新 DataManager 引用，並建立一次交易索引
+    /// 建立一次交易索引（決定名稱、類別能不能改）
     func updateDataManagers(transactionDataManager: TransactionRepository) {
-        self.transactionDataManager = transactionDataManager
         self.transactionIndex = TransactionIndex(
             transactions: transactionDataManager.fetchTransactions(forEventId: event.id)
         )
     }
 
-    // MARK: - 交易檢查邏輯
-    /// 檢查產品是否有交易記錄（唯一答案來源是 `TransactionIndex`）
-    func hasTransaction(for productId: UUID? = nil) -> Bool {
-        guard let productId else { return transactionIndex.hasAnyTransaction }
-        return transactionIndex.hasTransaction(productId: productId)
-    }
     
     // MARK: - 確保選中的類別是有效的
     func ensureValidCategorySelection() {
@@ -297,33 +288,19 @@ class AddNewProductViewModel: ObservableObject {
 
         if let editing = editingProduct {
             // 編輯模式：檢查是否有交易記錄
-            if hasTransaction(for: editing.id) {
-                // 有交易記錄時，保持原有的名稱、價格和類別不變
-                return ProductModel(
-                    id: editing.id,                    // 保留原 ID
-                    eventId: editing.eventId,      // 保留原 eventId
-                    name: editing.name,                // 保持原名稱
-                    price: editing.price,              // 保持原價格
-                    stock: quantityValue,              // 允許更新庫存
-                    categoryId: editing.categoryId,    // 保持原類別 ID
-                    imageData: processedImageData,     // 允許更新圖片
-                    isDisabled: editing.isDisabled,
-                    sortOrder: editing.sortOrder       // 保持原排序（編輯不影響排序）
-                )
-            } else {
-                // 無交易記錄時，允許更新所有欄位
-                return ProductModel(
-                    id: editing.id,                    // 保留原 ID
-                    eventId: editing.eventId,      // 保留原 eventId
-                    name: name,                        // 允許更新名稱
-                    price: priceValue,                 // 允許更新價格
-                    stock: quantityValue,              // 允許更新庫存
-                    categoryId: category.id,           // 允許更新類別 ID
-                    imageData: processedImageData,     // 允許更新圖片
-                    isDisabled: editing.isDisabled,
-                    sortOrder: editing.sortOrder       // 保持原排序（編輯不影響排序）
-                )
-            }
+            // 有交易時名稱、類別維持原值；價格、庫存、圖片照表單更新
+            let locked = isNameAndCategoryLocked
+            return ProductModel(
+                id: editing.id,
+                eventId: editing.eventId,
+                name: locked ? editing.name : name,
+                price: priceValue,
+                stock: quantityValue,
+                categoryId: locked ? editing.categoryId : category.id,
+                imageData: processedImageData,
+                isDisabled: editing.isDisabled,
+                sortOrder: editing.sortOrder       // 編輯不影響排序
+            )
         } else {
             // 新增模式
             return ProductModel(
