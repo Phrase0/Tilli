@@ -18,7 +18,7 @@ sequenceDiagram
     loop 每個選取的場次
         EventsViewModel->>EventRepository: deleteEvent(id)
         EventRepository->>SoftDeleteOps: deleteEvent(id, now)
-        SoftDeleteOps->>DB: 場次、未刪除的類別與商品標 deletedAt（updatedAt 同步更新）
+        SoftDeleteOps->>DB: 場次、未刪除的類別與商品標 deletedAt
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
         EventRepository->>DB: 存檔
     end

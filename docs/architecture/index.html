@@ -1591,7 +1591,7 @@ a { color: var(--accent); }
     loop 每個選取的場次
         EventsViewModel-&gt;&gt;EventRepository: deleteEvent(id)
         EventRepository-&gt;&gt;SoftDeleteOps: deleteEvent(id, now)
-        SoftDeleteOps-&gt;&gt;DB: 場次、未刪除的類別與商品標 deletedAt（updatedAt 同步更新）
+        SoftDeleteOps-&gt;&gt;DB: 場次、未刪除的類別與商品標 deletedAt
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
         EventRepository-&gt;&gt;DB: 存檔
     end

@@ -1,5 +1,7 @@
 # 第 1 批：移除 Firebase、軟刪除、多收款碼 Implementation Plan
 
+> **歷史文件（2026-11-17 第 1 批完成）**：本計畫是原始實作步驟。之後 `updatedAt`／`touch(at:)` 已移除（2026-11-25），有交易的商品可改價、類別刪除改看底下還在的商品、復原場次只救回一起刪的（2026-11-30）；目前規則以 `docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md` 為準。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** App 變成純本機（無登入、無 Firestore），欄位清乾淨，刪除改軟刪除並有「最近刪除」，庫存由異動推導（可超賣），交易記錄收銀裝置與收款碼，收款碼可有多個。

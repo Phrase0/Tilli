@@ -1,5 +1,7 @@
 # 第 2 批：本機備份、iCloud 自動備份、覆蓋／合併匯入 Implementation Plan
 
+> **歷史文件（2026-12-01 第 2 批完成）**：本計畫是 2026-11-12 的原始實作步驟。之後的合併規則已改為場次擁有者制、管理權固定（沒有刪除確認與復原清單、`updatedAt` 已移除），目前規則以 `docs/superpowers/specs/2026-11-11-local-backup-and-deletion-design.md` 為準，差異見 `docs/plans/FEATURE_PLAN_V2.md` 第 2 批「實作與計畫的差異」。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 攤商可以匯出 `.tilli` 備份（整個 App 或單一場次＋選定收款碼），自動備份到 iCloud Drive，並在另一台以「覆蓋」或「合併」匯入；合併時別台刪除的資料先問、已刪除場次可選擇復原、超賣與「價格跟目前不同」會提示；共用中的場次改價時提醒重新匯出。
