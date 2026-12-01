@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 功能說明頁：描述目前規則。改到這個功能的規則或相關檔案時，同一次修改更新這頁與下方「最後更新」。 -->
+<title>Tilli 備份功能導覽</title>
+<style>
+body { margin: 0; }
+/* Layout: 單欄閱讀＋黏頂目錄；檔案地圖用分層色帶；demo 區是兩支並排的「手機」與中間的傳檔區 */
+:root {
+  --paper: #F2F2F7; --card: #FFFFFF; --ink: #1C1C1E; --muted: #6E6E73; --line: rgba(60,60,67,0.16);
+  --green: #1F7A36; --green-bg: #DDF4E3; --red: #C4111F; --red-bg: #FFE6E8; --blue: #0060DF; --blue-bg: #E3EEFF;
+  --amber: #8A5A00; --amber-bg: #FFF1D6; --field: #EBEBF0;
+  --l-view: #E9E4FF; --l-vm: #E3EEFF; --l-data: #DDF4E3; --l-svc: #FFF1D6; --l-util: #F4E4F0;
+  --font: -apple-system, "SF Pro Text", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #000000; --card: #1C1C1E; --ink: #F2F2F7; --muted: #A1A1A8; --line: rgba(120,120,128,0.36);
+  --green: #4ADE80; --green-bg: #12301C; --red: #FF6B61; --red-bg: #3A1517; --blue: #6AA8FF; --blue-bg: #14243F;
+  --amber: #FFC44D; --amber-bg: #33270C; --field: #2C2C2E;
+  --l-view: #251F3D; --l-vm: #14243F; --l-data: #12301C; --l-svc: #33270C; --l-util: #331A2D; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #000000; --card: #1C1C1E; --ink: #F2F2F7; --muted: #A1A1A8; --line: rgba(120,120,128,0.36);
+  --green: #4ADE80; --green-bg: #12301C; --red: #FF6B61; --red-bg: #3A1517; --blue: #6AA8FF; --blue-bg: #14243F;
+  --amber: #FFC44D; --amber-bg: #33270C; --field: #2C2C2E;
+  --l-view: #251F3D; --l-vm: #14243F; --l-data: #12301C; --l-svc: #33270C; --l-util: #331A2D; color-scheme: dark }
+
+body { background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.6; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+h2 { font-size: 21px; margin: 0 0 6px; text-wrap: balance; }
+h3 { font-size: 16px; margin: 0 0 6px; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 66ch; }
+.sub { color: var(--muted); max-width: 70ch; margin-bottom: 16px; }
+code, .mono { font-family: var(--mono); font-size: 12.5px; }
+code { background: var(--field); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+section { padding-top: 40px; scroll-margin-top: 64px; }
+.card { background: var(--card); border: 0.5px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); padding-block: 10px; margin-top: 18px;
+  border-bottom: 0.5px solid var(--line); overflow-x: auto; white-space: nowrap; }
+nav.toc a { display: inline-block; color: var(--ink); text-decoration: none; font-size: 13.5px; padding: 5px 11px; border-radius: 999px; background: var(--card); border: 0.5px solid var(--line); margin-right: 6px; }
+nav.toc a:hover { background: var(--field); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 20px; }
+.facts .card b { display: block; font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 2px; }
+
+/* 分層圖 */
+.layers { display: flex; flex-direction: column; gap: 8px; }
+.layer { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; border-radius: 12px; padding: 12px 14px; align-items: start; }
+@media (max-width: 640px) { .layer { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.layer .name { font-weight: 600; font-size: 14px; }
+.layer .name small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--mono); font-size: 12px; background: var(--card); border: 0.5px solid var(--line); border-radius: 7px; padding: 3px 8px; cursor: pointer; color: var(--ink); }
+.chip:hover, .chip.on { outline: 2px solid var(--blue); outline-offset: 0; }
+.lv { background: var(--l-view); } .lm { background: var(--l-vm); } .ld { background: var(--l-data); } .ls { background: var(--l-svc); } .lu { background: var(--l-util); }
+.arrow { text-align: center; color: var(--muted); font-size: 12px; line-height: 1; }
+
+/* 檔案地圖 */
+.files { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+@media (max-width: 400px) { .files { grid-template-columns: minmax(0, 1fr); } }
+.file { background: var(--card); border: 0.5px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.file.flash { outline: 2px solid var(--blue); }
+.file header { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.file .fname { font-family: var(--mono); font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; color: var(--ink); }
+.file .path { font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.file ul { margin: 0; padding-left: 1.1em; font-size: 14px; display: flex; flex-direction: column; gap: 3px; }
+.filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.filter button { font: inherit; font-size: 13px; border: 0.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.filter button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+
+/* 流程 */
+.flows { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+ol.steps { margin: 8px 0 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 7px; font-size: 14px; }
+ol.steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Demo：兩支手機 */
+.demo { display: grid; grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 900px) { .demo { grid-template-columns: minmax(0, 1fr); } }
+.phone { background: var(--paper); border: 1px solid var(--line); border-radius: 26px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.phone .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.phone .top strong { font-size: 16px; }
+.badge { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.b-own { background: var(--green-bg); color: var(--green); } .b-help { background: var(--amber-bg); color: var(--amber); } .b-none { background: var(--field); color: var(--muted); }
+.group { background: var(--card); border-radius: 12px; overflow: hidden; }
+.group .gh { font-size: 12px; color: var(--muted); padding: 8px 12px 2px; }
+.prow { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 10px; padding: 8px 12px; border-bottom: 0.5px solid var(--line); align-items: center; font-size: 14px; }
+.prow:last-child { border-bottom: 0; }
+.num { font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 13px; }
+.neg { color: var(--red); font-weight: 600; }
+.txn { display: flex; justify-content: space-between; gap: 8px; padding: 5px 12px; font-size: 13px; border-bottom: 0.5px solid var(--line); }
+.txn:last-child { border-bottom: 0; }
+.txn .who { color: var(--muted); }
+.empty { padding: 10px 12px; color: var(--muted); font-size: 13px; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn { font: inherit; font-size: 13px; border: 0; border-radius: 9px; padding: 7px 10px; cursor: pointer; background: var(--card); color: var(--blue); border: 0.5px solid var(--line); }
+.btn.primary { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.btn:disabled { color: var(--muted); cursor: not-allowed; opacity: .7; }
+.btn:focus-visible, .chip:focus-visible, nav.toc a:focus-visible, .filter button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.lock { font-size: 12px; color: var(--amber); }
+.tray { background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tray h3 { font-size: 13px; color: var(--muted); font-weight: 500; margin: 0; }
+.filechip { font-family: var(--mono); font-size: 11.5px; background: var(--field); border-radius: 8px; padding: 6px 8px; overflow-wrap: anywhere; }
+.result { border-radius: 12px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.r-ok { background: var(--green-bg); } .r-warn { background: var(--amber-bg); } .r-bad { background: var(--red-bg); }
+.confirm { background: var(--red-bg); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
+.log { background: var(--card); border: 0.5px solid var(--line); border-radius: 12px; margin-top: 12px; max-height: 280px; overflow: auto; }
+.log div { font-family: var(--mono); font-size: 12px; padding: 6px 12px; border-bottom: 0.5px solid var(--line); overflow-wrap: anywhere; }
+.log div b { font-family: var(--font); font-weight: 600; }
+.log div:first-child { background: var(--blue-bg); }
+
+/* 自動備份與還原檢查 */
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.ctl { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.ctl label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ctl select { font: inherit; font-size: 13px; background: var(--field); color: var(--ink); border: 0; border-radius: 8px; padding: 5px 8px; max-width: 60%; }
+.ctl input[type="range"] { width: 55%; }
+.chain { display: flex; flex-direction: column; gap: 6px; }
+.gate { display: grid; grid-template-columns: 22px minmax(0,1fr); gap: 8px; align-items: start; font-size: 14px; padding: 7px 10px; border-radius: 9px; background: var(--field); }
+.gate.pass { background: var(--green-bg); } .gate.fail { background: var(--red-bg); } .gate.skip { opacity: .45; }
+.gate i { font-style: normal; font-weight: 700; text-align: center; }
+.cloud { display: flex; flex-direction: column; gap: 4px; }
+.cloud .filechip.mine { border-left: 3px solid var(--green); }
+.cloud .filechip.gone { text-decoration: line-through; color: var(--muted); }
+
+.testgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.testgrid div { background: var(--card); border: 0.5px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; display: flex; justify-content: space-between; gap: 8px; }
+.testgrid .mono { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { .file, .gate { transition: background .2s, outline-color .2s; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Tilli 備份功能導覽</h1>
+  <p class="lede">第 2 批的備份與還原：整個 App 的備份、單一場次的匯出與合併、iCloud 自動備份，以及擁有者制。這頁依程式碼整理每個檔案做什麼，下方有三個可以操作的模擬。</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-01（依 commit 83059f5 的程式碼）</p>
+
+  <nav class="toc" aria-label="目錄">
+    <a href="#overview">全貌</a><a href="#layers">分層</a><a href="#files">檔案地圖</a><a href="#flows">流程</a><a href="#demo-merge">Demo：攤主與幫手</a><a href="#demo-auto">Demo：自動備份</a><a href="#demo-restore">Demo：整包還原</a><a href="#tests">測試</a>
+  </nav>
+
+  <section id="overview">
+    <h2>全貌</h2>
+    <p class="sub">備份檔是一個 <code>.tilli</code>，內容是一份 JSON。有兩種：整個 App、單一場次。</p>
+    <div class="facts">
+      <div class="card"><b>整個 App 的檔案</b>只能<strong>覆蓋</strong>，而且只能還原到同一個 Apple ID 的手機。還原後這台就是原本那台。</div>
+      <div class="card"><b>單一場次的檔案</b>可以<strong>覆蓋</strong>（只取代這個場次）或<strong>合併</strong>（交易取聯集）。攤主和幫手來回傳用的就是這種。</div>
+      <div class="card"><b>擁有者制</b>場次和收款碼永遠屬於建立的那台。別台只能收銀、作廢、自己排序，設定一律以擁有者為準。</div>
+      <div class="card"><b>自動備份</b>預設關閉。打開後 App 進背景時，滿 1 小時且內容有變才寫進 iCloud，每台保留 7 份。</div>
+    </div>
+  </section>
+
+  <section id="layers">
+    <h2>分層</h2>
+    <p class="sub">上層呼叫下層。點一個檔名會跳到檔案地圖的說明。</p>
+    <div class="layers" id="layers-box"></div>
+  </section>
+
+  <section id="files">
+    <h2>檔案地圖</h2>
+    <p class="sub">每個檔案的職責與重點。「唯一實作」表示這件事只准在這裡做，其他地方不能自己寫一份。</p>
+    <div class="filter" id="filter" role="group" aria-label="篩選分層"></div>
+    <div class="files" id="files-box"></div>
+  </section>
+
+  <section id="flows">
+    <h2>流程</h2>
+    <p class="sub">四條主要流程，依實際呼叫順序。</p>
+    <div class="flows">
+      <div class="card">
+        <h3>匯出這個場次</h3>
+        <ol class="steps">
+          <li>場次 ⋯ →「匯出這個場次」，打開 <code>ExportEventView</code>，收款碼預設都不勾。</li>
+          <li>還沒設定收銀裝置名稱，就先跳出填寫，沒填不能匯出。</li>
+          <li><code>BackupExporter.snapshot(scope: .event)</code> 在主執行緒讀 CoreData，帶上這台裝置 ID。</li>
+          <li>背景 <code>BackupCodec.encode</code> → <code>BackupFileIO.writeShareFile</code>，檔名是 <code>Tilli-&lt;場次&gt;-&lt;時間&gt;.tilli</code>。</li>
+          <li>分享面板回報 <code>completed</code> 才 <code>SharedEventRegistry.markShared</code>，並跳出「匯出成功」；取消就什麼都不做。</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>匯入（點開檔案或從檔案選擇）</h3>
+        <ol class="steps">
+          <li><code>OpenedFileViewModel</code> 或 <code>BackupViewModel</code> 在背景讀檔，<code>ImportFileRequest.decoding</code> 解碼。</li>
+          <li><code>ImportFlowViewModel</code>：整個 App 的檔案只能覆蓋，還要先過 <code>RestoreCheck</code>；單一場次可選覆蓋或合併。</li>
+          <li>覆蓋前跳確認，列出這台有、檔案沒有、覆蓋後會消失的資料數。</li>
+          <li>寫入前先做還原前備份：只存本機 <code>Documents/</code>，保留 7 份。寫不進去就不匯入。</li>
+          <li><code>BackupImporter</code> 全部寫進 context 後一次 <code>save()</code>，失敗就 rollback 並顯示錯誤。</li>
+          <li>重算庫存，發 <code>localDataDidChange</code>；收銀、管理商品、報表頁立即更新。</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>合併單一場次（mergeEvent）</h3>
+        <ol class="steps">
+          <li><code>BackupMerger.adoptsIncoming</code> 決定場次設定（名稱、價格、套餐、折扣）採用哪一邊，只看擁有者。</li>
+          <li>採用檔案：整份寫入，這台的擁有者維持不變；幫手自己排過的順序保留。</li>
+          <li>不採用：設定維持這台的，只補這台缺的類別、商品，讓流水帳接得上。</li>
+          <li>交易、作廢、庫存異動依 id 取聯集，只新增這台還沒有的。</li>
+          <li>結果顯示：新增幾筆交易、超賣的商品；擁有者那台另外顯示「價格跟目前不同」。</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>自動備份</h3>
+        <ol class="steps">
+          <li><code>TilliApp</code> 偵測到 App 進背景，呼叫 <code>AutoBackupScheduler.runInBackgroundTask()</code>。</li>
+          <li><code>AutoBackupPolicy.isDue</code>：開關打開，而且距上次滿 1 小時。</li>
+          <li><code>BackupStore.iCloud()</code> 可用，在背景 context 匯出整份資料。</li>
+          <li><code>contentHash</code> 跟上次不同才寫，檔名是 <code>Tilli-&lt;裝置&gt;-auto-&lt;時間&gt;.tilli</code>。</li>
+          <li><code>prune(keep: 7)</code> 只刪這台的自動備份；記下時間、檔名、雜湊，發 <code>autoBackupDidFinish</code>。</li>
+          <li>任何失敗都只略過，不影響結帳。</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo-merge">
+    <h2>Demo：攤主與幫手</h2>
+    <p class="sub">左邊是建立場次的攤主（擁有者），右邊是幫手。先由攤主匯出場次，幫手匯入後才有資料。兩邊各自收銀後互傳合併，看交易怎麼取聯集、設定怎麼跟著擁有者，以及什麼時候會超賣。下方紀錄列出每個動作實際會呼叫的程式。</p>
+    <div class="demo">
+      <div class="phone" id="phone-A"></div>
+      <div class="tray" aria-live="polite">
+        <h3>傳檔區（AirDrop／訊息）</h3>
+        <div id="tray-files"><div class="empty" style="padding:0">還沒有檔案</div></div>
+        <button class="btn" id="btn-reset">全部重來</button>
+      </div>
+      <div class="phone" id="phone-B"></div>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </section>
+
+  <section id="demo-auto">
+    <h2>Demo：自動備份</h2>
+    <p class="sub">模擬 <code>AutoBackupPolicy</code> 加上 <code>AutoBackupScheduler</code> 的判斷。調整條件後按「App 進背景」，看會不會寫出一份備份。iCloud 資料夾裡也有同一個 Apple ID 另一台 iPad 的檔案，清理時不會被刪。</p>
+    <div class="two">
+      <div class="card ctl">
+        <label for="auto-on">自動備份到 iCloud <input type="checkbox" id="auto-on"></label>
+        <label for="auto-icloud">iCloud 雲碟可用 <input type="checkbox" id="auto-icloud" checked></label>
+        <label for="auto-gap">距上次備份 <span><input type="range" id="auto-gap" min="0" max="180" step="5" value="90"> <span class="num" id="auto-gap-v"></span></span></label>
+        <div class="btns">
+          <button class="btn" id="auto-sell">收一筆帳（內容變了）</button>
+          <button class="btn primary" id="auto-bg">App 進背景</button>
+        </div>
+        <div class="chain" id="auto-chain"></div>
+      </div>
+      <div class="card">
+        <h3>iCloud 雲碟 › Tilli</h3>
+        <p class="sub" style="font-size:13px;margin-bottom:8px">綠色邊是這台（攤主 iPhone）的自動備份，只保留最新 7 份。</p>
+        <div class="cloud" id="auto-cloud"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo-restore">
+    <h2>Demo：整包還原</h2>
+    <p class="sub">整個 App 的備份就等於那台手機本身，所以只能還原到同一個 Apple ID 的手機。判斷在 <code>RestoreCheck.check</code>：檔案是這台匯出的就一律可以；不是的話，檔案的帳號代碼要在這台認得的那組裡。</p>
+    <div class="two">
+      <div class="card ctl">
+        <label for="rc-self">檔案是這台自己匯出的（裝置 ID 相同）
+          <select id="rc-self"><option value="no">不是</option><option value="yes">是</option></select></label>
+        <label for="rc-file">檔案的帳號代碼
+          <select id="rc-file"><option value="A">Apple ID 甲</option><option value="B">Apple ID 乙</option><option value="none">沒有（匯出時沒開 iCloud 雲碟）</option></select></label>
+        <label for="rc-this">這台的 Apple ID
+          <select id="rc-this"><option value="A">甲（已同步）</option><option value="B">乙（已同步）</option><option value="off">沒開 iCloud 雲碟</option></select></label>
+      </div>
+      <div class="card" id="rc-out"></div>
+    </div>
+  </section>
+
+  <section id="tests">
+    <h2>測試</h2>
+    <p class="sub">備份相關的測試檔與測試數。<code>HelperRoundTripTests</code> 走一遍攤主和幫手來回傳檔的完整流程。</p>
+    <div class="testgrid" id="tests-box"></div>
+  </section>
+</div>
+
+<script>
+/* ---------------- 檔案資料 ---------------- */
+const LAYERS = {
+  entry: { name: "進入點", sub: "App 啟動與生命週期", cls: "lu" },
+  view: { name: "View", sub: "畫面", cls: "lv" },
+  vm: { name: "ViewModel", sub: "畫面狀態與流程", cls: "lm" },
+  data: { name: "Data/Backup", sub: "讀寫 CoreData 與檔案", cls: "ld" },
+  svc: { name: "Service/Backup", sub: "純規則，不碰 CoreData", cls: "ls" },
+  util: { name: "Utilities", sub: "身分與本機紀錄", cls: "lu" },
+};
+const FILES = [
+  { f: "TilliApp.swift", p: "Tilli/", l: "entry", d: [
+    "啟動時 <code>AccountIdentity.startSync()</code>，請 iCloud 鍵值儲存同步帳號代碼",
+    "進背景時 <code>AutoBackupScheduler.runInBackgroundTask()</code>",
+    "<code>onOpenURL</code>：從其他 App 點開的 <code>.tilli</code> 交給 <code>OpenedFileViewModel</code>（冷啟動也會經過）"] },
+  { f: "BackupView.swift", p: "Tilli/View/MyPage/", l: "view", d: [
+    "我的 → 備份與還原：自動備份開關（預設關）、上次備份時間與檔名",
+    "匯出整個 App（分享完成跳「匯出成功」）",
+    "從「檔案」選一個 <code>.tilli</code> 還原，說明自動備份與還原前備份放在哪"] },
+  { f: "ImportFlowSteps.swift", p: "Tilli/View/MyPage/", l: "view", d: [
+    "<code>ImportChooseModeStep</code>：選覆蓋或合併（整個 App 只能覆蓋）",
+    "<code>ImportResultStep</code>：新增筆數、超賣、價格跟目前不同、合併提示",
+    "<code>ImportFailedStep</code>：無法匯入的原因"] },
+  { f: "ExportEventView.swift", p: "Tilli/View/EventsPage/", l: "view", d: [
+    "場次 ⋯ →「匯出這個場次」：勾選要帶上的收款碼，預設都不勾",
+    "還沒設定收銀裝置名稱就先跳出填寫"] },
+  { f: "BackupStyles.swift", p: "Tilli/View/Components/", l: "view", d: [
+    "備份、匯出、匯入畫面共用的卡片、滿版按鈕（主要／次要／破壞性）、勾選圈"] },
+  { f: "BackupViewModel.swift", p: "Tilli/ViewModel/MyPage/", l: "vm", d: [
+    "自動備份開關與狀態（<code>BackupStatus</code>），收到 <code>autoBackupDidFinish</code> 或回到前景就更新",
+    "匯出整個 App：沒設定收銀裝置名稱先填；<strong>沒開 iCloud 雲碟不能匯出</strong>（沒有帳號代碼就沒辦法還原）",
+    "讀資料在主執行緒，編碼與寫檔在背景；分享 <code>completed</code> 才跳成功",
+    "「從檔案選擇」選完後在背景解碼，再打開匯入流程"] },
+  { f: "ImportFlowViewModel.swift", p: "Tilli/ViewModel/MyPage/", l: "vm", d: [
+    "匯入流程：整個 App 的檔案只能覆蓋；單一場次可選覆蓋或合併",
+    "覆蓋確認：整個 App 列出這台才有的場次數、交易數；單一場次列出這台才有的交易數",
+    "寫入前做還原前備份（<code>Tilli-&lt;裝置&gt;-before-restore-…</code>，只存本機、留 7 份、不刪正在匯入的檔）",
+    "產生結果 <code>ImportSummary</code>；沒填收銀裝置名稱不能匯入"] },
+  { f: "ExportEventViewModel.swift", p: "Tilli/ViewModel/EventsPage/", l: "vm", d: [
+    "收款碼勾選（維持清單順序）、產生單一場次檔",
+    "找不到場次就報錯，不產生空檔案",
+    "分享 <code>completed</code> 才 <code>markShared</code>（記為共用中）"] },
+  { f: "OpenedFileViewModel.swift", p: "Tilli/ViewModel/Root/", l: "vm", d: [
+    "從其他 App 點開的檔案：背景讀檔、解碼（期間顯示忙碌中），再打開匯入流程",
+    "大檔不在主執行緒解碼，避免冷啟動被系統關掉"] },
+  { f: "BackupExporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
+    "CoreData → <code>BackupSnapshot</code>",
+    "<code>.full</code>：所有 entity（含已刪除）、所有收款碼、個人資料、套餐照片；manifest 帶帳號代碼",
+    "<code>.event(id)</code>：該場次與類別、商品、全部流水帳，加上勾選的收款碼",
+    "manifest 帶這台裝置 ID；這台擁有的寫上目前的收銀裝置名稱"] },
+  { f: "BackupImporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
+    "<code>overwrite</code>：整包覆蓋（先過 <code>RestoreCheck</code>），清空後寫入，<code>DeviceIdentity.adopt</code> 換成備份那台",
+    "<code>overwriteEvent</code>：只取代同 id 的場次與底下資料，這台已有的擁有者不變",
+    "<code>mergeEvent</code>：流水帳聯集；設定看 <code>adoptsIncoming</code>；回傳 <code>MergeReport</code>",
+    "內部的 <code>Writer</code>：設定依 id 寫入，流水帳只新增還沒有的 id",
+    "全部寫完一次 <code>save()</code>，失敗就 rollback；之後重算庫存、寫套餐照片、發 <code>localDataDidChange</code>"] },
+  { f: "BackupStore.swift", p: "Tilli/Data/Backup/", l: "data", d: [
+    "App 自己寫的備份放在哪：iCloud 容器 <code>Documents/</code> 或本機 <code>Documents/</code>",
+    "檔名 <code>Tilli-&lt;裝置&gt;-&lt;auto|before-restore&gt;-yyyyMMdd_HHmmss.tilli</code>（手機所在地時區）",
+    "<code>prune</code> 只刪這台、這個種類的舊檔，同一個 Apple ID 的其他裝置不動",
+    "iCloud 容器路徑在背景解析，不可用時回傳不可用，不拋錯"] },
+  { f: "BackupFileIO.swift", p: "Tilli/Data/Backup/", l: "data", d: [
+    "分享用暫存檔：<code>Tilli-&lt;名稱&gt;-&lt;時間&gt;.tilli</code>，寫進獨立子資料夾",
+    "讀外部檔：有 security scope 就開啟；系統複製到 <code>Inbox/</code> 的副本讀完就刪",
+    "<code>UTType.tilli</code>、<code>ShareFileItem</code>、<code>ImportFileRequest</code>（背景解碼）"] },
+  { f: "AutoBackupScheduler.swift", p: "Tilli/Data/Backup/", l: "data", d: [
+    "進背景時在 <code>beginBackgroundTask</code> 內執行",
+    "條件：開關打開 → 滿 1 小時 → iCloud 可用 → 內容雜湊不同",
+    "背景 context 匯出整份，寫進 iCloud，<code>prune(keep: 7)</code>",
+    "記下時間、檔名、雜湊，發 <code>autoBackupDidFinish</code>；失敗只略過"] },
+  { f: "BackupSnapshot.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
+    "<code>.tilli</code> 的內容：<code>BackupManifest</code>（格式版本、App 版本、建立時間、裝置名稱、範圍、裝置 ID、帳號代碼）",
+    "各 entity 的 Record：場次（含套餐、折扣、擁有者）、類別、商品、交易、作廢、庫存異動、收款碼、個人資料、套餐照片",
+    "只有 id 必填，缺的欄位用預設值，多的欄位略過（向前向後相容）"] },
+  { f: "BackupCodec.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
+    "單一 JSON、ISO 8601 含毫秒、<code>sortedKeys</code>",
+    "格式版本比 App 新 → <code>.newerFormat</code>；讀不懂 → <code>.unreadable</code>",
+    "定義 <code>BackupError</code>（含 <code>eventNotInFile</code>、<code>restoreNotAllowed</code>）"] },
+  { f: "BackupMerger.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
+    "<code>adoptsIncoming</code>：合併時要不要採用檔案的設定。這台沒有 → 採用；這台是擁有者 → 不採用；否則要檔案就是擁有者匯出的才採用",
+    "<code>appendingNewQRCodes</code>：這台沒有的收款碼排在後面（最大值 + 1 起）",
+    "<code>MergeNotice</code>：這台已刪除這個場次時，維持刪除、交易照樣併入"] },
+  { f: "AutoBackupPolicy.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
+    "<code>isDue</code>：開關打開、距上次滿 3600 秒（沒備份過也算）",
+    "<code>hasChanged</code>：內容雜湊不同才備份（匯入的資料也算得到）",
+    "<code>keepCount = 7</code>；<code>AutoBackupSetting</code> 開關存 UserDefaults、預設關；<code>BackupStatus</code>"] },
+  { f: "PriceMismatchFinder.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
+    "新併入的有效交易，快照單價跟目前價格不同就列出（同場次、同商品、同單價合成一列）",
+    "「以 NT$60 賣出 3 件（目前 NT$70，差 NT$30）」，金額依場次幣別",
+    "只提示，不改資料；只在擁有者那台顯示"] },
+  { f: "DeviceIdentity.swift", p: "Tilli/Utilities/", l: "util", d: [
+    "這台的裝置 ID，第一次用到時產生，存 UserDefaults",
+    "整包還原時 <code>adopt</code> 換成備份裡的 → 新手機就是原本那台，場次照樣能管理"] },
+  { f: "AccountIdentity.swift", p: "Tilli/Utilities/", l: "util", d: [
+    "帳號代碼：存在 iCloud 鍵值儲存的一組 UUID，同一個 Apple ID 的手機自動共享",
+    "存一組不存一個：新手機還沒同步就產生自己的代碼時，同步後兩邊合併",
+    "沒開 iCloud 雲碟就當作沒有代碼；本機 UserDefaults 也存一份，離線也比對得到",
+    "<code>RestoreCheck</code>：allowed／differentAccount／thisDeviceUnverified／sourceHasNoAccount"] },
+  { f: "Ownership.swift", p: "Tilli/Utilities/", l: "util", d: [
+    "場次與收款碼的擁有者（裝置 ID、名稱、時間），管理權固定、不能轉移",
+    "<code>isOwned(by:)</code>；沒有擁有者資料視為這台",
+    "<code>OwnershipLocalState</code>：這台自己排過順序的場次（合併擁有者新版時保留幫手的排序）"] },
+  { f: "SharedEventRegistry.swift", p: "Tilli/Utilities/", l: "util", d: [
+    "共用中的場次：匯出或匯入過，而且場次還沒結束",
+    "只存 UserDefaults，不進備份；擁有者改單價、套餐、折扣後提醒重新匯出"] },
+];
+const TESTS = [
+  ["ImportFlowViewModelTests", 22], ["BackupImporterTests", 20], ["HelperRoundTripTests", 14], ["BackupStoreTests", 13],
+  ["BackupViewModelTests", 13], ["OwnershipTests", 13], ["AutoBackupTests", 11], ["BackupCodecTests", 11],
+  ["BackupMergerTests", 11], ["BackupExporterTests", 7], ["ExportEventViewModelTests", 6], ["PageRefreshAfterImportTests", 3],
+  ["SharedEventRegistryTests", 2],
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* 分層圖 */
+(function () {
+  const order = ["entry", "view", "vm", "data", "svc", "util"];
+  $("layers-box").innerHTML = order.map((k, i) => {
+    const L = LAYERS[k];
+    const chips = FILES.filter(x => x.l === k).map(x => `<button class="chip" data-f="${x.f}">${x.f.replace(".swift", "")}</button>`).join("");
+    const arrow = i > 0 && i < order.length - 1 ? `<div class="arrow" aria-hidden="true">↓ 呼叫</div>` : "";
+    return (i > 0 ? arrow : "") + `<div class="layer ${L.cls}"><div class="name">${L.name}<small>${L.sub}</small></div><div class="chips">${chips}</div></div>`;
+  }).join("");
+  $("layers-box").addEventListener("click", e => {
+    const f = e.target.closest(".chip")?.dataset.f; if (!f) return;
+    setFilter("all");
+    const el = document.querySelector(`.file[data-f="${f}"]`);
+    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600);
+  });
+})();
+
+/* 檔案地圖 */
+function renderFiles(filter) {
+  $("files-box").innerHTML = FILES.filter(x => filter === "all" || x.l === filter).map(x => {
+    const L = LAYERS[x.l];
+    return `<article class="file" data-f="${x.f}"><header><span class="fname">${x.f}</span><span class="tag ${L.cls}">${x.tag ? x.tag + "・" : ""}${L.name}</span></header>
+      <div class="path">${x.p}</div><ul>${x.d.map(d => `<li>${d}</li>`).join("")}</ul></article>`;
+  }).join("");
+}
+function setFilter(k) {
+  document.querySelectorAll("#filter button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
+  renderFiles(k);
+}
+$("filter").innerHTML = `<button data-k="all" aria-pressed="true">全部 ${FILES.length}</button>` +
+  Object.entries(LAYERS).map(([k, L]) => `<button data-k="${k}" aria-pressed="false">${L.name} ${FILES.filter(x => x.l === k).length}</button>`).join("");
+$("filter").addEventListener("click", e => { const k = e.target.closest("button")?.dataset.k; if (k) setFilter(k); });
+renderFiles("all");
+
+$("tests-box").innerHTML = TESTS.map(([n, c]) => `<div><span class="mono">${n}</span><span class="num">${c}</span></div>`).join("") +
+  `<div><strong>合計</strong><span class="num"><strong>${TESTS.reduce((s, t) => s + t[1], 0)}</strong></span></div>`;
+
+/* ---------------- Demo：攤主與幫手 ---------------- */
+const EVENT_ID = "E1";
+let uid = 0; const nid = p => p + (++uid);
+let devices, tray, logs, pending;
+
+function freshEvent() {
+  return {
+    id: EVENT_ID, title: "週末手作市集", owner: { id: "A", name: "攤主 iPhone" }, deletedAt: null,
+    products: { P1: { name: "青梅果醬", price: 180 }, P2: { name: "手工餅乾", price: 120 } },
+    changes: [{ id: "C1", pid: "P1", qty: 3, reason: "進貨入庫" }, { id: "C2", pid: "P2", qty: 10, reason: "進貨入庫" }],
+    txns: [],
+  };
+}
+function reset() {
+  uid = 10;
+  devices = {
+    A: { id: "A", name: "攤主 iPhone", event: freshEvent(), result: null },
+    B: { id: "B", name: "幫手 iPad", event: null, result: null },
+  };
+  tray = []; logs = []; pending = {};
+  log("開始", "攤主 iPhone 建立「週末手作市集」：青梅果醬 3 罐、手工餅乾 10 包。幫手 iPad 還沒有這個場次。");
+  render();
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+const stockOf = (ev, pid) => ev.changes.filter(c => c.pid === pid).reduce((s, c) => s + c.qty, 0);
+const isOwner = d => d.event && d.event.owner.id === d.id;
+
+function log(title, detail) { logs.unshift({ title, detail }); }
+
+function sell(dk, pid) {
+  const d = devices[dk], ev = d.event;
+  const t = { id: nid("T"), pid, price: ev.products[pid].price, qty: 1, device: d.name };
+  ev.txns.push(t);
+  ev.changes.push({ id: nid("C"), pid, qty: -1, reason: "銷售出庫", tid: t.id });
+  d.result = null;
+  log(`${d.name} 結帳`, `${ev.products[pid].name} × 1，單價 ${t.price}。EventRepository.recordCheckout：交易＋銷售出庫異動＋庫存，一次存檔。`);
+  render();
+}
+function reprice(dk) {
+  const d = devices[dk], ev = d.event;
+  if (!isOwner(d)) return;
+  ev.products.P1.price = ev.products.P1.price === 180 ? 200 : 180;
+  d.result = null;
+  log(`${d.name} 改價`, `青梅果醬改成 ${ev.products.P1.price}。場次共用中（SharedEventRegistry.isShared）→ 存檔後提醒「要重新傳給對方嗎？」`);
+  render();
+}
+function exportEvent(dk) {
+  const d = devices[dk];
+  const time = new Date(Date.UTC(2026, 11, 6, 2 + tray.length, 15)).toISOString().slice(11, 16).replace(":", "");
+  const file = { id: nid("F"), name: `Tilli-週末手作市集-20261206_${time}00.tilli`, fromId: d.id, fromName: d.name, snapshot: clone(d.event) };
+  tray.unshift(file);
+  log(`${d.name} 匯出這個場次`, `BackupExporter.snapshot(scope: .event) → BackupCodec.encode → BackupFileIO.writeShareFile → 分享面板完成 → SharedEventRegistry.markShared。manifest.deviceId = ${d.id}（${d.name}）。`);
+  render();
+}
+
+/* BackupMerger.adoptsIncoming 的同一套規則 */
+function adoptsIncoming(local, incoming, fileDeviceId, me) {
+  if (!local) return true;
+  const localOwner = local.id ?? me;
+  if (localOwner === me) return false;
+  const incomingOwner = incoming.id ?? fileDeviceId;
+  return incomingOwner === localOwner && fileDeviceId === localOwner;
+}
+
+function merge(dk, fid) {
+  const d = devices[dk], file = tray.find(f => f.id === fid), s = file.snapshot;
+  const local = d.event;
+  const adopted = adoptsIncoming(local && local.owner, s.owner, file.fromId, d.id);
+  const existingT = new Set(local ? local.txns.map(t => t.id) : []);
+  let ev;
+  if (!local) ev = clone(s);
+  else {
+    ev = local;
+    if (adopted) { ev.title = s.title; ev.products = clone(s.products); }
+    else for (const [pid, p] of Object.entries(s.products)) if (!ev.products[pid]) ev.products[pid] = clone(p);
+    const haveT = new Set(ev.txns.map(t => t.id)), haveC = new Set(ev.changes.map(c => c.id));
+    s.txns.forEach(t => { if (!haveT.has(t.id)) ev.txns.push(clone(t)); });
+    s.changes.forEach(c => { if (!haveC.has(c.id)) ev.changes.push(clone(c)); });
+  }
+  d.event = ev;
+  const newT = s.txns.filter(t => !existingT.has(t.id));
+  const oversold = Object.entries(ev.products).map(([pid, p]) => ({ name: p.name, n: stockOf(ev, pid) })).filter(x => x.n < 0);
+  const mismatches = [];
+  if (ev.owner.id === d.id) {
+    const groups = {};
+    newT.forEach(t => {
+      const cur = ev.products[t.pid].price;
+      if (cur !== t.price) { const k = t.pid + "@" + t.price; groups[k] = groups[k] || { name: ev.products[t.pid].name, sold: t.price, cur, qty: 0 }; groups[k].qty += t.qty; }
+    });
+    Object.values(groups).forEach(g => mismatches.push(g));
+  }
+  d.result = { kind: "merge", newT: newT.length, oversold, mismatches, adopted, from: file.fromName };
+  log(`${d.name} 合併 ${file.fromName} 的檔`,
+    `還原前備份（本機）→ BackupImporter.mergeEvent：adoptsIncoming = ${adopted ? "true，場次設定採用檔案的" : "false，場次設定維持這台的"}；交易依 id 取聯集，新增 ${newT.length} 筆 → StockRecalculator 重算庫存 → 一次 save() → localDataDidChange。`);
+  pending = {}; render();
+}
+function askOverwrite(dk, fid) {
+  const d = devices[dk], file = tray.find(f => f.id === fid);
+  const fileT = new Set(file.snapshot.txns.map(t => t.id));
+  const lost = d.event ? d.event.txns.filter(t => !fileT.has(t.id)).length : 0;
+  pending = { dk, fid, lost }; render();
+}
+function overwrite(dk, fid) {
+  const d = devices[dk], file = tray.find(f => f.id === fid);
+  const keptOwner = d.event ? d.event.owner : null;
+  const before = new Set(d.event ? d.event.txns.map(t => t.id) : []);
+  d.event = clone(file.snapshot);
+  if (keptOwner) d.event.owner = keptOwner;
+  d.result = { kind: "overwrite", newT: d.event.txns.filter(t => !before.has(t.id)).length, lost: pending.lost, from: file.fromName };
+  log(`${d.name} 覆蓋這個場次`, `還原前備份（本機）→ BackupImporter.overwriteEvent：刪掉這台這個場次的資料，換成檔案的版本；擁有者維持 ${d.event.owner.name}。${pending.lost ? `這台才有的 ${pending.lost} 筆交易消失。` : ""}`);
+  pending = {}; render();
+}
+
+function phoneHTML(dk) {
+  const d = devices[dk], ev = d.event, me = d.id, other = dk === "A" ? "B" : "A";
+  const badge = !ev ? `<span class="badge b-none">沒有這個場次</span>` : isOwner(d) ? `<span class="badge b-own">擁有者：這台</span>` : `<span class="badge b-help">擁有者：${esc(ev.owner.name)}</span>`;
+  let body = "";
+  if (ev) {
+    const prows = Object.entries(ev.products).map(([pid, p]) => {
+      const st = stockOf(ev, pid);
+      return `<div class="prow"><span>${esc(p.name)}</span><span class="num">$${p.price}</span><span class="num ${st < 0 ? "neg" : ""}">${st < 0 ? `超賣 ${-st}` : `庫存 ${st}`}</span></div>`;
+    }).join("");
+    const txns = ev.txns.length ? ev.txns.slice().reverse().map(t => `<div class="txn"><span>${esc(ev.products[t.pid].name)} × ${t.qty}　<span class="num">$${t.price}</span></span><span class="who">${esc(t.device)}</span></div>`).join("") : `<div class="empty">還沒有交易</div>`;
+    body = `<div class="group"><div class="gh">${esc(ev.title)}・商品</div>${prows}</div>
+      <div class="btns">
+        <button class="btn" data-act="sell" data-d="${dk}" data-p="P1">賣 1 罐果醬</button>
+        <button class="btn" data-act="sell" data-d="${dk}" data-p="P2">賣 1 包餅乾</button>
+        <button class="btn" data-act="reprice" data-d="${dk}" ${isOwner(d) ? "" : "disabled"}>果醬改價</button>
+        <button class="btn primary" data-act="export" data-d="${dk}">匯出這個場次</button>
+      </div>
+      ${isOwner(d) ? "" : `<div class="lock">不是擁有者：只能收銀、作廢、自己排序，不能改價或改設定。</div>`}
+      <div class="group"><div class="gh">交易（${ev.txns.length} 筆）</div>${txns}</div>`;
+  }
+  const inbound = tray.filter(f => f.fromId !== me);
+  let imports = "";
+  if (inbound.length) {
+    const f = inbound[0];
+    imports = `<div class="group"><div class="gh">收到的檔案</div><div class="empty" style="color:var(--ink)"><span class="mono">${esc(f.name)}</span><br><span style="color:var(--muted)">來自 ${esc(f.fromName)}・${f.snapshot.txns.length} 筆交易</span></div>
+      <div class="btns" style="padding:0 12px 12px">
+        <button class="btn primary" data-act="merge" data-d="${dk}" data-f="${f.id}">合併</button>
+        <button class="btn" data-act="ask-ow" data-d="${dk}" data-f="${f.id}">覆蓋</button>
+      </div></div>`;
+  }
+  let confirm = "";
+  if (pending.dk === dk) {
+    confirm = `<div class="confirm"><strong>覆蓋「週末手作市集」？</strong>
+      <span>這個場次會換成檔案裡的版本。${pending.lost ? `這台有 ${pending.lost} 筆檔案裡沒有的交易，覆蓋後會消失。` : "這台沒有檔案以外的交易。"}</span>
+      <div class="btns"><button class="btn" data-act="cancel-ow">取消</button><button class="btn primary" data-act="do-ow" data-d="${dk}" data-f="${pending.fid}" style="background:var(--red);border-color:var(--red)">覆蓋</button></div></div>`;
+  }
+  let result = "";
+  if (d.result) {
+    const r = d.result;
+    if (r.kind === "merge") {
+      const cls = r.oversold.length || r.mismatches.length ? "r-warn" : "r-ok";
+      result = `<div class="result ${cls}"><strong>合併完成</strong>
+        <span>新增 ${r.newT} 筆交易。場次設定${r.adopted ? `採用 ${esc(r.from)} 的版本` : "維持這台的"}。</span>
+        ${r.oversold.length ? `<span><strong>賣超過庫存：</strong>${r.oversold.map(o => `${esc(o.name)} 超賣 ${-o.n} 件`).join("、")}。到「管理商品」編輯庫存即可修正。</span>` : ""}
+        ${r.mismatches.length ? `<span><strong>價格跟目前不同：</strong>${r.mismatches.map(m => `${esc(m.name)} 以 NT$${m.sold} 賣出 ${m.qty} 件（目前 NT$${m.cur}，差 NT$${(m.cur - m.sold) * m.qty}）`).join("；")}</span>` : ""}
+      </div>`;
+    } else {
+      result = `<div class="result r-ok"><strong>覆蓋完成</strong><span>新增 ${r.newT} 筆交易${r.lost ? `，${r.lost} 筆這台才有的交易已移除` : ""}。</span></div>`;
+    }
+  }
+  return `<div class="top"><strong>${esc(d.name)}</strong>${badge}</div>${result}${confirm}${body || `<div class="group"><div class="empty">等攤主傳「週末手作市集」過來。</div></div>`}${imports}`;
+}
+function render() {
+  $("phone-A").innerHTML = phoneHTML("A");
+  $("phone-B").innerHTML = phoneHTML("B");
+  $("tray-files").innerHTML = tray.length ? tray.slice(0, 4).map(f => `<div class="filechip">${esc(f.name)}<br><span style="color:var(--muted)">來自 ${esc(f.fromName)}</span></div>`).join("") : `<div class="empty" style="padding:0">還沒有檔案</div>`;
+  $("log").innerHTML = logs.map(l => `<div><b>${esc(l.title)}</b>　${esc(l.detail)}</div>`).join("");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const { act, d, p, f } = b.dataset;
+  if (act === "sell") sell(d, p);
+  else if (act === "reprice") reprice(d);
+  else if (act === "export") exportEvent(d);
+  else if (act === "merge") merge(d, f);
+  else if (act === "ask-ow") askOverwrite(d, f);
+  else if (act === "do-ow") overwrite(d, f);
+  else if (act === "cancel-ow") { pending = {}; render(); }
+});
+$("btn-reset").addEventListener("click", reset);
+reset();
+
+/* ---------------- Demo：自動備份 ---------------- */
+let auto;
+function autoReset() {
+  auto = { hash: 41, lastHash: 41, files: [], clock: 0 };
+  const base = Date.UTC(2026, 10, 28, 1, 0);
+  for (let i = 0; i < 7; i++) auto.files.push({ name: stamp("攤主iPhone", base + i * 3 * 3600e3), mine: true, t: base + i * 3 * 3600e3 });
+  auto.files.push({ name: stamp("幫手iPad", base + 3600e3), mine: false, t: base + 3600e3 });
+  auto.files.push({ name: stamp("幫手iPad", base + 5 * 3600e3), mine: false, t: base + 5 * 3600e3 });
+  auto.clock = base + 21 * 3600e3;
+}
+function stamp(dev, t) {
+  const d = new Date(t + 8 * 3600e3).toISOString();
+  return `Tilli-${dev}-auto-${d.slice(0, 10).replace(/-/g, "")}_${d.slice(11, 19).replace(/:/g, "")}.tilli`;
+}
+function autoChain(run) {
+  const on = $("auto-on").checked, cloud = $("auto-icloud").checked, gap = +$("auto-gap").value;
+  const changed = auto.hash !== auto.lastHash;
+  const gates = [
+    ["AutoBackupSetting.isEnabled", "開關打開", on],
+    ["AutoBackupPolicy.isDue", `距上次 ${gap} 分鐘 ≥ 60 分鐘`, gap >= 60],
+    ["BackupStore.iCloud()", "iCloud 容器可用", cloud],
+    ["AutoBackupPolicy.hasChanged", "內容雜湊跟上次不同", changed],
+  ];
+  let failed = false;
+  const html = gates.map(([fn, txt, ok]) => {
+    let cls, mark;
+    if (failed) { cls = "skip"; mark = "·"; } else if (ok) { cls = "pass"; mark = "✓"; } else { cls = "fail"; mark = "✕"; failed = true; }
+    return `<div class="gate ${cls}"><i>${mark}</i><span><code>${fn}</code>　${txt}</span></div>`;
+  }).join("");
+  let tail = "";
+  if (run) {
+    if (!failed) {
+      auto.clock += gap * 60e3;
+      auto.files.push({ name: stamp("攤主iPhone", auto.clock), mine: true, t: auto.clock, fresh: true });
+      auto.lastHash = auto.hash;
+      const mine = auto.files.filter(f => f.mine && !f.gone).sort((a, b) => b.t - a.t);
+      mine.slice(7).forEach(f => f.gone = true);
+      $("auto-gap").value = 0;
+      tail = `<div class="result r-ok"><strong>寫入一份自動備份</strong><span>prune(keep: 7, kind: .auto, deviceName: 攤主iPhone) 刪掉這台最舊的一份；幫手iPad 的檔不動。發 autoBackupDidFinish，備份頁更新。</span></div>`;
+    } else tail = `<div class="result r-bad"><strong>這次不備份</strong><span>略過，不拋錯，也不影響結帳。</span></div>`;
+  }
+  $("auto-gap-v").textContent = $("auto-gap").value + " 分";
+  $("auto-chain").innerHTML = (run ? autoChainHTMLAfter() : html) + tail;
+  renderCloud();
+  function autoChainHTMLAfter() { return html; }
+}
+function renderCloud() {
+  const list = auto.files.slice().sort((a, b) => b.t - a.t);
+  $("auto-cloud").innerHTML = list.map(f => `<div class="filechip ${f.mine ? "mine" : ""} ${f.gone ? "gone" : ""}">${esc(f.name)}${f.fresh && !f.gone ? "　← 新的" : ""}${f.gone ? "　（已清理）" : ""}</div>`).join("");
+  auto.files.forEach(f => f.fresh = false);
+}
+autoReset();
+["auto-on", "auto-icloud", "auto-gap"].forEach(id => $(id).addEventListener("input", () => autoChain(false)));
+$("auto-sell").addEventListener("click", () => { auto.hash++; autoChain(false); });
+$("auto-bg").addEventListener("click", () => autoChain(true));
+autoChain(false);
+
+/* ---------------- Demo：整包還原 ---------------- */
+function restoreCheck() {
+  const self = $("rc-self").value === "yes", file = $("rc-file").value, me = $("rc-this").value;
+  const known = me === "off" ? [] : [me];
+  let r;
+  if (self) r = "allowed";
+  else if (file === "none") r = "sourceHasNoAccount";
+  else if (!known.length) r = "thisDeviceUnverified";
+  else r = known.includes(file) ? "allowed" : "differentAccount";
+  const T = {
+    allowed: ["r-ok", "可以還原", "先寫一份還原前備份到本機，再清空這台、寫入備份內容。還原後 DeviceIdentity.adopt 把這台的裝置 ID 換成備份那台，原本管理的場次照樣能改。"],
+    differentAccount: ["r-bad", "不能還原：備份屬於別的 Apple ID", "整個 App 的備份等於那台手機本身。要把別人的場次帶過來，請對方用「匯出這個場次」。"],
+    thisDeviceUnverified: ["r-bad", "不能還原：這台還沒辦法確認 Apple ID", "請到設定打開 iCloud 雲碟，等同步完成再試。"],
+    sourceHasNoAccount: ["r-bad", "不能還原：備份沒有帳號代碼", "匯出時沒開 iCloud 雲碟。現在的版本沒開 iCloud 雲碟本來就不能匯出整個 App，所以只有舊檔或還原前備份會遇到。"],
+  }[r];
+  $("rc-out").innerHTML = `<div class="result ${T[0]}"><strong>${T[1]}</strong><span>${T[2]}</span></div>
+    <p class="sub" style="margin:12px 0 0;font-size:13px">RestoreCheck = <code>.${r}</code></p>`;
+}
+["rc-self", "rc-file", "rc-this"].forEach(id => $(id).addEventListener("change", restoreCheck));
+restoreCheck();
+</script>
+</body>
+</html>

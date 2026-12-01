@@ -501,6 +501,20 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 
 ---
 
+## 功能說明頁（docs/features/）
+
+手寫的 HTML 說明頁，一個功能一頁，描述**目前規則**（不是某一批的快照）：檔案職責、流程、可操作的 demo。單一檔案、不連外部資源，瀏覽器直接打開。
+
+| 頁面 | 功能 | 跟著改的範圍 |
+|------|------|------|
+| `backup.html` | 備份與還原（整個 App、單一場次、自動備份、擁有者制） | `Data/Backup/`、`Service/Backup/`、`AccountIdentity`、`DeviceIdentity`、`Ownership`、`SharedEventRegistry`、備份相關 ViewModel／View、備份測試檔 |
+| `oversold-stock.html` | 超賣商品的手動庫存編輯 | `AddNewProductViewModel` 的庫存輸入與存檔檢查、`InventoryLedger` 的超賣規則 |
+
+規則：
+1. 改到上表範圍的規則、檔案職責，或新增／刪除／改名相關檔案時，**同一次修改**更新該頁，並改頁首的「最後更新」日期與 commit。
+2. 頁面內容依程式碼寫，demo 的判斷要跟程式的規則一致（例如 `BackupMerger.adoptsIncoming`、`RestoreCheck.check` 的順序）。
+3. 這些頁沒有 pre-commit 檢查，要靠自己記得；新增功能說明頁時把它加進上表與 `CLAUDE.md` 的文件表。
+
 ## 版本記錄
 
 | 日期 | 變更 |
@@ -524,3 +538,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-18 | 第 2 批 Task 4：「共用計算元件」表新增 `BackupImporter`（匯入一次存檔、失敗撤回）、`SharedEventRegistry`（共用中的場次只存 UserDefaults） |
 | 2026-11-19 | 第 2 批 Task 7：幫手來回整合測試（`HelperRoundTripTests`）；共用計算元件表無新增 |
 | 2026-11-19 | 第 2 批最終審查：「共用計算元件」表新增 `BackupCodec`（共用日期格式化器、背景解碼成 `ImportFileRequest`）、`BackupStore`（檔名含裝置名稱、iCloud 只清這台的舊檔）；更新 `BackupImporter`（匯入後記資料變更時間、新收款碼排在後面）、`PriceMismatchFinder`（帶幣別）；新增「備份檔要容忍欄位缺少」（新欄位用 `decodeIfPresent`） |
+| 2026-12-01 | 新增「功能說明頁」：`docs/features/backup.html`、`oversold-stock.html` 描述目前規則，改規則時同一次修改更新；`InventoryLedger` 補上手動編輯庫存只能填 0 以上 |

@@ -17,6 +17,7 @@ Tilli 是給台灣市集攤商用的 iOS POS App（SwiftUI + CoreData；Firebase
 | `DESIGN.md` / `PRODUCT.md` | UI 設計系統 / 產品定位與使用者情境（留在根目錄：`.impeccable` 設計工具從根目錄讀） |
 | `docs/plans/SYNC_ARCHITECTURE_V2.md` | 雲端同步規劃（2026-11-05 決定暫緩，第一版只做本機；合併規則沿用於備份匯入） |
 | `docs/architecture/` | 架構地圖（`index.html` 自動產生）：頁面說明 `pages.md`、循序圖 `sequences/*.md` 手動維護 |
+| `docs/features/` | 功能說明頁（手寫 HTML，瀏覽器直接開，含可操作的 demo）：`backup.html` 備份與還原、`oversold-stock.html` 超賣庫存編輯。描述**目前規則**，改規則時同一次修改更新 |
 
 `docs/archive/` 是過時文件（含 `functions/` 的說明 `CLOUD_FUNCTIONS.md`，第 1 批移除）。
 
@@ -62,6 +63,7 @@ git config core.hooksPath .githooks
 - **新增、刪除、改名畫面**（`View/<頁>/` 底下以 `View` 結尾的檔案）→ 同一次修改更新 `docs/architecture/pages.md`。
 - **改到循序圖畫的流程**（結帳、作廢、商品存檔、進入工作區、刪除場次、啟動）→ 同一次修改更新 `docs/architecture/sequences/` 對應的檔；新增主要流程就加一張。
 - pre-commit hook 會擋下缺說明或循序圖引用不存在型別的 commit，但**流程內容是否正確要靠自己更新**。
+- **改到 `docs/features/` 有說明頁的功能**（規則、檔案職責、新增／刪除／改名相關檔案、測試數）→ 同一次修改更新該頁內容與「最後更新」。這些頁沒有自動檢查。
 
 ## 測試陷阱
 
