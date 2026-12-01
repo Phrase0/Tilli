@@ -147,6 +147,12 @@ struct AddNewProductView: View {
                         viewModel.updateDefaultReasonIfNeeded()
                     }
 
+                if viewModel.shouldShowOversoldHint {
+                    Text("addProductOversoldStockHint \(-viewModel.originalStock)")
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.alertRed)
+                }
+
                 if viewModel.shouldShowStockHint {
                     Text(viewModel.stockHintText)
                         .font(DesignSystem.Typography.caption)

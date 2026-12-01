@@ -18,7 +18,7 @@ sequenceDiagram
     EventWorkspaceView->>AddNewProductView: 推入商品表單（帶存檔成功的回呼）
     U->>AddNewProductView: 填圖片、名稱、類別、價格、庫存，按儲存
     AddNewProductView->>AddNewProductViewModel: save
-    AddNewProductViewModel->>AddNewProductViewModel: 驗證欄位、同類別同名檢查
+    AddNewProductViewModel->>AddNewProductViewModel: 驗證欄位（庫存要 ≥ 0，超賣原值沒動可照存）、同類別同名檢查
     alt 新增
         AddNewProductViewModel->>ProductRepository: addProduct(商品, initialChange: 初始庫存異動)
     else 編輯

@@ -998,6 +998,23 @@
         }
       }
     },
+    "addProductOversoldStockHint %lld" : {
+      "comment" : "目前超賣 %lld 件，請輸入實際剩下的數量（不能是負數）",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversold by %lld. Enter the quantity you actually have left (can't be negative)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前超賣 %lld 件，請輸入實際剩下的數量（不能是負數）"
+          }
+        }
+      }
+    },
     "addProductPriceHintDecimal" : {
       "localizations" : {
         "en" : {
