@@ -19,34 +19,128 @@ class ProductRepository: ObservableObject {
 
     // MARK: - Product CRUD Operations
 
-    /// 新增 Product 到指定 Category
-    func addProduct(to categoryId: UUID, productModel: ProductModel) {
+    /// 新增 Product 到指定 Category。商品與初始庫存異動（`initialChange`）在**同一次存檔**完成；
+    /// 找不到類別、場次或存檔失敗回傳 false，失敗時都不留。
+    @discardableResult
+    func addProduct(
+        to categoryId: UUID,
+        productModel: ProductModel,
+        initialChange: InventoryChangeModel? = nil,
+        deviceName: String = DeviceName.current()
+    ) -> Bool {
         let categoryRequest: NSFetchRequest<CDCategoryEntity> = CDCategoryEntity.fetchRequest()
-        categoryRequest.predicate = NSPredicate(format: "id == %@", categoryId as CVarArg)
+        categoryRequest.predicate = SoftDelete.and(NSPredicate(format: "id == %@", categoryId as CVarArg))
+
+        guard let categoryEntity = try? context.fetch(categoryRequest).first else {
+            print("找不到對應 category，無法加入 product")
+            return false
+        }
+        guard isEditable(eventId: categoryEntity.eventId ?? categoryEntity.event.id) else { return false }
+        let now = Date()
+
+        let productEntity = CDProductEntity(context: context)
+        productEntity.update(from: productModel, context: context)
+        productEntity.sortOrder = Int16(nextProductSortOrder(forCategoryId: categoryId))
+        productEntity.category = categoryEntity
+
+        if let initialChange {
+            guard let eventEntity = fetchEventEntity(by: productModel.eventId) else {
+                print("找不到對應 event，無法寫入初始庫存異動")
+                context.delete(productEntity)
+                return false
+            }
+            InventoryChangeRepository.insertChange(
+                initialChange, event: eventEntity, product: productEntity,
+                deviceName: deviceName, at: now, in: context
+            )
+        }
+
+        guard saveContext() else { return false }
+        return true
+    }
+
+    /// 取得同類別內下一個可用的 sortOrder（目前最大值 + 1，該類別尚無商品則為 0）
+    private func nextProductSortOrder(forCategoryId categoryId: UUID) -> Int {
+        let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "categoryId == %@", categoryId as CVarArg)
+        request.sortDescriptors = [NSSortDescriptor(key: "sortOrder", ascending: false)]
+        request.fetchLimit = 1
 
         do {
-            guard let categoryEntity = try context.fetch(categoryRequest).first else {
-                print("找不到對應 category，無法加入 product")
-                return
+            if let maxEntity = try context.fetch(request).first {
+                return Int(maxEntity.sortOrder) + 1
+            }
+            return 0
+        } catch {
+            print("取得 sortOrder 失敗:", error)
+            return 0
+        }
+    }
+
+    /// 依拖曳後的新順序，重新寫入同一類別內商品的 sortOrder（管理商品頁長按拖曳排序用）
+    /// `orderedProductIds` 必須是「同一個類別」內、拖曳後的完整順序。
+    /// 依傳入順序把 sortOrder 重新編號 0…n-1；寫入失敗回傳 false
+    @discardableResult
+    func updateProductOrder(_ orderedProductIds: [UUID]) -> Bool {
+        guard !orderedProductIds.isEmpty else { return true }
+
+        let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
+        request.predicate = SoftDelete.and(NSPredicate(format: "id IN %@", orderedProductIds))
+
+        do {
+            let entities = try context.fetch(request)
+            let entityDict = Dictionary(uniqueKeysWithValues: entities.map { ($0.id, $0) })
+
+            for (index, productId) in orderedProductIds.enumerated() {
+                guard let entity = entityDict[productId] else { continue }
+                entity.sortOrder = Int16(index)
             }
 
-            let productEntity = CDProductEntity(context: context)
-            productEntity.update(from: productModel, context: context)
-            productEntity.category = categoryEntity
-
-            saveContext()
+            guard saveContext() else { return false }
+            // 不是擁有者時排序只存這台：擁有者傳新版來也保留
+            for eventId in Set(entities.map(\.eventId)) where !isEditable(eventId: eventId) {
+                OwnershipLocalState.markLocallyOrdered(eventId)
+            }
+            return true
         } catch {
-            print("加入 product 失敗:", error)
+            print("更新商品排序失敗:", error)
+            return false
         }
     }
 
     /// 更新 Product（允許修改名稱、價格、庫存等屬性，遵循原有業務邏輯）
-    func updateProduct(_ productId: UUID, productModel: ProductModel) {
+    ///
+    /// 價格有變且會讓場次內的套餐／組合比原價還貴時**拒絕並不寫入任何欄位**（只拒絕，不改做別的事）。
+    /// 商品與庫存異動（`stockChange`）在**同一次存檔**完成；找不到商品、場次或存檔失敗回傳 `.failed`，都不留。
+    @discardableResult
+    func updateProduct(
+        _ productId: UUID,
+        productModel: ProductModel,
+        stockChange: InventoryChangeModel? = nil,
+        deviceName: String = DeviceName.current()
+    ) -> ProductUpdateResult {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
             if let entity = try context.fetch(request).first {
+                guard isEditable(eventId: entity.eventId) else {
+                    return .failed(String.localized("ownershipReadOnlyFailure"))
+                }
+                if entity.price.decimalValue != productModel.price {
+                    let bundles = fetchBundles(forEventId: entity.eventId)
+                    let products = Dictionary(
+                        uniqueKeysWithValues: eventProducts(forEventId: entity.eventId).map { ($0.id, $0) }
+                    )
+                    let violated = BundleValidator.bundlesViolated(
+                        byPrice: productModel.price, of: productId, bundles: bundles, products: products
+                    )
+                    if !violated.isEmpty {
+                        let names = violated.map(\.name).joinedAsList()
+                        return .failed(String.localized("productPriceBreaksBundles \(names)"))
+                    }
+                }
+
                 // 更新基本屬性
                 entity.name = productModel.name
                 entity.price = NSDecimalNumber(decimal: productModel.price)
@@ -56,27 +150,43 @@ class ProductRepository: ObservableObject {
                 
                 // 更新類別相關屬性
                 entity.categoryId = productModel.categoryId
-                entity.categoryName = productModel.categoryName
                 
-                entity.note = productModel.note
                 if let imageData = productModel.imageData {
                     entity.imageData = imageData
                 }
-                
-                saveContext()
+                let now = Date()
+
+                if let stockChange {
+                    guard let eventEntity = fetchEventEntity(by: entity.eventId) else {
+                        print("找不到對應 event，無法寫入庫存異動")
+                        context.rollback()
+                        return .failed(String.localized("productSaveFailed"))
+                    }
+                    InventoryChangeRepository.insertChange(
+                        stockChange, event: eventEntity, product: entity,
+                        deviceName: deviceName, at: now, in: context
+                    )
+                }
+
+                // 儲存失敗，請再試一次
+                guard saveContext() else { return .failed(String.localized("productSaveFailed")) }
+                return .updated
             }
+            print("找不到要更新的 product")
+            return .failed(String.localized("productSaveFailed"))
         } catch {
             print("Update product failed:", error)
+            return .failed(error.localizedDescription)
         }
     }
 
     /// 停用 Product
     func disableProduct(_ productId: UUID) {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
-            if let entity = try context.fetch(request).first {
+            if let entity = try context.fetch(request).first, isEditable(eventId: entity.eventId) {
                 entity.isDisabled = true
                 saveContext()
             }
@@ -88,10 +198,10 @@ class ProductRepository: ObservableObject {
     /// 啟用 Product
     func enableProduct(_ productId: UUID) {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
-            if let entity = try context.fetch(request).first {
+            if let entity = try context.fetch(request).first, isEditable(eventId: entity.eventId) {
                 entity.isDisabled = false
                 saveContext()
             }
@@ -100,72 +210,93 @@ class ProductRepository: ObservableObject {
         }
     }
 
-    /// 刪除 Product（智能刪除：有 Transaction 則停用，無則硬刪除）
-    func deleteProduct(_ productId: UUID) -> ProductDeletionResult {
+    /// 刪除 Product（軟刪除：標 `deletedAt`、清掉圖片，庫存異動保留）
+    ///
+    /// 有交易紀錄的商品**不可刪除**，只能下架：下架的商品還佔著名稱，想再賣就重新上架，
+    /// 不會刪掉再建一個同名商品，讓商品績效分成兩列。
+    /// 守衛**只拒絕、不偷偷做別的事**（不會自動改成下架），呼叫端收到的結果就是實際發生的事。
+    ///
+    /// 被套餐／組合使用時，與商品軟刪除**同一次存檔**連帶處理（規則見 `BundleDeletionImpact`，
+    /// 確認視窗已先列出同一份影響）；一併刪除的套餐照片在存檔成功後才刪檔。
+    func deleteProduct(_ productId: UUID, now: Date = Date()) -> ProductDeletionResult {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", productId as CVarArg)
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
 
         do {
             guard let productEntity = try context.fetch(request).first else {
-                return .failed("找不到要刪除的 Product")
+                return .failed(String.localized("productDeleteNotFound"))
+            }
+            guard isEditable(eventId: productEntity.eventId) else {
+                return .failed(String.localized("ownershipReadOnlyFailure"))
             }
 
-            // 檢查是否有相關 Transaction
-            if hasRelatedTransactions(productId: productId) {
-                // 有 Transaction，只能停用
-                productEntity.isDisabled = true
-                saveContext()
-                return .disabledInstead("此產品已有交易記錄，已改為停用狀態")
-            } else {
-                // 沒有 Transaction，可以硬刪除
-                context.delete(productEntity)
-                saveContext()
-                return .deleted("產品已成功刪除")
+            guard let index = transactionIndex(forEventId: productEntity.eventId) else {
+                // 查不到交易就不敢刪（保守處理），但明確告知呼叫端
+                return .failed(String.localized("productDeleteCheckFailed"))
             }
+
+            if index.hasTransaction(productId: productId) {
+                return .failed(String.localized("productDetailCannotDelete"))
+            }
+
+            var deletedBundleIds: [UUID] = []
+            if let eventEntity = fetchEventEntity(by: productEntity.eventId) {
+                let impact = BundleDeletionImpact.impact(
+                    ofDeleting: [productId],
+                    bundles: eventEntity.activeBundles,
+                    activeProductIds: SoftDeleteOps.activeProductIds(of: eventEntity)
+                )
+                guard let ids = SoftDeleteOps.applyBundleImpact(impact, to: eventEntity, now: now) else {
+                    return .failed(String.localized("productSaveFailed"))
+                }
+                deletedBundleIds = ids
+            }
+
+            // 庫存異動留在資料裡
+            SoftDeleteOps.deleteProduct(productEntity, now: now)
+            guard saveContext() else {
+                return .failed(String.localized("productSaveFailed"))
+            }
+            deletedBundleIds.forEach { BundleImageStore.delete(for: $0) }
+            return .deleted("Product deleted")
         } catch {
             print("Delete product failed:", error)
-            return .failed("刪除失敗: \(error.localizedDescription)")
+            return .failed(String.localized("productDeleteFailed \(error.localizedDescription)"))
         }
     }
 
     // MARK: - Helper Methods
 
-    /// 檢查 Product 是否有相關 Transaction
-    private func hasRelatedTransactions(productId: UUID) -> Bool {
-        let transactionRequest: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
-
+    /// 建立該場次的交易索引（刪除守衛用）。查詢失敗回傳 nil，由呼叫端誠實失敗。
+    private func transactionIndex(forEventId eventId: UUID?) -> TransactionIndex? {
+        let request: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
+        if let eventId {
+            request.predicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
+        }
         do {
-            let transactions = try context.fetch(transactionRequest)
-            
-            // 檢查所有交易的 items 中是否包含此 productId
-            for transaction in transactions {
-                if let itemsData = transaction.itemsData,
-                   let items = try? JSONDecoder().decode([SummaryItemModel].self, from: itemsData) {
-                    if items.contains(where: { $0.productId == productId }) {
-                        return true
-                    }
-                }
-            }
-            return false
+            return TransactionIndex(transactions: try context.fetch(request).map { $0.toModel() })
         } catch {
-            print("檢查 Transaction 失敗:", error)
-            return true // 發生錯誤時保守處理，假設有 Transaction
+            print("🔴 建立交易索引失敗:", error)
+            return nil
         }
     }
 
-    /// 根據業務邏輯更新庫存（保留原有的判斷規則）
+    /// 讀取場次目前未刪除的套餐／組合（直接查資料庫，不經場次快照）
+    func fetchBundles(forEventId eventId: UUID?) -> [BundleModel] {
+        guard let eventId else { return [] }
+        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
+        return (try? context.fetch(request))?.first?.activeBundles ?? []
+    }
+
+    private func eventProducts(forEventId eventId: UUID?) -> [ProductModel] {
+        guard let eventId else { return [] }
+        return fetchProducts(forEventId: eventId)
+    }
+
+    /// 更新庫存
     private func updateStockWithBusinessLogic(entity: CDProductEntity, newStock: Int) {
-        // 這裡可以加入原有的庫存更新業務邏輯
-        // 例如：檢查庫存是否足夠、是否有預留庫存等
-        
-        // 暫時直接更新，實際業務邏輯需要根據原有代碼調整
         entity.stock = Int32(newStock)
-        
-        // TODO: 根據原有的業務邏輯補充庫存更新規則
-        // 例如：
-        // - 檢查是否有進行中的交易
-        // - 檢查庫存變更是否合理
-        // - 記錄庫存變更歷史等
     }
 
     // MARK: - Query Methods
@@ -173,8 +304,8 @@ class ProductRepository: ObservableObject {
     /// 取得指定 Category 下的所有 Product
     func fetchProducts(forCategoryId categoryId: UUID) -> [ProductModel] {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "category.id == %@", categoryId as CVarArg)
-        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        request.predicate = SoftDelete.and(NSPredicate(format: "category.id == %@", categoryId as CVarArg))
+        request.sortDescriptors = [NSSortDescriptor(key: "sortOrder", ascending: true)]
 
         do {
             let result = try context.fetch(request)
@@ -186,104 +317,46 @@ class ProductRepository: ObservableObject {
     }
     
 
-    /// 取得指定 Session 下的所有 Product
-    func fetchProducts(forSessionId sessionId: UUID) -> [ProductModel] {
+    /// 取得指定 Event 下的所有 Product
+    func fetchProducts(forEventId eventId: UUID) -> [ProductModel] {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "sessionId == %@", sessionId as CVarArg)
-        request.sortDescriptors = [NSSortDescriptor(key: "category.name", ascending: true), 
-                                   NSSortDescriptor(key: "name", ascending: true)]
+        request.predicate = SoftDelete.and(NSPredicate(format: "eventId == %@", eventId as CVarArg))
+        request.sortDescriptors = [NSSortDescriptor(key: "sortOrder", ascending: true)]
 
         do {
             let result = try context.fetch(request)
             return result.map { $0.toModel() }
         } catch {
-            print("Fetch products for session failed:", error)
+            print("Fetch products for event failed:", error)
             return []
         }
     }
 
-    // MARK: - Batch Operations
-    
-    /// 批次更新產品庫存
-    func batchUpdateProductStock(_ stockUpdates: [UUID: Int]) -> Bool {
-        guard !stockUpdates.isEmpty else {
-            return true
-        }
-        
-        let productIds = Array(stockUpdates.keys)
-        let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id IN %@", productIds)
-        
-        do {
-            let products = try context.fetch(request)
-            
-            for product in products {
-                if let newStock = stockUpdates[product.id] {
-                    product.stock = Int32(max(newStock, 0))
-                }
-            }
-            
-            try context.save()
-            
-            print("✅ Batch updated \(products.count) products stock")
-            return true
-            
-        } catch {
-            context.rollback()
-            print("🔴 批次更新產品庫存失敗: \(error)")
-            return false
-        }
-    }
-    
-    /// 批次更新多個產品（完整更新）
-    func batchUpdateProducts(_ productUpdates: [ProductModel]) -> Bool {
-        guard !productUpdates.isEmpty else {
-            return true
-        }
-        
-        let productIds = productUpdates.map { $0.id }
-        let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id IN %@", productIds)
-        
-        do {
-            let entities = try context.fetch(request)
-            let entityDict = Dictionary(uniqueKeysWithValues: entities.map { ($0.id, $0) })
-            
-            for productModel in productUpdates {
-                if let entity = entityDict[productModel.id] {
-                    entity.name = productModel.name
-                    entity.price = NSDecimalNumber(decimal: productModel.price)
-                    updateStockWithBusinessLogic(entity: entity, newStock: productModel.stock)
-                    entity.categoryId = productModel.categoryId
-                    entity.categoryName = productModel.categoryName
-                    entity.note = productModel.note
-                    if let imageData = productModel.imageData {
-                        entity.imageData = imageData
-                    }
-                }
-            }
-            
-            try context.save()
-            
-            print("✅ Batch updated \(entities.count) products")
-            return true
-            
-        } catch {
-            context.rollback()
-            print("🔴 批次更新多個產品失敗: \(error)")
-            return false
-        }
-    }
     
 
+    /// 這台是不是這個場次的擁有者（不是擁有者不能改商品、價格、庫存、上下架）
+    private func isEditable(eventId: UUID) -> Bool {
+        fetchEventEntity(by: eventId)?.ownership.isOwnedByThisDevice ?? true
+    }
+
     // MARK: - Save Context
-    private func saveContext() {
+    @discardableResult
+    private func fetchEventEntity(by eventId: UUID) -> CDEventEntity? {
+        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
+        request.fetchLimit = 1
+        return try? context.fetch(request).first
+    }
+
+    private func saveContext() -> Bool {
         do {
             try context.save()
             print("Product data saved to CoreData")
+            return true
         } catch {
             print("Core Data save failed:", error)
             context.rollback()
+            return false
         }
     }
 }
@@ -291,7 +364,13 @@ class ProductRepository: ObservableObject {
 // MARK: - Product Deletion Result
 
 enum ProductDeletionResult {
-    case deleted(String)          // 成功硬刪除
-    case disabledInstead(String)  // 因為有 Transaction，改為停用
-    case failed(String)           // 刪除失敗
+    case deleted(String)   // 成功刪除（軟刪除）
+    case failed(String)    // 刪除失敗（含「有交易紀錄不可刪除」）
+}
+
+// MARK: - Product Update Result
+
+enum ProductUpdateResult: Equatable {
+    case updated
+    case failed(String)    // 被拒絕（例如改價會讓套餐比原價還貴）或存檔失敗，附上要顯示的訊息
 }

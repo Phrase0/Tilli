@@ -1,0 +1,255 @@
+//
+//  EventsCalendarView.swift
+//  Tilli
+//
+//  Created by Peiyun on 2026/7/29.
+//
+
+import SwiftUI
+
+struct EventsCalendarView: View {
+
+    @ObservedObject var calendarVM: EventsCalendarViewModel
+    /// 場次頁 `EventsViewModel.load()` 讀好的場次與交易摘要
+    let events: [EventModel]
+    let summary: (EventModel) -> EventSummary
+    var onSelectEvent: (EventModel) -> Void
+    var onDuplicate: ((EventModel) -> Void)? = nil
+    var onEdit: ((EventModel) -> Void)? = nil
+    var onDelete: ((EventModel) -> Void)? = nil
+    var onExport: ((EventModel) -> Void)? = nil
+
+    private let calendar = Calendar.current
+
+    var body: some View {
+        VStack(spacing: 0) {
+            monthHeader
+            weekHeader
+            calendarGrid
+            selectedDateHeader
+            calendarEventList
+            Spacer()
+        }
+        .onAppear {
+            calendarVM.selectedDate = Date()
+        }
+    }
+
+    // MARK: - Month Header
+
+    private var monthHeader: some View {
+        HStack(spacing: 0) {
+            Button {
+                calendarVM.changeMonth(-1)
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+                    .frame(width: 44, height: 44)
+            }
+
+            Spacer()
+
+            Button {
+                calendarVM.showingMonthYearPicker = true
+            } label: {
+                Text(calendarVM.monthYearString())
+                    .font(DesignSystem.Typography.title2)
+                    .foregroundColor(DesignSystem.ColorToken.ink)
+            }
+            .sheet(isPresented: $calendarVM.showingMonthYearPicker) {
+                CalendarMonthYearPicker(
+                    currentDate: $calendarVM.currentDate,
+                    isPresented: $calendarVM.showingMonthYearPicker
+                )
+            }
+
+            Spacer()
+
+            Button {
+                calendarVM.changeMonth(1)
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+                    .frame(width: 44, height: 44)
+            }
+        }
+        .padding(.horizontal, DesignSystem.Spacing.lg)
+        .padding(.vertical, DesignSystem.Spacing.sm)
+    }
+
+    // MARK: - Week Header
+
+    private var weekHeader: some View {
+        HStack {
+            ForEach(calendarVM.weekdays, id: \.self) { day in
+                Text(day)
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, DesignSystem.Spacing.lg)
+        .padding(.bottom, DesignSystem.Spacing.xs)
+    }
+
+    // MARK: - Calendar Grid
+
+    private var calendarGrid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 0) {
+            ForEach(calendarVM.daysInMonth(), id: \.self) { date in
+                let eventsForDate = calendarVM.eventsForDate(date, from: events)
+
+                CalendarDayCell(
+                    date: date,
+                    isSelected: calendar.isDate(date, inSameDayAs: calendarVM.selectedDate),
+                    isToday: calendar.isDateInToday(date),
+                    events: eventsForDate,
+                    currentMonth: calendarVM.currentDate,
+                    onTap: { calendarVM.selectedDate = date }
+                )
+            }
+        }
+        .padding(.horizontal, DesignSystem.Spacing.lg)
+        .gesture(
+            DragGesture()
+                .onEnded { value in
+                    if value.translation.width > 50 {
+                        calendarVM.changeMonth(-1)
+                    } else if value.translation.width < -50 {
+                        calendarVM.changeMonth(1)
+                    }
+                }
+        )
+    }
+
+    // MARK: - Selected Date Header
+
+    private var selectedDateHeader: some View {
+        HStack {
+            Text(calendarVM.selectedDateString())
+                .font(DesignSystem.Typography.title2)
+                .foregroundColor(DesignSystem.ColorToken.ink)
+            Spacer()
+        }
+        .padding(.horizontal, DesignSystem.Spacing.lg)
+        .padding(.top, DesignSystem.Spacing.md)
+        .padding(.bottom, DesignSystem.Spacing.xs)
+    }
+
+    // MARK: - Event List
+
+    private var calendarEventList: some View {
+        let realEvents = calendarVM.getAllEventsForDate(from: events)
+        let permanentEvents = calendarVM.getPermanentEvents(from: events)
+        let sortByCreatedAt: (EventModel, EventModel) -> Bool = { $0.createdAt < $1.createdAt }
+
+        return Group {
+            if !realEvents.isEmpty || !permanentEvents.isEmpty {
+                ScrollView {
+                    LazyVStack(spacing: DesignSystem.Spacing.sm) {
+                        if !permanentEvents.isEmpty {
+                            ForEach(permanentEvents.sorted(by: sortByCreatedAt)) { event in
+                                calendarEventCard(event)
+                                    .onTapGesture { onSelectEvent(event) }
+                            }
+                        }
+
+                        ForEach(realEvents.sorted(by: sortByCreatedAt)) { event in
+                            calendarEventCard(event)
+                                .onTapGesture { onSelectEvent(event) }
+                        }
+                    }
+                    .padding(.horizontal, DesignSystem.Spacing.md)
+                    .padding(.top, DesignSystem.Spacing.md)
+                }
+            }
+        }
+    }
+
+    private func calendarEventCard(_ event: EventModel) -> some View {
+        let eventSummary = summary(event)
+        return EventCardView(
+            event: event,
+            style: .standard,
+            transactionCount: eventSummary.count,
+            transactionTotal: eventSummary.total,
+            onDuplicate: { onDuplicate?(event) },
+            onEdit: { onEdit?(event) },
+            onDelete: { onDelete?(event) },
+            onExport: { onExport?(event) }
+        )
+    }
+}
+
+// MARK: - Day Cell
+
+struct CalendarDayCell: View {
+    let date: Date
+    let isSelected: Bool
+    let isToday: Bool
+    let events: [EventModel]
+    let currentMonth: Date
+    let onTap: () -> Void
+
+    private let calendar = Calendar.current
+
+    var body: some View {
+        Button(action: onTap) {
+            VStack(spacing: DesignSystem.Spacing.xxs) {
+                ZStack {
+                    if isSelected {
+                        Circle()
+                            .fill(DesignSystem.ColorToken.ink)
+                            .frame(width: 30, height: 30)
+                    }
+
+                    Text("\(calendar.component(.day, from: date))")
+                        .font(.system(size: 16, weight: isToday ? .bold : .medium))
+                        .foregroundColor(textColor)
+                }
+
+                eventIndicators
+            }
+            .frame(height: 44)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+
+    private var eventIndicators: some View {
+        Group {
+            if !events.isEmpty {
+                HStack(spacing: 2) {
+                    ForEach(events.prefix(3)) { event in
+                        Circle()
+                            .fill(event.status == .ongoing
+                                  ? DesignSystem.ColorToken.marketGreen
+                                  : DesignSystem.ColorToken.muted)
+                            .frame(width: 4, height: 4)
+                    }
+
+                    if events.count > 3 {
+                        Text("+\(events.count - 3)")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundColor(DesignSystem.ColorToken.muted)
+                    }
+                }
+                .frame(height: 8)
+            } else {
+                Spacer().frame(height: 8)
+            }
+        }
+    }
+
+    private var textColor: Color {
+        if isSelected {
+            return DesignSystem.ColorToken.cardSurface
+        } else if !calendar.isDate(date, equalTo: currentMonth, toGranularity: .month) {
+            return DesignSystem.ColorToken.muted.opacity(0.4)
+        } else {
+            return DesignSystem.ColorToken.ink
+        }
+    }
+}

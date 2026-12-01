@@ -1,0 +1,104 @@
+//
+//  QRCodeRepository.swift
+//  Tilli
+//
+//  收款碼的新增、改名換圖、排序、軟刪除。讀取只取未刪除的、依 `sortOrder` 排序。
+//
+
+import CoreData
+import SwiftUI
+import Combine
+
+class QRCodeRepository: ObservableObject {
+
+    private let context: NSManagedObjectContext
+    @Published private(set) var qrCodes: [QRCodeModel] = []
+
+    /// 匯入寫入後（`localDataDidChange`）重新載入
+    private var localDataObserver: AnyCancellable?
+
+    init(container: NSPersistentContainer = PersistenceController.shared.container) {
+        self.context = container.viewContext
+        load()
+        localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.load() }
+    }
+
+    func load() {
+        qrCodes = fetchEntities().map { $0.toModel() }
+    }
+
+    /// 新增收款碼，排在最後；擁有者是這台
+    @discardableResult
+    func add(name: String, imageData: Data?, now: Date = Date()) -> QRCodeModel {
+        let nextOrder = (fetchEntities().map { Int($0.sortOrder) }.max() ?? -1) + 1
+        let model = QRCodeModel(
+            name: name,
+            imageData: imageData,
+            sortOrder: nextOrder,
+            createdAt: now,
+            ownership: .thisDevice(since: now, deviceName: DeviceName.current())
+        )
+        let entity = CDQRCodeEntity(context: context)
+        entity.update(from: model, context: context)
+        entity.ownership = model.ownership
+        saveContext()
+        load()
+        return model
+    }
+
+    /// 改名、換圖（不改排序與刪除狀態）。別台的收款碼不能改，直接略過
+    func update(_ model: QRCodeModel, now: Date = Date()) {
+        guard let entity = fetchEntities().first(where: { $0.id == model.id }),
+              entity.ownership.isOwnedByThisDevice else { return }
+        entity.name = model.name
+        entity.imageData = model.imageData
+        saveContext()
+        load()
+    }
+
+    /// 軟刪除，圖片立刻清掉
+    func delete(_ id: UUID, now: Date = Date()) {
+        guard let entity = fetchEntities().first(where: { $0.id == id }) else { return }
+        entity.deletedAt = now
+        entity.imageData = nil
+        saveContext()
+        load()
+    }
+
+    /// 依傳入順序重排；沒列在 `orderedIds` 的維持原相對順序排在後面
+    func reorder(_ orderedIds: [UUID], now: Date = Date()) {
+        let entities = fetchEntities()
+        let rank = Dictionary(uniqueKeysWithValues: orderedIds.enumerated().map { ($1, $0) })
+        let sorted = entities.sorted {
+            (rank[$0.id] ?? Int.max, $0.sortOrder) < (rank[$1.id] ?? Int.max, $1.sortOrder)
+        }
+        for (index, entity) in sorted.enumerated() where Int(entity.sortOrder) != index {
+            entity.sortOrder = Int16(clamping: index)
+        }
+        saveContext()
+        load()
+    }
+
+    // MARK: - Private
+
+    private func fetchEntities() -> [CDQRCodeEntity] {
+        let request: NSFetchRequest<CDQRCodeEntity> = CDQRCodeEntity.fetchRequest()
+        request.predicate = SoftDelete.notDeleted
+        request.sortDescriptors = [
+            NSSortDescriptor(key: "sortOrder", ascending: true),
+            NSSortDescriptor(key: "createdAt", ascending: true)
+        ]
+        return (try? context.fetch(request)) ?? []
+    }
+
+    private func saveContext() {
+        do {
+            try context.save()
+        } catch {
+            print("Core Data save failed:", error)
+            context.rollback()
+        }
+    }
+}

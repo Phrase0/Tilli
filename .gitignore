@@ -30,6 +30,9 @@ DerivedData/
 *.dSYM.zip
 *.dSYM
 
+# Firebase / Google Services
+GoogleService-Info.plist
+
 ## Playgrounds
 timeline.xctimeline
 playground.xcworkspace
@@ -91,3 +94,5 @@ iOSInjectionProject/
 
 # Claude Code settings
 .claude/
+# superpowers brainstorming mockups
+.superpowers/

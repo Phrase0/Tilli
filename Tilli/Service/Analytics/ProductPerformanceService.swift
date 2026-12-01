@@ -17,7 +17,16 @@ class ProductSalesStats {
     var originalRevenue: Decimal = 0
     var actualRevenue: Decimal = 0
     var totalDiscount: Decimal = 0
-    var unitPrice: Decimal = 0
+
+    /// 平均成交單價 = 原價總額 ÷ 總銷量。
+    ///
+    /// 同一個商品可能有多種成交單價（改價、組合、套餐），所以顯示平均值，
+    /// 不取任何一筆的單價。`originalRevenue` 是用每筆快照單價逐筆累加的。
+    var averageUnitPrice: Decimal {
+        totalQuantity > 0
+            ? MoneyHelper.divide(originalRevenue, Decimal(totalQuantity))
+            : 0
+    }
 
     init(productId: UUID, name: String, category: String, categoryId: UUID) {
         self.productId = productId
@@ -28,7 +37,6 @@ class ProductSalesStats {
 
     func addSale(quantity: Int, unitPrice: Decimal, actualTotal: Decimal) {
         self.totalQuantity += quantity
-        self.unitPrice = unitPrice // 假設同商品單價一致
         let originalTotal = MoneyHelper.multiply(unitPrice, Decimal(quantity))
         self.originalRevenue = MoneyHelper.add(self.originalRevenue, originalTotal)
         self.actualRevenue = MoneyHelper.add(self.actualRevenue, actualTotal)

@@ -43,11 +43,11 @@ enum Currency: String, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .twd: return "新台幣"
-        case .usd: return "美金"
-        case .eur: return "歐元"
-        case .gbp: return "英鎊"
-        case .jpy: return "日幣"
+        case .twd: return String.localized("currencyTWD") // 新台幣
+        case .usd: return String.localized("currencyUSD") // 美金
+        case .eur: return String.localized("currencyEUR") // 歐元
+        case .gbp: return String.localized("currencyGBP") // 英鎊
+        case .jpy: return String.localized("currencyJPY") // 日幣
         }
     }
 
@@ -104,6 +104,28 @@ class MoneyHelper {
         raiseOnDivideByZero: false
     )
 
+    // MARK: - 金額輸入整理（商品價格、套餐／組合價格、現金收款共用，唯一一份）
+
+    /// 把使用者輸入整理成合法的金額字串：只留數字與第一個小數點；
+    /// 小數位數依幣別（不支援小數的幣別直接去掉小數點）；`maxIntegerDigits` 有給時截斷整數位數。
+    static func sanitizeInput(_ input: String, currency: Currency, maxIntegerDigits: Int? = nil) -> String {
+        let filtered = input.filter { $0.isNumber || $0 == "." }
+
+        func limitInteger(_ digits: String) -> String {
+            guard let maxIntegerDigits else { return digits }
+            return String(digits.prefix(maxIntegerDigits))
+        }
+
+        guard currency.decimalPlaces > 0 else {
+            return limitInteger(filtered.filter { $0 != "." })
+        }
+
+        let parts = filtered.split(separator: ".", omittingEmptySubsequences: false)
+        let integerPart = limitInteger(String(parts[0]))
+        guard parts.count > 1 else { return integerPart }
+        return integerPart + "." + String(parts[1].prefix(currency.decimalPlaces))
+    }
+
     // MARK: - 基本運算（保留完整精度，不四捨五入）
 
     static func add(_ a: Decimal, _ b: Decimal, roundingMode: RoundingMode? = nil) -> Decimal {
@@ -149,41 +171,30 @@ class MoneyHelper {
 
     // MARK: - 進階運算（中間計算不四捨五入，只在最終結果四捨五入）
 
-    static func applyDiscount(price: Decimal, discountPercentage: Int, roundingMode: RoundingMode? = nil) -> Decimal {
-        let discount = Decimal(discountPercentage) / Decimal(100)
-        let discountAmount = multiply(price, discount)  // 中間不四捨五入
-        let result = subtract(price, discountAmount)    // 中間不四捨五入
-        // 只在有指定 roundingMode 時才四捨五入
-        if let mode = roundingMode {
-            return round(result, roundingMode: mode)
-        }
-        return result
-    }
-
-    static func calculateTotal(price: Decimal, quantity: Int, discountPercentage: Int = 0, roundingMode: RoundingMode? = nil) -> Decimal {
-        let discountedPrice = applyDiscount(price: price, discountPercentage: discountPercentage)  // 不四捨五入
-        let result = multiply(discountedPrice, Decimal(quantity))  // 不四捨五入
-        // 只在有指定 roundingMode 時才四捨五入
-        if let mode = roundingMode {
-            return round(result, roundingMode: mode)
-        }
-        return result
-    }
-
     static func round(_ value: Decimal, roundingMode: RoundingMode = .bankers) -> Decimal {
         let nsValue = NSDecimalNumber(decimal: value)
         let handler = getHandler(for: roundingMode)
         return nsValue.rounding(accordingToBehavior: handler).decimalValue
     }
 
+    /// 無條件捨去到指定小數位數（攤提用：每一份先捨去，餘額再另外分配，
+    /// 保證任何一份都不會超過它應得的金額）
+    static func roundDown(_ value: Decimal, scale: Int) -> Decimal {
+        let handler = NSDecimalNumberHandler(
+            roundingMode: .down,
+            scale: Int16(scale),
+            raiseOnExactness: false,
+            raiseOnOverflow: false,
+            raiseOnUnderflow: false,
+            raiseOnDivideByZero: false
+        )
+        return NSDecimalNumber(decimal: value).rounding(accordingToBehavior: handler).decimalValue
+    }
+
     static func format(_ value: Decimal, currencyCode: String = "TWD") -> String {
         // 將幣別代碼轉換為 Currency enum
         let currency = Currency(rawValue: currencyCode) ?? .twd
         return format(value, currency: currency)
-    }
-
-    static func fromDouble(_ value: Double) -> Decimal {
-        return Decimal(value)
     }
 
     static func toDouble(_ value: Decimal) -> Double {
@@ -244,15 +255,18 @@ class MoneyHelper {
         return result
     }
 
+    /// 畫面顯示用金額（含幣別符號）：先依幣別四捨五入；結果是整數就不顯示小數（$88），
+    /// 否則顯示幣別的完整小數位數（$88.50）。CSV 用 `toDisplayString`，固定小數位數。
     static func format(_ value: Decimal, currency: Currency) -> String {
-        // 先根據貨幣規則四捨五入
         let handler = getHandlerForCurrency(currency)
         let roundedValue = NSDecimalNumber(decimal: value).rounding(accordingToBehavior: handler).decimalValue
+        let isWhole = roundedValue == roundDown(roundedValue, scale: 0)
+        let fractionDigits = isWhole ? 0 : currency.decimalPlaces
 
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = currency.decimalPlaces
-        formatter.maximumFractionDigits = currency.decimalPlaces
+        formatter.minimumFractionDigits = fractionDigits
+        formatter.maximumFractionDigits = fractionDigits
 
         if let formattedNumber = formatter.string(from: NSDecimalNumber(decimal: roundedValue)) {
             return "\(currency.symbol)\(formattedNumber)"

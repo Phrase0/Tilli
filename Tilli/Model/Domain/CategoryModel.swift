@@ -10,19 +10,19 @@ struct CategoryModel: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
     var name: String
     var products: [ProductModel] = []
-    var createdAt: Date = Date()
     var isDisabled: Bool = false
     var sortOrder: Int = 0
+    var eventId: UUID?             // 所屬場次
 }
 
 extension CategoryModel {
     init(entity: CDCategoryEntity) {
         self.id = entity.id
         self.name = entity.name
-        self.createdAt = entity.createdAt
-        self.products = (entity.products as? Set<CDProductEntity>)?.compactMap { $0.toModel() } ?? []
+        self.products = SoftDeleteOps.activeProducts(of: entity).map { $0.toModel() }
         self.isDisabled = entity.isDisabled
         self.sortOrder = Int(entity.sortOrder)
+        self.eventId = entity.eventId ?? entity.event.id
     }
 }
 

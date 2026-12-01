@@ -6,26 +6,68 @@
 //
 
 import SwiftUI
+import FirebaseCore
 
 @main
 struct TilliApp: App {
-    @StateObject private var sessionDataManager = SessionDataManager()
-    @StateObject private var transactionDataManager = TransactionDataManager()
+    @StateObject private var eventDataManager = EventRepository()
+    @StateObject private var transactionDataManager = TransactionRepository()
     @StateObject private var productRepository = ProductRepository()
-    @StateObject private var qRCodeDataManager = QRCodeDataManager()
-    
-    @StateObject private var appState = AppState()
+    @StateObject private var inventoryChangeRepository = InventoryChangeRepository()
+    @StateObject private var qRCodeDataManager = QRCodeRepository()
     let persistenceController = PersistenceController.shared
+
+    @Environment(\.scenePhase) private var scenePhase
+
+    @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
+    /// 從其他 App 點開的 .tilli（冷啟動也會經過 onOpenURL）
+    @StateObject private var openedFile = OpenedFileViewModel()
+
+    init() {
+        FirebaseApp.configure()
+        // 帳號代碼同步：整個 App 的備份只能還原到同一個 Apple ID 的手機
+        AccountIdentity.startSync()
+
+        // List/Form 底層是 UITableView，拖曳排序時「被搬走留下的空位」那一格
+        // 系統會用 UITableView/UITableViewCell 預設的白色背景畫，不吃
+        // .listRowBackground(Color.clear)。這裡把底層背景全域設透明，
+        // 讓 .scrollContentBackground(.hidden) 搭配的自訂背景在拖曳中也能正確透出。
+        UITableView.appearance().backgroundColor = .clear
+        UITableViewCell.appearance().backgroundColor = .clear
+    }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootTabView()
+                .environment(\.locale, Locale(identifier: selectedLanguage))
                 .environment(\.managedObjectContext, persistenceController.container.viewContext)
-                .environmentObject(appState)
-                .environmentObject(sessionDataManager)
+                .environmentObject(eventDataManager)
                 .environmentObject(transactionDataManager)
                 .environmentObject(productRepository)
+                .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
+                .task { eventDataManager.purgeExpiredDeletedImages() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .background { AutoBackupScheduler.runInBackgroundTask() }
+                }
+                .onOpenURL { url in Task { await openedFile.open(url) } }
+                // 讀檔與解碼中（大檔要一段時間）
+                .overlay {
+                    if openedFile.isOpening {
+                        ProgressView()
+                            .padding(DesignSystem.Spacing.lg)
+                            .background(DesignSystem.ColorToken.cardSurface)
+                            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
+                    }
+                }
+                .sheet(item: $openedFile.importRequest) { request in
+                    ImportFlowView(request: request)
+                        .environment(\.locale, Locale(identifier: selectedLanguage))
+                }
+                // 檔案無法讀取
+                .alert("importErrorUnreadable", isPresented: $openedFile.showUnreadableAlert) {
+                    Button("commonOK", role: .cancel) { }
+                }
         }
     }
 }

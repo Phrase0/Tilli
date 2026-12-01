@@ -1,0 +1,452 @@
+//
+//  SoftDeleteTests.swift
+//  TilliTests
+//
+//  場次、類別、商品軟刪除：只標 deletedAt，交易、作廢、庫存異動永遠不動，所有讀取排除已刪除。
+//
+
+import XCTest
+import CoreData
+@testable import Tilli
+
+final class SoftDeleteTests: XCTestCase {
+
+    private var container: NSPersistentContainer!
+    private var eventRepository: EventRepository!
+    private var productRepository: ProductRepository!
+    private var context: NSManagedObjectContext { container.viewContext }
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    override func setUp() {
+        super.setUp()
+        container = TestStore.makeInMemoryContainer()
+        eventRepository = EventRepository(container: container)
+        productRepository = ProductRepository(container: container)
+    }
+
+    override func tearDown() {
+        productRepository = nil
+        eventRepository = nil
+        container = nil
+        super.tearDown()
+    }
+
+    // MARK: - Fixtures（直接建 entity）
+
+    private func makeEvent(title: String = "測試場次", bundles: [BundleModel] = []) throws -> CDEventEntity {
+        let event = CDEventEntity(context: context)
+        event.id = UUID()
+        event.title = title
+        event.startDate = Date()
+        event.createdAt = Date()
+        event.currency = "TWD"
+        event.dateType = EventDateType.single.rawValue
+        event.bundlesData = try JSONEncoder().encode(bundles)
+        return event
+    }
+
+    private func makeCategory(name: String = "測試類別", in event: CDEventEntity, sortOrder: Int16 = 0) -> CDCategoryEntity {
+        let category = CDCategoryEntity(context: context)
+        category.id = UUID()
+        category.name = name
+        category.isDisabled = false
+        category.sortOrder = sortOrder
+        category.event = event
+        return category
+    }
+
+    @discardableResult
+    private func makeProduct(name: String = "測試商品", in category: CDCategoryEntity, event: CDEventEntity) -> CDProductEntity {
+        let product = CDProductEntity(context: context)
+        product.id = UUID()
+        product.eventId = event.id
+        product.name = name
+        product.price = NSDecimalNumber(value: 100)
+        product.stock = 10
+        product.categoryId = category.id
+        product.isDisabled = false
+        product.sortOrder = 0
+        product.createdAt = Date()
+        product.imageData = Data([1, 2, 3])
+        product.category = category
+        return product
+    }
+
+    @discardableResult
+    private func makeChange(for product: CDProductEntity, in event: CDEventEntity) -> CDInventoryChangeEntity {
+        let change = CDInventoryChangeEntity(context: context)
+        change.id = UUID()
+        change.productId = product.id
+        change.eventId = event.id
+        change.change = 10
+        change.reason = InventoryChangeReason.purchase.rawValue
+        change.timestamp = Date()
+        change.event = event
+        change.product = product
+        return change
+    }
+
+    @discardableResult
+    private func makeTransaction(
+        in event: CDEventEntity, selling product: CDProductEntity, category: CDCategoryEntity,
+        at date: Date = Date()
+    ) -> CDTransactionEntity {
+        let transaction = CDTransactionEntity(context: context)
+        transaction.id = UUID()
+        transaction.eventId = event.id
+        transaction.eventTitle = event.title
+        transaction.currency = "TWD"
+        transaction.totalAmount = NSDecimalNumber(value: 100)
+        transaction.paymentMethod = PaymentMethod.cash.rawValue
+        transaction.timestamp = date
+        transaction.items = [.mock(productId: product.id, categoryId: category.id, quantity: 1)]
+        transaction.event = event
+        return transaction
+    }
+
+    private func makeVoid(for transaction: CDTransactionEntity) -> CDTransactionVoidEntity {
+        let void = CDTransactionVoidEntity(context: context)
+        void.id = UUID()
+        void.transactionId = transaction.id
+        void.eventId = transaction.eventId
+        void.voidedAt = Date()
+        void.reason = VoidReason.other.rawValue
+        void.restocked = false
+        return void
+    }
+
+    private func count<T: NSManagedObject>(_ type: T.Type) throws -> Int {
+        try context.count(for: NSFetchRequest<T>(entityName: String(describing: type)))
+    }
+
+    // MARK: - 刪商品
+
+    func testDeleteProductKeepsInventoryChanges() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let product = makeProduct(in: category, event: event)
+        makeChange(for: product, in: event)
+        makeChange(for: product, in: event)
+        try context.save()
+
+        let result = productRepository.deleteProduct(product.id, now: now)
+
+        guard case .deleted = result else { return XCTFail("應刪除成功，實際為 \(result)") }
+        XCTAssertEqual(product.deletedAt, now)
+        XCTAssertNil(product.imageData, "單獨刪除商品立刻清圖")
+        XCTAssertEqual(try count(CDInventoryChangeEntity.self), 2, "庫存異動永遠不刪")
+    }
+
+    func testProductWithTransactionStillCannotBeDeleted() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let product = makeProduct(in: category, event: event)
+        makeTransaction(in: event, selling: product, category: category)
+        try context.save()
+
+        let result = productRepository.deleteProduct(product.id, now: now)
+
+        guard case .failed = result else { return XCTFail("有交易的商品應回傳 .failed，實際為 \(result)") }
+        XCTAssertNil(product.deletedAt)
+        XCTAssertFalse(product.isDisabled, "守衛不可以偷偷改成停用")
+        XCTAssertNotNil(product.imageData)
+    }
+
+    // MARK: - 刪類別
+
+    func testDeleteCategorySoftDeletesItsProducts() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let product = makeProduct(in: category, event: event)
+        makeChange(for: product, in: event)
+        let otherCategory = makeCategory(name: "別的類別", in: event, sortOrder: 1)
+        try context.save()
+
+        var model = EventModel(entity: event)
+        model.categories = model.categories.filter { $0.id != category.id }
+        eventRepository.updateEvent(model)
+
+        XCTAssertNotNil(category.deletedAt)
+        XCTAssertFalse(category.deletedWithEvent)
+        XCTAssertNotNil(product.deletedAt)
+        XCTAssertFalse(product.deletedWithEvent)
+        XCTAssertNil(otherCategory.deletedAt)
+        XCTAssertEqual(try count(CDInventoryChangeEntity.self), 1, "移除類別不刪庫存異動")
+        XCTAssertEqual(try count(CDCategoryEntity.self), 2, "類別只是標記，沒有從資料庫移除")
+    }
+
+    // MARK: - 刪場次
+
+    func testDeleteEventMarksChildrenDeletedWithEvent() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let product = makeProduct(in: category, event: event)
+        let earlierDeleted = makeProduct(name: "先刪的", in: category, event: event)
+        let earlier = Date(timeIntervalSince1970: 1_700_000_000)
+        earlierDeleted.deletedAt = earlier
+        let earlierCategory = makeCategory(name: "先刪的類別", in: event, sortOrder: 1)
+        earlierCategory.deletedAt = earlier
+        try context.save()
+
+        eventRepository.deleteEvent(event.id, now: now)
+
+        XCTAssertEqual(event.deletedAt, now)
+        XCTAssertEqual(category.deletedAt, now)
+        XCTAssertTrue(category.deletedWithEvent)
+        XCTAssertEqual(product.deletedAt, now)
+        XCTAssertTrue(product.deletedWithEvent)
+        XCTAssertEqual(earlierDeleted.deletedAt, earlier, "先前已單獨刪除的商品時間不變")
+        XCTAssertFalse(earlierDeleted.deletedWithEvent)
+        XCTAssertEqual(earlierCategory.deletedAt, earlier)
+        XCTAssertFalse(earlierCategory.deletedWithEvent)
+    }
+
+    func testDeleteEventWithProductsAndInventoryChangesKeepsAllChanges() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let a = makeProduct(name: "A", in: category, event: event)
+        let b = makeProduct(name: "B", in: category, event: event)
+        makeChange(for: a, in: event)
+        makeChange(for: a, in: event)
+        makeChange(for: b, in: event)
+        try context.save()
+
+        eventRepository.deleteEvent(event.id, now: now)
+
+        XCTAssertEqual(try count(CDInventoryChangeEntity.self), 3)
+        XCTAssertEqual(try count(CDProductEntity.self), 2)
+        XCTAssertEqual(try count(CDCategoryEntity.self), 1)
+        XCTAssertEqual(try count(CDEventEntity.self), 1)
+    }
+
+    func testDeleteEventWithTransactionsIsAllowedAndKeepsLedger() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let product = makeProduct(in: category, event: event)
+        let transaction = makeTransaction(in: event, selling: product, category: category)
+        _ = makeVoid(for: transaction)
+        makeChange(for: product, in: event)
+        try context.save()
+
+        eventRepository.deleteEvent(event.id, now: now)
+
+        XCTAssertEqual(event.deletedAt, now)
+        XCTAssertEqual(try count(CDTransactionEntity.self), 1)
+        XCTAssertEqual(try count(CDTransactionVoidEntity.self), 1)
+        XCTAssertEqual(try count(CDInventoryChangeEntity.self), 1)
+        XCTAssertNotNil(transaction.event, "交易仍掛在場次上，復原後會回來")
+    }
+
+    func testDeleteEventKeepsProductImages() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let product = makeProduct(in: category, event: event)
+        try context.save()
+
+        eventRepository.deleteEvent(event.id, now: now)
+
+        XCTAssertNotNil(product.imageData, "跟著場次刪除的圖片保留 30 天")
+    }
+
+    func testDeletingAlreadyDeletedEventKeepsOriginalDeletedAt() throws {
+        let event = try makeEvent()
+        try context.save()
+        eventRepository.deleteEvent(event.id, now: now)
+        let later = now.addingTimeInterval(10 * 86400)
+
+        eventRepository.deleteEvent(event.id, now: later)
+
+        XCTAssertEqual(event.deletedAt, now, "重複刪除不重新起算 30 天")
+    }
+
+    func testStaleEventModelDoesNotDuplicateDeletedCategory() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        try context.save()
+        let stale = EventModel(entity: event)
+        category.deletedAt = now
+        try context.save()
+
+        eventRepository.updateEvent(stale)
+
+        XCTAssertEqual(try count(CDCategoryEntity.self), 1, "不可為已刪除的類別再建同 id 的新類別")
+        XCTAssertNotNil(category.deletedAt)
+    }
+
+    func testAddProductRefusedForDeletedCategory() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        category.deletedAt = now
+        try context.save()
+
+        let added = productRepository.addProduct(to: category.id, productModel: .mock(eventId: event.id, categoryId: category.id))
+
+        XCTAssertFalse(added)
+        XCTAssertEqual(try count(CDProductEntity.self), 0)
+    }
+
+    // MARK: - 讀取排除已刪除
+
+    func testDeletedItemsHiddenFromReads() throws {
+        let kept = try makeEvent(title: "留著")
+        let keptCategory = makeCategory(name: "留著的類別", in: kept)
+        let keptProduct = makeProduct(name: "留著的商品", in: keptCategory, event: kept)
+        let deletedProduct = makeProduct(name: "刪掉的商品", in: keptCategory, event: kept)
+        let deletedCategory = makeCategory(name: "刪掉的類別", in: kept, sortOrder: 1)
+        let gone = try makeEvent(title: "刪掉的場次")
+        try context.save()
+
+        deletedProduct.deletedAt = now
+        deletedCategory.deletedAt = now
+        gone.deletedAt = now
+        try context.save()
+
+        eventRepository.fetchEvents()
+        XCTAssertEqual(eventRepository.events.map(\.id), [kept.id])
+        XCTAssertNil(eventRepository.fetchEvent(by: gone.id))
+        XCTAssertEqual(eventRepository.events.first?.categories.map(\.id), [keptCategory.id], "EventModel.categories 不含已刪除")
+        XCTAssertEqual(eventRepository.events.first?.categories.first?.products.map(\.id), [keptProduct.id])
+        XCTAssertEqual(productRepository.fetchProducts(forEventId: kept.id).map(\.id), [keptProduct.id])
+        XCTAssertEqual(productRepository.fetchProducts(forCategoryId: keptCategory.id).map(\.id), [keptProduct.id])
+    }
+
+    func testCrossEventTransactionQueriesExcludeDeletedEvents() throws {
+        let kept = try makeEvent(title: "留著")
+        let keptCategory = makeCategory(in: kept)
+        let keptProduct = makeProduct(in: keptCategory, event: kept)
+        let gone = try makeEvent(title: "刪掉的場次")
+        let goneCategory = makeCategory(in: gone)
+        let goneProduct = makeProduct(in: goneCategory, event: gone)
+        let date = Date()
+        let keptTx = makeTransaction(in: kept, selling: keptProduct, category: keptCategory, at: date)
+        makeTransaction(in: gone, selling: goneProduct, category: goneCategory, at: date)
+        try context.save()
+
+        eventRepository.deleteEvent(gone.id, now: now)
+
+        let repository = TransactionRepository(container: container)
+        XCTAssertEqual(repository.fetchTransactions(for: date).map(\.id), [keptTx.id])
+        XCTAssertEqual(
+            repository.fetchTransactionsGroupedByEvent(for: date).keys.sorted(),
+            [kept.id.uuidString]
+        )
+    }
+
+    // MARK: - 同名檢查
+
+    func testSameNameAllowedAfterProductDeleted() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let matcha = makeProduct(name: "抹茶", in: category, event: event)
+        try context.save()
+
+        let viewModel = AddNewProductViewModel(event: EventModel(entity: event))
+        viewModel.name = "抹茶"
+        XCTAssertTrue(viewModel.checkDuplicateName(using: productRepository), "刪除前同名會被偵測到")
+
+        _ = productRepository.deleteProduct(matcha.id, now: now)
+
+        XCTAssertFalse(viewModel.checkDuplicateName(using: productRepository), "已刪除的商品不佔用名稱")
+    }
+
+    // MARK: - 複製場次
+
+    func testDuplicateEventSkipsDeletedItems() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let product = makeProduct(name: "留著", in: category, event: event)
+        let deletedProduct = makeProduct(name: "刪掉", in: category, event: event)
+        let deletedCategory = makeCategory(name: "刪掉的類別", in: event, sortOrder: 1)
+        makeProduct(name: "刪掉類別的商品", in: deletedCategory, event: event)
+        try context.save()
+        deletedProduct.deletedAt = now
+        deletedCategory.deletedAt = now
+        for p in SoftDeleteOps.activeProducts(of: deletedCategory) { p.deletedAt = now }
+        try context.save()
+
+        let copy = try XCTUnwrap(eventRepository.duplicateEvent(
+            originalEventId: event.id, newTitle: "複製", newStartDate: Date(),
+            newEndDate: nil, newDateType: .single
+        ))
+
+        XCTAssertEqual(copy.categories.count, 1)
+        XCTAssertEqual(copy.categories.first?.products.map(\.name), [product.name])
+    }
+
+    // MARK: - 守衛略過已刪除的商品
+
+    func testGuardsIgnoreDeletedProductsAndBundles() throws {
+        // 類別內只剩一個已刪除的商品，且該商品曾被套餐引用：不該擋住類別刪除
+        let deletedId = UUID()
+        let bundle = BundleModel.fixedMock(name: "雙拼套餐", price: 150, productIds: [deletedId, UUID()])
+        let event = try makeEvent(bundles: [bundle])
+        let category = makeCategory(in: event)
+        let ghost = makeProduct(in: category, event: event)
+        ghost.id = deletedId
+        ghost.deletedAt = now
+        try context.save()
+
+        var model = EventModel(entity: event)
+        model.categories = []
+        eventRepository.updateEvent(model)
+
+        XCTAssertNotNil(category.deletedAt, "已刪除的商品不擋類別刪除")
+    }
+
+    func testGuardsIgnoreDeletedBundles() throws {
+        // 兩個真實商品（100 + 100）、套餐價 150：任一商品降到 10 → 上限 110 < 150，會違反
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let a = makeProduct(name: "A", in: category, event: event)
+        let b = makeProduct(name: "B", in: category, event: event)
+        let bundle = BundleModel.fixedMock(name: "雙拼套餐", price: 150, productIds: [a.id, b.id])
+        event.bundlesData = try JSONEncoder().encode([bundle])
+        try context.save()
+
+        // 改價：套餐未刪除時必須拒絕（證明守衛真的在作用）
+        var cheaper = a.toModel()
+        cheaper.price = 10
+        XCTAssertEqual(
+            productRepository.updateProduct(a.id, productModel: cheaper),
+            .failed(String.localized("productPriceBreaksBundles \("雙拼套餐")")),
+            "未刪除的套餐會擋改價"
+        )
+        XCTAssertEqual(a.price.decimalValue, 100)
+
+        // 套餐刪除（從 JSON 拿掉）後：改價放行；刪商品、移除類別都放行
+        event.bundlesData = try JSONEncoder().encode([BundleModel]())
+        try context.save()
+
+        XCTAssertEqual(productRepository.updateProduct(a.id, productModel: cheaper), .updated)
+        XCTAssertEqual(a.price.decimalValue, 10)
+        if case .failed = productRepository.deleteProduct(a.id) { XCTFail("已刪除的套餐不該擋刪商品") }
+        XCTAssertNotNil(a.deletedAt)
+        var removeCategory = EventModel(entity: event)
+        removeCategory.categories = []
+        eventRepository.updateEvent(removeCategory)
+        XCTAssertNotNil(category.deletedAt, "已刪除的套餐不該擋類別移除")
+        XCTAssertTrue(event.activeBundles.isEmpty)
+    }
+
+    // MARK: - 套餐／組合連帶處理（不存檔）
+
+    func testApplyBundleImpactWritesJSONWithoutSaving() throws {
+        let a = UUID(), b = UUID(), c = UUID()
+        let teaSet = BundleModel.fixedMock(name: "下午茶套餐", productIds: [a, b])
+        let combo = BundleModel.comboMock(name: "任選 2 件", count: 2, productIds: [a, b, c])
+        let tooFew = BundleModel.comboMock(name: "雙拼", count: 2, productIds: [a, b])
+        let event = try makeEvent(bundles: [teaSet, combo, tooFew])
+        try context.save()
+        let impact = BundleDeletionImpact.impact(
+            ofDeleting: [a], bundles: event.activeBundles, activeProductIds: [a, b, c]
+        )
+
+        let deletedIds = try XCTUnwrap(SoftDeleteOps.applyBundleImpact(impact, to: event, now: now))
+
+        XCTAssertTrue(context.hasChanges, "ops 不存檔")
+        XCTAssertEqual(Set(deletedIds), [teaSet.id, tooFew.id])
+        let stored = Dictionary(uniqueKeysWithValues: event.activeBundles.map { ($0.id, $0) })
+        XCTAssertEqual(stored.count, 1, "一併刪除的從 JSON 拿掉")
+        XCTAssertEqual(stored[combo.id]?.productIds, [b, c])
+    }
+}

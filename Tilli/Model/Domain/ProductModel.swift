@@ -9,15 +9,15 @@ import SwiftUI
 
 struct ProductModel: Identifiable, Hashable, Codable {
     var id: UUID = UUID()
-    var sessionId: UUID               // 所屬 Session 的 ID
+    var eventId: UUID               // 所屬 Event 的 ID
     var name: String
     var price: Decimal
     var stock: Int                   // 初始庫存
     var categoryId: UUID
-    var categoryName: String
-    var note: String?
     var imageData: Data?             // 可選圖片（轉 UIImage 用 image）
     var isDisabled: Bool
+    var createdAt: Date = Date()     // 產品建立時間
+    var sortOrder: Int = 0           // 同類別內的手動排序（管理商品頁長按拖曳）
     
     var image: UIImage? {
         get {
@@ -25,7 +25,12 @@ struct ProductModel: Identifiable, Hashable, Codable {
             return UIImage(data: data)
         }
         set {
-            imageData = newValue?.jpegData(compressionQuality: 0.8)
+            guard let newImage = newValue else {
+                imageData = nil
+                return
+            }
+            // 使用 ImageSyncService 處理：200x200 JPEG 壓縮
+            imageData = ImageProcessor.processForLocal(newImage, type: .thumbnail)
         }
     }
 }
@@ -33,16 +38,16 @@ struct ProductModel: Identifiable, Hashable, Codable {
 extension ProductModel {
     init(entity: CDProductEntity) {
         self.id = entity.id
-        self.sessionId = entity.sessionId
+        self.eventId = entity.eventId
         self.name = entity.name
         self.price = entity.price.decimalValue
         self.stock = Int(entity.stock)
-        self.note = entity.note
         self.imageData = entity.imageData
-        
+
         self.categoryId = entity.categoryId
-        self.categoryName = entity.categoryName
         self.isDisabled = entity.isDisabled
+        self.createdAt = entity.createdAt ?? Date()
+        self.sortOrder = Int(entity.sortOrder)
     }
 }
 

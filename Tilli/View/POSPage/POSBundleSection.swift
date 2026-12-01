@@ -1,0 +1,192 @@
+//
+//  POSBundleSection.swift
+//  Tilli
+//
+//  收銀頁最上方的「套餐」區塊。卡片樣式沿用 POSView 的
+//  posProductCard（列表）／posGridCard（格狀）。下架類不列（由 POSViewModel.fixedBundles 篩掉），
+//  本來就缺貨照列：灰掉、顯示原因、不能加入，已在購物車的份數仍可減少；被購物車用完卡片不變，只停用 ＋。增減用 POSItemStepper。
+//
+
+import SwiftUI
+
+struct POSBundleSection: View {
+
+    @ObservedObject var viewModel: POSViewModel
+
+    private var currency: String { viewModel.event.currency }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+            // 套餐
+            Text("posBundleSection")
+                .font(DesignSystem.Typography.body)
+                .fontWeight(.semibold)
+                .foregroundColor(DesignSystem.ColorToken.ink)
+                .padding(.horizontal, DesignSystem.Spacing.md)
+
+            if viewModel.layoutMode == .list {
+                ForEach(viewModel.fixedBundles) { bundle in
+                    listCard(bundle)
+                }
+            } else {
+                LazyVGrid(columns: [
+                    GridItem(.flexible(), spacing: DesignSystem.Spacing.xs),
+                    GridItem(.flexible(), spacing: DesignSystem.Spacing.xs),
+                    GridItem(.flexible())
+                ], spacing: DesignSystem.Spacing.xs) {
+                    ForEach(viewModel.fixedBundles) { bundle in
+                        gridCard(bundle)
+                    }
+                }
+                .padding(.horizontal, DesignSystem.Spacing.md)
+            }
+        }
+    }
+
+    // MARK: - 狀態
+
+    /// 本來就不能賣的原因文字（卡片變灰）；被購物車用完不算，只讓 ＋ 停用
+    private func unavailableText(_ bundle: BundleModel) -> String? {
+        viewModel.soldOutReason(of: bundle)?.displayText
+    }
+
+    /// 成員名稱（「大福、抹茶、紅豆」），當作卡片副標
+    private func memberNames(_ bundle: BundleModel) -> String {
+        bundle.productIds
+            .compactMap { id in viewModel.products.first { $0.id == id }?.name }
+            .joinedAsList()
+    }
+
+    /// 照片：BundleImageStore 的本機照片；沒有時與無照片商品相同的 placeholder
+    private func image(_ bundle: BundleModel) -> some View {
+        BundleImageView(bundleId: bundle.id, imageUpdatedAt: bundle.imageUpdatedAt)
+    }
+
+    // MARK: - 列表卡片（同 posProductCard）
+
+    private func listCard(_ bundle: BundleModel) -> some View {
+        let reason = unavailableText(bundle)
+        let isUnavailable = reason != nil
+        let members = memberNames(bundle)
+
+        return HStack(alignment: .center, spacing: DesignSystem.Spacing.sm) {
+            image(bundle)
+                .frame(width: 70, height: 70)
+                .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
+                .grayscale(isUnavailable ? 1.0 : 0.0)
+                .opacity(isUnavailable ? 0.6 : 1.0)
+
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
+                    Text(bundle.name)
+                        .font(DesignSystem.Typography.body)
+                        .fontWeight(.bold)
+                        .foregroundColor(isUnavailable ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+                        .lineLimit(1)
+
+                    if !members.isEmpty {
+                        Text(members)
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundColor(DesignSystem.ColorToken.muted)
+                            .lineLimit(1)
+                    }
+                }
+
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
+                        Text(MoneyHelper.format(bundle.price, currencyCode: currency))
+                            .font(DesignSystem.Typography.body)
+                            .fontWeight(.semibold)
+                            .foregroundColor(isUnavailable ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+
+                        if let reason {
+                            reasonBadge(reason)
+                        }
+                    }
+
+                    Spacer()
+
+                    POSItemStepper(item: .bundle(bundle.id), viewModel: viewModel)
+                }
+            }
+        }
+        .padding(DesignSystem.Spacing.sm)
+        .background(isUnavailable ? DesignSystem.ColorToken.quietFill : DesignSystem.ColorToken.cardSurface)
+        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
+        .shadow(
+            color: DesignSystem.Shadow.cardColor,
+            radius: DesignSystem.Shadow.cardRadius,
+            x: DesignSystem.Shadow.cardX,
+            y: DesignSystem.Shadow.cardY
+        )
+        .padding(.horizontal, DesignSystem.Spacing.md)
+        .onTapGesture { tapCard(bundle, isUnavailable: isUnavailable) }
+    }
+
+    // MARK: - 格狀卡片（同 posGridCard）
+
+    private func gridCard(_ bundle: BundleModel) -> some View {
+        let reason = unavailableText(bundle)
+        let isUnavailable = reason != nil
+
+        return VStack(alignment: .leading, spacing: 0) {
+            image(bundle)
+                .aspectRatio(1, contentMode: .fill)
+                .frame(minWidth: 0, maxWidth: .infinity)
+                .clipped()
+                .grayscale(isUnavailable ? 1.0 : 0.0)
+                .opacity(isUnavailable ? 0.6 : 1.0)
+                .overlay(alignment: .bottomTrailing) {
+                    POSItemStepper(item: .bundle(bundle.id), viewModel: viewModel)
+                        .padding(DesignSystem.Spacing.xxs)
+                }
+
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
+                Text(bundle.name)
+                    .font(DesignSystem.Typography.body)
+                    .fontWeight(.bold)
+                    .foregroundColor(isUnavailable ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+                    .lineLimit(1)
+
+                Text(MoneyHelper.format(bundle.price, currencyCode: currency))
+                    .font(DesignSystem.Typography.body)
+                    .fontWeight(.semibold)
+                    .foregroundColor(isUnavailable ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+
+                if let reason {
+                    reasonBadge(reason)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(DesignSystem.Spacing.xs)
+        }
+        .background(isUnavailable ? DesignSystem.ColorToken.quietFill : DesignSystem.ColorToken.cardSurface)
+        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
+        .shadow(
+            color: DesignSystem.Shadow.cardColor,
+            radius: DesignSystem.Shadow.cardRadius,
+            x: DesignSystem.Shadow.cardX,
+            y: DesignSystem.Shadow.cardY
+        )
+        .onTapGesture { tapCard(bundle, isUnavailable: isUnavailable) }
+    }
+
+    // MARK: - 共用元件
+
+    /// 點卡片不加入：收合展開中的增減元件；不可賣時提醒原因
+    private func tapCard(_ bundle: BundleModel, isUnavailable: Bool) {
+        viewModel.collapseControls()
+        if isUnavailable { viewModel.showUnavailableAlert(for: bundle) }
+    }
+
+    /// 缺貨原因（例如「「大福」缺貨」）：膠囊標籤
+    private func reasonBadge(_ text: String) -> some View {
+        Text(text)
+            .font(DesignSystem.Typography.caption)
+            .foregroundColor(DesignSystem.ColorToken.alertRed)
+            .padding(.horizontal, DesignSystem.Spacing.xs)
+            .padding(.vertical, DesignSystem.Spacing.xxs)
+            .background(Capsule().fill(DesignSystem.ColorToken.alertRed.opacity(0.1)))
+    }
+}
