@@ -135,20 +135,22 @@ final class ReportRevenueConsistencyTests: XCTestCase {
         entity.event = event
     }
 
-    /// 銷售分析總營收 == 商品績效實際營收加總 == 類別分析加總
+    private var reportInput: ReportInput {
+        ReportInput(
+            event: dataSource.event, products: dataSource.products, categories: dataSource.categories,
+            transactions: dataSource.allTransactions, voidIndex: dataSource.voidIndex, qrCodes: dataSource.qrCodes,
+            range: ReportTimeRange(event: dataSource.event, type: .all)
+        )
+    }
+
+    /// 銷售分析總營收 == 商品績效實際營收加總 == 類別分析加總 == 付款方式加總
     private func assertReportsAgree(file: StaticString = #filePath, line: UInt = #line) {
-        let sales = SalesAnalyticsViewModel(dataSource: dataSource)
-        let performance = ProductPerformanceViewModel(dataSource: dataSource)
-        sales.loadData()
-        performance.loadData()
+        let sales = ReportCalculator.sales(reportInput)
+        let products = ReportCalculator.products(reportInput)
 
-        let overview = sales.salesOverview?.totalAmount
-        let productSum = performance.topProducts.reduce(Decimal(0)) { MoneyHelper.add($0, $1.actualRevenue) }
-        let categorySum = performance.categoryAnalysis.reduce(Decimal(0)) { MoneyHelper.add($0, $1.amount) }
-
-        XCTAssertNotNil(overview, file: file, line: line)
-        XCTAssertEqual(productSum, overview, file: file, line: line)
-        XCTAssertEqual(categorySum, overview, file: file, line: line)
+        XCTAssertEqual(MoneyHelper.sum(products.products.map(\.net)), sales.net, file: file, line: line)
+        XCTAssertEqual(MoneyHelper.sum(products.categories.map(\.net)), sales.net, file: file, line: line)
+        XCTAssertEqual(MoneyHelper.sum(sales.payments.map(\.amount)), sales.net, file: file, line: line)
     }
 
     func testSalesOverviewEqualsProductAndCategoryRevenue() {
@@ -173,18 +175,17 @@ final class ReportRevenueConsistencyTests: XCTestCase {
 
     /// 商品績效的營收 = Σ SummaryItem.actualRevenue，原價 − 折扣逐項對得起來
     func testProductRevenueIsPlainSumOfAllocatedItems() {
-        let performance = ProductPerformanceViewModel(dataSource: dataSource)
-        performance.loadData()
+        let report = ReportCalculator.products(reportInput)
 
         let items = dataSource.transactions.flatMap(\.items)
-        for product in performance.topProducts {
+        for product in report.products {
             let mine = items.filter { $0.productId == product.productId }
             let revenue = mine.reduce(Decimal(0)) { MoneyHelper.add($0, $1.actualRevenue) }
             let discount = mine.reduce(Decimal(0)) { MoneyHelper.add($0, $1.allocatedDiscount) }
 
-            XCTAssertEqual(product.actualRevenue, revenue, product.name)
-            XCTAssertEqual(product.discount, discount, product.name)
-            XCTAssertGreaterThanOrEqual(product.actualRevenue, 0, product.name)
+            XCTAssertEqual(product.net, revenue, product.name)
+            XCTAssertEqual(MoneyHelper.add(product.bundleDiscount, product.orderDiscount), discount, product.name)
+            XCTAssertGreaterThanOrEqual(product.net, 0, product.name)
         }
     }
 

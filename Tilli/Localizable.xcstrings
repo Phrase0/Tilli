@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
+    "reportQRCodeUnrecorded" : {
+      "comment" : "未記錄",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not recorded"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未記錄"
+          }
+        }
+      }
+    },
     "" : {
 
     },
