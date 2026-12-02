@@ -130,15 +130,17 @@ struct AddEventView: View {
                     }
                 }
 
-                if viewModel.editingEvent != nil && viewModel.transactionCount > 0 {
+                if viewModel.editingEvent != nil && (viewModel.transactionCount > 0 || viewModel.datesOnlyExtend) {
                     VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-                        HStack {
-                            Image(systemName: "info.circle")
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                            // 此場次已有 N 筆交易
-                            Text("addEventTransactionCount \(viewModel.transactionCount)")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.ColorToken.muted)
+                        if viewModel.transactionCount > 0 {
+                            HStack {
+                                Image(systemName: "info.circle")
+                                    .foregroundColor(DesignSystem.ColorToken.muted)
+                                // 此場次已有 N 筆交易
+                                Text("addEventTransactionCount \(viewModel.transactionCount)")
+                                    .font(DesignSystem.Typography.caption)
+                                    .foregroundColor(DesignSystem.ColorToken.muted)
+                            }
                         }
 
                         let dateValidation = viewModel.validateDates()
@@ -151,6 +153,15 @@ struct AddEventView: View {
                                 Text(errorMessage)
                                     .font(DesignSystem.Typography.caption)
                                     .foregroundColor(DesignSystem.ColorToken.alertRed)
+                            }
+                        } else if viewModel.datesOnlyExtend {
+                            HStack {
+                                Image(systemName: "info.circle")
+                                    .foregroundColor(DesignSystem.ColorToken.muted)
+                                // 這個場次傳給過別台，日期只能延長，不能縮短
+                                Text("addEventSharedDatesOnlyExtend")
+                                    .font(DesignSystem.Typography.caption)
+                                    .foregroundColor(DesignSystem.ColorToken.muted)
                             }
                         }
                     }

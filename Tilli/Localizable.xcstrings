@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
+    "addEventSharedDatesOnlyExtend" : {
+      "comment" : "這個場次傳給過別台，日期只能延長，不能縮短",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This event has been shared with another device. Its dates can only be extended, not shortened."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個場次傳給過別台，日期只能延長，不能縮短"
+          }
+        }
+      }
+    },
     "reportQRCodeUnrecorded" : {
       "comment" : "未記錄",
       "localizations" : {

@@ -594,8 +594,48 @@ class AddEventViewModel: ObservableObject {
         return .success
     }
 
+    /// 這個場次匯出或匯入過（`SharedEventRegistry` 有紀錄，不論是否已結束）：日期只能延長、不能縮短
+    var datesOnlyExtend: Bool {
+        guard let original = editingEvent else { return false }
+        return SharedEventRegistry.lastSharedAt(original.id, defaults: sharedDefaults) != nil
+    }
+
+    /// 傳給過別台的場次把日期縮短時的訊息；沒有縮短回傳 nil。
+    /// 縮短 = 開始日期往後、結束日期往前，或改成範圍更小的類型（永久 → 多日 → 單日）。
+    private func sharedDatesViolation() -> String? {
+        guard datesOnlyExtend, let original = editingEvent else { return nil }
+        let calendar = Calendar.current
+        func rank(_ type: EventDateType) -> Int {
+            switch type {
+            case .single: return 0
+            case .multi: return 1
+            case .permanent: return 2
+            }
+        }
+        let message = String.localized("addEventSharedDatesOnlyExtend")
+
+        let oldStart = calendar.startOfDay(for: original.startDate)
+        let newStart = calendar.startOfDay(for: eventDate)
+        if newStart > oldStart { return message }
+        if rank(dateType) < rank(original.dateType) { return message }
+
+        // 結束日：單日 = 開始日；多日 = 結束日期；永久沒有結束日（不會縮短）
+        func lastDay(type: EventDateType, start: Date, end: Date?) -> Date? {
+            switch type {
+            case .single: return start
+            case .multi: return end.map { calendar.startOfDay(for: $0) }
+            case .permanent: return nil
+            }
+        }
+        let oldEnd = lastDay(type: original.dateType, start: oldStart, end: original.endDate)
+        let newEnd = lastDay(type: dateType, start: newStart, end: endDate)
+        if let oldEnd, let newEnd, newEnd < oldEnd { return message }
+        return nil
+    }
+
     /// 驗證日期設定
     func validateDates() -> (isValid: Bool, errorMessage: String?) {
+        if let message = sharedDatesViolation() { return (false, message) }
         let calendar = Calendar.current
 
         switch dateType {
