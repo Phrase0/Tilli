@@ -293,49 +293,7 @@ struct EventWorkspaceView: View {
                 }
 
             case .analytics:
-                Button {
-                    reportsVM.prepareExport(type: .salesAnalyticsAll)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 全部匯出
-                    Label("reportsExportAll", systemImage: "square.and.arrow.up.on.square")
-                }
-
-                Divider()
-
-                Button {
-                    reportsVM.prepareExport(type: .hourlyAnalysis)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 時段銷售分析
-                    Label("reportsExportHourlyAnalysis", systemImage: "clock")
-                }
-
-                Button {
-                    reportsVM.prepareExport(type: .paymentMethod)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 支付方式分析
-                    Label("reportsExportPaymentMethod", systemImage: "creditcard")
-                }
-
-                Button {
-                    reportsVM.prepareExport(type: .dailyRevenueTrend)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 日營收趨勢
-                    Label("reportsExportDailyRevenue", systemImage: "chart.line.uptrend.xyaxis")
-                }
-
-                if event.dateType == .permanent {
-                    Button {
-                        reportsVM.prepareExport(type: .monthlyRevenueTrend)
-                        reportsShowingShareSheet = true
-                    } label: {
-                        // 月營收趨勢
-                        Label("reportsExportMonthlyRevenue", systemImage: "calendar")
-                    }
-                }
+                EmptyView()
             }
         } label: {
             Image(systemName: "square.and.arrow.up")

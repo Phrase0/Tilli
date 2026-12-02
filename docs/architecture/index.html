@@ -56,7 +56,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">171 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">170 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -258,7 +258,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>查看分析</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>SalesAnalyticsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CSVExporter</code> <code>EventDataSource</code> <code>SalesAnalyticsService</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ReportCalculator</code> <code>SharePercentage</code></dd>
     
   </dl>
 </article>
@@ -1088,8 +1088,9 @@ a { color: var(--accent); }
     InventoryLedger[&quot;InventoryLedger&quot;]
     ProductPerformanceService[&quot;ProductPerformanceService&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
+    ReportCalculator[&quot;ReportCalculator&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
-    SalesAnalyticsService[&quot;SalesAnalyticsService&quot;]
+    SharePercentage[&quot;SharePercentage&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
     TransactionVoidIndex[&quot;TransactionVoidIndex&quot;]
@@ -1156,6 +1157,7 @@ a { color: var(--accent); }
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
   QRCodeRepository --&gt; SoftDelete
+  ReportCalculator --&gt; BundleServings
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; ReportTimeRangeSelector
   ReportsView --&gt; ReportsViewModel
@@ -1166,9 +1168,9 @@ a { color: var(--accent); }
   ReportsViewModel --&gt; SalesAnalyticsViewModel
   ReportsViewModel --&gt; TransactionHistoryViewModel
   SalesAnalyticsView --&gt; SalesAnalyticsViewModel
-  SalesAnalyticsViewModel --&gt; CSVExporter
   SalesAnalyticsViewModel --&gt; EventDataSource
-  SalesAnalyticsViewModel --&gt; SalesAnalyticsService
+  SalesAnalyticsViewModel --&gt; ReportCalculator
+  SalesAnalyticsViewModel --&gt; SharePercentage
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass

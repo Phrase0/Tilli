@@ -19,11 +19,6 @@ enum ReportExportType {
     case productPerformanceAll
     case topProducts
     case categoryAnalysis
-    case salesAnalyticsAll
-    case hourlyAnalysis
-    case paymentMethod
-    case dailyRevenueTrend
-    case monthlyRevenueTrend
 }
 
 @MainActor
@@ -83,8 +78,7 @@ class ReportsViewModel: ObservableObject {
             return productPerformanceViewModel.topProducts.isEmpty
                 && productPerformanceViewModel.categoryAnalysis.isEmpty
         case .analytics:
-            return salesAnalyticsViewModel.salesOverview?.totalTransactions == 0
-                || salesAnalyticsViewModel.salesOverview == nil
+            return salesAnalyticsViewModel.isExportDisabled
         }
     }
 
@@ -109,24 +103,6 @@ class ReportsViewModel: ObservableObject {
             return [productPerformanceViewModel.createTopProductsCSVFileURL()]
         case .categoryAnalysis:
             return [productPerformanceViewModel.createCategoryAnalysisCSVFileURL()]
-        case .salesAnalyticsAll:
-            var items: [Any] = [
-                salesAnalyticsViewModel.createHourlyAnalysisCSVFileURL(),
-                salesAnalyticsViewModel.createPaymentMethodCSVFileURL(),
-                salesAnalyticsViewModel.createDailyRevenueTrendCSVFileURL()
-            ]
-            if event.dateType == .permanent {
-                items.append(salesAnalyticsViewModel.createMonthlyRevenueTrendCSVFileURL())
-            }
-            return items
-        case .hourlyAnalysis:
-            return [salesAnalyticsViewModel.createHourlyAnalysisCSVFileURL()]
-        case .paymentMethod:
-            return [salesAnalyticsViewModel.createPaymentMethodCSVFileURL()]
-        case .dailyRevenueTrend:
-            return [salesAnalyticsViewModel.createDailyRevenueTrendCSVFileURL()]
-        case .monthlyRevenueTrend:
-            return [salesAnalyticsViewModel.createMonthlyRevenueTrendCSVFileURL()]
         }
     }
 }

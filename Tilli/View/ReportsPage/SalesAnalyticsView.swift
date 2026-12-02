@@ -2,869 +2,459 @@
 //  SalesAnalyticsView.swift
 //  Tilli
 //
-//  Created by Peiyun on 2025/9/16.
+//  銷售分析：實收金額 → 付款方式 → 每日營收（多日場次）→ 熱門時段。
+//  數字全部來自 `SalesAnalyticsViewModel.report`，這裡只負責排版。
 //
 
 import SwiftUI
 import Charts
 
 struct SalesAnalyticsView: View {
-    @ObservedObject var salesAnalyticsViewModel: SalesAnalyticsViewModel
+    @ObservedObject var viewModel: SalesAnalyticsViewModel
     let event: EventModel
     let timeRange: ReportTimeRange
 
-    // 時間分佈圖選中狀態
-    @State private var selectedHourData: HourlyAnalysisData?
-
-    // 營收趨勢選中狀態
-    @State private var selectedDailyData: DailyRevenueData?
-    @State private var selectedMonthlyData: MonthlyRevenueData?
-
     init(viewModel: SalesAnalyticsViewModel, event: EventModel, timeRange: ReportTimeRange) {
-        self.salesAnalyticsViewModel = viewModel
+        self.viewModel = viewModel
         self.event = event
         self.timeRange = timeRange
     }
 
     var body: some View {
         Group {
-            if salesAnalyticsViewModel.salesOverview?.totalTransactions == 0 || salesAnalyticsViewModel.salesOverview == nil {
+            if viewModel.isEmpty {
                 ScrollView {
-                    LazyVStack(spacing: DesignSystem.Spacing.sm) {
-                        EmptyStateView(
-                            systemImage: "chart.line.uptrend.xyaxis",
-                            // 尚無銷售分析
-                            title: String.localized("analyticsEmptyTitle"),
-                            // 完成結帳後，銷售分析會顯示在這裡
-                            message: String.localized("analyticsEmptyMessage")
-                        )
-                    }
+                    EmptyStateView(
+                        systemImage: "chart.line.uptrend.xyaxis",
+                        // 尚無銷售分析
+                        title: String.localized("analyticsEmptyTitle"),
+                        // 完成結帳後，銷售分析會顯示在這裡
+                        message: String.localized("analyticsEmptyMessage")
+                    )
                 }
-            } else {
+            } else if let report = viewModel.report {
                 ScrollView {
-                    LazyVStack(spacing: DesignSystem.Spacing.sm) {
-                        VStack(spacing: DesignSystem.Spacing.lg) {
-                            // 總銷售額區塊
-                            salesSummaryView
-                            // 支付方式分布
-                            paymentMethodDistribution
-                            // 時間分布圖與詳細記錄（合併為一個卡片）
-                            timeDistributionWithDetailView
-                            // 營收趨勢（條件顯示：非單日且天數 > 1）
-                            if shouldShowRevenueTrend {
-                                revenueTrendView
-                            }
+                    VStack(spacing: DesignSystem.Spacing.md) {
+                        netCard(report)
+                        paymentCard(report)
+                        if viewModel.showsDailyRevenue {
+                            dailyCard(report)
                         }
+                        hourCard(report)
                     }
                     .padding(DesignSystem.Spacing.md)
                 }
             }
         }
         .refreshable {
-            salesAnalyticsViewModel.loadData(timeRange: timeRange)
+            viewModel.loadData(timeRange: timeRange)
         }
         .background(DesignSystem.ColorToken.paper)
-        .onChange(of: timeRange) {
-            selectedHourData = nil
-            selectedDailyData = nil
-            selectedMonthlyData = nil
-        }
     }
 
-    // MARK: - 總銷售額視圖
-    private var salesSummaryView: some View {
-        HStack(spacing: DesignSystem.Spacing.md) {
-            salesCard
-            transactionsCard
-        }
+    // MARK: - 共用
+
+    private func money(_ value: Decimal) -> String {
+        MoneyHelper.format(value, currencyCode: event.currency)
     }
 
-    // 銷售額卡片
-    private var salesCard: some View {
-        VStack {
-            // 總銷售額
-            Text("analyticsTotalSales")
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.ColorToken.muted)
-            if let totalAmount = salesAnalyticsViewModel.salesOverview?.totalAmount {
-                Text(MoneyHelper.format(totalAmount, currencyCode: event.currency))
-                    .font(DesignSystem.Typography.title2)
+    private func hourText(_ hour: Int) -> String {
+        String(format: "%02d:00", hour)
+    }
+
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+            content()
+        }
+        .padding(DesignSystem.Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DesignSystem.ColorToken.cardSurface)
+        .cornerRadius(DesignSystem.Radius.md)
+    }
+
+    private func cardTitle(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .font(DesignSystem.Typography.body)
+            .fontWeight(.semibold)
+            .foregroundColor(DesignSystem.ColorToken.ink)
+    }
+
+    private func methodColor(_ method: PaymentMethod) -> Color {
+        method == .cash ? .pink : .purple
+    }
+
+    // MARK: - ① 實收金額
+
+    private func netCard(_ report: SalesReport) -> some View {
+        card {
+            VStack(spacing: DesignSystem.Spacing.xs) {
+                Text("salesNetAmount")
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+                Text(money(report.net))
+                    .font(DesignSystem.Typography.display)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
-            } else {
-                Text(MoneyHelper.format(0, currencyCode: event.currency))
-                    .font(DesignSystem.Typography.title2)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 60)
-        .padding(DesignSystem.Spacing.md)
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-    }
-
-    // 交易筆數卡片
-    private var transactionsCard: some View {
-        VStack {
-            // 交易筆數
-            Text("analyticsTotalTransactions")
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.ColorToken.muted)
-            Text("\(salesAnalyticsViewModel.salesOverview?.totalTransactions ?? 0)")
-                .font(DesignSystem.Typography.title2)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 60)
-        .padding(DesignSystem.Spacing.md)
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-    }
-
-    // MARK: - 支付方式分布
-    private var paymentMethodDistribution: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
-            // 支付方式分布
-            Text("analyticsPaymentDistribution")
-                .font(.headline)
-                .padding(.horizontal, DesignSystem.Spacing.md)
-                .padding(.vertical, DesignSystem.Spacing.md)
-
-            // 圓餅圖 - 置中
-            HStack {
-                Spacer()
-                VStack {
-                    if #available(iOS 16.0, *) {
-                        pieChartView
-                    } else {
-                        legacyPieChart
+                HStack(spacing: DesignSystem.Spacing.xs) {
+                    Text("salesTransactionCountLine \(report.count)")
+                        .font(DesignSystem.Typography.body)
+                    if report.voidCount > 0 {
+                        Text("salesVoidedCountLine \(report.voidCount)")
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundColor(DesignSystem.ColorToken.muted)
                     }
                 }
-                Spacer()
             }
-            .padding(.vertical, DesignSystem.Spacing.lg)
+            .frame(maxWidth: .infinity)
+        }
+    }
 
-            // 支付方式詳情
-            VStack(spacing: 0) {
-                HStack {
-                    // 支付方式
-                    Text("analyticsPaymentMethodHeader")
-                        .font(DesignSystem.Typography.caption)
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+    // MARK: - ② 付款方式
 
-                    // 交易金額
-                    Text("analyticsTransactionAmountHeader")
-                        .font(DesignSystem.Typography.caption)
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity, alignment: .center)
+    private func paymentCard(_ report: SalesReport) -> some View {
+        let groups = viewModel.paymentGroups
+        let percents = viewModel.paymentPercentages()
+        let byCount = viewModel.paymentMetric == .count
 
-                    // 交易數
-                    Text("analyticsTransactionCountHeader")
-                        .font(DesignSystem.Typography.caption)
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity, alignment: .center)
+        return card {
+            HStack {
+                cardTitle("salesPaymentMethods")
+                Spacer()
+                MetricSwitch(selection: $viewModel.paymentMetric, amountTitle: "salesMetricAmount", countTitle: "salesMetricCount")
+            }
 
-                    // 占比
-                    Text("analyticsPercentageHeader")
-                        .font(DesignSystem.Typography.caption)
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .padding(.vertical, DesignSystem.Spacing.xs)
-                .padding(.horizontal, DesignSystem.Spacing.lg)
-                .background(DesignSystem.ColorToken.paper)
+            paymentBar(groups)
 
-                ForEach(salesAnalyticsViewModel.paymentMethodData) { method in
-                    HStack {
+            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                VStack(spacing: DesignSystem.Spacing.xxs) {
+                    HStack(alignment: .top) {
+                        Circle().fill(methodColor(group.method)).frame(width: 10, height: 10).padding(.top, 5)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(group.method.displayName)
+                                .font(DesignSystem.Typography.body)
+                                .fontWeight(.semibold)
+                            Text(byCount ? money(group.amount) : String.localized("salesCountUnit \(group.count)"))
+                                .font(DesignSystem.Typography.caption)
+                                .foregroundColor(DesignSystem.ColorToken.muted)
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(byCount ? String.localized("salesCountUnit \(group.count)") : money(group.amount))
+                                .font(DesignSystem.Typography.body)
+                                .fontWeight(.semibold)
+                            Text("salesShareLabel \(SharePercentage.text(percent: percents[index], value: byCount ? Decimal(group.count) : group.amount))")
+                                .font(DesignSystem.Typography.caption)
+                                .foregroundColor(DesignSystem.ColorToken.muted)
+                        }
+                    }
+                    ForEach(group.rows) { row in
                         HStack {
-                            Circle()
-                                .fill(method.color)
-                                .frame(width: 12, height: 12)
-                            Text(method.name)
-                                .font(.system(size: 14))
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Text(MoneyHelper.format(method.amount, currencyCode: event.currency))
-                            .font(.system(size: 14, design: .monospaced))
-                            .frame(maxWidth: .infinity, alignment: .center)
-
-                        Text("\(method.transactions)")
-                            .font(.system(size: 14))
-                            .frame(maxWidth: .infinity, alignment: .center)
-
-                        Text("\(method.percentage)%")
-                            .font(.system(size: 14))
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                    }
-                    .padding(.vertical, DesignSystem.Spacing.xs)
-                    .padding(.horizontal, DesignSystem.Spacing.lg)
-                    .background(DesignSystem.ColorToken.cardSurface)
-
-                    if method.id != salesAnalyticsViewModel.paymentMethodData.last?.id {
-                        Divider()
-                            .padding(.horizontal, DesignSystem.Spacing.lg)
-                    }
-                }
-            }
-        }
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-    }
-
-    // MARK: - Pie Chart View (iOS 16+)
-    @available(iOS 16.0, *)
-    private var pieChartView: some View {
-        Chart {
-            ForEach(salesAnalyticsViewModel.paymentMethodData) { method in
-                SectorMark(
-                    angle: .value("chartTransactions", method.transactions),
-                    innerRadius: .ratio(0.5),
-                    angularInset: 2
-                )
-                .foregroundStyle(method.color)
-                .opacity(0.8)
-            }
-        }
-        .frame(width: 150, height: 150)
-    }
-
-    // MARK: - Legacy Pie Chart (iOS 15 and below)
-    private var legacyPieChart: some View {
-        let cashData = salesAnalyticsViewModel.paymentMethodData.first { $0.method == .cash }
-        let ratio = Double(cashData?.transactions ?? 0) / Double(salesAnalyticsViewModel.salesOverview?.totalTransactions ?? 1)
-
-        return ZStack {
-            Circle()
-                .trim(from: 0, to: ratio)
-                .stroke(DesignSystem.ChartColor.secondaryGradient, lineWidth: 40)
-                .rotationEffect(.degrees(-90))
-
-            Circle()
-                .trim(from: ratio, to: 1.0)
-                .stroke(DesignSystem.ChartColor.secondary, lineWidth: 40)
-                .rotationEffect(.degrees(-90))
-        }
-        .frame(width: 150, height: 150)
-    }
-
-    // MARK: - 時間分布圖與詳細記錄
-    private var timeDistributionWithDetailView: some View {
-        let content = VStack(alignment: .leading, spacing: 0) {
-            // 圖表部分
-            VStack(alignment: .leading) {
-                // 時間分布圖
-                Text("analyticsTimeDistribution")
-                    .font(.headline)
-                    .padding(.horizontal, DesignSystem.Spacing.md)
-                    .padding(.vertical, DesignSystem.Spacing.md)
-
-                if #available(iOS 16.0, *) {
-                    barChartView
-                } else {
-                    // iOS 16 以下的替代方案
-                    customBarChart
-                }
-
-                // 圖表說明
-                HStack {
-                    VStack(alignment: .leading) {
-                        // 最高銷售額
-                        Text("analyticsPeakSales")
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                        if let peakAmount = salesAnalyticsViewModel.salesOverview?.peakHourAmount {
-                            Text(MoneyHelper.format(peakAmount, currencyCode: event.currency))
-                                .font(.caption2)
+                            Text(row.name ?? "")
+                                .font(DesignSystem.Typography.caption)
                                 .foregroundColor(DesignSystem.ColorToken.muted)
-                        } else {
-                            Text(MoneyHelper.format(0, currencyCode: event.currency))
-                                .font(.caption2)
+                            Spacer()
+                            Text(byCount ? String.localized("salesCountUnit \(row.count)") : money(row.amount))
+                                .font(DesignSystem.Typography.caption)
                                 .foregroundColor(DesignSystem.ColorToken.muted)
                         }
-                    }
-
-                    Spacer()
-
-                    VStack(alignment: .trailing) {
-                        // 總交易數
-                        Text("analyticsTotalCount")
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                        Text("\(salesAnalyticsViewModel.salesOverview?.totalTransactions ?? 0)")
-                            .font(.caption2)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                    }
-                }
-                .padding(.horizontal, DesignSystem.Spacing.md)
-                .padding(.bottom, DesignSystem.Spacing.md)
-            }
-
-            // 詳細記錄表格
-            VStack(spacing: 0) {
-                // 表頭
-                HStack {
-                    // 時段
-                    Text("analyticsTimePeriodHeader")
-                        .font(DesignSystem.Typography.caption)
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                    // 銷售額
-                    Text("analyticsSalesAmountHeader")
-                        .font(DesignSystem.Typography.caption)
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity, alignment: .center)
-
-                    // 交易數
-                    Text("analyticsTransactionCountHeader")
-                        .font(DesignSystem.Typography.caption)
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity, alignment: .center)
-
-                    // 平均客單價
-                    Text("analyticsAvgOrderValue")
-                        .font(DesignSystem.Typography.caption)
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .padding(.vertical, DesignSystem.Spacing.xs)
-                .padding(.horizontal, DesignSystem.Spacing.lg)
-                .background(DesignSystem.ColorToken.paper)
-
-                // 可滾動的數據列表
-                ScrollViewReader { scrollProxy in
-                    ScrollView {
-                        LazyVStack(spacing: 0) {
-                            ForEach(salesAnalyticsViewModel.hourlyData) { data in
-                                HStack {
-                                    Text(data.hourString)
-                                        .font(.system(size: 14, design: .monospaced))
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                                    Text(MoneyHelper.format(data.amount, currencyCode: event.currency))
-                                        .font(.system(size: 14, design: .monospaced))
-                                        .frame(maxWidth: .infinity, alignment: .center)
-
-                                    Text("\(data.transactions)")
-                                        .font(.system(size: 14))
-                                        .frame(maxWidth: .infinity, alignment: .center)
-
-                                    Text(MoneyHelper.format(data.avgPrice, currencyCode: event.currency))
-                                        .font(.system(size: 14, design: .monospaced))
-                                        .frame(maxWidth: .infinity, alignment: .trailing)
-                                }
-                                .padding(.vertical, DesignSystem.Spacing.xs)
-                                .padding(.horizontal, DesignSystem.Spacing.lg)
-                                .background(selectedHourData?.hour == data.hour ? DesignSystem.ColorToken.ink.opacity(0.1) : DesignSystem.ColorToken.cardSurface)
-                                .id(data.hourString)
-                                .onTapGesture {
-                                    selectedHourData = data
-                                }
-
-                                if data.hour != salesAnalyticsViewModel.hourlyData.last?.hour {
-                                    Divider()
-                                        .padding(.horizontal, DesignSystem.Spacing.lg)
-                                }
-                            }
-                        }
-                        // 強制刷新：當數據變化時重建列表
-                        .id("\(timeRange.displayText)-\(salesAnalyticsViewModel.salesOverview?.totalAmount ?? 0)")
-                    }
-                    .frame(height: 200)
-                    .onChange(of: selectedHourData?.hour) { _, newHour in
-                        if let hour = newHour {
-                            let hourString = String(format: "%02d:00", hour)
-                            withAnimation(.easeInOut(duration: 0.3)) {
-                                scrollProxy.scrollTo(hourString, anchor: .center)
-                            }
-                        }
+                        .padding(.leading, DesignSystem.Spacing.md)
                     }
                 }
             }
         }
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-
-        return content
     }
 
-    // MARK: - Bar Chart View (iOS 16+)
-    @available(iOS 16.0, *)
-    private var barChartView: some View {
-        Chart {
-            ForEach(salesAnalyticsViewModel.hourlyData) { data in
-                BarMark(
-                    x: .value("chartTime", data.hourString),
-                    y: .value("chartAmount", MoneyHelper.toUIDouble(data.amount))
-                )
-                .foregroundStyle(
-                    selectedHourData?.hour == data.hour
-                        ? DesignSystem.ChartColor.primary
-                        : (selectedHourData == nil ? DesignSystem.ChartColor.primary : DesignSystem.ChartColor.primary.opacity(0.3))
-                )
-            }
-
-            // 選中時顯示標記線
-            if let selected = selectedHourData {
-                RuleMark(x: .value("chartSelected", selected.hourString))
-                    .foregroundStyle(DesignSystem.ColorToken.muted.opacity(0.3))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 3]))
-            }
-        }
-        .chartXAxis {
-            AxisMarks { value in
-                AxisGridLine()
-                AxisValueLabel {
-                    if let hourString = value.as(String.self) {
-                        let hour = Int(hourString.prefix(2)) ?? 0
-                        if hour % 4 == 0 {
-                            Text(hourString)
-                        }
-                    }
+    private func paymentBar(_ groups: [PaymentGroup]) -> some View {
+        let values = groups.map { MoneyHelper.toDouble(viewModel.paymentMetric == .amount ? $0.amount : Decimal($0.count)) }
+        let total = max(values.reduce(0, +), 0.0001)
+        return GeometryReader { geometry in
+            HStack(spacing: 2) {
+                ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                    Capsule()
+                        .fill(methodColor(group.method))
+                        .frame(width: max(geometry.size.width * values[index] / total - 2, 0))
                 }
             }
         }
-        .chartYAxis {
-            AxisMarks(position: .leading)
-        }
-        .frame(height: 200)
-        .padding(.horizontal, DesignSystem.Spacing.md)
-        .chartOverlay { proxy in
-            GeometryReader { geometry in
-                Rectangle()
-                    .fill(.clear)
-                    .contentShape(Rectangle())
-                    .onTapGesture { location in
-                        let plotFrame = geometry[proxy.plotFrame!]
-                        let tapX = location.x - plotFrame.origin.x
-
-                        // 找到最接近點擊位置的柱子
-                        var closestData: HourlyAnalysisData?
-                        var closestDistance: CGFloat = .infinity
-
-                        for data in salesAnalyticsViewModel.hourlyData {
-                            if let barX = proxy.position(forX: data.hourString) {
-                                let distance = abs(barX - tapX)
-                                if distance < closestDistance {
-                                    closestDistance = distance
-                                    closestData = data
-                                }
-                            }
-                        }
-
-                        if let matched = closestData {
-                            selectedHourData = matched
-                        }
-                    }
-            }
-        }
+        .frame(height: 12)
     }
 
-    // MARK: - 自定義柱狀圖（適用於 iOS 16 以下）
-    private var customBarChart: some View {
-        let maxAmount = salesAnalyticsViewModel.hourlyData.max { $0.amount < $1.amount }?.amount ?? Decimal(1)
+    // MARK: - ③ 每日營收
 
-        return HStack(alignment: .bottom, spacing: 2) {
-            ForEach(salesAnalyticsViewModel.hourlyData) { data in
-                let isSelected = selectedHourData?.hour == data.hour
-                let opacity: Double = selectedHourData == nil ? 1.0 : (isSelected ? 1.0 : 0.3)
-
-                Rectangle()
-                    .fill(LinearGradient(
-                        colors: [DesignSystem.ChartColor.primary.opacity(opacity), DesignSystem.ChartColor.primaryGradient.opacity(opacity)],
-                        startPoint: .bottom,
-                        endPoint: .top
-                    ))
-                    .frame(
-                        width: 8,
-                        height: maxAmount > 0
-                            ? CGFloat(MoneyHelper.toUIDouble(data.amount)) / CGFloat(MoneyHelper.toUIDouble(maxAmount)) * 150
-                            : 0
-                    )
-                    .onTapGesture {
-                        selectedHourData = data
-                    }
-            }
-        }
-        .frame(height: 200)
-        .padding(.horizontal, DesignSystem.Spacing.md)
-    }
-
-    // MARK: - Revenue Trend
-
-    /// 是否顯示營收趨勢（單日不顯示，天數 > 1 才顯示）
-    private var shouldShowRevenueTrend: Bool {
-        event.dateType != .single && timeRange.dayCount > 1
-    }
-
-    /// 營收趨勢視圖
-    private var revenueTrendView: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
+    private func dailyCard(_ report: SalesReport) -> some View {
+        card {
             HStack {
-                // 營收趨勢
-                Text("analyticsRevenueTrend")
-                    .font(.headline)
-
+                cardTitle("salesDailyRevenue")
                 Spacer()
-
-                // 超過 90 天顯示切換按鈕
-                if timeRange.dayCount > 90 {
-                    // 視圖
-                    Picker("analyticsViewLabel", selection: $salesAnalyticsViewModel.trendViewMode) {
+                if viewModel.showsMonthToggle {
+                    Picker("analyticsViewLabel", selection: $viewModel.trendMode) {
                         // 每日
-                        Text("analyticsDailyView").tag(SalesAnalyticsViewModel.TrendViewMode.daily)
+                        Text("analyticsDailyView").tag(SalesAnalyticsViewModel.TrendMode.daily)
                         // 每月
-                        Text("analyticsMonthlyView").tag(SalesAnalyticsViewModel.TrendViewMode.monthly)
+                        Text("analyticsMonthlyView").tag(SalesAnalyticsViewModel.TrendMode.monthly)
                     }
                     .pickerStyle(.segmented)
                     .frame(width: 120)
                 }
             }
-            .padding(.horizontal, DesignSystem.Spacing.md)
-            .padding(.top, DesignSystem.Spacing.md)
 
-            // 圖表區域
-            if timeRange.dayCount > 90 && salesAnalyticsViewModel.trendViewMode == .monthly {
-                // 每月視圖
-                monthlyRevenueChart
-                monthlyRevenueDetailList
+            if viewModel.isMonthly {
+                monthlyRows(report)
+            } else if report.dailySeries.count <= 7 {
+                dailyBars(report)
             } else {
-                // 每日視圖
-                dailyRevenueChart
-                revenueTrendDetailList
-            }
-        }
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-    }
-
-    /// 每日營收圖表
-    private var dailyRevenueChart: some View {
-        Group {
-            if timeRange.dayCount <= 7 {
-                // ≤7天：柱狀圖
-                dailyBarChart
-            } else {
-                // >7天：折線圖
-                dailyLineChart
+                dailyLine(report)
             }
         }
     }
 
-    /// 每日柱狀圖
-    private var dailyBarChart: some View {
-        let maxAmount = salesAnalyticsViewModel.maxDailyAmount
-
+    private func dailyBars(_ report: SalesReport) -> some View {
+        let maxNet = max(report.daily.map { MoneyHelper.toDouble($0.net) }.max() ?? 1, 1)
         return VStack(spacing: DesignSystem.Spacing.xs) {
-            HStack(alignment: .bottom, spacing: DesignSystem.Spacing.xxs) {
-                ForEach(salesAnalyticsViewModel.dailyRevenue) { data in
-                    let isSelected = selectedDailyData?.date == data.date
-                    let opacity: Double = selectedDailyData == nil ? 1.0 : (isSelected ? 1.0 : 0.3)
-
-                    VStack(spacing: DesignSystem.Spacing.xxs) {
-                        // 金額標籤（≤7天時顯示）
-                        if timeRange.dayCount <= 7 {
-                            Text(MoneyHelper.format(data.amount, currencyCode: event.currency))
-                                .font(.system(size: 9))
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.5)
-                        }
-
-                        // 柱狀
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(LinearGradient(
-                                colors: [DesignSystem.ChartColor.primary.opacity(opacity), DesignSystem.ChartColor.primaryGradient.opacity(opacity)],
-                                startPoint: .bottom,
-                                endPoint: .top
-                            ))
-                            .frame(
-                                height: maxAmount > 0
-                                    ? CGFloat(MoneyHelper.toUIDouble(data.amount)) / CGFloat(MoneyHelper.toUIDouble(maxAmount)) * 120
-                                    : 0
-                            )
-                            .frame(minHeight: data.amount > 0 ? 4 : 0)
-
-                        // 日期標籤
-                        Text(data.dateString)
-                            .font(.system(size: 9))
+            ForEach(report.daily) { row in
+                VStack(spacing: DesignSystem.Spacing.xxs) {
+                    HStack {
+                        Text(DateFormatter.dateWithWeekday.string(from: row.date))
+                            .font(DesignSystem.Typography.body)
+                        Text("salesCountUnit \(row.count)")
+                            .font(DesignSystem.Typography.caption)
                             .foregroundColor(DesignSystem.ColorToken.muted)
+                        Spacer()
+                        Text(money(row.net))
+                            .font(DesignSystem.Typography.body)
+                            .fontWeight(.semibold)
                     }
-                    .frame(maxWidth: .infinity)
-                    .onTapGesture {
-                        selectedDailyData = data
-                    }
+                    proportionBar(MoneyHelper.toDouble(row.net) / maxNet)
                 }
             }
-            .frame(height: timeRange.dayCount <= 7 ? 180 : 150)
-            .padding(.horizontal, DesignSystem.Spacing.md)
         }
     }
 
-    /// 每日折線圖 (iOS 16+)
-    @available(iOS 16.0, *)
-    private var dailyLineChart: some View {
-        Chart {
-            ForEach(salesAnalyticsViewModel.dailyRevenue) { data in
-                LineMark(
-                    x: .value("chartDate", data.date),
-                    y: .value("chartAmount", MoneyHelper.toUIDouble(data.amount))
-                )
-                .foregroundStyle(DesignSystem.ChartColor.primary)
+    private func proportionBar(_ fraction: Double) -> some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(DesignSystem.ColorToken.quietFill)
+                Capsule().fill(DesignSystem.ChartColor.primary)
+                    .frame(width: geometry.size.width * CGFloat(min(max(fraction, 0), 1)))
+            }
+        }
+        .frame(height: 6)
+    }
 
-                AreaMark(
-                    x: .value("chartDate", data.date),
-                    y: .value("chartAmount", MoneyHelper.toUIDouble(data.amount))
-                )
-                .foregroundStyle(DesignSystem.ChartColor.primary.opacity(0.1))
+    private func monthlyRows(_ report: SalesReport) -> some View {
+        let maxNet = max(report.monthly.map { MoneyHelper.toDouble($0.net) }.max() ?? 1, 1)
+        return VStack(spacing: DesignSystem.Spacing.xs) {
+            ForEach(report.monthly) { row in
+                VStack(spacing: DesignSystem.Spacing.xxs) {
+                    HStack {
+                        Text("analyticsYearMonthFormat \(row.year) \(row.month)")
+                            .font(DesignSystem.Typography.body)
+                        Text("salesCountUnit \(row.count)")
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundColor(DesignSystem.ColorToken.muted)
+                        Spacer()
+                        Text(money(row.net))
+                            .font(DesignSystem.Typography.body)
+                            .fontWeight(.semibold)
+                    }
+                    proportionBar(MoneyHelper.toDouble(row.net) / maxNet)
+                }
+            }
+        }
+    }
+
+    /// 超過 7 天：最高的一天、折線圖、只列有營業日子的清單（新的在上，點圖反白那一列）
+    private func dailyLine(_ report: SalesReport) -> some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+            if let best = report.bestDay {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("salesBestDay")
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.muted)
+                    Text(DateFormatter.dateWithWeekday.string(from: best.date))
+                        .font(DesignSystem.Typography.title2)
+                    Text("\(money(best.net))・\(String.localized("salesCountUnit \(best.count)"))")
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.muted)
+                }
             }
 
-            // 選中時顯示圓點標記
-            if let selected = selectedDailyData {
-                PointMark(
-                    x: .value("chartDate", selected.date),
-                    y: .value("chartAmount", MoneyHelper.toUIDouble(selected.amount))
-                )
-                .foregroundStyle(DesignSystem.ChartColor.primary)
-                .symbolSize(100)
+            dailyChart(report)
 
-                // 垂直標記線
-                RuleMark(x: .value("chartSelected", selected.date))
+            Text("salesOpenDays \(report.daily.filter { $0.count > 0 }.count)")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.ColorToken.muted)
+
+            dailyList(report)
+        }
+    }
+
+    private func dailyChart(_ report: SalesReport) -> some View {
+        Chart {
+            ForEach(report.dailySeries) { point in
+                LineMark(x: .value("chartDate", point.date), y: .value("chartAmount", MoneyHelper.toUIDouble(point.net)))
+                    .foregroundStyle(DesignSystem.ChartColor.primary)
+                AreaMark(x: .value("chartDate", point.date), y: .value("chartAmount", MoneyHelper.toUIDouble(point.net)))
+                    .foregroundStyle(DesignSystem.ChartColor.primary.opacity(0.1))
+            }
+            if let selected = viewModel.selectedDay,
+               let point = report.dailySeries.first(where: { $0.date == selected }) {
+                RuleMark(x: .value("chartSelected", selected))
                     .foregroundStyle(DesignSystem.ColorToken.muted.opacity(0.3))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 3]))
+                PointMark(x: .value("chartDate", selected), y: .value("chartAmount", MoneyHelper.toUIDouble(point.net)))
+                    .foregroundStyle(DesignSystem.ChartColor.primary)
+                    .symbolSize(100)
             }
         }
         .chartXAxis {
-            AxisMarks(values: .stride(by: .day, count: max(1, timeRange.dayCount / 7))) { _ in
+            AxisMarks(values: .stride(by: .day, count: max(1, report.dailySeries.count / 5))) { _ in
                 AxisGridLine()
                 AxisValueLabel(format: .dateTime.month().day())
             }
         }
-        .chartYAxis {
-            AxisMarks(position: .leading)
-        }
-        .frame(height: 200)
-        .padding(.horizontal, DesignSystem.Spacing.md)
+        .chartYAxis { AxisMarks(position: .leading) }
+        .frame(height: 180)
         .chartOverlay { proxy in
             GeometryReader { geometry in
-                Rectangle()
-                    .fill(.clear)
-                    .contentShape(Rectangle())
+                Rectangle().fill(.clear).contentShape(Rectangle())
                     .onTapGesture { location in
-                        let plotFrame = geometry[proxy.plotFrame!]
-                        let tapX = location.x - plotFrame.origin.x
-
-                        // 找到最接近點擊位置的數據點
-                        var closestData: DailyRevenueData?
-                        var closestDistance: CGFloat = .infinity
-
-                        for data in salesAnalyticsViewModel.dailyRevenue {
-                            if let dataX = proxy.position(forX: data.date) {
-                                let distance = abs(dataX - tapX)
-                                if distance < closestDistance {
-                                    closestDistance = distance
-                                    closestData = data
-                                }
-                            }
+                        guard let plotFrame = proxy.plotFrame else { return }
+                        let x = location.x - geometry[plotFrame].origin.x
+                        guard let date: Date = proxy.value(atX: x) else { return }
+                        let nearest = report.dailySeries.min {
+                            abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
                         }
-
-                        if let matched = closestData {
-                            selectedDailyData = matched
-                        }
+                        viewModel.selectedDay = nearest?.date
                     }
             }
         }
     }
 
-    /// 每月營收圖表
-    private var monthlyRevenueChart: some View {
-        let maxAmount = salesAnalyticsViewModel.maxMonthlyAmount
-
-        return VStack(spacing: DesignSystem.Spacing.xs) {
-            ForEach(salesAnalyticsViewModel.monthlyRevenue) { data in
-                let isSelected = selectedMonthlyData?.year == data.year && selectedMonthlyData?.month == data.month
-                let opacity: Double = selectedMonthlyData == nil ? 1.0 : (isSelected ? 1.0 : 0.3)
-
-                HStack {
-                    Text(data.fullMonthString)
-                        .font(.system(size: 12))
-                        .frame(width: 60, alignment: .leading)
-
-                    GeometryReader { geometry in
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(LinearGradient(
-                                colors: [DesignSystem.ChartColor.secondary.opacity(opacity), DesignSystem.ChartColor.secondaryGradient.opacity(opacity)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            ))
-                            .frame(
-                                width: maxAmount > 0
-                                    ? geometry.size.width * CGFloat(MoneyHelper.toUIDouble(data.amount)) / CGFloat(MoneyHelper.toUIDouble(maxAmount))
-                                    : 0
-                            )
+    private func dailyList(_ report: SalesReport) -> some View {
+        let rows = report.daily.filter { $0.count > 0 }.reversed()
+        return ScrollViewReader { scrollProxy in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(rows)) { row in
+                        HStack {
+                            Text(DateFormatter.dateWithWeekday.string(from: row.date))
+                                .font(DesignSystem.Typography.body)
+                            Text("salesCountUnit \(row.count)")
+                                .font(DesignSystem.Typography.caption)
+                                .foregroundColor(DesignSystem.ColorToken.muted)
+                            Spacer()
+                            Text(money(row.net)).font(DesignSystem.Typography.body)
+                        }
+                        .padding(.vertical, DesignSystem.Spacing.xs)
+                        .padding(.horizontal, DesignSystem.Spacing.xs)
+                        .background(viewModel.selectedDay == row.date ? DesignSystem.ColorToken.quietFill : Color.clear)
+                        .cornerRadius(DesignSystem.Radius.sm)
+                        .id(row.date)
                     }
-                    .frame(height: 24)
-
-                    Text(MoneyHelper.format(data.amount, currencyCode: event.currency))
-                        .font(.system(size: 12, design: .monospaced))
-                        .frame(width: 80, alignment: .trailing)
-                }
-                .onTapGesture {
-                    selectedMonthlyData = data
                 }
             }
-        }
-        .padding(.horizontal, DesignSystem.Spacing.md)
-        .padding(.bottom, DesignSystem.Spacing.md)
-    }
-
-    /// 營收趨勢明細列表
-    private var revenueTrendDetailList: some View {
-        VStack(spacing: 0) {
-            // 表頭
-            HStack {
-                // 日期
-                Text("analyticsDateHeader")
-                    .font(DesignSystem.Typography.caption)
-                    .fontWeight(.medium)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                // 交易數
-                Text("analyticsTransactionCountHeader")
-                    .font(DesignSystem.Typography.caption)
-                    .fontWeight(.medium)
-                    .frame(maxWidth: .infinity, alignment: .center)
-
-                // 營收
-                Text("analyticsRevenueHeader")
-                    .font(DesignSystem.Typography.caption)
-                    .fontWeight(.medium)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .padding(.vertical, DesignSystem.Spacing.xs)
-            .padding(.horizontal, DesignSystem.Spacing.lg)
-            .background(DesignSystem.ColorToken.paper)
-
-            // 數據列表
-            ScrollViewReader { scrollProxy in
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(salesAnalyticsViewModel.dailyRevenue) { data in
-                            HStack {
-                                Text(data.fullDateString)
-                                    .font(.system(size: 14))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                                Text("\(data.count)")
-                                    .font(.system(size: 14))
-                                    .frame(maxWidth: .infinity, alignment: .center)
-
-                                Text(MoneyHelper.format(data.amount, currencyCode: event.currency))
-                                    .font(.system(size: 14, design: .monospaced))
-                                    .frame(maxWidth: .infinity, alignment: .trailing)
-                            }
-                            .padding(.vertical, DesignSystem.Spacing.xs)
-                            .padding(.horizontal, DesignSystem.Spacing.lg)
-                            .background(selectedDailyData?.date == data.date ? DesignSystem.ColorToken.ink.opacity(0.1) : DesignSystem.ColorToken.cardSurface)
-                            .id(data.fullDateString)
-                            .onTapGesture {
-                                selectedDailyData = data
-                            }
-
-                            if data.id != salesAnalyticsViewModel.dailyRevenue.last?.id {
-                                Divider()
-                                    .padding(.horizontal, DesignSystem.Spacing.lg)
-                            }
-                        }
-                    }
-                    // 強制刷新
-                    .id("\(timeRange.displayText)-\(salesAnalyticsViewModel.salesOverview?.totalAmount ?? 0)-daily")
-                }
-                .frame(height: min(CGFloat(salesAnalyticsViewModel.dailyRevenue.count) * 40, 233))
-                .onChange(of: selectedDailyData?.date) {
-                    if let dateString = selectedDailyData?.fullDateString {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            scrollProxy.scrollTo(dateString, anchor: .center)
-                        }
-                    }
-                }
+            .frame(maxHeight: 233)
+            .onChange(of: viewModel.selectedDay) { _, day in
+                guard let day else { return }
+                withAnimation(.easeInOut(duration: 0.3)) { scrollProxy.scrollTo(day, anchor: .center) }
             }
         }
     }
 
-    /// 月度營收明細列表
-    private var monthlyRevenueDetailList: some View {
-        VStack(spacing: 0) {
-            // 表頭
-            HStack {
-                // 月份
-                Text("analyticsMonthHeader")
-                    .font(DesignSystem.Typography.caption)
-                    .fontWeight(.medium)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+    // MARK: - ④ 熱門時段
 
-                // 交易數
-                Text("analyticsTransactionCountHeader")
-                    .font(DesignSystem.Typography.caption)
-                    .fontWeight(.medium)
-                    .frame(maxWidth: .infinity, alignment: .center)
+    private func hourCard(_ report: SalesReport) -> some View {
+        card {
+            cardTitle("salesPeakHours")
 
-                // 營收
-                Text("analyticsRevenueHeader")
+            if let peak = report.peakHour, let first = report.hourly.first?.hour, let last = report.hourly.last?.hour {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(hourText(peak.hour))–\(hourText(peak.hour + 1))")
+                        .font(DesignSystem.Typography.title2)
+                    HStack(spacing: 0) {
+                        Text("\(money(peak.amount))・\(String.localized("salesCountUnit \(peak.count)"))")
+                        if let days = viewModel.currentTimeRange?.dayCount, days > 1 {
+                            Text("salesPeakDaysTotal \(days)")
+                        }
+                    }
                     .font(DesignSystem.Typography.caption)
-                    .fontWeight(.medium)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+                }
+
+                let rows = (first...last).map { hour in
+                    report.hourly.first { $0.hour == hour } ?? HourRow(hour: hour, count: 0, amount: 0)
+                }
+                hourChart(rows)
+
+                Text("salesActiveHours \(report.hourly.count)")
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+
+                hourList(report)
             }
-            .padding(.vertical, DesignSystem.Spacing.xs)
-            .padding(.horizontal, DesignSystem.Spacing.lg)
-            .background(DesignSystem.ColorToken.paper)
+        }
+    }
 
-            // 數據列表
-            ScrollViewReader { scrollProxy in
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(salesAnalyticsViewModel.monthlyRevenue) { data in
-                            let isSelected = selectedMonthlyData?.year == data.year && selectedMonthlyData?.month == data.month
-
-                            HStack {
-                                Text(data.fullMonthString)
-                                    .font(.system(size: 14))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                                Text("\(data.count)")
-                                    .font(.system(size: 14))
-                                    .frame(maxWidth: .infinity, alignment: .center)
-
-                                Text(MoneyHelper.format(data.amount, currencyCode: event.currency))
-                                    .font(.system(size: 14, design: .monospaced))
-                                    .frame(maxWidth: .infinity, alignment: .trailing)
-                            }
-                            .padding(.vertical, DesignSystem.Spacing.xs)
-                            .padding(.horizontal, DesignSystem.Spacing.lg)
-                            .background(isSelected ? DesignSystem.ColorToken.ink.opacity(0.1) : DesignSystem.ColorToken.cardSurface)
-                            .id(data.fullMonthString)
-                            .onTapGesture {
-                                selectedMonthlyData = data
-                            }
-
-                            if data.id != salesAnalyticsViewModel.monthlyRevenue.last?.id {
-                                Divider()
-                                    .padding(.horizontal, DesignSystem.Spacing.lg)
-                            }
-                        }
-                    }
-                    // 強制刷新
-                    .id("\(timeRange.displayText)-\(salesAnalyticsViewModel.salesOverview?.totalAmount ?? 0)-monthly")
+    private func hourChart(_ rows: [HourRow]) -> some View {
+        Chart(rows) { row in
+            BarMark(x: .value("chartTime", hourText(row.hour)), y: .value("chartAmount", MoneyHelper.toUIDouble(row.amount)))
+                .foregroundStyle(
+                    viewModel.selectedHour == nil || viewModel.selectedHour == row.hour
+                        ? DesignSystem.ChartColor.primary
+                        : DesignSystem.ChartColor.primary.opacity(0.3)
+                )
+        }
+        .chartXAxis {
+            AxisMarks { value in
+                AxisValueLabel {
+                    if let label = value.as(String.self) { Text(String(label.prefix(2))) }
                 }
-                .frame(height: min(CGFloat(salesAnalyticsViewModel.monthlyRevenue.count) * 40, 233))
-                .onChange(of: selectedMonthlyData?.fullMonthString) {
-                    if let monthString = selectedMonthlyData?.fullMonthString {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            scrollProxy.scrollTo(monthString, anchor: .center)
+            }
+        }
+        .chartYAxis { AxisMarks(position: .leading) }
+        .frame(height: 160)
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                Rectangle().fill(.clear).contentShape(Rectangle())
+                    .onTapGesture { location in
+                        guard let plotFrame = proxy.plotFrame else { return }
+                        let x = location.x - geometry[plotFrame].origin.x
+                        let nearest = rows.min {
+                            abs((proxy.position(forX: hourText($0.hour)) ?? .infinity) - x)
+                                < abs((proxy.position(forX: hourText($1.hour)) ?? .infinity) - x)
                         }
+                        if let nearest { viewModel.selectHour(nearest.hour) }
+                    }
+            }
+        }
+    }
+
+    private func hourList(_ report: SalesReport) -> some View {
+        ScrollViewReader { scrollProxy in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(report.hourly) { row in
+                        HStack {
+                            Text(hourText(row.hour)).font(DesignSystem.Typography.body)
+                            Text("salesCountUnit \(row.count)")
+                                .font(DesignSystem.Typography.caption)
+                                .foregroundColor(DesignSystem.ColorToken.muted)
+                            Spacer()
+                            Text(money(row.amount)).font(DesignSystem.Typography.body)
+                        }
+                        .padding(.vertical, DesignSystem.Spacing.xs)
+                        .padding(.horizontal, DesignSystem.Spacing.xs)
+                        .background(viewModel.selectedHour == row.hour ? DesignSystem.ColorToken.quietFill : Color.clear)
+                        .cornerRadius(DesignSystem.Radius.sm)
+                        .id(row.hour)
                     }
                 }
+            }
+            .frame(maxHeight: 233)
+            .onChange(of: viewModel.selectedHour) { _, hour in
+                guard let hour else { return }
+                withAnimation(.easeInOut(duration: 0.3)) { scrollProxy.scrollTo(hour, anchor: .center) }
             }
         }
     }

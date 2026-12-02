@@ -103,8 +103,8 @@ final class EventDataSourceVoidTests: XCTestCase {
     func testSalesAnalyticsRevenueExcludesVoided() {
         let sales = SalesAnalyticsViewModel(dataSource: dataSource)
         sales.loadData()
-        XCTAssertEqual(sales.salesOverview?.totalAmount, 100)
-        XCTAssertEqual(sales.salesOverview?.totalAmount, dataSource.transactions.total)
+        XCTAssertEqual(sales.report?.net, 100)
+        XCTAssertEqual(sales.report?.net, dataSource.transactions.total)
     }
 
     func testProductPerformanceExcludesVoided() {
