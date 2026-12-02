@@ -16,9 +16,6 @@ enum ReportsTab: Int, CaseIterable {
 
 enum ReportExportType {
     case transactionDetail
-    case productPerformanceAll
-    case topProducts
-    case categoryAnalysis
 }
 
 @MainActor
@@ -75,8 +72,7 @@ class ReportsViewModel: ObservableObject {
         case .transactions:
             return transactionViewModel.transactions.isEmpty
         case .performance:
-            return productPerformanceViewModel.topProducts.isEmpty
-                && productPerformanceViewModel.categoryAnalysis.isEmpty
+            return productPerformanceViewModel.isExportDisabled
         case .analytics:
             return salesAnalyticsViewModel.isExportDisabled
         }
@@ -94,15 +90,6 @@ class ReportsViewModel: ObservableObject {
         switch type {
         case .transactionDetail:
             return [transactionViewModel.createTempCSVFileURL()]
-        case .productPerformanceAll:
-            return [
-                productPerformanceViewModel.createTopProductsCSVFileURL(),
-                productPerformanceViewModel.createCategoryAnalysisCSVFileURL()
-            ]
-        case .topProducts:
-            return [productPerformanceViewModel.createTopProductsCSVFileURL()]
-        case .categoryAnalysis:
-            return [productPerformanceViewModel.createCategoryAnalysisCSVFileURL()]
         }
     }
 }

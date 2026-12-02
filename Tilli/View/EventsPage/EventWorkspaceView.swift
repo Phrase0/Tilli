@@ -266,31 +266,7 @@ struct EventWorkspaceView: View {
                 }
 
             case .performance:
-                Button {
-                    reportsVM.prepareExport(type: .productPerformanceAll)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 全部匯出
-                    Label("reportsExportAll", systemImage: "square.and.arrow.up.on.square")
-                }
-
-                Divider()
-
-                Button {
-                    reportsVM.prepareExport(type: .topProducts)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 熱門商品排行
-                    Label("reportsExportTopProducts", systemImage: "chart.bar")
-                }
-
-                Button {
-                    reportsVM.prepareExport(type: .categoryAnalysis)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 類別銷售匯總
-                    Label("reportsExportCategoryAnalysis", systemImage: "folder")
-                }
+                EmptyView()
 
             case .analytics:
                 EmptyView()

@@ -1,6 +1,312 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
+    "reportMetricQuantity" : {
+      "comment" : "數量",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "數量"
+          }
+        }
+      }
+    },
+    "performancePriceLabel %@" : {
+      "comment" : "售價 %@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Price %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "售價 %@"
+          }
+        }
+      }
+    },
+    "performanceTotalSold %lld" : {
+      "comment" : "共售出 %lld 件",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共售出 %lld 件"
+          }
+        }
+      }
+    },
+    "performanceQuantityUnit %lld" : {
+      "comment" : "%lld 件",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件"
+          }
+        }
+      }
+    },
+    "performanceSingle" : {
+      "comment" : "單點",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Single"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單點"
+          }
+        }
+      }
+    },
+    "performanceInBundle" : {
+      "comment" : "套餐內",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In sets"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐內"
+          }
+        }
+      }
+    },
+    "performanceInCombo" : {
+      "comment" : "組合內",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In combos"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合內"
+          }
+        }
+      }
+    },
+    "performanceGrossTotal" : {
+      "comment" : "原價合計",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List Total"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原價合計"
+          }
+        }
+      }
+    },
+    "performanceBundleDiscount" : {
+      "comment" : "套餐／組合優惠",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set / Combo Savings"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐／組合優惠"
+          }
+        }
+      }
+    },
+    "performanceOrderDiscount" : {
+      "comment" : "整筆折扣",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order Discount"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整筆折扣"
+          }
+        }
+      }
+    },
+    "performanceBundleSection" : {
+      "comment" : "套餐／組合成效",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets & Combos"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐／組合成效"
+          }
+        }
+      }
+    },
+    "performanceBundleNote" : {
+      "comment" : "這些金額已包含在上面的商品排行裡",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These amounts are already included in the product ranking above"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些金額已包含在上面的商品排行裡"
+          }
+        }
+      }
+    },
+    "performanceBundleServings %lld" : {
+      "comment" : "賣出 %lld 份",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "賣出 %lld 份"
+          }
+        }
+      }
+    },
+    "performanceComboGroups %lld" : {
+      "comment" : "賣出 %lld 組",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "賣出 %lld 組"
+          }
+        }
+      }
+    },
+    "performanceBundlePrice %@" : {
+      "comment" : "套餐價 %@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set price %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐價 %@"
+          }
+        }
+      }
+    },
+    "performanceComboPrice %@" : {
+      "comment" : "組合價 %@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combo price %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合價 %@"
+          }
+        }
+      }
+    },
+    "performanceBundleIncludes %@" : {
+      "comment" : "內含：%@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內含：%@"
+          }
+        }
+      }
+    },
+    "performanceCategorySales" : {
+      "comment" : "類別銷售",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sales by Category"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類別銷售"
+          }
+        }
+      }
+    },
     "salesNetAmount" : {
       "comment" : "實收金額",
       "localizations" : {

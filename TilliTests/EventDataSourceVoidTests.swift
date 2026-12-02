@@ -110,8 +110,8 @@ final class EventDataSourceVoidTests: XCTestCase {
     func testProductPerformanceExcludesVoided() {
         let performance = ProductPerformanceViewModel(dataSource: dataSource)
         performance.loadData()
-        XCTAssertEqual(performance.topProducts.first { $0.productId == keptProductId }?.salesCount, 1)
-        XCTAssertNil(performance.topProducts.first { $0.productId == voidedOnlyProductId })
+        XCTAssertEqual(performance.rankedProducts.first { $0.productId == keptProductId }?.quantity, 1)
+        XCTAssertNil(performance.rankedProducts.first { $0.productId == voidedOnlyProductId })
     }
 
     func testTransactionIndexStillCountsVoidedTransactions() {
