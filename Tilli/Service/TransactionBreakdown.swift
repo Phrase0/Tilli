@@ -90,8 +90,7 @@ struct TransactionBreakdown: Equatable {
             return .bundle(
                 bundleId: bundleId,
                 name: first.bundleName ?? "",
-                // 成員重複（如大福 ×2）時該列數量是份數的倍數，取最小者作為份數
-                quantity: members.map(\.quantity).min() ?? 0,
+                quantity: BundleServings.fixedServings(of: members),
                 lineTotal: lineTotal,
                 memberNames: members.map(\.name)
             )
