@@ -86,12 +86,12 @@ class TransactionRepository: ObservableObject {
         // 如果有日期範圍，加入 OR 條件（timestamp 或 occurredAt 在範圍內）
         if let range = dateRange {
             let timestampPredicate = NSPredicate(
-                format: "timestamp >= %@ AND timestamp <= %@",
+                format: "timestamp >= %@ AND timestamp < %@",
                 range.start as NSDate,
                 range.end as NSDate
             )
             let occurredAtPredicate = NSPredicate(
-                format: "occurredAt >= %@ AND occurredAt <= %@",
+                format: "occurredAt >= %@ AND occurredAt < %@",
                 range.start as NSDate,
                 range.end as NSDate
             )

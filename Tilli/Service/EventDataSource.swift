@@ -105,19 +105,18 @@ final class EventDataSource: ObservableObject {
 
     // MARK: - 查詢
 
-    /// 依時間範圍取含作廢的全部交易（交易紀錄列表用）。篩選條件同 `transactions(in:)`。
+    /// 依時間範圍取含作廢的全部交易（交易紀錄列表用）。範圍是左閉右開，篩選條件同 `transactions(in:)`。
     func allTransactions(in range: DateInterval?) -> [TransactionModel] {
         guard let range else { return allTransactions }
-        return allTransactions.filter { $0.displayDate >= range.start && $0.displayDate <= range.end }
+        return allTransactions.filter { range.containsHalfOpen($0.displayDate) }
     }
 
     /// 依時間範圍取有效交易（報表用，從記憶體篩選，不重複查 DB）。
     ///
-    /// 篩選條件與 `TransactionRepository.fetchTransactions(forEventId:dateRange:)` 一致：
-    /// 都用 `displayDate`（優先 `occurredAt`，否則 `timestamp`）。
+    /// 用 `displayDate`（優先 `occurredAt`，否則 `timestamp`）判斷，範圍是左閉右開。
     func transactions(in range: DateInterval?) -> [TransactionModel] {
         guard let range else { return transactions }
-        return transactions.filter { $0.displayDate >= range.start && $0.displayDate <= range.end }
+        return transactions.filter { range.containsHalfOpen($0.displayDate) }
     }
 
     /// 啟用中的類別（依 sortOrder）

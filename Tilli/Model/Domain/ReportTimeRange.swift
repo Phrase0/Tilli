@@ -121,12 +121,16 @@ struct ReportTimeRange: Equatable {
         return days + 1
     }
 
-    /// 日期區間（用於查詢）
+    /// 範圍天數超過 60 天（約兩個月）：畫面的每日／每月切換與 Excel 的「每月彙總」分頁都用這個判斷
+    var exceedsSixtyDays: Bool {
+        dayCount > 60
+    }
+
+    /// 日期區間（用於查詢）。左閉右開：結尾是最後一天的下一天 0 點，要用 `containsHalfOpen` 判斷。
     var dateInterval: DateInterval {
-        // actualEnd 設為當天結束時間（23:59:59）
         let calendar = Calendar.current
-        let endOfDay = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: actualEnd)!
-        return DateInterval(start: actualStart, end: endOfDay)
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: actualEnd)!
+        return DateInterval(start: actualStart, end: nextDay)
     }
 
     /// 顯示用的日期範圍文字
@@ -199,5 +203,13 @@ struct ReportTimeRange: Equatable {
         }
 
         return (true, nil)
+    }
+}
+
+extension DateInterval {
+
+    /// 左閉右開：`start <= date < end`。報表的時間範圍一律用這個，不用 `contains`（它包含 end）。
+    func containsHalfOpen(_ date: Date) -> Bool {
+        date >= start && date < end
     }
 }

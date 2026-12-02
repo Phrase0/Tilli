@@ -187,7 +187,7 @@ class InventoryViewModel: ObservableObject {
     func filteredChanges(for item: InventoryProductItem) -> [InventoryChangeModel] {
         let dateInterval = selectedTimeRange.dateInterval
         return item.changes.filter { change in
-            dateInterval.contains(change.timestamp)
+            dateInterval.containsHalfOpen(change.timestamp)
         }.sorted { $0.timestamp > $1.timestamp }
     }
 
@@ -250,7 +250,7 @@ class InventoryViewModel: ObservableObject {
             let productStatus = item.product.isDisabled ? String.localized("csvDisabled") : String.localized("csvActive")
 
             // 計算期間內的入庫和出庫
-            let periodChanges = item.changes.filter { dateInterval.contains($0.timestamp) }
+            let periodChanges = item.changes.filter { dateInterval.containsHalfOpen($0.timestamp) }
             let periodIn = periodChanges.filter { $0.change > 0 }.reduce(0) { $0 + $1.change }
             let periodOut = periodChanges.filter { $0.change < 0 }.reduce(0) { $0 + abs($1.change) }
             let netChange = periodIn - periodOut
@@ -316,7 +316,7 @@ class InventoryViewModel: ObservableObject {
         var allChanges: [(change: InventoryChangeModel, product: ProductModel)] = []
 
         for item in allItems {
-            let periodChanges = item.changes.filter { dateInterval.contains($0.timestamp) }
+            let periodChanges = item.changes.filter { dateInterval.containsHalfOpen($0.timestamp) }
             for change in periodChanges {
                 allChanges.append((change: change, product: item.product))
             }

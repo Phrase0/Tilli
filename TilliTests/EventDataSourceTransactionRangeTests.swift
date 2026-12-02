@@ -3,7 +3,7 @@
 //  TilliTests
 //
 //  EventDataSource.transactions(in:) 的邊界：
-//  nil 回傳全部；落在 start／end 上的交易包含在內；補記帳依 displayDate（occurredAt）落點。
+//  nil 回傳全部；落在 start 上的交易包含在內、落在 end 上的不包含；補記帳依 displayDate（occurredAt）落點。
 //
 
 import XCTest
@@ -94,11 +94,12 @@ final class EventDataSourceTransactionRangeTests: XCTestCase {
         XCTAssertEqual(ids(in: nil).count, 6)
     }
 
-    func testTransactionsExactlyOnStartAndEndAreIncluded() {
+    /// 範圍是左閉右開：剛好在 start 上包含，剛好在 end 上不包含（end 是下一天 0 點）。
+    func testTransactionOnStartIsIncludedAndOnEndIsExcluded() {
         let result = ids(in: DateInterval(start: start, end: end))
 
         XCTAssertTrue(result.contains(atStartId))
-        XCTAssertTrue(result.contains(atEndId))
+        XCTAssertFalse(result.contains(atEndId))
         XCTAssertFalse(result.contains(beforeStartId))
         XCTAssertFalse(result.contains(afterEndId))
     }

@@ -73,7 +73,7 @@ class InventoryChangeRepository: ObservableObject {
     func fetchChanges(forEventId eventId: UUID, in dateInterval: DateInterval) -> [InventoryChangeModel] {
         let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
         request.predicate = NSPredicate(
-            format: "event.id == %@ AND timestamp >= %@ AND timestamp <= %@",
+            format: "event.id == %@ AND timestamp >= %@ AND timestamp < %@",
             eventId as CVarArg,
             dateInterval.start as CVarArg,
             dateInterval.end as CVarArg
@@ -93,7 +93,7 @@ class InventoryChangeRepository: ObservableObject {
     func fetchChanges(forProductId productId: UUID, in dateInterval: DateInterval) -> [InventoryChangeModel] {
         let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
         request.predicate = NSPredicate(
-            format: "productId == %@ AND timestamp >= %@ AND timestamp <= %@",
+            format: "productId == %@ AND timestamp >= %@ AND timestamp < %@",
             productId as CVarArg,
             dateInterval.start as CVarArg,
             dateInterval.end as CVarArg
