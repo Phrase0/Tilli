@@ -31,6 +31,8 @@ final class EventDataSource: ObservableObject {
     @Published private(set) var voidIndex: TransactionVoidIndex = .empty
     @Published private(set) var inventoryChanges: [InventoryChangeModel] = []
     @Published private(set) var transactionIndex: TransactionIndex = .empty
+    /// 全部收款碼（含已軟刪除的）。只用來把交易記下的收款碼 id 對回目前名稱。
+    @Published private(set) var qrCodes: [QRCodeModel] = []
 
     /// 場次已被刪除（由工作區容器監看並 pop 回上一頁）。
     /// 「場次還在不在」是容器層的事，不由其中一個分頁負責。
@@ -40,6 +42,7 @@ final class EventDataSource: ObservableObject {
     private var productRepository: ProductRepository?
     private var transactionRepository: TransactionRepository?
     private var inventoryChangeRepository: InventoryChangeRepository?
+    private var qrCodeRepository: QRCodeRepository?
 
     /// 匯入寫入後重新載入（存著才會持續收到；跟著這個物件釋放而取消）
     private var localDataObserver: AnyCancellable?
@@ -70,12 +73,14 @@ final class EventDataSource: ObservableObject {
         eventRepository: EventRepository,
         productRepository: ProductRepository,
         transactionRepository: TransactionRepository,
-        inventoryChangeRepository: InventoryChangeRepository
+        inventoryChangeRepository: InventoryChangeRepository,
+        qrCodeRepository: QRCodeRepository? = nil
     ) {
         self.eventRepository = eventRepository
         self.productRepository = productRepository
         self.transactionRepository = transactionRepository
         self.inventoryChangeRepository = inventoryChangeRepository
+        self.qrCodeRepository = qrCodeRepository
         reload()
     }
 
@@ -101,6 +106,12 @@ final class EventDataSource: ObservableObject {
         transactions = voidIndex.effective(allTransactions)
         inventoryChanges = inventoryChangeRepository.fetchChanges(forEventId: event.id)
         transactionIndex = TransactionIndex(transactions: allTransactions)
+        qrCodes = qrCodeRepository?.fetchAllIncludingDeleted() ?? []
+    }
+
+    /// 收款碼目前的名稱（含已刪除的）；找不到回傳 nil，呼叫端改用交易記下的名稱快照
+    func qrCodeName(for id: UUID) -> String? {
+        qrCodes.first { $0.id == id }?.name
     }
 
     // MARK: - 查詢

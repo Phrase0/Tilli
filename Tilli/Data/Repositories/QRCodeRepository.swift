@@ -81,6 +81,16 @@ class QRCodeRepository: ObservableObject {
         load()
     }
 
+    /// 全部收款碼（含已軟刪除的），依排序。只給報表查名稱用；清單與收款流程用 `qrCodes`（未刪除）。
+    func fetchAllIncludingDeleted() -> [QRCodeModel] {
+        let request: NSFetchRequest<CDQRCodeEntity> = CDQRCodeEntity.fetchRequest()
+        request.sortDescriptors = [
+            NSSortDescriptor(key: "sortOrder", ascending: true),
+            NSSortDescriptor(key: "createdAt", ascending: true)
+        ]
+        return ((try? context.fetch(request)) ?? []).map { $0.toModel() }
+    }
+
     // MARK: - Private
 
     private func fetchEntities() -> [CDQRCodeEntity] {

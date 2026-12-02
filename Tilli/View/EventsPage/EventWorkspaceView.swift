@@ -106,7 +106,8 @@ struct EventWorkspaceView: View {
                 eventRepository: eventRepository,
                 productRepository: productRepository,
                 transactionRepository: transactionRepository,
-                inventoryChangeRepository: inventoryChangeRepository
+                inventoryChangeRepository: inventoryChangeRepository,
+                qrCodeRepository: qrCodeRepository
             )
             // 從商品／套餐表單返回：表單已關閉，顯示待處理的改價提醒
             inventoryVM.presentPendingRepriceReminder()

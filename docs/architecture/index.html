@@ -684,6 +684,7 @@ a { color: var(--accent); }
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
   EventDataSource --&gt; ProductRepository
+  EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
@@ -860,6 +861,7 @@ a { color: var(--accent); }
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
   EventDataSource --&gt; ProductRepository
+  EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
@@ -955,12 +957,14 @@ a { color: var(--accent); }
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
+    CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
+    QRCodeRepository[&quot;QRCodeRepository&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
@@ -986,6 +990,7 @@ a { color: var(--accent); }
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
   EventDataSource --&gt; ProductRepository
+  EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
@@ -1031,6 +1036,9 @@ a { color: var(--accent); }
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
   ProductRepository --&gt; SoftDelete
+  QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
+  QRCodeRepository --&gt; Persistence
+  QRCodeRepository --&gt; SoftDelete
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
@@ -1092,12 +1100,14 @@ a { color: var(--accent); }
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
+    CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
+    QRCodeRepository[&quot;QRCodeRepository&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
@@ -1111,6 +1121,7 @@ a { color: var(--accent); }
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
   EventDataSource --&gt; ProductRepository
+  EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionIndex
   EventDataSource --&gt; TransactionRepository
   EventDataSource --&gt; TransactionVoidIndex
@@ -1141,6 +1152,9 @@ a { color: var(--accent); }
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
   ProductRepository --&gt; SoftDelete
+  QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
+  QRCodeRepository --&gt; Persistence
+  QRCodeRepository --&gt; SoftDelete
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; ReportTimeRangeSelector
   ReportsView --&gt; ReportsViewModel
