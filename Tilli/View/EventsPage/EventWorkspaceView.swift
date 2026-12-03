@@ -217,7 +217,9 @@ struct EventWorkspaceView: View {
 
     private var inventoryExportMenu: some View {
         Button {
-            Task { if await inventoryVM.prepareExport() { inventoryShowShareSheet = true } }
+            // 產生期間切到別的工作區分頁就不跳分享面板
+            let tab = selectedTab
+            Task { if await inventoryVM.prepareExport(), selectedTab == tab { inventoryShowShareSheet = true } }
         } label: {
             if inventoryVM.isExporting {
                 ProgressView()
@@ -235,7 +237,9 @@ struct EventWorkspaceView: View {
 
     private var reportsExportMenu: some View {
         Button {
-            Task { if await reportsVM.prepareExport() { reportsShowingShareSheet = true } }
+            // 產生期間切到別的工作區分頁就不跳分享面板
+            let tab = selectedTab
+            Task { if await reportsVM.prepareExport(), selectedTab == tab { reportsShowingShareSheet = true } }
         } label: {
             if reportsVM.isExporting {
                 ProgressView()

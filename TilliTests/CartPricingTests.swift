@@ -150,6 +150,32 @@ final class CartPricingTests: XCTestCase {
         XCTAssertTrue(items.allSatisfy { $0.actualRevenue >= 0 })
     }
 
+    /// 美金場次從頭到尾：4.25 打九折 3.825 → 客人付 3.83，折扣記 0.42，攤提加總等於總額
+    func testUSDPercentageCheckoutRoundsToTheCentAndAllocationSumsToTotal() {
+        var cart = Cart()
+        cart.productQuantities[daifuku.id] = 1
+        var cheap = daifuku
+        cheap.price = Decimal(string: "4.25")!
+        let pricing = CartPricing.price(
+            cart: cart,
+            products: [cheap.id: cheap],
+            bundles: [:],
+            categories: [category],
+            selectedDiscounts: [.percentage(10)],
+            currency: .usd
+        )
+        XCTAssertEqual(pricing.total, Decimal(string: "3.83")!)
+        XCTAssertEqual(pricing.discounts.map(\.amount), [Decimal(string: "0.42")!])
+
+        let (items, deductions) = pricing.summaryItems(categoryName: { _ in "甜點" }, timestamp: Date())
+        let record = CheckoutRecorder.makeRecord(
+            event: .mock(currency: "USD"), items: items, bundleDeductions: deductions,
+            appliedDiscounts: pricing.discounts, totalAmount: pricing.total,
+            paymentMethod: .cash, occurredAt: nil, now: Date()
+        )
+        XCTAssertEqual(MoneyHelper.sum(record.transaction.items.map(\.actualRevenue)), record.transaction.totalAmount)
+    }
+
     func testBundleExpandsToMembersTaggedFixed() {
         var cart = mockupCart
         cart.bundleLines[teaSet.id]?.quantity = 2

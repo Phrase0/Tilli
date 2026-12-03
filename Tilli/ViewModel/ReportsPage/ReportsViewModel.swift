@@ -109,7 +109,7 @@ class ReportsViewModel: ObservableObject {
 
     /// 依目前的分頁產生對應的 Excel，檔案網址放進 `currentShareItems`。
     /// 排版與寫檔在背景執行（上千筆交易要好幾百毫秒），期間 `isExporting` 為 true、不能重複觸發。
-    /// 失敗時不分享、顯示失敗提示，回傳 false。
+    /// 失敗時不分享、顯示失敗提示，回傳 false；產生期間切到別的子頁也回傳 false（不分享）。
     @discardableResult
     func prepareExport() async -> Bool {
         guard !isExporting else { return false }
@@ -141,6 +141,12 @@ class ReportsViewModel: ObservableObject {
         guard let url else {
             currentShareItems = []
             showingExportFailed = true
+            return false
+        }
+        // 產生期間使用者切到別的子頁：不再跳分享面板（檔案是舊子頁的）
+        guard selectedTab == tab else {
+            currentShareItems = []
+            try? FileManager.default.removeItem(at: url)
             return false
         }
         currentShareItems = [url]

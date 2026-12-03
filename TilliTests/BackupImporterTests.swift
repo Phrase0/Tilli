@@ -338,6 +338,109 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertEqual(report.oversold, [OversoldItem(eventName: "南港", productName: "抹茶大福", count: 2)])
     }
 
+    /// 幫手把收銀的交易（含折扣、電子支付、作廢與回流）傳回主機合併後：報表、庫存與三份 Excel 都要算進去
+    @MainActor
+    func testHelperFileMergedIntoOwnerShowsInReportsAndExports() async throws {
+        // 主機：一個商品、兩筆現金交易（A、B）
+        let e = makeEvent(context, title: "南港")
+        let c = makeCategory(context, event: e)
+        let p = makeProduct(context, category: c, name: "抹茶大福", price: 70, stock: 17)
+        makeChange(context, product: p, delta: 20, reason: .purchase)
+        let txA = makeTransaction(context, event: e, product: p)
+        makeChange(context, product: p, delta: -1, reason: .salesOut, transactionId: txA.id)
+        let txB = makeTransaction(context, event: e, product: p)
+        makeChange(context, product: p, delta: -1, reason: .salesOut, transactionId: txB.id)
+        let qr = QRCodeModel(name: "LINE Pay", imageData: Data([1]), sortOrder: 0, createdAt: t0)
+        context.performAndWait { _ = CDQRCodeEntity(context: context).update(from: qr, context: context) }
+        var incoming = try export(context)
+        incoming.manifest.deviceId = UUID()   // 這份檔案是幫手匯出的
+
+        // 幫手：h1 電子支付 55 元打九折（客人付 50）、h2 現金後來作廢並回流；另外把主機的 A 作廢（回流）
+        let event = EventModel.mock(id: e.id, title: "南港")
+        let item = SummaryItemModel.mock(productId: p.id, name: "抹茶大福", price: 55, categoryId: c.id, quantity: 1, timestamp: t(10))
+        let discount = DiscountCalculator.applied(for: [.percentage(10)], subtotal: 55, currency: .twd)
+        XCTAssertEqual(discount.map(\.amount), [5])
+        let h1 = CheckoutRecorder.makeRecord(event: event, items: [item], bundleDeductions: [], appliedDiscounts: discount,
+                                             totalAmount: 50, paymentMethod: .ePayment, occurredAt: nil,
+                                             paymentQRCode: qr, now: t(10))
+        var tx1 = h1.transaction
+        tx1.deviceName = "幫手 小美"
+        let h2 = CheckoutRecorder.makeRecord(event: event, items: [item], bundleDeductions: [], appliedDiscounts: [],
+                                             totalAmount: 55, paymentMethod: .cash, occurredAt: nil, now: t(11))
+        var tx2 = h2.transaction
+        tx2.deviceName = "幫手 小美"
+        let helperChanges = (h1.inventoryChanges + h2.inventoryChanges).map { change -> InventoryChangeModel in
+            var copy = change; copy.deviceName = "幫手 小美"; copy.eventId = e.id; return copy
+        }
+        func voided(_ transaction: TransactionModel, sales: [InventoryChangeModel]) throws -> VoidRecorder.Record {
+            let result = VoidRecorder.makeRecord(transaction: transaction, salesChanges: sales, voidIndex: TransactionVoidIndex(voids: []),
+                                                 reason: .customerCancelled, note: "點錯", restock: true, now: t(20))
+            guard case .success(let record) = result else { throw XCTSkip("void rejected") }
+            return record
+        }
+        let ownerSalesA = [InventoryChangeModel(productId: p.id, change: -1, reason: .salesOut, transactionId: txA.id,
+                                                timestamp: t(5), eventId: e.id)]
+        let voidA = try voided(transactionModel(id: txA.id, eventId: e.id, productId: p.id, categoryId: c.id), sales: ownerSalesA)
+        let voidH2 = try voided(tx2, sales: helperChanges)
+        func helperVoid(_ model: TransactionVoidModel) -> TransactionVoidModel {
+            TransactionVoidModel(id: model.id, transactionId: model.transactionId, eventId: e.id, voidedAt: model.voidedAt,
+                                 reason: model.reason, note: model.note, restocked: model.restocked, deviceName: "幫手 小美")
+        }
+        incoming.transactions += [tx1, tx2]
+        incoming.voids += [helperVoid(voidA.void), helperVoid(voidH2.void)]
+        incoming.inventoryChanges += helperChanges.filter { $0.transactionId != nil }
+            + (voidA.inventoryChanges + voidH2.inventoryChanges).map { change -> InventoryChangeModel in
+                var copy = change; copy.deviceName = "幫手 小美"; copy.eventId = e.id; return copy
+            }
+
+        let report = try merge(incoming, eventId: e.id)
+        XCTAssertEqual(report.newTransactionCount, 2)
+
+        // 報表：有效交易 = B（70）＋h1（50）；作廢 = A（70）＋h2（55）
+        let repositories = (
+            EventRepository(container: container), ProductRepository(container: container),
+            TransactionRepository(container: container), InventoryChangeRepository(container: container),
+            QRCodeRepository(container: container)
+        )
+        let dataSource = EventDataSource(event: try XCTUnwrap(repositories.0.fetchEvent(by: e.id)))
+        dataSource.attach(eventRepository: repositories.0, productRepository: repositories.1, transactionRepository: repositories.2,
+                          inventoryChangeRepository: repositories.3, qrCodeRepository: repositories.4)
+        let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
+        let sales = try XCTUnwrap(viewModel.salesAnalyticsViewModel.report ?? { viewModel.selectedTab = .analytics; return viewModel.salesAnalyticsViewModel.report }())
+        XCTAssertEqual(sales.count, 2)
+        XCTAssertEqual(sales.net, 120)
+        XCTAssertEqual(sales.voidCount, 2)
+        XCTAssertEqual(sales.voidAmount, 125)
+        XCTAssertEqual(sales.payments.first { $0.method == .ePayment }?.name, "LINE Pay")
+        // 庫存：進貨 20 − A、B、h1、h2 各 1 ＋ A、h2 作廢回流各 1 = 18
+        XCTAssertEqual(try product(p.id)?.stock, 18)
+
+        // 三份 Excel 都含幫手的資料
+        func texts(_ tab: ReportsTab, sheet: Int) async throws -> [String] {
+            viewModel.selectedTab = tab
+            let succeeded = await viewModel.prepareExport()
+            XCTAssertTrue(succeeded)
+            let url = try XCTUnwrap(viewModel.currentShareItems.first as? URL)
+            addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+            return try XLSXTestReader(data: Data(contentsOf: url)).cells(sheet: sheet).values.compactMap(\.text)
+        }
+        let transactionTexts = try await texts(.transactions, sheet: 1)
+        XCTAssertEqual(transactionTexts.filter { $0 == "幫手 小美" }.count, 4, "兩筆交易的收銀裝置＋兩筆作廢的作廢裝置")
+        XCTAssertTrue(transactionTexts.contains("LINE Pay"))
+        let paymentTexts = try await texts(.analytics, sheet: 1)
+        XCTAssertTrue(paymentTexts.contains("LINE Pay"))
+        let inventory = InventoryViewModel(dataSource: dataSource)
+        inventory.loadData()
+        let inventoryExport = await inventory.prepareExport()
+        XCTAssertTrue(inventoryExport)
+        let inventoryURL = try XCTUnwrap(inventory.currentShareItems.first as? URL)
+        addTeardownBlock { try? FileManager.default.removeItem(at: inventoryURL) }
+        let inventoryReader = try XLSXTestReader(data: Data(contentsOf: inventoryURL))
+        let inventoryTexts = (0..<inventoryReader.sheetNames().count).flatMap { inventoryReader.cells(sheet: $0).values.compactMap(\.text) }
+        XCTAssertEqual(inventoryTexts.filter { $0 == InventoryChangeReason.voidRestock.displayName }.count, 2, "幫手作廢的兩筆回流都在庫存異動裡（庫存異動沒有裝置欄）")
+    }
+
     func testMergeReportsPriceMismatchesAfterMerge() throws {
         let e = makeEvent(context, title: "南港")
         let c = makeCategory(context, event: e)

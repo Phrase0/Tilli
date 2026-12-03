@@ -91,6 +91,36 @@ final class ExportFlowTests: XCTestCase {
         }
     }
 
+    func testExportIsNotSharedWhenTheSubTabChangesWhileItIsBeingMade() async throws {
+        let vm = ReportsViewModel(dataSource: dataSource)
+        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
+        vm.selectedTab = .transactions
+
+        let export = Task { await vm.prepareExport() }
+        await Task.yield()
+        vm.selectedTab = .analytics
+        let shared = await export.value
+
+        XCTAssertFalse(shared)
+        XCTAssertTrue(vm.currentShareItems.isEmpty)
+        XCTAssertFalse(vm.showingExportFailed, "不是失敗，只是不再分享")
+    }
+
+    func testPressingExportAgainWhileExportingDoesNothing() async throws {
+        let vm = ReportsViewModel(dataSource: dataSource)
+        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
+
+        let first = Task { await vm.prepareExport() }
+        await Task.yield()
+        XCTAssertTrue(vm.isExporting)
+        let second = await vm.prepareExport()
+        let firstResult = await first.value
+
+        XCTAssertFalse(second)
+        XCTAssertTrue(firstResult)
+        XCTAssertFalse(vm.isExporting)
+    }
+
     func testExportUsesTheSelectedTimeRange() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
         var range = ReportTimeRange(event: dataSource.event, type: .custom)
