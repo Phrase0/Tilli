@@ -69,9 +69,6 @@ struct TransactionHistoryView: View {
         .refreshable {
             transactionViewModel.loadData(timeRange: timeRange)
         }
-        .onAppear {
-            transactionViewModel.loadData(timeRange: timeRange)
-        }
         .background(DesignSystem.ColorToken.paper)
     }
 

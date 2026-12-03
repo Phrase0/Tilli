@@ -30,7 +30,12 @@ class ReportsViewModel: ObservableObject {
     let productPerformanceViewModel: ProductPerformanceViewModel
     let salesAnalyticsViewModel: SalesAnalyticsViewModel
 
-    @Published var selectedTab: ReportsTab = .transactions
+    /// 切到還沒算過的分頁時才算（進頁面只算正在看的那一頁）
+    @Published var selectedTab: ReportsTab = .transactions {
+        didSet { loadSelectedTabIfNeeded() }
+    }
+    /// 目前時間範圍與資料下，已經算過的分頁
+    private var loadedTabs: Set<ReportsTab> = []
     @Published var currentShareItems: [Any] = []
     @Published var showingExportSuccessAlert = false
     @Published var showingExportFailed = false
@@ -46,7 +51,7 @@ class ReportsViewModel: ObservableObject {
         }
     }
 
-    /// 重新查 DB 一次，再讓三張報表各自重算（進頁面／回到頁面時用）
+    /// 重新查 DB 一次，再重算正在看的那一頁（進頁面／回到頁面時用）
     func reloadAllData(timeRange: ReportTimeRange) {
         dataSource.reload()
         loadAllData(timeRange: timeRange)
@@ -58,10 +63,19 @@ class ReportsViewModel: ObservableObject {
     /// 換記憶體裡的篩選條件，不查 DB。
     func loadAllData(timeRange: ReportTimeRange) {
         currentTimeRange = timeRange
-        transactionViewModel.loadData(timeRange: timeRange)
-        productPerformanceViewModel.loadData(timeRange: timeRange)
-        salesAnalyticsViewModel.loadData(timeRange: timeRange)
+        loadedTabs = []
+        loadSelectedTabIfNeeded()
         objectWillChange.send()
+    }
+
+    private func loadSelectedTabIfNeeded() {
+        guard let range = currentTimeRange, !loadedTabs.contains(selectedTab) else { return }
+        switch selectedTab {
+        case .transactions: transactionViewModel.loadData(timeRange: range)
+        case .performance: productPerformanceViewModel.loadData(timeRange: range)
+        case .analytics: salesAnalyticsViewModel.loadData(timeRange: range)
+        }
+        loadedTabs.insert(selectedTab)
     }
 
     func isCurrentTabExportDisabled() -> Bool {

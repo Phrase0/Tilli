@@ -40,7 +40,7 @@ final class TransactionHistoryFilterTests: XCTestCase {
     }
 
     @discardableResult
-    private func add(_ amount: Decimal, method: PaymentMethod = .cash, qr: (UUID, String)? = nil, voided: Bool = false) throws -> UUID {
+    private func add(_ amount: Decimal, method: PaymentMethod = .cash, qr: (UUID, String)? = nil, voided: Bool = false, daysAgo: Int = 0) throws -> UUID {
         let event = try XCTUnwrap(try context.fetch(CDEventEntity.fetchRequest()).first)
         let entity = CDTransactionEntity(context: context)
         entity.id = UUID()
@@ -51,7 +51,7 @@ final class TransactionHistoryFilterTests: XCTestCase {
         entity.paymentMethod = method.rawValue
         entity.paymentQRCodeId = qr?.0
         entity.paymentQRCodeName = qr?.1
-        entity.timestamp = Date()
+        entity.timestamp = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date())!
         entity.items = []
         entity.event = event
         if voided {
@@ -80,6 +80,30 @@ final class TransactionHistoryFilterTests: XCTestCase {
         let viewModel = TransactionHistoryViewModel(dataSource: dataSource)
         viewModel.loadData()
         return viewModel
+    }
+
+    func testFewTransactionsAreAllExpandedAndManyOnlyTheNewestDay() throws {
+        for index in 0..<TransactionHistoryViewModel.expandAllLimit { try add(10, daysAgo: index % 3) }
+        let few = loadedViewModel()
+        XCTAssertEqual(few.expandedDailyGroupIds.count, 3)
+
+        try add(10, daysAgo: 5)
+        let many = loadedViewModel()
+        XCTAssertEqual(many.expandedDailyGroupIds, [many.groupedTransactions[0].date])
+    }
+
+    func testDerivedListsFollowFilterAndSortChanges() throws {
+        try add(100)
+        try add(300, method: .ePayment)
+        let vm = loadedViewModel()
+        XCTAssertEqual(vm.sortedFlatTransactions.map(\.totalAmount), [300, 100])
+        XCTAssertEqual(vm.filteredGroupedTransactions.count, 1)
+
+        vm.filter = .cash
+        XCTAssertEqual(vm.sortedFlatTransactions.map(\.totalAmount), [100])
+        vm.filter = .all
+        vm.sortAscending = true
+        XCTAssertEqual(vm.sortedFlatTransactions.map(\.totalAmount), [100, 300])
     }
 
     func testFilterByQRCodeMergesRenamedCodes() throws {

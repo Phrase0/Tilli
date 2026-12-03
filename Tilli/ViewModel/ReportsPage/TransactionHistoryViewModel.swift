@@ -35,21 +35,44 @@ class TransactionHistoryViewModel: ObservableObject {
     var event: EventModel { dataSource.event }
 
     // Transaction History 相關狀態
-    @Published var transactions: [TransactionModel] = []
+    @Published var transactions: [TransactionModel] = [] {
+        didSet { memo = Memo() }
+    }
     @Published var groupedTransactions: [DailyTransactionGroup] = []
     @Published var expandedDailyGroupIds: Set<Date> = []  // 日期分組展開狀態
 
     // 排序狀態
     @Published var sortType: TransactionSortType = .time
-    @Published var sortAscending: Bool = false  // false = 降序（新→舊 / 高→低）
+    @Published var sortAscending: Bool = false {  // false = 降序（新→舊 / 高→低）
+        didSet { memo = Memo() }
+    }
 
     // 篩選狀態
-    @Published var filter: TransactionFilter = .all
+    @Published var filter: TransactionFilter = .all {
+        didSet { memo = Memo() }
+    }
+
+    /// 畫面每次重畫都會讀下面幾個衍生清單（上千筆時排序、分組、掃描都要幾十毫秒），
+    /// 所以算一次就存起來，交易、篩選、排序方向變了才清掉。
+    private struct Memo {
+        var filtered: [TransactionModel]?
+        var sortedFlat: [TransactionModel]?
+        var grouped: [DailyTransactionGroup]?
+        var options: [(filter: TransactionFilter, title: String)]?
+    }
+    private var memo = Memo()
 
     // MARK: - 篩選後的交易（用於金額排序的打平列表）
 
     /// 篩選後的交易列表。除了「已作廢」，其他篩選仍列出作廢交易（卡片變淡）。
     var filteredTransactions: [TransactionModel] {
+        if let cached = memo.filtered { return cached }
+        let result = computeFilteredTransactions()
+        memo.filtered = result
+        return result
+    }
+
+    private func computeFilteredTransactions() -> [TransactionModel] {
         switch filter {
         case .all:
             return transactions
@@ -67,6 +90,13 @@ class TransactionHistoryViewModel: ObservableObject {
     /// 篩選選單的選項：全部、現金、電子支付、本場次出現過的各收款碼、已作廢。
     /// 收款碼依 id 合併，名稱用目前的（找不到用最近一筆交易記下的名稱）。
     var filterOptions: [(filter: TransactionFilter, title: String)] {
+        if let cached = memo.options { return cached }
+        let result = computeFilterOptions()
+        memo.options = result
+        return result
+    }
+
+    private func computeFilterOptions() -> [(filter: TransactionFilter, title: String)] {
         var options: [(filter: TransactionFilter, title: String)] = [
             (.all, String.localized("transactionFilterAll")),
             (.cash, String.localized("transactionFilterCash")),
@@ -93,16 +123,24 @@ class TransactionHistoryViewModel: ObservableObject {
 
     /// 金額排序時使用的打平列表
     var sortedFlatTransactions: [TransactionModel] {
+        if let cached = memo.sortedFlat { return cached }
         let filtered = filteredTransactions
-        if sortAscending {
-            return filtered.sorted { $0.totalAmount < $1.totalAmount }
-        } else {
-            return filtered.sorted { $0.totalAmount > $1.totalAmount }
-        }
+        let result = sortAscending
+            ? filtered.sorted { $0.totalAmount < $1.totalAmount }
+            : filtered.sorted { $0.totalAmount > $1.totalAmount }
+        memo.sortedFlat = result
+        return result
     }
 
     /// 時間排序時使用的分組列表（已套用篩選）
     var filteredGroupedTransactions: [DailyTransactionGroup] {
+        if let cached = memo.grouped { return cached }
+        let result = computeFilteredGroups()
+        memo.grouped = result
+        return result
+    }
+
+    private func computeFilteredGroups() -> [DailyTransactionGroup] {
         let calendar = Calendar.current
         let filtered = filteredTransactions
 
@@ -210,8 +248,16 @@ class TransactionHistoryViewModel: ObservableObject {
         initializeDailyGroupExpansion()
     }
     
+    /// 交易不多時全部展開；很多時只展開最新一天（時間排序的日期區塊不是 LazyVStack，
+    /// 全部展開會一次建出上千張卡片，進頁面與每次重畫都很慢）
+    static let expandAllLimit = 150
+
     private func initializeDailyGroupExpansion() {
-        expandedDailyGroupIds = Set(groupedTransactions.map { $0.date })
+        if transactions.count <= Self.expandAllLimit {
+            expandedDailyGroupIds = Set(groupedTransactions.map { $0.date })
+        } else {
+            expandedDailyGroupIds = Set(groupedTransactions.prefix(1).map { $0.date })
+        }
     }
     
     // MARK: - 交易明細

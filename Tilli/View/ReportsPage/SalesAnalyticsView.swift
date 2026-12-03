@@ -22,7 +22,10 @@ struct SalesAnalyticsView: View {
 
     var body: some View {
         Group {
-            if viewModel.isEmpty {
+            if viewModel.report == nil {
+                // 還沒算（切到這一頁時才算）：不閃空狀態
+                Color.clear
+            } else if viewModel.isEmpty {
                 ScrollView {
                     EmptyStateView(
                         systemImage: "chart.line.uptrend.xyaxis",
