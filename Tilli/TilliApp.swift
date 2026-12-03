@@ -19,6 +19,11 @@ struct TilliApp: App {
 
     @Environment(\.scenePhase) private var scenePhase
 
+    /// 實機測試用：改成 true、用 Debug 建置執行，第一次開啟會匯入大量假資料（單日、多日、永久、美金、空場次；
+    /// 含補記帳、作廢、超賣、改價、下架、收款碼改名與刪除）。已有「【範例】」場次就不會重複匯入。
+    /// 只有 Debug 建置有效；測完改回 false。
+    private static let seedSampleData = false
+
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
     /// 從其他 App 點開的 .tilli（冷啟動也會經過 onOpenURL）
     @StateObject private var openedFile = OpenedFileViewModel()
@@ -47,6 +52,17 @@ struct TilliApp: App {
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
                 .task { eventDataManager.purgeExpiredDeletedImages() }
+                .task {
+                    #if DEBUG
+                    if Self.seedSampleData {
+                        await SampleDataSeeder.seedIfNeeded(
+                            eventRepository: eventDataManager,
+                            productRepository: productRepository,
+                            qrCodeRepository: qRCodeDataManager
+                        )
+                    }
+                    #endif
+                }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { AutoBackupScheduler.runInBackgroundTask() }
                 }

@@ -20,6 +20,13 @@ final class ReportTimeRangeTests: XCTestCase {
         .mock(startDate: day(-10), endDate: day(-8), dateType: .multi)
     }
 
+    func testRecentRangeOfAnEventThatStartsInTheFutureDoesNotCrash() {
+        let event = EventModel.mock(startDate: day(3), endDate: nil, dateType: .permanent)
+        let interval = ReportTimeRange(event: event, type: .recent30).dateInterval
+
+        XCTAssertGreaterThanOrEqual(interval.end, interval.start)
+    }
+
     func testEndIsStartOfNextDay() {
         let range = ReportTimeRange(event: multiDayEvent(), type: .all)
 

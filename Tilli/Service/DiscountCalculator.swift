@@ -189,7 +189,7 @@ enum DiscountCalculator {
         }
     }
 
-    /// 「扣了多少」的顯示文字，例如 `5%` 或 `-5`（交易紀錄、CSV 用）
+    /// 「扣了多少」的顯示文字，例如 `5%` 或 `-5`（交易紀錄、匯出用）
     static func deductionText(type: DiscountType, value: Decimal) -> String {
         switch type {
         case .percentage:

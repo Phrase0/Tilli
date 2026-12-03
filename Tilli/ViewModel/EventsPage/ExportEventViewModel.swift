@@ -101,7 +101,7 @@ final class ExportEventViewModel: ObservableObject {
         }
     }
 
-    /// 分享面板回報結果：真的送出（completed）才記為「共用中」並跳「匯出成功」（與 CSV 匯出同寫法），
+    /// 分享面板回報結果：真的送出（completed）才記為「共用中」並跳「匯出成功」，
     /// 提示按確定後關掉匯出畫面；取消都不做
     func shareFinished(completed: Bool) {
         shareItem = nil

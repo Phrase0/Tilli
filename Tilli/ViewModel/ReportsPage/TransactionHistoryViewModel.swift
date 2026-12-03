@@ -38,7 +38,6 @@ class TransactionHistoryViewModel: ObservableObject {
     @Published var transactions: [TransactionModel] = []
     @Published var groupedTransactions: [DailyTransactionGroup] = []
     @Published var expandedDailyGroupIds: Set<Date> = []  // 日期分組展開狀態
-    @Published var currentTimeRange: ReportTimeRange?
 
     // 排序狀態
     @Published var sortType: TransactionSortType = .time
@@ -182,9 +181,6 @@ class TransactionHistoryViewModel: ObservableObject {
 
     /// 載入交易資料（支援時間範圍）
     func loadData(timeRange: ReportTimeRange? = nil) {
-        // 儲存當前時間範圍（用於 CSV 匯出）
-        self.currentTimeRange = timeRange
-
         // 共用資料源，切換 timeRange 只在記憶體篩選，不查 DB
         transactions = dataSource.allTransactions(in: timeRange?.dateInterval)
 

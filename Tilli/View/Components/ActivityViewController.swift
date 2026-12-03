@@ -98,39 +98,3 @@ extension UIActivity.ActivityType {
         .markupAsPDF
     ]
 }
-
-// MARK: - 自定義活動項目
-
-class CustomActivityItemSource: NSObject, UIActivityItemSource {
-    let csvContent: String
-    let csvFileURL: URL
-    let reportTitle: String
-    
-    init(csvContent: String, csvFileURL: URL, reportTitle: String = "CSV Report") {
-        self.csvContent = csvContent
-        self.csvFileURL = csvFileURL
-        self.reportTitle = reportTitle
-        super.init()
-    }
-    
-    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
-        return csvContent
-    }
-    
-    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
-        switch activityType {
-        case .copyToPasteboard:
-            return csvContent
-        case .mail, .message:
-            return csvFileURL
-        case .airDrop:
-            return csvFileURL
-        default:
-            return csvFileURL
-        }
-    }
-    
-    func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
-        return reportTitle
-    }
-}

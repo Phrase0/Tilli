@@ -191,8 +191,8 @@ enum ReportCalculator {
         var kind: BundleKind = .fixed
         var count = 0
         var gross: Decimal = 0, bundleDiscount: Decimal = 0, orderDiscount: Decimal = 0, net: Decimal = 0
-        var members: [String: Int] = [:]
-        var memberOrder: [String] = []
+        var members: [UUID: (name: String, quantity: Int)] = [:]
+        var memberOrder: [UUID] = []
         var lastDerivedPrice: Decimal = 0
     }
 
@@ -254,11 +254,11 @@ enum ReportCalculator {
                     acc.orderDiscount = MoneyHelper.add(acc.orderDiscount, MoneyHelper.subtract(item.allocatedDiscount, item.bundleDiscount))
                     acc.net = MoneyHelper.add(acc.net, item.actualRevenue)
                     let name = productsById[item.productId]?.name ?? item.name
-                    if acc.members[name] == nil { acc.memberOrder.append(name) }
-                    acc.members[name, default: 0] += item.quantity
+                    if acc.members[item.productId] == nil { acc.memberOrder.append(item.productId) }
+                    acc.members[item.productId] = (name, (acc.members[item.productId]?.quantity ?? 0) + item.quantity)
                 }
                 if servings > 0 {
-                    acc.lastDerivedPrice = MoneyHelper.divide(MoneyHelper.subtract(groupGross, groupDiscount), Decimal(servings))
+                    acc.lastDerivedPrice = MoneyHelper.divide(MoneyHelper.subtract(groupGross, groupDiscount), Decimal(servings), roundingMode: .plain)
                 }
                 perBundle[bundleId] = acc
             }
@@ -270,7 +270,7 @@ enum ReportCalculator {
             return ProductRow(
                 productId: id,
                 name: product?.name ?? acc.snapshotName,
-                categoryName: categoriesById[acc.categoryId]?.name ?? acc.snapshotCategory,
+                categoryName: categoriesById[product?.categoryId ?? acc.categoryId]?.name ?? acc.snapshotCategory,
                 price: product?.price ?? acc.lastPrice,
                 isDisabled: product?.isDisabled ?? false,
                 quantity: acc.quantity, single: acc.single, inBundle: acc.inBundle, inCombo: acc.inCombo,
@@ -339,7 +339,7 @@ enum ReportCalculator {
             bundleDiscount: acc?.bundleDiscount ?? 0,
             orderDiscount: acc?.orderDiscount ?? 0,
             net: acc?.net ?? 0,
-            members: (acc?.memberOrder ?? []).map { ReportMemberCount(name: $0, quantity: acc?.members[$0] ?? 0) }
+            members: (acc?.memberOrder ?? []).compactMap { id in acc?.members[id].map { ReportMemberCount(name: $0.name, quantity: $0.quantity) } }
         )
     }
 }

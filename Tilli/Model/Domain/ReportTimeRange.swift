@@ -130,7 +130,8 @@ struct ReportTimeRange: Equatable {
     var dateInterval: DateInterval {
         let calendar = Calendar.current
         let nextDay = calendar.date(byAdding: .day, value: 1, to: actualEnd)!
-        return DateInterval(start: actualStart, end: nextDay)
+        // 場次開始日在未來時，結尾不早於開始（空區間）
+        return DateInterval(start: actualStart, end: max(nextDay, actualStart))
     }
 
     /// 顯示用的日期範圍文字

@@ -148,7 +148,7 @@ final class BackupViewModel: ObservableObject {
         }
     }
 
-    /// 分享面板回報結果：真的傳出或存好就跳「匯出成功」（與 CSV 匯出同寫法）；取消不跳
+    /// 分享面板回報結果：真的傳出或存好就跳「匯出成功」；取消不跳
     func shareFinished(completed: Bool) {
         shareItem = nil
         guard completed else { return }

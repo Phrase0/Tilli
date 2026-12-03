@@ -28,7 +28,7 @@ struct SummaryItemModel: Identifiable, Codable, Hashable {
     var bundleDiscount: Decimal = 0
     /// 快照：套餐或組合，歷史明細靠它決定顯示方式
     var bundleKind: BundleKind? = nil
-    /// 快照：組合在這筆交易套用的組數（組合涵蓋列才有；明細顯示「× N 組」）
+    /// 快照：套餐的份數（套餐成員列）或組合套用的組數（組合涵蓋列）；明細顯示「× N」
     var bundleGroupCount: Int? = nil
 
     /// 原價小計（折扣前）= 單價 × 數量。

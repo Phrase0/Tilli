@@ -36,11 +36,14 @@ struct SalesAnalyticsView: View {
                 ScrollView {
                     VStack(spacing: DesignSystem.Spacing.md) {
                         netCard(report)
-                        paymentCard(report)
-                        if viewModel.showsDailyRevenue {
-                            dailyCard(report)
+                        // 只有作廢、沒有有效交易時只留最上面的卡（顯示作廢筆數），不畫空的圖表
+                        if report.count > 0 {
+                            paymentCard(report)
+                            if viewModel.showsDailyRevenue {
+                                dailyCard(report)
+                            }
+                            hourCard(report)
                         }
-                        hourCard(report)
                     }
                     .padding(DesignSystem.Spacing.md)
                 }

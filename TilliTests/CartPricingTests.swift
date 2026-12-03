@@ -162,6 +162,9 @@ final class CartPricingTests: XCTestCase {
         // (120 − 100) × 2
         XCTAssertEqual(deductions.first { $0.bundleId == teaSet.id }?.amount, 40)
         XCTAssertEqual(deductions.first { $0.bundleId == strawberryCombo.id }?.amount, 40)
+        // 份數寫進快照：成員全部重複的套餐（大福雙入）只有一列、數量是份數的倍數，無法從數量推得份數
+        XCTAssertTrue(members.allSatisfy { $0.bundleGroupCount == 2 })
+        XCTAssertEqual(BundleServings.fixedServings(of: members), 2)
     }
 
     func testPartiallyCoveredProductIsSplitIntoTwoRows() {

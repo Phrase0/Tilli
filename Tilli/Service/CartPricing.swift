@@ -176,7 +176,8 @@ struct CartPricing: Equatable {
                     quantity: count * row.quantity,
                     bundleId: row.bundle.id,
                     bundleName: row.bundle.name,
-                    kind: .fixed
+                    kind: .fixed,
+                    groupCount: row.quantity
                 ))
             }
 

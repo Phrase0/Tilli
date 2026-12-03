@@ -51,7 +51,7 @@ extension DateFormatter {
     }()
 
     /// 檔案名稱時間戳：yyyyMMdd_HHmmss（例：20260104_143012），手機所在地時區。
-    /// CSV 與備份檔名共用；固定 en_US_POSIX，佛曆、日本年號或 12 小時制都不會改變檔名
+    /// 匯出檔名共用；固定 en_US_POSIX，佛曆、日本年號或 12 小時制都不會改變檔名
     static let fileTimestamp: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

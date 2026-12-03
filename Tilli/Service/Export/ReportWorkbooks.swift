@@ -96,8 +96,8 @@ enum ReportWorkbooks {
         let workbook = XLSXWorkbook(sheets: [
             summarySheet(context, extra: [
                 (money("xlNetAmount"), .number(netAmount)),
-                (t("xlSumTransactionCount"), .number(Decimal(valid.count))),
-                (t("xlSumVoidCount"), .number(Decimal(voids.count))),
+                (t("xlSumTransactionCount"), .integer(valid.count)),
+                (t("xlSumVoidCount"), .integer(voids.count)),
                 (money("xlVoidAmount"), .number(voidAmount))
             ], decimals: places),
             XLSXSheet(name: t("xlSheetTransactions"), columns: [
@@ -138,7 +138,7 @@ enum ReportWorkbooks {
                 .text(row.isDisabled ? t("xlUnavailable") : t("xlOnSale")),
                 .number(Decimal(row.quantity)), .number(Decimal(row.single)), .number(Decimal(row.inBundle)), .number(Decimal(row.inCombo)),
                 .number(row.gross), .number(row.bundleDiscount), .number(row.orderDiscount), .number(row.net),
-                .percent(Decimal(shares[index]) / 100)
+                .percent(MoneyHelper.divide(Decimal(shares[index]), 100))
             ])
         }
         for unsold in report.unsold where !unsold.isBundle {
@@ -151,7 +151,7 @@ enum ReportWorkbooks {
         }
         productRows.append(XLSXRow(cells: [
             .text(t("xlTotal")), .empty, .empty, .empty, .empty,
-            .number(Decimal(report.totalQuantity)),
+            .integer(report.totalQuantity),
             .number(Decimal(report.products.reduce(0) { $0 + $1.single })),
             .number(Decimal(report.products.reduce(0) { $0 + $1.inBundle })),
             .number(Decimal(report.products.reduce(0) { $0 + $1.inCombo })),
@@ -183,10 +183,10 @@ enum ReportWorkbooks {
         let workbook = XLSXWorkbook(sheets: [
             summarySheet(context, extra: [
                 (header("xlNetAmount", context), .number(report.net)),
-                (t("xlSumItemsSold"), .number(Decimal(report.totalQuantity))),
-                (t("xlSumProductsSold"), .number(Decimal(report.products.count))),
-                (t("xlSumUnsold"), .number(Decimal(report.unsold.count))),
-                (t("xlSumVoidExcluded"), .number(Decimal(voidedCount)))
+                (t("xlSumItemsSold"), .integer(report.totalQuantity)),
+                (t("xlSumProductsSold"), .integer(report.products.count)),
+                (t("xlSumUnsold"), .integer(report.unsold.count)),
+                (t("xlSumVoidExcluded"), .integer(voidedCount))
             ], decimals: context.currency.decimalPlaces),
             XLSXSheet(name: t("xlSheetProducts"), columns: [
                 count("xlRank"), text("xlProduct"), text("xlCategory"), amount("xlPrice", context), text("xlSaleStatus"),
@@ -223,11 +223,11 @@ enum ReportWorkbooks {
         var paymentRows: [XLSXRow] = report.payments.enumerated().map { index, row in
             XLSXRow(cells: [
                 .text(row.method.displayName), textOrEmpty(row.name ?? ""),
-                .number(Decimal(row.count)), .number(row.amount), .percent(Decimal(shares[index]) / 100)
+                .number(Decimal(row.count)), .number(row.amount), .percent(MoneyHelper.divide(Decimal(shares[index]), 100))
             ])
         }
         paymentRows.append(XLSXRow(cells: [
-            .text(t("xlTotal")), .empty, .number(Decimal(report.count)), .number(report.net), .percent(report.net > 0 ? 1 : 0)
+            .text(t("xlTotal")), .empty, .integer(report.count), .number(report.net), .percent(report.net > 0 ? 1 : 0)
         ], style: .total))
 
         var dailyRows: [XLSXRow] = report.daily.map { row in
@@ -238,9 +238,9 @@ enum ReportWorkbooks {
             ])
         }
         dailyRows.append(XLSXRow(cells: [
-            .text(t("xlTotal")), .empty, .number(Decimal(report.count)),
+            .text(t("xlTotal")), .empty, .integer(report.count),
             .number(MoneyHelper.sum(report.daily.map(\.cash))), .number(MoneyHelper.sum(report.daily.map(\.ePayment))),
-            .number(report.net), .number(Decimal(report.voidCount)), .number(report.voidAmount)
+            .number(report.net), .integer(report.voidCount), .number(report.voidAmount)
         ], style: .total))
 
         var monthlyRows: [XLSXRow] = report.monthly.map { row in
@@ -251,21 +251,21 @@ enum ReportWorkbooks {
             ])
         }
         monthlyRows.append(XLSXRow(cells: [
-            .text(t("xlTotal")), .number(Decimal(report.count)),
+            .text(t("xlTotal")), .integer(report.count),
             .number(MoneyHelper.sum(report.monthly.map(\.cash))), .number(MoneyHelper.sum(report.monthly.map(\.ePayment))),
-            .number(report.net), .number(Decimal(report.voidCount)), .number(report.voidAmount)
+            .number(report.net), .integer(report.voidCount), .number(report.voidAmount)
         ], style: .total))
 
         var hourlyRows: [XLSXRow] = report.hourly.map { row in
             XLSXRow(cells: [.text(String(format: "%02d:00", row.hour)), .number(Decimal(row.count)), .number(row.amount)])
         }
-        hourlyRows.append(XLSXRow(cells: [.text(t("xlTotal")), .number(Decimal(report.count)), .number(report.net)], style: .total))
+        hourlyRows.append(XLSXRow(cells: [.text(t("xlTotal")), .integer(report.count), .number(report.net)], style: .total))
 
         var sheets: [XLSXSheet] = [
             summarySheet(context, extra: [
                 (header("xlNetAmount", context), .number(report.net)),
-                (t("xlSumTransactionCount"), .number(Decimal(report.count))),
-                (t("xlSumVoidCount"), .number(Decimal(report.voidCount))),
+                (t("xlSumTransactionCount"), .integer(report.count)),
+                (t("xlSumVoidCount"), .integer(report.voidCount)),
                 (header("xlVoidAmount", context), .number(report.voidAmount))
             ], decimals: context.currency.decimalPlaces),
             XLSXSheet(name: t("xlSheetPayments"), columns: [

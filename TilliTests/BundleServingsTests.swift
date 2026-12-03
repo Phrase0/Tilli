@@ -29,6 +29,12 @@ final class BundleServingsTests: XCTestCase {
         XCTAssertEqual(BundleServings.fixedServings(of: [fixedItem(quantity: 4), fixedItem(quantity: 2)]), 2)
     }
 
+    func testFixedServingsPrefersTheServingsSnapshot() {
+        // 成員全部重複（大福雙入）時只有一列，數量 2 是「每份 2 個 × 1 份」；份數以快照為準
+        let item = SummaryItemModel.mock(quantity: 2, bundleId: bundleId, bundleName: "大福雙入", bundleKind: .fixed, bundleGroupCount: 1)
+        XCTAssertEqual(BundleServings.fixedServings(of: [item]), 1)
+    }
+
     func testFixedServingsOfNoItemsIsZero() {
         XCTAssertEqual(BundleServings.fixedServings(of: []), 0)
     }

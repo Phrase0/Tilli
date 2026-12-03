@@ -42,7 +42,7 @@ enum PaymentMethod: String, Codable {
     case ePayment
 }
 
-// MARK: - 顯示文字（交易紀錄、交易明細、CSV 共用，唯一一份）
+// MARK: - 顯示文字（交易紀錄、交易明細、匯出共用，唯一一份）
 
 extension TransactionModel {
     /// 交易編號：`TXN` ＋ id 前 8 碼（大寫）

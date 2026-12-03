@@ -52,6 +52,8 @@ struct XLSXRow {
 enum XLSXCell {
     case text(String)
     case number(Decimal)
+    /// 整數（筆數、件數）：不跟著欄位的小數位數，USD 的 12 筆不會變成 12.00
+    case integer(Int)
     /// 日期與時間（依本機時區顯示）
     case dateTime(Date)
     /// 比例（0.32 顯示成 32%）
@@ -289,6 +291,8 @@ enum XLSXWriter {
             let format: StyleBook.NumFmt
             if case .number(let decimals) = column.kind { format = .decimals(max(decimals, 0)) } else { format = .decimals(0) }
             return "<c r=\"\(ref)\" s=\"\(style(format))\"><v>\(numberText(value))</v></c>"
+        case .integer(let value):
+            return "<c r=\"\(ref)\" s=\"\(style(.decimals(0)))\"><v>\(value)</v></c>"
         case .percent(let value):
             return "<c r=\"\(ref)\" s=\"\(style(.percent))\"><v>\(numberText(value))</v></c>"
         case .dateTime(let date):
@@ -311,6 +315,7 @@ enum XLSXWriter {
                 switch row.cells[index] {
                 case .text(let text): longest = max(longest, width(text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text))
                 case .number(let value): longest = max(longest, numberText(value).count + 3)
+                case .integer(let value): longest = max(longest, String(value).count + 3)
                 case .percent: longest = max(longest, 5)
                 case .dateTime: longest = max(longest, 16)
                 case .empty: break

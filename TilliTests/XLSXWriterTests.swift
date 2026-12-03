@@ -153,6 +153,16 @@ final class XLSXWriterTests: XCTestCase {
         XCTAssertEqual(reader.cells(sheet: 0)["A1"]?.text, "名稱")
     }
 
+    func testIntegerCellIgnoresTheColumnDecimals() throws {
+        let sheet = XLSXSheet(name: "筆數", columns: [XLSXColumn(header: "USD", kind: .number(decimals: 2))],
+                              rows: [XLSXRow(cells: [.integer(12)])])
+        let reader = try read(workbook(sheet))
+        let cell = reader.cells(sheet: 0)["A2"]!
+
+        XCTAssertEqual(reader.numFmts[reader.cellXfs[cell.style].numFmtId], "#,##0")
+        XCTAssertEqual(cell.value, "12")
+    }
+
     func testSheetWithoutColumnsWritesNoEmptyColsElement() throws {
         let reader = try read(workbook(XLSXSheet(name: "空", columns: [], rows: [])))
         let sheet = reader.xml("xl/worksheets/sheet1.xml")

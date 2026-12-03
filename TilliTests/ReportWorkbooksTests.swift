@@ -99,11 +99,19 @@ final class ReportWorkbooksTests: XCTestCase {
         sheet.columns.firstIndex { $0.header == header }!
     }
 
+    /// 數字格（金額 `.number` 或筆數 `.integer`）的值
+    private func numeric(_ cell: XLSXCell) -> Decimal? {
+        switch cell {
+        case .number(let value): return value
+        case .integer(let value): return Decimal(value)
+        default: return nil
+        }
+    }
+
     private func decimals(_ sheet: XLSXSheet, _ header: String) -> [Decimal] {
         let index = columnIndex(sheet, header)
         return sheet.rows.compactMap { row in
-            if case .number(let value) = row.cells[index] { return value }
-            return nil
+            numeric(row.cells[index])
         }
     }
 
@@ -161,7 +169,7 @@ final class ReportWorkbooksTests: XCTestCase {
         let gross = columnIndex(transactions, money("xlGross")), bundle = columnIndex(transactions, money("xlBundleDiscount"))
         let order = columnIndex(transactions, money("xlOrderDiscount")), net = columnIndex(transactions, money("xlNetAmount"))
         let voided = columnIndex(transactions, money("xlVoidAmount"))
-        func value(_ cell: XLSXCell) -> Decimal { if case .number(let v) = cell { return v } else { return 0 } }
+        func value(_ cell: XLSXCell) -> Decimal { numeric(cell) ?? 0 }
 
         for row in transactions.rows {
             let left = value(row.cells[gross]) - value(row.cells[bundle]) - value(row.cells[order])
@@ -251,8 +259,7 @@ final class ReportWorkbooksTests: XCTestCase {
         let summary = sheet(ReportWorkbooks.products(input, context: context), "xlSheetSummary")
         let row = summary.rows.first { text($0.cells[0]) == String.localized("xlSumVoidExcluded") }
 
-        guard case .number(let count)? = row?.cells[1] else { return XCTFail("摘要要寫明作廢筆數沒有計入") }
-        XCTAssertEqual(count, 1)
+        XCTAssertEqual(row.flatMap { numeric($0.cells[1]) }, 1, "摘要要寫明作廢筆數沒有計入")
     }
 
     // MARK: - 銷售分析檔

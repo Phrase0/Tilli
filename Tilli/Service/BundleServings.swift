@@ -10,9 +10,10 @@ import Foundation
 
 enum BundleServings {
 
-    /// 套餐份數 = 成員列 `quantity` 的最小值（成員重複時該列是份數的倍數）。沒有列回傳 0。
+    /// 套餐份數：結帳時寫進每個成員列的 `bundleGroupCount`。
+    /// 沒有快照（成員重複的套餐只有一列時無法從數量推得份數，所以一律寫快照）就取成員列 `quantity` 的最小值。沒有列回傳 0。
     static func fixedServings(of items: [SummaryItemModel]) -> Int {
-        items.map(\.quantity).min() ?? 0
+        items.lazy.compactMap(\.bundleGroupCount).first ?? items.map(\.quantity).min() ?? 0
     }
 
     /// 組合組數：涵蓋列每列都帶同一個 `bundleGroupCount`，只取一次。沒有組數快照回傳 nil。
