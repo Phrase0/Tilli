@@ -324,6 +324,16 @@ posCheckoutButton         → 結帳
 inventoryEmptyMessage     → 尚未新增任何商品
 ```
 
+### 套餐／組合用詞
+
+| 程式 | 中文 | 英文介面 |
+|------|------|----------|
+| `bundle`（`BundleModel`，兩種的總稱） | 套餐／組合 | sets and combos |
+| `BundleKind.fixed` | 套餐 | Set |
+| `BundleKind.chooseAny` | 組合 | Combo |
+
+英文介面不使用「bundle」。
+
 ### 中文備註規則
 
 每個 localized key 上方必須加一行註解，標明對應的中文原文：
@@ -544,3 +554,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-01 | 新增「功能說明頁」：`docs/features/backup.html`、`oversold-stock.html` 描述目前規則，改規則時同一次修改更新；`InventoryLedger` 補上手動編輯庫存只能填 0 以上 |
 | 2026-12-03 | 第 3 批：「共用計算元件」表新增 `ReportCalculator`、`SharePercentage`、`BundleServings`、`XLSXWriter`／`ReportWorkbooks`，移除 `CSVExporter`（匯出改成 Excel）；多語言規則 3、4 改成 Excel 的寫法 |
 | 2026-12-03 | 第 3 批：`DiscountCalculator` 的百分比折扣改成折後金額四捨五入到幣別最小單位（客人付多少帳上記多少）；`EventDataSource.reloadIfNeeded()`／`dataVersion`：有存檔才重讀、資料沒變報表不重算 |
+| 2026-12-03 | 多語言規範新增「套餐／組合用詞」：英文介面套餐為 Set、組合為 Combo，不使用 bundle；14 個英文字串由 Bundle 改為 Set |

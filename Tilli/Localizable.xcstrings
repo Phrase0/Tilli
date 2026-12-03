@@ -1460,7 +1460,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New bundle"
+            "value" : "New set"
           }
         },
         "zh-Hant" : {
@@ -1511,7 +1511,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bundles"
+            "value" : "Sets"
           }
         },
         "zh-Hant" : {
@@ -1664,7 +1664,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bundle “%@” will also be deleted."
+            "value" : "Set “%@” will also be deleted."
           }
         },
         "zh-Hant" : {
@@ -1698,7 +1698,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A bundle or combo with this name already exists"
+            "value" : "A set or combo with this name already exists"
           }
         },
         "zh-Hant" : {
@@ -1936,7 +1936,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit bundle"
+            "value" : "Edit set"
           }
         },
         "zh-Hant" : {
@@ -2021,7 +2021,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regular total %1$@, bundle saves %2$@"
+            "value" : "Regular total %1$@, set saves %2$@"
           }
         },
         "zh-Hant" : {
@@ -2055,7 +2055,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bundle was deleted"
+            "value" : "Set was deleted"
           }
         },
         "zh-Hant" : {
@@ -2072,7 +2072,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This bundle is unavailable"
+            "value" : "This set is unavailable"
           }
         },
         "zh-Hant" : {
@@ -2106,7 +2106,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A product in this bundle no longer exists"
+            "value" : "A product in this set no longer exists"
           }
         },
         "zh-Hant" : {
@@ -2123,7 +2123,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bundle items changed"
+            "value" : "Set items changed"
           }
         },
         "zh-Hant" : {
@@ -2157,7 +2157,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bundle price changed"
+            "value" : "Set price changed"
           }
         },
         "zh-Hant" : {
@@ -5722,7 +5722,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bundles"
+            "value" : "Sets"
           }
         },
         "zh-Hant" : {
@@ -6114,7 +6114,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With this price, these bundles/combos would cost more than the regular price: %@. Adjust their prices first."
+            "value" : "With this price, these sets/combos would cost more than the regular price: %@. Adjust their prices first."
           }
         },
         "zh-Hant" : {
@@ -7406,7 +7406,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bundle"
+            "value" : "Set"
           }
         },
         "zh-Hant" : {
