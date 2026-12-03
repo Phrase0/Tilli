@@ -153,6 +153,14 @@ final class XLSXWriterTests: XCTestCase {
         XCTAssertEqual(reader.cells(sheet: 0)["A1"]?.text, "名稱")
     }
 
+    func testSheetWithoutColumnsWritesNoEmptyColsElement() throws {
+        let reader = try read(workbook(XLSXSheet(name: "空", columns: [], rows: [])))
+        let sheet = reader.xml("xl/worksheets/sheet1.xml")
+
+        XCTAssertFalse(sheet.contains("<cols>"))
+        XCTAssertTrue(sheet.contains("<sheetData>"))
+    }
+
     func testWriteCreatesAReadableFileWithSanitizedName() throws {
         let url = try XLSXWriter.write(workbook(simpleSheet(rows: [XLSXRow(cells: [.text("x"), .number(1)])])), fileName: "報表_場次/一.xlsx")
         defer { try? FileManager.default.removeItem(at: url) }

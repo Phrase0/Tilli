@@ -238,11 +238,14 @@ enum XLSXWriter {
         xml += "<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/><selection pane=\"bottomLeft\"/></sheetView></sheetViews>"
         xml += "<sheetFormatPr defaultRowHeight=\"15\"/>"
 
-        xml += "<cols>"
-        for (index, width) in columnWidths(sheet).enumerated() {
-            xml += "<col min=\"\(index + 1)\" max=\"\(index + 1)\" width=\"\(width)\" customWidth=\"1\"/>"
+        if !sheet.columns.isEmpty {
+            xml += "<cols>"
+            for (index, width) in columnWidths(sheet).enumerated() {
+                xml += "<col min=\"\(index + 1)\" max=\"\(index + 1)\" width=\"\(width)\" customWidth=\"1\"/>"
+            }
+            xml += "</cols>"
         }
-        xml += "</cols><sheetData>"
+        xml += "<sheetData>"
 
         // 表頭
         let headerStyle = styles.index(numFmt: .general, font: .headerBold, fill: .header, wrap: false)

@@ -1,3119 +1,28 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
-    "exportExcel" : {
-      "comment" : "匯出 Excel",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export to Excel"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出 Excel"
-          }
-        }
-      }
-    },
-    "exportFailedTitle" : {
-      "comment" : "匯出失敗",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export Failed"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出失敗"
-          }
-        }
-      }
-    },
-    "exportFailedMessage" : {
-      "comment" : "無法產生 Excel 檔案，請再試一次",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Excel file could not be created. Please try again."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法產生 Excel 檔案，請再試一次"
-          }
-        }
-      }
-    },
-    "xlFileTransactions" : {
-      "comment" : "交易明細",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transactions"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交易明細"
-          }
-        }
-      }
-    },
-    "xlFileProducts" : {
-      "comment" : "商品績效",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ProductPerformance"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商品績效"
-          }
-        }
-      }
-    },
-    "xlFileSales" : {
-      "comment" : "銷售分析",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SalesAnalytics"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "銷售分析"
-          }
-        }
-      }
-    },
-    "xlFileInventory" : {
-      "comment" : "庫存",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inventory"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "庫存"
-          }
-        }
-      }
-    },
-    "xlSheetSummary" : {
-      "comment" : "摘要",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Summary"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "摘要"
-          }
-        }
-      }
-    },
-    "xlSheetNotes" : {
-      "comment" : "說明",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notes"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "說明"
-          }
-        }
-      }
-    },
-    "xlSheetTransactions" : {
-      "comment" : "交易明細",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transactions"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交易明細"
-          }
-        }
-      }
-    },
-    "xlSheetLines" : {
-      "comment" : "商品明細",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Line Items"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商品明細"
-          }
-        }
-      }
-    },
-    "xlSheetProducts" : {
-      "comment" : "商品彙總",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Products"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商品彙總"
-          }
-        }
-      }
-    },
-    "xlSheetBundles" : {
-      "comment" : "套餐／組合（已含於商品）",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sets & Combos (in products)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐／組合（已含於商品）"
-          }
-        }
-      }
-    },
-    "xlSheetCategories" : {
-      "comment" : "類別彙總",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Categories"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "類別彙總"
-          }
-        }
-      }
-    },
-    "xlSheetPayments" : {
-      "comment" : "付款方式",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment Methods"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "付款方式"
-          }
-        }
-      }
-    },
-    "xlSheetDaily" : {
-      "comment" : "每日彙總",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daily"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每日彙總"
-          }
-        }
-      }
-    },
-    "xlSheetMonthly" : {
-      "comment" : "每月彙總",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monthly"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每月彙總"
-          }
-        }
-      }
-    },
-    "xlSheetHourly" : {
-      "comment" : "時段彙總",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hourly"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時段彙總"
-          }
-        }
-      }
-    },
-    "xlSheetInventory" : {
-      "comment" : "庫存總覽",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock Overview"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "庫存總覽"
-          }
-        }
-      }
-    },
-    "xlSheetInventoryChanges" : {
-      "comment" : "庫存異動",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock Changes"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "庫存異動"
-          }
-        }
-      }
-    },
-    "xlSummaryItem" : {
-      "comment" : "項目",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Item"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "項目"
-          }
-        }
-      }
-    },
-    "xlSummaryValue" : {
-      "comment" : "內容",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Value"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "內容"
-          }
-        }
-      }
-    },
-    "xlEvent" : {
-      "comment" : "場次",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Event"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "場次"
-          }
-        }
-      }
-    },
-    "xlRange" : {
-      "comment" : "統計範圍",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Period"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "統計範圍"
-          }
-        }
-      }
-    },
-    "xlExportedAt" : {
-      "comment" : "匯出時間",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exported At"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出時間"
-          }
-        }
-      }
-    },
-    "xlCurrency" : {
-      "comment" : "幣別",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Currency"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "幣別"
-          }
-        }
-      }
-    },
-    "xlSumTransactionCount" : {
-      "comment" : "交易筆數",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transactions"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交易筆數"
-          }
-        }
-      }
-    },
-    "xlSumVoidCount" : {
-      "comment" : "作廢筆數",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided Transactions"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢筆數"
-          }
-        }
-      }
-    },
-    "xlSumItemsSold" : {
-      "comment" : "售出商品件數",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Items Sold"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "售出商品件數"
-          }
-        }
-      }
-    },
-    "xlSumProductsSold" : {
-      "comment" : "有賣出的商品數",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Products Sold"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有賣出的商品數"
-          }
-        }
-      }
-    },
-    "xlSumUnsold" : {
-      "comment" : "未售出的項目數（含套餐、組合）",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unsold Items (incl. sets & combos)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未售出的項目數（含套餐、組合）"
-          }
-        }
-      }
-    },
-    "xlSumVoidExcluded" : {
-      "comment" : "作廢筆數（未計入以下各分頁）",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided Transactions (excluded below)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢筆數（未計入以下各分頁）"
-          }
-        }
-      }
-    },
-    "xlTotal" : {
-      "comment" : "合計",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合計"
-          }
-        }
-      }
-    },
-    "xlDateTime" : {
-      "comment" : "交易日期時間",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date & Time"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交易日期時間"
-          }
-        }
-      }
-    },
-    "xlTransactionNumber" : {
-      "comment" : "交易編號",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transaction No."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交易編號"
-          }
-        }
-      }
-    },
-    "xlStatus" : {
-      "comment" : "狀態",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Status"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "狀態"
-          }
-        }
-      }
-    },
-    "xlStatusNormal" : {
-      "comment" : "正常",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normal"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正常"
-          }
-        }
-      }
-    },
-    "xlStatusVoided" : {
-      "comment" : "作廢",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢"
-          }
-        }
-      }
-    },
-    "xlBackdated" : {
-      "comment" : "補記帳",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backdated"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "補記帳"
-          }
-        }
-      }
-    },
-    "xlYes" : {
-      "comment" : "是",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yes"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "是"
-          }
-        }
-      }
-    },
-    "xlDevice" : {
-      "comment" : "收銀裝置",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Device"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "收銀裝置"
-          }
-        }
-      }
-    },
-    "xlPayment" : {
-      "comment" : "付款方式",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment Method"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "付款方式"
-          }
-        }
-      }
-    },
-    "xlQRCode" : {
-      "comment" : "收款碼",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment QR"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "收款碼"
-          }
-        }
-      }
-    },
-    "xlGross" : {
-      "comment" : "原價合計",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "List Total"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原價合計"
-          }
-        }
-      }
-    },
-    "xlBundleDiscount" : {
-      "comment" : "套餐／組合優惠",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set / Combo Savings"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐／組合優惠"
-          }
-        }
-      }
-    },
-    "xlOrderDiscount" : {
-      "comment" : "整筆折扣",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Order Discount"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整筆折扣"
-          }
-        }
-      }
-    },
-    "xlNetAmount" : {
-      "comment" : "實收金額",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Net Amount"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "實收金額"
-          }
-        }
-      }
-    },
-    "xlVoidAmount" : {
-      "comment" : "作廢金額",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided Amount"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢金額"
-          }
-        }
-      }
-    },
-    "xlVoidTime" : {
-      "comment" : "作廢時間",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided At"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢時間"
-          }
-        }
-      }
-    },
-    "xlVoidDevice" : {
-      "comment" : "作廢裝置",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided On Device"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢裝置"
-          }
-        }
-      }
-    },
-    "xlVoidReason" : {
-      "comment" : "作廢原因",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Void Reason"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢原因"
-          }
-        }
-      }
-    },
-    "xlVoidNote" : {
-      "comment" : "作廢備註",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Void Note"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢備註"
-          }
-        }
-      }
-    },
-    "xlStock" : {
-      "comment" : "庫存",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "庫存"
-          }
-        }
-      }
-    },
-    "xlRestocked" : {
-      "comment" : "已回流",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Returned"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已回流"
-          }
-        }
-      }
-    },
-    "xlNotRestocked" : {
-      "comment" : "未回流",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not returned"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未回流"
-          }
-        }
-      }
-    },
-    "xlProduct" : {
-      "comment" : "商品",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Product"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商品"
-          }
-        }
-      }
-    },
-    "xlCategory" : {
-      "comment" : "類別",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Category"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "類別"
-          }
-        }
-      }
-    },
-    "xlUnitPrice" : {
-      "comment" : "單價",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unit Price"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "單價"
-          }
-        }
-      }
-    },
-    "xlQuantity" : {
-      "comment" : "數量",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quantity"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "數量"
-          }
-        }
-      }
-    },
-    "xlLineGross" : {
-      "comment" : "原價小計",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Line List Total"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原價小計"
-          }
-        }
-      }
-    },
-    "xlType" : {
-      "comment" : "類型",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "類型"
-          }
-        }
-      }
-    },
-    "xlTypeSingle" : {
-      "comment" : "單點",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Single"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "單點"
-          }
-        }
-      }
-    },
-    "xlTypeBundle" : {
-      "comment" : "套餐",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐"
-          }
-        }
-      }
-    },
-    "xlTypeCombo" : {
-      "comment" : "組合",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Combo"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "組合"
-          }
-        }
-      }
-    },
-    "xlBundleName" : {
-      "comment" : "套餐／組合",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set / Combo"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐／組合"
-          }
-        }
-      }
-    },
-    "xlRank" : {
-      "comment" : "排名",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rank"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "排名"
-          }
-        }
-      }
-    },
-    "xlPrice" : {
-      "comment" : "售價",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Price"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "售價"
-          }
-        }
-      }
-    },
-    "xlSaleStatus" : {
-      "comment" : "販售狀態",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Availability"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "販售狀態"
-          }
-        }
-      }
-    },
-    "xlOnSale" : {
-      "comment" : "銷售中",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On sale"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "銷售中"
-          }
-        }
-      }
-    },
-    "xlUnavailable" : {
-      "comment" : "已下架",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已下架"
-          }
-        }
-      }
-    },
-    "xlSingle" : {
-      "comment" : "單點",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Single"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "單點"
-          }
-        }
-      }
-    },
-    "xlInBundle" : {
-      "comment" : "套餐內",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In sets"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐內"
-          }
-        }
-      }
-    },
-    "xlInCombo" : {
-      "comment" : "組合內",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In combos"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "組合內"
-          }
-        }
-      }
-    },
-    "xlShare" : {
-      "comment" : "金額占比",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share of Net"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "金額占比"
-          }
-        }
-      }
-    },
-    "xlName" : {
-      "comment" : "名稱",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名稱"
-          }
-        }
-      }
-    },
-    "xlBundlePrice" : {
-      "comment" : "價格",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Price"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "價格"
-          }
-        }
-      }
-    },
-    "xlSold" : {
-      "comment" : "賣出",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sold"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "賣出"
-          }
-        }
-      }
-    },
-    "xlUnit" : {
-      "comment" : "單位",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unit"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "單位"
-          }
-        }
-      }
-    },
-    "xlUnitSet" : {
-      "comment" : "份",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sets"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "份"
-          }
-        }
-      }
-    },
-    "xlUnitCombo" : {
-      "comment" : "組",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "combos"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "組"
-          }
-        }
-      }
-    },
-    "xlMembers" : {
-      "comment" : "內含商品數量",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Includes"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "內含商品數量"
-          }
-        }
-      }
-    },
-    "xlCount" : {
-      "comment" : "筆數",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Count"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "筆數"
-          }
-        }
-      }
-    },
-    "xlDate" : {
-      "comment" : "日期",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日期"
-          }
-        }
-      }
-    },
-    "xlWeekday" : {
-      "comment" : "星期",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weekday"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "星期"
-          }
-        }
-      }
-    },
-    "xlCash" : {
-      "comment" : "現金",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cash"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現金"
-          }
-        }
-      }
-    },
-    "xlEPayment" : {
-      "comment" : "電子支付",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E-payment"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "電子支付"
-          }
-        }
-      }
-    },
-    "xlVoidCount" : {
-      "comment" : "作廢筆數",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided Count"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢筆數"
-          }
-        }
-      }
-    },
-    "xlMonth" : {
-      "comment" : "月份",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Month"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "月份"
-          }
-        }
-      }
-    },
-    "xlHour" : {
-      "comment" : "時段",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hour"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時段"
-          }
-        }
-      }
-    },
-    "xlWeekday1" : {
-      "comment" : "星期日",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sun"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "星期日"
-          }
-        }
-      }
-    },
-    "xlWeekday2" : {
-      "comment" : "星期一",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mon"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "星期一"
-          }
-        }
-      }
-    },
-    "xlWeekday3" : {
-      "comment" : "星期二",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tue"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "星期二"
-          }
-        }
-      }
-    },
-    "xlWeekday4" : {
-      "comment" : "星期三",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wed"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "星期三"
-          }
-        }
-      }
-    },
-    "xlWeekday5" : {
-      "comment" : "星期四",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thu"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "星期四"
-          }
-        }
-      }
-    },
-    "xlWeekday6" : {
-      "comment" : "星期五",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fri"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "星期五"
-          }
-        }
-      }
-    },
-    "xlWeekday7" : {
-      "comment" : "星期六",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sat"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "星期六"
-          }
-        }
-      }
-    },
-    "xlCurrentStock" : {
-      "comment" : "現有庫存",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Current Stock"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現有庫存"
-          }
-        }
-      }
-    },
-    "xlStockStatus" : {
-      "comment" : "庫存狀態",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock Status"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "庫存狀態"
-          }
-        }
-      }
-    },
-    "xlStockNormal" : {
-      "comment" : "庫存正常",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In stock"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "庫存正常"
-          }
-        }
-      }
-    },
-    "xlStockLow" : {
-      "comment" : "庫存不足",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Low stock"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "庫存不足"
-          }
-        }
-      }
-    },
-    "xlStockOversold" : {
-      "comment" : "超賣",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oversold"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "超賣"
-          }
-        }
-      }
-    },
-    "xlPeriodIn" : {
-      "comment" : "期間入庫",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock In"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "期間入庫"
-          }
-        }
-      }
-    },
-    "xlPeriodOut" : {
-      "comment" : "期間出庫",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock Out"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "期間出庫"
-          }
-        }
-      }
-    },
-    "xlNetChange" : {
-      "comment" : "淨異動",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Net Change"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "淨異動"
-          }
-        }
-      }
-    },
-    "xlChangeDateTime" : {
-      "comment" : "異動日期時間",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date & Time"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "異動日期時間"
-          }
-        }
-      }
-    },
-    "xlChangeReason" : {
-      "comment" : "異動原因",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reason"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "異動原因"
-          }
-        }
-      }
-    },
-    "xlChangeQuantity" : {
-      "comment" : "異動數量",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "異動數量"
-          }
-        }
-      }
-    },
-    "xlAfterStock" : {
-      "comment" : "變動後庫存",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock After"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "變動後庫存"
-          }
-        }
-      }
-    },
-    "xlInventoryBundle" : {
-      "comment" : "套餐",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐"
-          }
-        }
-      }
-    },
-    "xlNotesField" : {
-      "comment" : "欄位",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Field"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "欄位"
-          }
-        }
-      }
-    },
-    "xlNotesMeaning" : {
-      "comment" : "意思",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meaning"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "意思"
-          }
-        }
-      }
-    },
-    "xlNotesRelation" : {
-      "comment" : "關係",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relationship"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關係"
-          }
-        }
-      }
-    },
-    "xlNotesExcludesVoided" : {
-      "comment" : "不含作廢",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided sales"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不含作廢"
-          }
-        }
-      }
-    },
-    "xlNotesDuplicateVoid" : {
-      "comment" : "重複作廢",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided twice"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重複作廢"
-          }
-        }
-      }
-    },
-    "xlNoteStatus" : {
-      "comment" : "正常＝有效交易；作廢＝已作廢的交易（紅底）。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normal = a valid sale; Voided = a voided sale (shaded red)."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正常＝有效交易；作廢＝已作廢的交易（紅底）。"
-          }
-        }
-      }
-    },
-    "xlNoteBackdated" : {
-      "comment" : "是＝事後補記，交易日期時間是實際發生的時間。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yes = entered after the fact; the date and time are when the sale actually happened."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "是＝事後補記，交易日期時間是實際發生的時間。"
-          }
-        }
-      }
-    },
-    "xlNoteDevice" : {
-      "comment" : "收這一筆的那台手機（交易當下的名稱）。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The device that took this sale (its name at the time)."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "收這一筆的那台手機（交易當下的名稱）。"
-          }
-        }
-      }
-    },
-    "xlNoteGross" : {
-      "comment" : "折扣前的商品原價合計，用交易當時的單價。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Product list prices before any discount, at the prices of that day."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "折扣前的商品原價合計，用交易當時的單價。"
-          }
-        }
-      }
-    },
-    "xlNoteBundleDiscount" : {
-      "comment" : "買套餐或湊成組合少收的差額。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The amount saved by buying a set or completing a combo."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "買套餐或湊成組合少收的差額。"
-          }
-        }
-      }
-    },
-    "xlNoteOrderDiscount" : {
-      "comment" : "百分比折扣與減額折扣合計。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Percentage and fixed-amount discounts combined."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "百分比折扣與減額折扣合計。"
-          }
-        }
-      }
-    },
-    "xlNoteNetAmount" : {
-      "comment" : "折扣後實際收到的金額。只有「正常」交易有值。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The amount received after discounts. Only Normal sales have a value."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "折扣後實際收到的金額。只有「正常」交易有值。"
-          }
-        }
-      }
-    },
-    "xlNoteVoidAmount" : {
-      "comment" : "作廢交易原本的金額。只有「作廢」交易有值，不計入實收。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The original amount of a voided sale. Only Voided sales have a value, and it is not part of Net Amount."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢交易原本的金額。只有「作廢」交易有值，不計入實收。"
-          }
-        }
-      }
-    },
-    "xlNoteRelation" : {
-      "comment" : "原價合計 − 套餐／組合優惠 − 整筆折扣 ＝ 實收金額＋作廢金額。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "List Total − Set / Combo Savings − Order Discount = Net Amount + Voided Amount."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原價合計 − 套餐／組合優惠 − 整筆折扣 ＝ 實收金額＋作廢金額。"
-          }
-        }
-      }
-    },
-    "xlNoteStock" : {
-      "comment" : "作廢時庫存有沒有回流（已回流／未回流）。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Whether stock was returned when the sale was voided."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢時庫存有沒有回流（已回流／未回流）。"
-          }
-        }
-      }
-    },
-    "xlNoteDuplicateVoid" : {
-      "comment" : "同一筆交易被兩台手機各作廢一次時，只算最早的那一次：作廢時間、裝置、原因都取它，庫存也只回流一次。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If two devices both voided the same sale, only the earliest void counts: its time, device and reason are used and stock is returned once."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同一筆交易被兩台手機各作廢一次時，只算最早的那一次：作廢時間、裝置、原因都取它，庫存也只回流一次。"
-          }
-        }
-      }
-    },
-    "xlNoteType" : {
-      "comment" : "單點、套餐、組合。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Single, set or combo."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "單點、套餐、組合。"
-          }
-        }
-      }
-    },
-    "xlNoteExcludesVoidedProducts" : {
-      "comment" : "這份檔案所有數字都不含作廢交易（筆數見摘要）。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every number in this file excludes voided sales (their count is on the Summary sheet)."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這份檔案所有數字都不含作廢交易（筆數見摘要）。"
-          }
-        }
-      }
-    },
-    "xlNotePrice" : {
-      "comment" : "商品目前的價格；已刪除的商品是最後一次賣出的價格。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The product's current price; for a deleted product, the last price it sold at."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商品目前的價格；已刪除的商品是最後一次賣出的價格。"
-          }
-        }
-      }
-    },
-    "xlNoteQuantity" : {
-      "comment" : "賣出的件數，包含在套餐、組合裡賣出的。單點＋套餐內＋組合內＝數量。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Units sold, including those sold inside sets and combos. Single + In sets + In combos = Quantity."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "賣出的件數，包含在套餐、組合裡賣出的。單點＋套餐內＋組合內＝數量。"
-          }
-        }
-      }
-    },
-    "xlNoteProductGross" : {
-      "comment" : "折扣前的原價，用交易當時的單價，所以不一定等於售價 × 數量。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "List price before discounts at the prices of that day, so it may differ from Price × Quantity."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "折扣前的原價，用交易當時的單價，所以不一定等於售價 × 數量。"
-          }
-        }
-      }
-    },
-    "xlNoteProductOrderDiscount" : {
-      "comment" : "整筆訂單的折扣，按比例分攤到各商品。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The order-level discount, shared out across products in proportion."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整筆訂單的折扣，按比例分攤到各商品。"
-          }
-        }
-      }
-    },
-    "xlNoteProductNet" : {
-      "comment" : "原價合計 − 套餐／組合優惠 − 整筆折扣。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "List Total − Set / Combo Savings − Order Discount."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原價合計 − 套餐／組合優惠 − 整筆折扣。"
-          }
-        }
-      }
-    },
-    "xlNoteShare" : {
-      "comment" : "占全部實收金額的比例，合計 100%。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share of total net amount; adds up to 100%."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "占全部實收金額的比例，合計 100%。"
-          }
-        }
-      }
-    },
-    "xlNoteBundleSheet" : {
-      "comment" : "金額已經算在商品彙總與類別彙總裡，不要和它們相加。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "These amounts are already counted in the Products and Categories sheets; do not add them together."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "金額已經算在商品彙總與類別彙總裡，不要和它們相加。"
-          }
-        }
-      }
-    },
-    "xlNoteSalesExcludesVoided" : {
-      "comment" : "實收金額、筆數都不含作廢交易；作廢另外列在作廢筆數與作廢金額。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Net amount and counts exclude voided sales; those are listed separately as Voided Count and Voided Amount."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "實收金額、筆數都不含作廢交易；作廢另外列在作廢筆數與作廢金額。"
-          }
-        }
-      }
-    },
-    "xlNoteSalesDate" : {
-      "comment" : "以交易日期為準；補記帳的交易用實際發生的日期。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dates are transaction dates; backdated sales use the date they actually happened."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以交易日期為準；補記帳的交易用實際發生的日期。"
-          }
-        }
-      }
-    },
-    "xlNoteSalesPayment" : {
-      "comment" : "現金或電子支付；電子支付依收款碼拆開，收款碼改名後合併，名稱用目前的。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cash or e-payment; e-payments are split by payment QR code, merged when a code was renamed, using its current name."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現金或電子支付；電子支付依收款碼拆開，收款碼改名後合併，名稱用目前的。"
-          }
-        }
-      }
-    },
-    "xlNoteSalesHour" : {
-      "comment" : "一個小時一列，範圍內所有日子合併計算。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One row per hour, with all days in the period combined."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一個小時一列，範圍內所有日子合併計算。"
-          }
-        }
-      }
-    },
-    "xlNoteChangeQuantity" : {
-      "comment" : "進貨為正、賣出為負、作廢回流為正。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purchases are positive, sales negative, void returns positive."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進貨為正、賣出為負、作廢回流為正。"
-          }
-        }
-      }
-    },
-    "xlNoteAfterStock" : {
-      "comment" : "這一筆異動之後該商品的庫存。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The product's stock right after this change."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這一筆異動之後該商品的庫存。"
-          }
-        }
-      }
-    },
-    "xlNoteInventoryTransaction" : {
-      "comment" : "銷售出庫與作廢回流有值，可對回交易明細；進貨沒有。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filled for sales and void returns so they match the transaction list; empty for purchases."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "銷售出庫與作廢回流有值，可對回交易明細；進貨沒有。"
-          }
-        }
-      }
-    },
-    "xlNoteInventoryDuplicateVoid" : {
-      "comment" : "同一筆交易被兩台各作廢一次時，只列最早那一次的回流，所以變動後庫存對得起來。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If two devices voided the same sale, only the earliest return is listed, so Stock After adds up."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同一筆交易被兩台各作廢一次時，只列最早那一次的回流，所以變動後庫存對得起來。"
-          }
-        }
-      }
-    },
-    "xlNoteStockStatus" : {
-      "comment" : "超賣＝庫存為負；庫存不足＝少於 3 個。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oversold = stock below zero; Low stock = fewer than 3."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "超賣＝庫存為負；庫存不足＝少於 3 個。"
-          }
-        }
-      }
-    },
-    "xlNotePeriodInOut" : {
-      "comment" : "所選範圍內進來與出去的總數。",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Total stock in and out within the selected period."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所選範圍內進來與出去的總數。"
-          }
-        }
-      }
-    },
-    "xlNotesPeriodInOut" : {
-      "comment" : "期間入庫／出庫",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock In / Out"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "期間入庫／出庫"
-          }
-        }
-      }
-    },
-    "xlNotesBundlesSheetField" : {
-      "comment" : "套餐／組合（已含於商品）分頁",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sets & Combos sheet"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐／組合（已含於商品）分頁"
-          }
-        }
-      }
-    },
-    "transactionFilterVoided" : {
-      "comment" : "已作廢",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voided"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已作廢"
-          }
-        }
-      }
-    },
-    "transactionDailyVoidedCount %lld" : {
-      "comment" : "作廢 %lld 筆",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld voided"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作廢 %lld 筆"
-          }
-        }
-      }
-    },
-    "transactionBackdatedTag" : {
-      "comment" : "補記帳",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backdated"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "補記帳"
-          }
-        }
-      }
-    },
-    "reportMetricQuantity" : {
-      "comment" : "數量",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quantity"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "數量"
-          }
-        }
-      }
-    },
-    "performancePriceLabel %@" : {
-      "comment" : "售價 %@",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Price %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "售價 %@"
-          }
-        }
-      }
-    },
-    "performanceTotalSold %lld" : {
-      "comment" : "共售出 %lld 件",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sold"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共售出 %lld 件"
-          }
-        }
-      }
-    },
-    "performanceQuantityUnit %lld" : {
-      "comment" : "%lld 件",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 件"
-          }
-        }
-      }
-    },
-    "performanceSingle" : {
-      "comment" : "單點",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Single"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "單點"
-          }
-        }
-      }
-    },
-    "performanceInBundle" : {
-      "comment" : "套餐內",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In sets"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐內"
-          }
-        }
-      }
-    },
-    "performanceInCombo" : {
-      "comment" : "組合內",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In combos"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "組合內"
-          }
-        }
-      }
-    },
-    "performanceGrossTotal" : {
-      "comment" : "原價合計",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "List Total"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原價合計"
-          }
-        }
-      }
-    },
-    "performanceBundleDiscount" : {
-      "comment" : "套餐／組合優惠",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set / Combo Savings"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐／組合優惠"
-          }
-        }
-      }
-    },
-    "performanceOrderDiscount" : {
-      "comment" : "整筆折扣",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Order Discount"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整筆折扣"
-          }
-        }
-      }
-    },
-    "performanceBundleSection" : {
-      "comment" : "套餐／組合成效",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sets & Combos"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐／組合成效"
-          }
-        }
-      }
-    },
-    "performanceBundleNote" : {
-      "comment" : "這些金額已包含在上面的商品排行裡",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "These amounts are already included in the product ranking above"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這些金額已包含在上面的商品排行裡"
-          }
-        }
-      }
-    },
-    "performanceBundleServings %lld" : {
-      "comment" : "賣出 %lld 份",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sold"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "賣出 %lld 份"
-          }
-        }
-      }
-    },
-    "performanceComboGroups %lld" : {
-      "comment" : "賣出 %lld 組",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sold"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "賣出 %lld 組"
-          }
-        }
-      }
-    },
-    "performanceBundlePrice %@" : {
-      "comment" : "套餐價 %@",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set price %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "套餐價 %@"
-          }
-        }
-      }
-    },
-    "performanceComboPrice %@" : {
-      "comment" : "組合價 %@",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Combo price %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "組合價 %@"
-          }
-        }
-      }
-    },
-    "performanceBundleIncludes %@" : {
-      "comment" : "內含：%@",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Includes: %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "內含：%@"
-          }
-        }
-      }
-    },
-    "performanceCategorySales" : {
-      "comment" : "類別銷售",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sales by Category"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "類別銷售"
-          }
-        }
-      }
-    },
-    "salesNetAmount" : {
-      "comment" : "實收金額",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Net Sales"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "實收金額"
-          }
-        }
-      }
-    },
-    "salesTransactionCountLine %lld" : {
-      "comment" : "%lld 筆交易",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld transactions"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 筆交易"
-          }
-        }
-      }
-    },
-    "salesVoidedCountLine %lld" : {
-      "comment" : "另有作廢 %lld 筆",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld voided"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "另有作廢 %lld 筆"
-          }
-        }
-      }
-    },
-    "salesPaymentMethods" : {
-      "comment" : "付款方式",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment Methods"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "付款方式"
-          }
-        }
-      }
-    },
-    "salesMetricAmount" : {
-      "comment" : "金額",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amount"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "金額"
-          }
-        }
-      }
-    },
-    "salesMetricCount" : {
-      "comment" : "筆數",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Count"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "筆數"
-          }
-        }
-      }
-    },
-    "salesShareLabel %@" : {
-      "comment" : "占 %@",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ share"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "占 %@"
-          }
-        }
-      }
-    },
-    "salesCountUnit %lld" : {
-      "comment" : "%lld 筆",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 筆"
-          }
-        }
-      }
-    },
-    "salesDailyRevenue" : {
-      "comment" : "每日營收",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daily Revenue"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每日營收"
-          }
-        }
-      }
-    },
-    "salesBestDay" : {
-      "comment" : "最高的一天",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Best Day"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最高的一天"
-          }
-        }
-      }
-    },
-    "salesOpenDays %lld" : {
-      "comment" : "有營業的 %lld 天",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld days with sales"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有營業的 %lld 天"
-          }
-        }
-      }
-    },
-    "salesPeakHours" : {
-      "comment" : "熱門時段",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peak Hours"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "熱門時段"
-          }
-        }
-      }
-    },
-    "salesPeakDaysTotal %lld" : {
-      "comment" : "（%lld 天合計）",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(%lld days combined)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（%lld 天合計）"
-          }
-        }
-      }
-    },
-    "salesActiveHours %lld" : {
-      "comment" : "有交易的 %lld 個時段",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld hours with sales"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有交易的 %lld 個時段"
-          }
-        }
-      }
-    },
-    "addEventSharedDatesOnlyExtend" : {
-      "comment" : "這個場次傳給過別台，日期只能延長，不能縮短",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This event has been shared with another device. Its dates can only be extended, not shortened."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這個場次傳給過別台，日期只能延長，不能縮短"
-          }
-        }
-      }
-    },
-    "reportQRCodeUnrecorded" : {
-      "comment" : "未記錄",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not recorded"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未記錄"
-          }
-        }
-      }
-    },
     "" : {
 
+    },
+    "%@–%@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@–%2$@"
+          }
+        }
+      }
+    },
+    "%@・%@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@・%2$@"
+          }
+        }
+      }
     },
     "%lld" : {
 
@@ -3127,9 +36,6 @@
           }
         }
       }
-    },
-    "%lld%%" : {
-
     },
     "+%lld" : {
 
@@ -3690,6 +596,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存"
+          }
+        }
+      }
+    },
+    "addEventSharedDatesOnlyExtend" : {
+      "comment" : "這個場次傳給過別台，日期只能延長，不能縮短",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This event has been shared with another device. Its dates can only be extended, not shortened."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個場次傳給過別台，日期只能延長，不能縮短"
           }
         }
       }
@@ -5440,6 +2363,7 @@
       }
     },
     "chartTransactions" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6878,6 +3802,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "場次檔已匯出。在另一台手機開啟這個檔案即可匯入。"
+          }
+        }
+      }
+    },
+    "exportExcel" : {
+      "comment" : "匯出 Excel",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export to Excel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出 Excel"
+          }
+        }
+      }
+    },
+    "exportFailedMessage" : {
+      "comment" : "無法產生 Excel 檔案，請再試一次",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Excel file could not be created. Please try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法產生 Excel 檔案，請再試一次"
+          }
+        }
+      }
+    },
+    "exportFailedTitle" : {
+      "comment" : "匯出失敗",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export Failed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出失敗"
           }
         }
       }
@@ -8338,6 +5313,159 @@
         }
       }
     },
+    "performanceBundleDiscount" : {
+      "comment" : "套餐／組合優惠",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set / Combo Savings"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐／組合優惠"
+          }
+        }
+      }
+    },
+    "performanceBundleIncludes %@" : {
+      "comment" : "內含：%@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內含：%@"
+          }
+        }
+      }
+    },
+    "performanceBundleNote" : {
+      "comment" : "這些金額已包含在上面的商品排行裡",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These amounts are already included in the product ranking above"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些金額已包含在上面的商品排行裡"
+          }
+        }
+      }
+    },
+    "performanceBundlePrice %@" : {
+      "comment" : "套餐價 %@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set price %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐價 %@"
+          }
+        }
+      }
+    },
+    "performanceBundleSection" : {
+      "comment" : "套餐／組合成效",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets & Combos"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐／組合成效"
+          }
+        }
+      }
+    },
+    "performanceBundleServings %lld" : {
+      "comment" : "賣出 %lld 份",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "賣出 %lld 份"
+          }
+        }
+      }
+    },
+    "performanceCategorySales" : {
+      "comment" : "類別銷售",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sales by Category"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類別銷售"
+          }
+        }
+      }
+    },
+    "performanceComboGroups %lld" : {
+      "comment" : "賣出 %lld 組",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "賣出 %lld 組"
+          }
+        }
+      }
+    },
+    "performanceComboPrice %@" : {
+      "comment" : "組合價 %@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combo price %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合價 %@"
+          }
+        }
+      }
+    },
     "performanceEmptyMessage" : {
       "localizations" : {
         "en" : {
@@ -8370,6 +5498,125 @@
         }
       }
     },
+    "performanceGrossTotal" : {
+      "comment" : "原價合計",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List Total"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原價合計"
+          }
+        }
+      }
+    },
+    "performanceInBundle" : {
+      "comment" : "套餐內",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In sets"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐內"
+          }
+        }
+      }
+    },
+    "performanceInCombo" : {
+      "comment" : "組合內",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In combos"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合內"
+          }
+        }
+      }
+    },
+    "performanceOrderDiscount" : {
+      "comment" : "整筆折扣",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order Discount"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整筆折扣"
+          }
+        }
+      }
+    },
+    "performancePriceLabel %@" : {
+      "comment" : "售價 %@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Price %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "售價 %@"
+          }
+        }
+      }
+    },
+    "performanceQuantityUnit %lld" : {
+      "comment" : "%lld 件",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件"
+          }
+        }
+      }
+    },
+    "performanceSingle" : {
+      "comment" : "單點",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Single"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單點"
+          }
+        }
+      }
+    },
     "performanceTopProducts" : {
       "localizations" : {
         "en" : {
@@ -8398,6 +5645,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "總銷售額"
+          }
+        }
+      }
+    },
+    "performanceTotalSold %lld" : {
+      "comment" : "共售出 %lld 件",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共售出 %lld 件"
           }
         }
       }
@@ -9360,6 +6624,40 @@
         }
       }
     },
+    "reportMetricQuantity" : {
+      "comment" : "數量",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "數量"
+          }
+        }
+      }
+    },
+    "reportQRCodeUnrecorded" : {
+      "comment" : "未記錄",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not recorded"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未記錄"
+          }
+        }
+      }
+    },
     "reportsAnalyticsTab" : {
       "localizations" : {
         "en" : {
@@ -9491,6 +6789,244 @@
         }
       }
     },
+    "salesActiveHours %lld" : {
+      "comment" : "有交易的 %lld 個時段",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld hours with sales"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有交易的 %lld 個時段"
+          }
+        }
+      }
+    },
+    "salesBestDay" : {
+      "comment" : "最高的一天",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best Day"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高的一天"
+          }
+        }
+      }
+    },
+    "salesCountUnit %lld" : {
+      "comment" : "%lld 筆",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 筆"
+          }
+        }
+      }
+    },
+    "salesDailyRevenue" : {
+      "comment" : "每日營收",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily Revenue"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日營收"
+          }
+        }
+      }
+    },
+    "salesMetricAmount" : {
+      "comment" : "金額",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "金額"
+          }
+        }
+      }
+    },
+    "salesMetricCount" : {
+      "comment" : "筆數",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筆數"
+          }
+        }
+      }
+    },
+    "salesNetAmount" : {
+      "comment" : "實收金額",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net Sales"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實收金額"
+          }
+        }
+      }
+    },
+    "salesOpenDays %lld" : {
+      "comment" : "有營業的 %lld 天",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days with sales"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有營業的 %lld 天"
+          }
+        }
+      }
+    },
+    "salesPaymentMethods" : {
+      "comment" : "付款方式",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment Methods"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款方式"
+          }
+        }
+      }
+    },
+    "salesPeakDaysTotal %lld" : {
+      "comment" : "（%lld 天合計）",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(%lld days combined)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（%lld 天合計）"
+          }
+        }
+      }
+    },
+    "salesPeakHours" : {
+      "comment" : "熱門時段",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peak Hours"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "熱門時段"
+          }
+        }
+      }
+    },
+    "salesShareLabel %@" : {
+      "comment" : "占 %@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ share"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "占 %@"
+          }
+        }
+      }
+    },
+    "salesTransactionCountLine %lld" : {
+      "comment" : "%lld 筆交易",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transactions"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 筆交易"
+          }
+        }
+      }
+    },
+    "salesVoidedCountLine %lld" : {
+      "comment" : "另有作廢 %lld 筆",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld voided"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另有作廢 %lld 筆"
+          }
+        }
+      }
+    },
     "Tilli Pro" : {
       "localizations" : {
         "en" : {
@@ -9508,7 +7044,6 @@
       }
     },
     "tilliProDebugLabel" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9780,6 +7315,23 @@
         }
       }
     },
+    "transactionBackdatedTag" : {
+      "comment" : "補記帳",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backdated"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "補記帳"
+          }
+        }
+      }
+    },
     "transactionDailyCount %lld" : {
       "localizations" : {
         "en" : {
@@ -9792,6 +7344,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 筆交易"
+          }
+        }
+      }
+    },
+    "transactionDailyVoidedCount %lld" : {
+      "comment" : "作廢 %lld 筆",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld voided"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢 %lld 筆"
           }
         }
       }
@@ -10227,6 +7796,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電子支付"
+          }
+        }
+      }
+    },
+    "transactionFilterVoided" : {
+      "comment" : "已作廢",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已作廢"
           }
         }
       }
@@ -10831,6 +8417,2437 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看分析"
+          }
+        }
+      }
+    },
+    "xlAfterStock" : {
+      "comment" : "變動後庫存",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stock After"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變動後庫存"
+          }
+        }
+      }
+    },
+    "xlBackdated" : {
+      "comment" : "補記帳",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backdated"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "補記帳"
+          }
+        }
+      }
+    },
+    "xlBundleDiscount" : {
+      "comment" : "套餐／組合優惠",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set / Combo Savings"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐／組合優惠"
+          }
+        }
+      }
+    },
+    "xlBundleName" : {
+      "comment" : "套餐／組合",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set / Combo"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐／組合"
+          }
+        }
+      }
+    },
+    "xlBundlePrice" : {
+      "comment" : "價格",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Price"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "價格"
+          }
+        }
+      }
+    },
+    "xlCash" : {
+      "comment" : "現金",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cash"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現金"
+          }
+        }
+      }
+    },
+    "xlCategory" : {
+      "comment" : "類別",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類別"
+          }
+        }
+      }
+    },
+    "xlChangeDateTime" : {
+      "comment" : "異動日期時間",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date & Time"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "異動日期時間"
+          }
+        }
+      }
+    },
+    "xlChangeQuantity" : {
+      "comment" : "異動數量",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "異動數量"
+          }
+        }
+      }
+    },
+    "xlChangeReason" : {
+      "comment" : "異動原因",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "異動原因"
+          }
+        }
+      }
+    },
+    "xlCount" : {
+      "comment" : "筆數",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筆數"
+          }
+        }
+      }
+    },
+    "xlCurrency" : {
+      "comment" : "幣別",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "幣別"
+          }
+        }
+      }
+    },
+    "xlCurrentStock" : {
+      "comment" : "現有庫存",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current Stock"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現有庫存"
+          }
+        }
+      }
+    },
+    "xlDate" : {
+      "comment" : "日期",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
+    "xlDateTime" : {
+      "comment" : "交易日期時間",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date & Time"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交易日期時間"
+          }
+        }
+      }
+    },
+    "xlDevice" : {
+      "comment" : "收銀裝置",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收銀裝置"
+          }
+        }
+      }
+    },
+    "xlEPayment" : {
+      "comment" : "電子支付",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-payment"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電子支付"
+          }
+        }
+      }
+    },
+    "xlEvent" : {
+      "comment" : "場次",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場次"
+          }
+        }
+      }
+    },
+    "xlExportedAt" : {
+      "comment" : "匯出時間",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exported At"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出時間"
+          }
+        }
+      }
+    },
+    "xlFileInventory" : {
+      "comment" : "庫存",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inventory"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "庫存"
+          }
+        }
+      }
+    },
+    "xlFileProducts" : {
+      "comment" : "商品績效",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ProductPerformance"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商品績效"
+          }
+        }
+      }
+    },
+    "xlFileSales" : {
+      "comment" : "銷售分析",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SalesAnalytics"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "銷售分析"
+          }
+        }
+      }
+    },
+    "xlFileTransactions" : {
+      "comment" : "交易明細",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transactions"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交易明細"
+          }
+        }
+      }
+    },
+    "xlGross" : {
+      "comment" : "原價合計",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List Total"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原價合計"
+          }
+        }
+      }
+    },
+    "xlHour" : {
+      "comment" : "時段",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hour"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時段"
+          }
+        }
+      }
+    },
+    "xlInBundle" : {
+      "comment" : "套餐內",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In sets"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐內"
+          }
+        }
+      }
+    },
+    "xlInCombo" : {
+      "comment" : "組合內",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In combos"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合內"
+          }
+        }
+      }
+    },
+    "xlInventoryBundle" : {
+      "comment" : "套餐",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐"
+          }
+        }
+      }
+    },
+    "xlLineGross" : {
+      "comment" : "原價小計",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line List Total"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原價小計"
+          }
+        }
+      }
+    },
+    "xlMembers" : {
+      "comment" : "內含商品數量",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內含商品數量"
+          }
+        }
+      }
+    },
+    "xlMonth" : {
+      "comment" : "月份",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月份"
+          }
+        }
+      }
+    },
+    "xlName" : {
+      "comment" : "名稱",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱"
+          }
+        }
+      }
+    },
+    "xlNetAmount" : {
+      "comment" : "實收金額",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net Amount"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實收金額"
+          }
+        }
+      }
+    },
+    "xlNetChange" : {
+      "comment" : "淨異動",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net Change"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "淨異動"
+          }
+        }
+      }
+    },
+    "xlNoteAfterStock" : {
+      "comment" : "這一筆異動之後該商品的庫存。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The product's stock right after this change."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一筆異動之後該商品的庫存。"
+          }
+        }
+      }
+    },
+    "xlNoteBackdated" : {
+      "comment" : "是＝事後補記，交易日期時間是實際發生的時間。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes = entered after the fact; the date and time are when the sale actually happened."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是＝事後補記，交易日期時間是實際發生的時間。"
+          }
+        }
+      }
+    },
+    "xlNoteBundleDiscount" : {
+      "comment" : "買套餐或湊成組合少收的差額。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The amount saved by buying a set or completing a combo."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買套餐或湊成組合少收的差額。"
+          }
+        }
+      }
+    },
+    "xlNoteBundleSheet" : {
+      "comment" : "金額已經算在商品彙總與類別彙總裡，不要和它們相加。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These amounts are already counted in the Products and Categories sheets; do not add them together."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "金額已經算在商品彙總與類別彙總裡，不要和它們相加。"
+          }
+        }
+      }
+    },
+    "xlNoteChangeQuantity" : {
+      "comment" : "進貨為正、賣出為負、作廢回流為正。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchases are positive, sales negative, void returns positive."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進貨為正、賣出為負、作廢回流為正。"
+          }
+        }
+      }
+    },
+    "xlNoteDevice" : {
+      "comment" : "收這一筆的那台手機（交易當下的名稱）。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The device that took this sale (its name at the time)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收這一筆的那台手機（交易當下的名稱）。"
+          }
+        }
+      }
+    },
+    "xlNoteDuplicateVoid" : {
+      "comment" : "同一筆交易被兩台手機各作廢一次時，只算最早的那一次：作廢時間、裝置、原因都取它，庫存也只回流一次。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If two devices both voided the same sale, only the earliest void counts: its time, device and reason are used and stock is returned once."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一筆交易被兩台手機各作廢一次時，只算最早的那一次：作廢時間、裝置、原因都取它，庫存也只回流一次。"
+          }
+        }
+      }
+    },
+    "xlNoteExcludesVoidedProducts" : {
+      "comment" : "這份檔案所有數字都不含作廢交易（筆數見摘要）。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every number in this file excludes voided sales (their count is on the Summary sheet)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這份檔案所有數字都不含作廢交易（筆數見摘要）。"
+          }
+        }
+      }
+    },
+    "xlNoteGross" : {
+      "comment" : "折扣前的商品原價合計，用交易當時的單價。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product list prices before any discount, at the prices of that day."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折扣前的商品原價合計，用交易當時的單價。"
+          }
+        }
+      }
+    },
+    "xlNoteInventoryDuplicateVoid" : {
+      "comment" : "同一筆交易被兩台各作廢一次時，只列最早那一次的回流，所以變動後庫存對得起來。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If two devices voided the same sale, only the earliest return is listed, so Stock After adds up."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一筆交易被兩台各作廢一次時，只列最早那一次的回流，所以變動後庫存對得起來。"
+          }
+        }
+      }
+    },
+    "xlNoteInventoryTransaction" : {
+      "comment" : "銷售出庫與作廢回流有值，可對回交易明細；進貨沒有。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filled for sales and void returns so they match the transaction list; empty for purchases."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "銷售出庫與作廢回流有值，可對回交易明細；進貨沒有。"
+          }
+        }
+      }
+    },
+    "xlNoteNetAmount" : {
+      "comment" : "折扣後實際收到的金額。只有「正常」交易有值。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The amount received after discounts. Only Normal sales have a value."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折扣後實際收到的金額。只有「正常」交易有值。"
+          }
+        }
+      }
+    },
+    "xlNoteOrderDiscount" : {
+      "comment" : "百分比折扣與減額折扣合計。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percentage and fixed-amount discounts combined."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "百分比折扣與減額折扣合計。"
+          }
+        }
+      }
+    },
+    "xlNotePeriodInOut" : {
+      "comment" : "所選範圍內進來與出去的總數。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total stock in and out within the selected period."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選範圍內進來與出去的總數。"
+          }
+        }
+      }
+    },
+    "xlNotePrice" : {
+      "comment" : "商品目前的價格；已刪除的商品是最後一次賣出的價格。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The product's current price; for a deleted product, the last price it sold at."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商品目前的價格；已刪除的商品是最後一次賣出的價格。"
+          }
+        }
+      }
+    },
+    "xlNoteProductGross" : {
+      "comment" : "折扣前的原價，用交易當時的單價，所以不一定等於售價 × 數量。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List price before discounts at the prices of that day, so it may differ from Price × Quantity."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折扣前的原價，用交易當時的單價，所以不一定等於售價 × 數量。"
+          }
+        }
+      }
+    },
+    "xlNoteProductNet" : {
+      "comment" : "原價合計 − 套餐／組合優惠 − 整筆折扣。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List Total − Set / Combo Savings − Order Discount."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原價合計 − 套餐／組合優惠 − 整筆折扣。"
+          }
+        }
+      }
+    },
+    "xlNoteProductOrderDiscount" : {
+      "comment" : "整筆訂單的折扣，按比例分攤到各商品。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The order-level discount, shared out across products in proportion."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整筆訂單的折扣，按比例分攤到各商品。"
+          }
+        }
+      }
+    },
+    "xlNoteQuantity" : {
+      "comment" : "賣出的件數，包含在套餐、組合裡賣出的。單點＋套餐內＋組合內＝數量。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Units sold, including those sold inside sets and combos. Single + In sets + In combos = Quantity."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "賣出的件數，包含在套餐、組合裡賣出的。單點＋套餐內＋組合內＝數量。"
+          }
+        }
+      }
+    },
+    "xlNoteRelation" : {
+      "comment" : "原價合計 − 套餐／組合優惠 − 整筆折扣 ＝ 實收金額＋作廢金額。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List Total − Set / Combo Savings − Order Discount = Net Amount + Voided Amount."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原價合計 − 套餐／組合優惠 − 整筆折扣 ＝ 實收金額＋作廢金額。"
+          }
+        }
+      }
+    },
+    "xlNoteSalesDate" : {
+      "comment" : "以交易日期為準；補記帳的交易用實際發生的日期。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dates are transaction dates; backdated sales use the date they actually happened."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以交易日期為準；補記帳的交易用實際發生的日期。"
+          }
+        }
+      }
+    },
+    "xlNoteSalesExcludesVoided" : {
+      "comment" : "實收金額、筆數都不含作廢交易；作廢另外列在作廢筆數與作廢金額。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net amount and counts exclude voided sales; those are listed separately as Voided Count and Voided Amount."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實收金額、筆數都不含作廢交易；作廢另外列在作廢筆數與作廢金額。"
+          }
+        }
+      }
+    },
+    "xlNoteSalesHour" : {
+      "comment" : "一個小時一列，範圍內所有日子合併計算。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One row per hour, with all days in the period combined."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一個小時一列，範圍內所有日子合併計算。"
+          }
+        }
+      }
+    },
+    "xlNoteSalesPayment" : {
+      "comment" : "現金或電子支付；電子支付依收款碼拆開，收款碼改名後合併，名稱用目前的。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cash or e-payment; e-payments are split by payment QR code, merged when a code was renamed, using its current name."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現金或電子支付；電子支付依收款碼拆開，收款碼改名後合併，名稱用目前的。"
+          }
+        }
+      }
+    },
+    "xlNotesBundlesSheetField" : {
+      "comment" : "套餐／組合（已含於商品）分頁",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets & Combos sheet"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐／組合（已含於商品）分頁"
+          }
+        }
+      }
+    },
+    "xlNotesDuplicateVoid" : {
+      "comment" : "重複作廢",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided twice"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重複作廢"
+          }
+        }
+      }
+    },
+    "xlNotesExcludesVoided" : {
+      "comment" : "不含作廢",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided sales"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不含作廢"
+          }
+        }
+      }
+    },
+    "xlNotesField" : {
+      "comment" : "欄位",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Field"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欄位"
+          }
+        }
+      }
+    },
+    "xlNoteShare" : {
+      "comment" : "占全部實收金額的比例，合計 100%。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share of total net amount; adds up to 100%."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "占全部實收金額的比例，合計 100%。"
+          }
+        }
+      }
+    },
+    "xlNotesMeaning" : {
+      "comment" : "意思",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meaning"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "意思"
+          }
+        }
+      }
+    },
+    "xlNotesPeriodInOut" : {
+      "comment" : "期間入庫／出庫",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stock In / Out"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間入庫／出庫"
+          }
+        }
+      }
+    },
+    "xlNotesRelation" : {
+      "comment" : "關係",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relationship"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關係"
+          }
+        }
+      }
+    },
+    "xlNoteStatus" : {
+      "comment" : "正常＝有效交易；作廢＝已作廢的交易（紅底）。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal = a valid sale; Voided = a voided sale (shaded red)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正常＝有效交易；作廢＝已作廢的交易（紅底）。"
+          }
+        }
+      }
+    },
+    "xlNoteStock" : {
+      "comment" : "作廢時庫存有沒有回流（已回流／未回流）。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whether stock was returned when the sale was voided."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢時庫存有沒有回流（已回流／未回流）。"
+          }
+        }
+      }
+    },
+    "xlNoteStockStatus" : {
+      "comment" : "超賣＝庫存為負；庫存不足＝少於 3 個。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversold = stock below zero; Low stock = fewer than 3."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超賣＝庫存為負；庫存不足＝少於 3 個。"
+          }
+        }
+      }
+    },
+    "xlNoteType" : {
+      "comment" : "單點、套餐、組合。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Single, set or combo."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單點、套餐、組合。"
+          }
+        }
+      }
+    },
+    "xlNoteVoidAmount" : {
+      "comment" : "作廢交易原本的金額。只有「作廢」交易有值，不計入實收。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original amount of a voided sale. Only Voided sales have a value, and it is not part of Net Amount."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢交易原本的金額。只有「作廢」交易有值，不計入實收。"
+          }
+        }
+      }
+    },
+    "xlNotRestocked" : {
+      "comment" : "未回流",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not returned"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未回流"
+          }
+        }
+      }
+    },
+    "xlOnSale" : {
+      "comment" : "銷售中",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On sale"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "銷售中"
+          }
+        }
+      }
+    },
+    "xlOrderDiscount" : {
+      "comment" : "整筆折扣",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order Discount"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整筆折扣"
+          }
+        }
+      }
+    },
+    "xlPayment" : {
+      "comment" : "付款方式",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment Method"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款方式"
+          }
+        }
+      }
+    },
+    "xlPeriodIn" : {
+      "comment" : "期間入庫",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stock In"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間入庫"
+          }
+        }
+      }
+    },
+    "xlPeriodOut" : {
+      "comment" : "期間出庫",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stock Out"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間出庫"
+          }
+        }
+      }
+    },
+    "xlPrice" : {
+      "comment" : "售價",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Price"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "售價"
+          }
+        }
+      }
+    },
+    "xlProduct" : {
+      "comment" : "商品",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商品"
+          }
+        }
+      }
+    },
+    "xlQRCode" : {
+      "comment" : "收款碼",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment QR"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收款碼"
+          }
+        }
+      }
+    },
+    "xlQuantity" : {
+      "comment" : "數量",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "數量"
+          }
+        }
+      }
+    },
+    "xlRange" : {
+      "comment" : "統計範圍",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Period"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統計範圍"
+          }
+        }
+      }
+    },
+    "xlRank" : {
+      "comment" : "排名",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排名"
+          }
+        }
+      }
+    },
+    "xlRestocked" : {
+      "comment" : "已回流",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Returned"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已回流"
+          }
+        }
+      }
+    },
+    "xlSaleStatus" : {
+      "comment" : "販售狀態",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Availability"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "販售狀態"
+          }
+        }
+      }
+    },
+    "xlShare" : {
+      "comment" : "金額占比",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share of Net"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "金額占比"
+          }
+        }
+      }
+    },
+    "xlSheetBundles" : {
+      "comment" : "套餐／組合（已含於商品）",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets & Combos (in products)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐／組合（已含於商品）"
+          }
+        }
+      }
+    },
+    "xlSheetCategories" : {
+      "comment" : "類別彙總",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categories"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類別彙總"
+          }
+        }
+      }
+    },
+    "xlSheetDaily" : {
+      "comment" : "每日彙總",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日彙總"
+          }
+        }
+      }
+    },
+    "xlSheetHourly" : {
+      "comment" : "時段彙總",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hourly"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時段彙總"
+          }
+        }
+      }
+    },
+    "xlSheetInventory" : {
+      "comment" : "庫存總覽",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stock Overview"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "庫存總覽"
+          }
+        }
+      }
+    },
+    "xlSheetInventoryChanges" : {
+      "comment" : "庫存異動",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stock Changes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "庫存異動"
+          }
+        }
+      }
+    },
+    "xlSheetLines" : {
+      "comment" : "商品明細",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line Items"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商品明細"
+          }
+        }
+      }
+    },
+    "xlSheetMonthly" : {
+      "comment" : "每月彙總",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月彙總"
+          }
+        }
+      }
+    },
+    "xlSheetNotes" : {
+      "comment" : "說明",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說明"
+          }
+        }
+      }
+    },
+    "xlSheetPayments" : {
+      "comment" : "付款方式",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment Methods"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款方式"
+          }
+        }
+      }
+    },
+    "xlSheetProducts" : {
+      "comment" : "商品彙總",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Products"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商品彙總"
+          }
+        }
+      }
+    },
+    "xlSheetSummary" : {
+      "comment" : "摘要",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摘要"
+          }
+        }
+      }
+    },
+    "xlSheetTransactions" : {
+      "comment" : "交易明細",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transactions"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交易明細"
+          }
+        }
+      }
+    },
+    "xlSingle" : {
+      "comment" : "單點",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Single"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單點"
+          }
+        }
+      }
+    },
+    "xlSold" : {
+      "comment" : "賣出",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "賣出"
+          }
+        }
+      }
+    },
+    "xlStatus" : {
+      "comment" : "狀態",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "狀態"
+          }
+        }
+      }
+    },
+    "xlStatusNormal" : {
+      "comment" : "正常",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正常"
+          }
+        }
+      }
+    },
+    "xlStatusVoided" : {
+      "comment" : "作廢",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢"
+          }
+        }
+      }
+    },
+    "xlStock" : {
+      "comment" : "庫存",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stock"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "庫存"
+          }
+        }
+      }
+    },
+    "xlStockLow" : {
+      "comment" : "庫存不足",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low stock"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "庫存不足"
+          }
+        }
+      }
+    },
+    "xlStockNormal" : {
+      "comment" : "庫存正常",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In stock"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "庫存正常"
+          }
+        }
+      }
+    },
+    "xlStockOversold" : {
+      "comment" : "超賣",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超賣"
+          }
+        }
+      }
+    },
+    "xlStockStatus" : {
+      "comment" : "庫存狀態",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stock Status"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "庫存狀態"
+          }
+        }
+      }
+    },
+    "xlSumItemsSold" : {
+      "comment" : "售出商品件數",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Items Sold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "售出商品件數"
+          }
+        }
+      }
+    },
+    "xlSummaryItem" : {
+      "comment" : "項目",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目"
+          }
+        }
+      }
+    },
+    "xlSummaryValue" : {
+      "comment" : "內容",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內容"
+          }
+        }
+      }
+    },
+    "xlSumProductsSold" : {
+      "comment" : "有賣出的商品數",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Products Sold"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有賣出的商品數"
+          }
+        }
+      }
+    },
+    "xlSumTransactionCount" : {
+      "comment" : "交易筆數",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transactions"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交易筆數"
+          }
+        }
+      }
+    },
+    "xlSumUnsold" : {
+      "comment" : "未售出的項目數（含套餐、組合）",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsold Items (incl. sets & combos)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未售出的項目數（含套餐、組合）"
+          }
+        }
+      }
+    },
+    "xlSumVoidCount" : {
+      "comment" : "作廢筆數",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided Transactions"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢筆數"
+          }
+        }
+      }
+    },
+    "xlSumVoidExcluded" : {
+      "comment" : "作廢筆數（未計入以下各分頁）",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided Transactions (excluded below)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢筆數（未計入以下各分頁）"
+          }
+        }
+      }
+    },
+    "xlTotal" : {
+      "comment" : "合計",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合計"
+          }
+        }
+      }
+    },
+    "xlTransactionNumber" : {
+      "comment" : "交易編號",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaction No."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交易編號"
+          }
+        }
+      }
+    },
+    "xlType" : {
+      "comment" : "類型",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類型"
+          }
+        }
+      }
+    },
+    "xlTypeBundle" : {
+      "comment" : "套餐",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套餐"
+          }
+        }
+      }
+    },
+    "xlTypeCombo" : {
+      "comment" : "組合",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combo"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合"
+          }
+        }
+      }
+    },
+    "xlTypeSingle" : {
+      "comment" : "單點",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Single"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單點"
+          }
+        }
+      }
+    },
+    "xlUnavailable" : {
+      "comment" : "已下架",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下架"
+          }
+        }
+      }
+    },
+    "xlUnit" : {
+      "comment" : "單位",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unit"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單位"
+          }
+        }
+      }
+    },
+    "xlUnitCombo" : {
+      "comment" : "組",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "combos"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組"
+          }
+        }
+      }
+    },
+    "xlUnitPrice" : {
+      "comment" : "單價",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unit Price"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單價"
+          }
+        }
+      }
+    },
+    "xlUnitSet" : {
+      "comment" : "份",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sets"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "份"
+          }
+        }
+      }
+    },
+    "xlVoidAmount" : {
+      "comment" : "作廢金額",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided Amount"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢金額"
+          }
+        }
+      }
+    },
+    "xlVoidCount" : {
+      "comment" : "作廢筆數",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided Count"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢筆數"
+          }
+        }
+      }
+    },
+    "xlVoidDevice" : {
+      "comment" : "作廢裝置",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided On Device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢裝置"
+          }
+        }
+      }
+    },
+    "xlVoidNote" : {
+      "comment" : "作廢備註",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Void Note"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢備註"
+          }
+        }
+      }
+    },
+    "xlVoidReason" : {
+      "comment" : "作廢原因",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Void Reason"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢原因"
+          }
+        }
+      }
+    },
+    "xlVoidTime" : {
+      "comment" : "作廢時間",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided At"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢時間"
+          }
+        }
+      }
+    },
+    "xlWeekday" : {
+      "comment" : "星期",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekday"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星期"
+          }
+        }
+      }
+    },
+    "xlWeekday1" : {
+      "comment" : "星期日",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sun"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星期日"
+          }
+        }
+      }
+    },
+    "xlWeekday2" : {
+      "comment" : "星期一",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星期一"
+          }
+        }
+      }
+    },
+    "xlWeekday3" : {
+      "comment" : "星期二",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tue"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星期二"
+          }
+        }
+      }
+    },
+    "xlWeekday4" : {
+      "comment" : "星期三",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星期三"
+          }
+        }
+      }
+    },
+    "xlWeekday5" : {
+      "comment" : "星期四",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thu"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星期四"
+          }
+        }
+      }
+    },
+    "xlWeekday6" : {
+      "comment" : "星期五",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fri"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星期五"
+          }
+        }
+      }
+    },
+    "xlWeekday7" : {
+      "comment" : "星期六",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sat"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星期六"
+          }
+        }
+      }
+    },
+    "xlYes" : {
+      "comment" : "是",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是"
           }
         }
       }

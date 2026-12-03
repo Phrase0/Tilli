@@ -447,6 +447,8 @@ struct SalesAnalyticsView: View {
                         .padding(.horizontal, DesignSystem.Spacing.xs)
                         .background(viewModel.selectedHour == row.hour ? DesignSystem.ColorToken.quietFill : Color.clear)
                         .cornerRadius(DesignSystem.Radius.sm)
+                        .contentShape(Rectangle())
+                        .onTapGesture { viewModel.selectHour(row.hour) }
                         .id(row.hour)
                     }
                 }

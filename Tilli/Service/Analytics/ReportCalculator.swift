@@ -21,18 +21,21 @@ enum ReportCalculator {
         let valid = input.transactions.filter { !input.voidIndex.isVoided($0.id) }
         let voids = input.transactions.filter { input.voidIndex.isVoided($0.id) }
 
+        let daily = dailyRows(valid: valid, voids: voids)
+        let hourly = hourlyRows(valid)
+
         return SalesReport(
             net: sumAmount(valid),
             count: valid.count,
             voidCount: voids.count,
             voidAmount: sumAmount(voids),
             payments: paymentRows(valid, qrCodes: input.qrCodes),
-            daily: dailyRows(valid: valid, voids: voids),
+            daily: daily,
             dailySeries: dailySeries(valid, range: input.range),
-            monthly: monthlyRows(dailyRows(valid: valid, voids: voids)),
-            hourly: hourlyRows(valid),
-            peakHour: peak(of: hourlyRows(valid)),
-            bestDay: bestDay(of: dailyRows(valid: valid, voids: voids))
+            monthly: monthlyRows(daily),
+            hourly: hourly,
+            peakHour: peak(of: hourly),
+            bestDay: bestDay(of: daily)
         )
     }
 
