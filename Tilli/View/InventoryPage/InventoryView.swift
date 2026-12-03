@@ -139,6 +139,12 @@ struct InventoryView: View {
             // 報表已成功匯出
             Text("inventoryChangeExportSuccessMessage")
         }
+        .alert("exportFailedTitle", isPresented: $viewModel.showingExportFailed) {
+            Button("commonConfirm") { }
+        } message: {
+            // 無法產生 Excel 檔案，請再試一次
+            Text("exportFailedMessage")
+        }
         .alert(isPresented: $viewModel.showAlert) {
             viewModel.createAlert()
         }

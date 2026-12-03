@@ -213,64 +213,25 @@ struct EventWorkspaceView: View {
         .accessibilityLabel(Text("inventoryReorderButton"))
     }
 
-    // MARK: - 管理商品：匯出 Menu
+    // MARK: - 管理商品：匯出 Excel
 
-    @ViewBuilder
     private var inventoryExportMenu: some View {
-        Menu {
-            Button {
-                inventoryVM.prepareExport(type: .all)
-                inventoryShowShareSheet = true
-            } label: {
-                // 全部匯出
-                Label("inventoryChangeExportAll", systemImage: "square.and.arrow.up.on.square")
-            }
-
-            Divider()
-
-            Button {
-                inventoryVM.prepareExport(type: .summary)
-                inventoryShowShareSheet = true
-            } label: {
-                // 庫存總覽
-                Label("inventoryChangeExportSummary", systemImage: "list.bullet.rectangle")
-            }
-
-            Button {
-                inventoryVM.prepareExport(type: .detail)
-                inventoryShowShareSheet = true
-            } label: {
-                // 庫存異動明細
-                Label("inventoryChangeExportDetail", systemImage: "clock.arrow.circlepath")
-            }
+        Button {
+            if inventoryVM.prepareExport() { inventoryShowShareSheet = true }
         } label: {
             Image(systemName: "square.and.arrow.up")
                 .foregroundColor(inventoryVM.isExportDisabled ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
         }
         .disabled(inventoryVM.isExportDisabled)
+        // 匯出 Excel
+        .accessibilityLabel(Text("exportExcel"))
     }
 
-    // MARK: - 查看分析：匯出 Menu
+    // MARK: - 查看分析：匯出 Excel（三個分頁各自匯出對應的檔案）
 
-    @ViewBuilder
     private var reportsExportMenu: some View {
-        Menu {
-            switch reportsVM.selectedTab {
-            case .transactions:
-                Button {
-                    reportsVM.prepareExport(type: .transactionDetail)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 交易明細
-                    Label("reportsExportTransactionDetail", systemImage: "list.clipboard")
-                }
-
-            case .performance:
-                EmptyView()
-
-            case .analytics:
-                EmptyView()
-            }
+        Button {
+            if reportsVM.prepareExport() { reportsShowingShareSheet = true }
         } label: {
             Image(systemName: "square.and.arrow.up")
                 .foregroundColor(
@@ -280,5 +241,7 @@ struct EventWorkspaceView: View {
                 )
         }
         .disabled(reportsVM.isCurrentTabExportDisabled())
+        // 匯出 Excel
+        .accessibilityLabel(Text("exportExcel"))
     }
 }

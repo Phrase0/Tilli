@@ -163,18 +163,6 @@ struct ReportTimeRange: Equatable {
         }
     }
 
-    /// CSV 報表用的日期範圍文字（格式：2025-12-22 或 2025-12-01 ~ 2025-12-30）
-    var csvDateRangeText: String {
-        let startStr = DateFormatter.isoDate.string(from: actualStart)
-        let endStr = DateFormatter.isoDate.string(from: actualEnd)
-
-        if dayCount == 1 {
-            return startStr
-        } else {
-            return "\(startStr) ~ \(endStr)"
-        }
-    }
-
     // MARK: - 驗證
 
     /// 驗證自訂日期範圍是否合法

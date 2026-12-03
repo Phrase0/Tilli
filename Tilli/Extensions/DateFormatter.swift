@@ -25,13 +25,6 @@ extension DateFormatter {
         return formatter
     }()
 
-    /// ISO 日期：yyyy-MM-dd（例：2026-01-04）- 用於 CSV
-    static let isoDate: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
-
     // MARK: - 帶星期的日期格式
 
     /// 日期帶星期（根據系統語言）

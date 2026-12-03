@@ -2,8 +2,7 @@
 //  TransactionHistoryVoidTests.swift
 //  TilliTests
 //
-//  交易紀錄列表保留作廢交易，但每日合計、筆數與交易 CSV 只算有效交易；
-//  庫存異動 CSV 的交易編號欄對銷售出庫與作廢回流都有值。
+//  交易紀錄列表保留作廢交易，但每日合計與筆數只算有效交易。
 //
 
 import XCTest
@@ -132,46 +131,5 @@ final class TransactionHistoryVoidTests: XCTestCase {
         XCTAssertEqual(group.transactions.count, 1)
         XCTAssertEqual(group.totalAmount, 0)
         XCTAssertEqual(group.count, 0)
-    }
-
-    func testTransactionCSVExcludesVoided() throws {
-        let keptId = try addTransaction(price: 100, voided: false)
-        let voidedId = try addTransaction(price: 200, voided: true)
-
-        let csv = loadedViewModel().generateCSVContent()
-
-        XCTAssertTrue(csv.contains(TransactionModel.displayNumber(for: keptId)))
-        XCTAssertFalse(csv.contains(TransactionModel.displayNumber(for: voidedId)))
-    }
-
-    func testInventoryCSVShowsTransactionNumberForVoidRestock() throws {
-        let salesTxId = UUID()
-        let restockTxId = UUID()
-        let manualTxId = UUID()
-        let event = try fetchEventEntity()
-        let product = try XCTUnwrap(try context.fetch(CDProductEntity.fetchRequest()).first)
-
-        func addChange(_ reason: InventoryChangeReason, transactionId: UUID?, amount: Int) {
-            let model = InventoryChangeModel(productId: productId, change: amount, reason: reason,
-                                             transactionId: transactionId, timestamp: Date())
-            let entity = CDInventoryChangeEntity(context: context)
-            entity.update(from: model, context: context)
-            entity.eventId = eventId
-            entity.event = event
-            entity.product = product
-        }
-        addChange(.salesOut, transactionId: salesTxId, amount: -1)
-        addChange(.voidRestock, transactionId: restockTxId, amount: 1)
-        addChange(.adjustment, transactionId: manualTxId, amount: 2)
-        try context.save()
-
-        let dataSource = makeDataSource()
-        let viewModel = InventoryViewModel(dataSource: dataSource)
-        viewModel.loadData()
-        let csv = viewModel.generateInventoryDetailCSV()
-
-        XCTAssertTrue(csv.contains(TransactionModel.displayNumber(for: salesTxId)))
-        XCTAssertTrue(csv.contains(TransactionModel.displayNumber(for: restockTxId)))
-        XCTAssertFalse(csv.contains(TransactionModel.displayNumber(for: manualTxId)))
     }
 }

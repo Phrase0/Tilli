@@ -90,6 +90,12 @@ struct ReportsView: View {
         } message: {
             Text("reportsExportSuccessMessage")
         }
+        .alert("exportFailedTitle", isPresented: $viewModel.showingExportFailed) {
+            Button("commonConfirm") { }
+        } message: {
+            // 無法產生 Excel 檔案，請再試一次
+            Text("exportFailedMessage")
+        }
     }
 
     // MARK: - Segmented Control

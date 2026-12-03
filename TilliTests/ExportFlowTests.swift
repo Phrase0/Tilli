@@ -1,0 +1,147 @@
+//
+//  ExportFlowTests.swift
+//  TilliTests
+//
+//  匯出接線：報表頁三個分頁各自匯出對應的 Excel、管理商品頁匯出庫存 Excel，
+//  範圍用目前選的時間範圍，沒資料時停用。
+//
+
+import XCTest
+import CoreData
+@testable import Tilli
+
+@MainActor
+final class ExportFlowTests: XCTestCase {
+
+    private var container: NSPersistentContainer!
+    private var dataSource: EventDataSource!
+    private var eventId: UUID!
+    private let calendar = Calendar.current
+    private lazy var today = calendar.startOfDay(for: Date())
+
+    override func setUp() async throws {
+        try await super.setUp()
+        container = TestStore.makeInMemoryContainer()
+        let context = container.viewContext
+        let event = CDEventEntity(context: context)
+        eventId = UUID()
+        event.id = eventId
+        event.title = "週末市集"
+        event.startDate = calendar.date(byAdding: .day, value: -2, to: today)!
+        event.endDate = today
+        event.createdAt = event.startDate
+        event.currency = "TWD"
+        event.dateType = EventDateType.multi.rawValue
+        let category = CDCategoryEntity(context: context)
+        category.id = UUID(); category.name = "甜點"; category.isDisabled = false; category.sortOrder = 0; category.event = event
+        let product = CDProductEntity(context: context)
+        product.id = UUID(); product.eventId = eventId; product.name = "大福"; product.price = NSDecimalNumber(value: 60)
+        product.stock = 10; product.categoryId = category.id; product.isDisabled = false; product.sortOrder = 0
+        product.createdAt = Date(); product.category = category
+        for offset in [-2, -1] {
+            let transaction = CDTransactionEntity(context: context)
+            transaction.id = UUID(); transaction.eventId = eventId; transaction.eventTitle = "週末市集"; transaction.currency = "TWD"
+            transaction.totalAmount = NSDecimalNumber(value: 60); transaction.paymentMethod = PaymentMethod.cash.rawValue
+            transaction.timestamp = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: calendar.date(byAdding: .day, value: offset, to: today)!)!
+            transaction.items = [.mock(productId: product.id, name: "大福", price: 60, categoryId: category.id, category: "甜點")]
+            transaction.event = event
+        }
+        try context.save()
+
+        let model = EventRepository(container: container).fetchEvent(by: eventId)!
+        dataSource = EventDataSource(event: model)
+        dataSource.attach(
+            eventRepository: EventRepository(container: container),
+            productRepository: ProductRepository(container: container),
+            transactionRepository: TransactionRepository(container: container),
+            inventoryChangeRepository: InventoryChangeRepository(container: container),
+            qrCodeRepository: QRCodeRepository(container: container)
+        )
+    }
+
+    override func tearDown() async throws {
+        dataSource = nil
+        container = nil
+        try await super.tearDown()
+    }
+
+    private func exportedFile(of vm: ReportsViewModel) throws -> (url: URL, reader: XLSXTestReader) {
+        XCTAssertTrue(vm.prepareExport())
+        let url = try XCTUnwrap(vm.currentShareItems.first as? URL)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return (url, try XLSXTestReader(data: Data(contentsOf: url)))
+    }
+
+    func testEachReportTabExportsItsOwnWorkbook() throws {
+        let vm = ReportsViewModel(dataSource: dataSource)
+        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
+
+        let expected: [(ReportsTab, String, [String])] = [
+            (.transactions, "xlFileTransactions", ["xlSheetSummary", "xlSheetTransactions", "xlSheetLines", "xlSheetNotes"]),
+            (.performance, "xlFileProducts", ["xlSheetSummary", "xlSheetProducts", "xlSheetBundles", "xlSheetCategories", "xlSheetNotes"]),
+            (.analytics, "xlFileSales", ["xlSheetSummary", "xlSheetPayments", "xlSheetDaily", "xlSheetHourly", "xlSheetNotes"])
+        ]
+        for (tab, label, sheets) in expected {
+            vm.selectedTab = tab
+            let file = try exportedFile(of: vm)
+            XCTAssertEqual(file.url.pathExtension, "xlsx")
+            XCTAssertTrue(file.url.lastPathComponent.hasPrefix(String.localized(String.LocalizationValue(label))), file.url.lastPathComponent)
+            XCTAssertEqual(file.reader.sheetNames(), sheets.map { String.localized(String.LocalizationValue($0)) }, label)
+        }
+    }
+
+    func testExportUsesTheSelectedTimeRange() throws {
+        let vm = ReportsViewModel(dataSource: dataSource)
+        var range = ReportTimeRange(event: dataSource.event, type: .custom)
+        range.customStart = calendar.date(byAdding: .day, value: -1, to: today)!
+        range.customEnd = calendar.date(byAdding: .day, value: -1, to: today)!
+        vm.reloadAllData(timeRange: range)
+        vm.selectedTab = .analytics
+
+        let file = try exportedFile(of: vm)
+        let summary = file.reader.cells(sheet: 0)
+
+        XCTAssertEqual(summary["B3"]?.text, DateFormatter.standardDate.string(from: range.actualStart), "選單日就只寫一個日期")
+        XCTAssertTrue(file.url.lastPathComponent.hasSuffix("_\(compact(range.actualStart)).xlsx"), file.url.lastPathComponent)
+    }
+
+    func testExportDisabledOnlyWhenTheTabHasNothingToExport() {
+        let vm = ReportsViewModel(dataSource: dataSource)
+        var longAgo = ReportTimeRange(event: dataSource.event, type: .custom)
+        longAgo.customStart = Date(timeIntervalSince1970: 0)
+        longAgo.customEnd = Date(timeIntervalSince1970: 1)
+        vm.reloadAllData(timeRange: longAgo)
+
+        for tab in ReportsTab.allCases {
+            vm.selectedTab = tab
+            XCTAssertTrue(vm.isCurrentTabExportDisabled(), "\(tab)")
+        }
+        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
+        for tab in ReportsTab.allCases {
+            vm.selectedTab = tab
+            XCTAssertFalse(vm.isCurrentTabExportDisabled(), "\(tab)")
+        }
+    }
+
+    func testInventoryPrepareExportProducesInventoryWorkbook() throws {
+        let vm = InventoryViewModel(dataSource: dataSource)
+        vm.loadData()
+
+        XCTAssertFalse(vm.isExportDisabled)
+        XCTAssertTrue(vm.prepareExport())
+        let url = try XCTUnwrap(vm.currentShareItems.first as? URL)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let reader = try XLSXTestReader(data: Data(contentsOf: url))
+
+        XCTAssertTrue(url.lastPathComponent.hasPrefix(String.localized("xlFileInventory")), url.lastPathComponent)
+        XCTAssertEqual(reader.sheetNames(), [String.localized("xlSheetInventory"), String.localized("xlSheetInventoryChanges"), String.localized("xlSheetNotes")])
+        XCTAssertEqual(vm.currentShareItems.count, 1)
+    }
+
+    private func compact(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd"
+        return formatter.string(from: date)
+    }
+}

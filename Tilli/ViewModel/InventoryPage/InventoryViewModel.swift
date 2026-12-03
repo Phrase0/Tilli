@@ -36,13 +36,6 @@ struct InventoryProductItem: Identifiable {
     }
 }
 
-/// 庫存匯出類型
-enum InventoryExportType {
-    case all       // 全部匯出
-    case summary   // 庫存總覽
-    case detail    // 庫存異動明細
-}
-
 /// 管理商品頁的一個區塊（chip 列與清單共用）
 enum InventorySectionID: Hashable {
     case comboBundles
@@ -61,7 +54,7 @@ class InventoryViewModel: ObservableObject {
     private var importObserver: AnyCancellable?
 
     // MARK: - Export Properties
-    @Published var selectedExportType: InventoryExportType = .all
+    @Published var showingExportFailed = false
     @Published var showingExportAlert = false
     @Published var currentShareItems: [Any] = []
 
@@ -208,197 +201,25 @@ class InventoryViewModel: ObservableObject {
         return inStock + outOfStock
     }
 
-    // MARK: - CSV 匯出
-
-    /// 生成庫存總覽 CSV
-    func generateInventorySummaryCSV() -> String {
-        let currencyCode = event.currency
-        let currency = Currency(rawValue: currencyCode) ?? .twd
-        var csvContent = ""
-
-        // 庫存總覽
-        let csvTitle = String.localized("csvInventorySummaryTitle")
-        csvContent += "\(csvTitle)_\(event.title), \(selectedTimeRange.csvDateRangeText)\n"
-        csvContent += "\n"
-
-        // 商品名稱,類別,單價,現有庫存,庫存狀態,狀態,期間入庫,期間出庫,淨異動
-        let h1 = String.localized("csvProductName")
-        let h2 = String.localized("csvCategory")
-        let h3 = String.localized("csvUnitPrice \(currencyCode)")
-        let h4 = String.localized("csvCurrentStock")
-        let h5 = String.localized("csvStockStatus")
-        let h6 = String.localized("csvStatus")
-        let h7 = String.localized("csvPeriodIn")
-        let h8 = String.localized("csvPeriodOut")
-        let h9 = String.localized("csvNetChange")
-        csvContent += "\(h1),\(h2),\(h3),\(h4),\(h5),\(h6),\(h7),\(h8),\(h9)\n"
-
-        let dateInterval = selectedTimeRange.dateInterval
-
-        let allItems = inventoryItems
-
-        for item in allItems {
-            let productName = CSVExporter.escape(item.product.name)
-            let categoryName = CSVExporter.escape(getCategoryName(for: item.product.categoryId))
-            let unitPrice = MoneyHelper.toDisplayString(item.product.price, currency: currency)
-            let currentStock = "\(item.currentStock)"
-            // 庫存不足 / 庫存正常
-            let stockStatus = item.isOversold
-                ? String.localized("csvOversold")
-                : (item.isLowStock ? String.localized("csvLowStock") : String.localized("csvInStock"))
-            // 已下架 / 銷售中
-            let productStatus = item.product.isDisabled ? String.localized("csvDisabled") : String.localized("csvActive")
-
-            // 計算期間內的入庫和出庫
-            let periodChanges = item.changes.filter { dateInterval.containsHalfOpen($0.timestamp) }
-            let periodIn = periodChanges.filter { $0.change > 0 }.reduce(0) { $0 + $1.change }
-            let periodOut = periodChanges.filter { $0.change < 0 }.reduce(0) { $0 + abs($1.change) }
-            let netChange = periodIn - periodOut
-
-            let periodInText = periodIn > 0 ? "+\(periodIn)" : "0"
-            let periodOutText = periodOut > 0 ? "-\(periodOut)" : "0"
-            let netChangeText = netChange >= 0 ? "+\(netChange)" : "\(netChange)"
-
-            let row = "\(productName),\(categoryName),\(unitPrice),\(currentStock),\(stockStatus),\(productStatus),\(periodInText),\(periodOutText),\(netChangeText)\n"
-            csvContent += row
-        }
-
-        return csvContent
-    }
-
-    /// 生成庫存異動明細 CSV
-    func generateInventoryDetailCSV() -> String {
-        var csvContent = ""
-
-        // 庫存異動明細
-        let csvTitle = String.localized("csvInventoryDetailTitle")
-        csvContent += "\(csvTitle)_\(event.title), \(selectedTimeRange.csvDateRangeText)\n"
-        csvContent += "\n"
-
-        // 交易編號,日期時間,商品名稱,類別,狀態,異動原因,異動數量,變動後庫存
-        let h1 = String.localized("csvTransactionId")
-        let h2 = String.localized("csvDateTime")
-        let h3 = String.localized("csvProductName")
-        let h4 = String.localized("csvCategory")
-        let h5 = String.localized("csvStatus")
-        let h6 = String.localized("csvChangeReason")
-        let h7 = String.localized("csvChangeQuantity")
-        let h8 = String.localized("csvAfterStock")
-        csvContent += "\(h1),\(h2),\(h3),\(h4),\(h5),\(h6),\(h7),\(h8)\n"
-
-        let dateInterval = selectedTimeRange.dateInterval
-
-        // 合併啟用和下架商品
-        let allItems = inventoryItems
-
-        // 預先計算每個商品每筆異動的「變動後庫存」
-        var afterStockMap: [UUID: Int] = [:]  // changeId -> afterStock
-
-        for item in allItems {
-            // 取得該商品的所有異動紀錄（按時間升序排列）
-            let sortedChanges = item.changes.sorted { $0.timestamp < $1.timestamp }
-
-            // 計算所有異動的淨變化
-            let totalChange = sortedChanges.reduce(0) { $0 + $1.change }
-
-            // 推算最早異動前的庫存
-            let stockBeforeAll = item.currentStock - totalChange
-
-            // 依序計算每筆異動後的庫存
-            var runningStock = stockBeforeAll
-            for change in sortedChanges {
-                runningStock += change.change
-                afterStockMap[change.id] = runningStock
-            }
-        }
-
-        // 收集所有期間內的異動紀錄
-        var allChanges: [(change: InventoryChangeModel, product: ProductModel)] = []
-
-        for item in allItems {
-            let periodChanges = item.changes.filter { dateInterval.containsHalfOpen($0.timestamp) }
-            for change in periodChanges {
-                allChanges.append((change: change, product: item.product))
-            }
-        }
-
-        // 按時間降序排列（最新的在最上面）
-        allChanges.sort { $0.change.timestamp > $1.change.timestamp }
-
-        // 建立 CSV 行
-        for entry in allChanges {
-            let change = entry.change
-            let product = entry.product
-
-            // 交易編號（銷售出庫與作廢回流有值）
-            let transactionIdText: String
-            if change.reason == .salesOut || change.reason == .voidRestock, let txId = change.transactionId {
-                transactionIdText = TransactionModel.displayNumber(for: txId)
-            } else {
-                transactionIdText = "-"
-            }
-
-            let dateTime = DateFormatter.dateTime.string(from: change.timestamp)
-            let productName = CSVExporter.escape(product.name)
-            let categoryName = CSVExporter.escape(getCategoryName(for: product.categoryId))
-            // 已下架 / 銷售中
-            let productStatus = product.isDisabled ? String.localized("csvDisabled") : String.localized("csvActive")
-            let reasonName = CSVExporter.escape(change.displayReasonName)
-            let changeText = change.change >= 0 ? "+\(change.change)" : "\(change.change)"
-            let afterStock = afterStockMap[change.id].map { String($0) } ?? "-"
-
-            let row = "\(transactionIdText),\(dateTime),\(productName),\(categoryName),\(productStatus),\(reasonName),\(changeText),\(afterStock)\n"
-            csvContent += row
-        }
-
-        return csvContent
-    }
-
-    /// 建立庫存總覽 CSV 檔案 URL
-    func createInventorySummaryCSVFileURL() -> URL {
-        // 庫存總覽
-        return CSVExporter.write(
-            content: generateInventorySummaryCSV(),
-            label: String.localized("csvFileInventorySummary"),
-            eventTitle: event.title
-        )
-    }
-
-    /// 建立庫存異動明細 CSV 檔案 URL
-    func createInventoryDetailCSVFileURL() -> URL {
-        // 庫存異動明細
-        return CSVExporter.write(
-            content: generateInventoryDetailCSV(),
-            label: String.localized("csvFileInventoryDetail"),
-            eventTitle: event.title
-        )
-    }
-
-    /// 取得類別名稱（從共用資料源的 categories 查）
-    private func getCategoryName(for categoryId: UUID) -> String {
-        dataSource.categoryName(for: categoryId)
-    }
-
     // MARK: - Export Management
 
-    /// 準備匯出（設定類型並生成 share items）
-    func prepareExport(type: InventoryExportType) {
-        selectedExportType = type
-        currentShareItems = getShareItems(for: type)
-    }
-
-    /// 根據匯出類型取得 share items
-    func getShareItems(for type: InventoryExportType) -> [Any] {
-        switch type {
-        case .all:
-            return [
-                createInventorySummaryCSVFileURL(),
-                createInventoryDetailCSVFileURL()
-            ]
-        case .summary:
-            return [createInventorySummaryCSVFileURL()]
-        case .detail:
-            return [createInventoryDetailCSVFileURL()]
+    /// 產生庫存 Excel，檔案網址放進 `currentShareItems`；時間範圍用這一頁自己選的。
+    /// 失敗時不分享、顯示失敗提示，回傳 false。
+    @discardableResult
+    func prepareExport() -> Bool {
+        let exported = ReportWorkbooks.inventory(
+            items: inventoryItems,
+            categories: dataSource.categories,
+            voidIndex: dataSource.voidIndex,
+            context: WorkbookContext(event: event, range: selectedTimeRange)
+        )
+        do {
+            currentShareItems = [try XLSXWriter.write(exported.workbook, fileName: exported.fileName)]
+            return true
+        } catch {
+            currentShareItems = []
+            showingExportFailed = true
+            return false
         }
     }
 

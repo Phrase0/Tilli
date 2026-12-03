@@ -218,68 +218,6 @@ class TransactionHistoryViewModel: ObservableObject {
         expandedDailyGroupIds = Set(groupedTransactions.map { $0.date })
     }
     
-    func generateCSVContent() -> String {
-        let currencyCode = event.currency
-        let currency = Currency(rawValue: currencyCode) ?? .twd
-        var csvContent = ""
-
-        // 交易明細
-        let csvTitle = String.localized("csvTransactionTitle")
-        if let timeRange = currentTimeRange {
-            csvContent += "\(csvTitle)_\(event.title), \(timeRange.csvDateRangeText)\n"
-        } else {
-            csvContent += "\(csvTitle)_\(event.title)\n"
-        }
-        csvContent += "\n"
-
-        // 交易編號,日期時間,支付方式,商品名稱,類別,單價,數量,小計,整單折扣,總金額,是否補登
-        let h1 = String.localized("csvTransactionId")
-        let h2 = String.localized("csvDateTime")
-        let h3 = String.localized("csvPaymentMethod")
-        let h4 = String.localized("csvProductName")
-        let h5 = String.localized("csvCategory")
-        let h6 = String.localized("csvUnitPrice \(currencyCode)")
-        let h7 = String.localized("csvQuantity")
-        let h8 = String.localized("csvSubtotal \(currencyCode)")
-        let h9 = String.localized("csvOrderDiscount")
-        let h10 = String.localized("csvTotalAmount \(currencyCode)")
-        let h11 = String.localized("csvBackdated")
-        csvContent += "\(h1),\(h2),\(h3),\(h4),\(h5),\(h6),\(h7),\(h8),\(h9),\(h10),\(h11)\n"
-
-        for transaction in dataSource.voidIndex.effective(transactions).sorted(by: { $0.displayDate > $1.displayDate }) {
-            let transactionId = transaction.displayNumber
-            let dateTime = DateFormatter.dateTime.string(from: transaction.displayDate)
-            let paymentMethod = transaction.paymentMethod.displayName
-            let totalAmount = MoneyHelper.toDisplayString(transaction.totalAmount, currency: currency)
-
-            let transactionDiscount = DiscountCalculator.deductionText(for: transaction) ?? "-"
-
-            for item in transaction.items {
-                let productName = CSVExporter.escape(item.name)
-                let category = CSVExporter.escape(item.category)
-                let unitPrice = MoneyHelper.toDisplayString(item.price, currency: currency)
-                let quantity = "\(item.quantity)"
-                let subtotal = MoneyHelper.toDisplayString(item.total, currency: currency)
-                // 是
-                let isBackdated = transaction.isBackdated ? String.localized("csvYes") : "-"
-
-                let row = "\(transactionId),\(dateTime),\(paymentMethod),\(productName),\(category),\(unitPrice),\(quantity),\(subtotal),\(transactionDiscount),\(totalAmount),\(isBackdated)\n"
-                csvContent += row
-            }
-        }
-
-        return csvContent
-    }
-
-    func createTempCSVFileURL() -> URL {
-        // 交易明細
-        return CSVExporter.write(
-            content: generateCSVContent(),
-            label: String.localized("csvFileTransactionDetail"),
-            eventTitle: event.title
-        )
-    }
-
     // MARK: - 交易明細
 
     /// 明細頁與卡片共用的還原結果（只讀交易快照）

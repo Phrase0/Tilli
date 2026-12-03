@@ -14,10 +14,6 @@ enum ReportsTab: Int, CaseIterable {
     case analytics = 2
 }
 
-enum ReportExportType {
-    case transactionDetail
-}
-
 @MainActor
 class ReportsViewModel: ObservableObject {
 
@@ -37,6 +33,7 @@ class ReportsViewModel: ObservableObject {
     @Published var selectedTab: ReportsTab = .transactions
     @Published var currentShareItems: [Any] = []
     @Published var showingExportSuccessAlert = false
+    @Published var showingExportFailed = false
 
     init(dataSource: EventDataSource) {
         self.dataSource = dataSource
@@ -82,14 +79,34 @@ class ReportsViewModel: ObservableObject {
         showingExportSuccessAlert = true
     }
 
-    func prepareExport(type: ReportExportType) {
-        currentShareItems = getShareItems(for: type)
-    }
-
-    private func getShareItems(for type: ReportExportType) -> [Any] {
-        switch type {
-        case .transactionDetail:
-            return [transactionViewModel.createTempCSVFileURL()]
+    /// 依目前的分頁產生對應的 Excel，檔案網址放進 `currentShareItems`。
+    /// 失敗時不分享、顯示失敗提示，回傳 false。
+    @discardableResult
+    func prepareExport() -> Bool {
+        let range = currentTimeRange ?? ReportTimeRange(event: dataSource.event, type: .all)
+        let input = ReportInput(
+            event: dataSource.event,
+            products: dataSource.products,
+            categories: dataSource.categories,
+            transactions: dataSource.allTransactions(in: range.dateInterval),
+            voidIndex: dataSource.voidIndex,
+            qrCodes: dataSource.qrCodes,
+            range: range
+        )
+        let context = WorkbookContext(event: dataSource.event, range: range)
+        let exported: ExportedWorkbook
+        switch selectedTab {
+        case .transactions: exported = ReportWorkbooks.transactions(input, context: context)
+        case .performance: exported = ReportWorkbooks.products(input, context: context)
+        case .analytics: exported = ReportWorkbooks.sales(input, context: context)
+        }
+        do {
+            currentShareItems = [try XLSXWriter.write(exported.workbook, fileName: exported.fileName)]
+            return true
+        } catch {
+            currentShareItems = []
+            showingExportFailed = true
+            return false
         }
     }
 }
