@@ -1,6 +1,57 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
+    "transactionFilterVoided" : {
+      "comment" : "已作廢",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voided"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已作廢"
+          }
+        }
+      }
+    },
+    "transactionDailyVoidedCount %lld" : {
+      "comment" : "作廢 %lld 筆",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld voided"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作廢 %lld 筆"
+          }
+        }
+      }
+    },
+    "transactionBackdatedTag" : {
+      "comment" : "補記帳",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backdated"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "補記帳"
+          }
+        }
+      }
+    },
     "reportMetricQuantity" : {
       "comment" : "數量",
       "localizations" : {

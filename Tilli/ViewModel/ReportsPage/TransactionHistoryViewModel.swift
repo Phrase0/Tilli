@@ -15,26 +15,15 @@ enum TransactionSortType {
     case amount  // 按金額（打平列表）
 }
 
-// MARK: - 支付方式篩選
+// MARK: - 篩選
 
-enum PaymentMethodFilter {
-    case all        // 全部
-    case cash       // 現金
-    case ePayment   // 電子支付
-
-    var label: String {
-        switch self {
-        case .all:
-            // 全部
-            return String.localized("transactionFilterAll")
-        case .cash:
-            // 現金
-            return String.localized("transactionFilterCash")
-        case .ePayment:
-            // 電子支付
-            return String.localized("transactionFilterEPayment")
-        }
-    }
+/// 交易明細的篩選：全部、現金、電子支付、單一收款碼（按收款碼 id，改名前後是同一個）、已作廢
+enum TransactionFilter: Hashable {
+    case all
+    case cash
+    case ePayment
+    case qrCode(UUID)
+    case voided
 }
 
 @MainActor
@@ -56,20 +45,51 @@ class TransactionHistoryViewModel: ObservableObject {
     @Published var sortAscending: Bool = false  // false = 降序（新→舊 / 高→低）
 
     // 篩選狀態
-    @Published var paymentFilter: PaymentMethodFilter = .all
+    @Published var filter: TransactionFilter = .all
 
     // MARK: - 篩選後的交易（用於金額排序的打平列表）
 
-    /// 篩選後的交易列表
+    /// 篩選後的交易列表。除了「已作廢」，其他篩選仍列出作廢交易（卡片變淡）。
     var filteredTransactions: [TransactionModel] {
-        switch paymentFilter {
+        switch filter {
         case .all:
             return transactions
         case .cash:
             return transactions.filter { $0.paymentMethod == .cash }
         case .ePayment:
             return transactions.filter { $0.paymentMethod == .ePayment }
+        case .qrCode(let id):
+            return transactions.filter { $0.paymentQRCodeId == id }
+        case .voided:
+            return transactions.filter { isVoided($0) }
         }
+    }
+
+    /// 篩選選單的選項：全部、現金、電子支付、本場次出現過的各收款碼、已作廢。
+    /// 收款碼依 id 合併，名稱用目前的（找不到用最近一筆交易記下的名稱）。
+    var filterOptions: [(filter: TransactionFilter, title: String)] {
+        var options: [(filter: TransactionFilter, title: String)] = [
+            (.all, String.localized("transactionFilterAll")),
+            (.cash, String.localized("transactionFilterCash")),
+            (.ePayment, String.localized("transactionFilterEPayment"))
+        ]
+        let used = dataSource.allTransactions.filter { $0.paymentQRCodeId != nil }
+        let usedIds = Set(used.compactMap(\.paymentQRCodeId))
+        let ordered = dataSource.qrCodes.map(\.id).filter { usedIds.contains($0) }
+            + usedIds.filter { id in !dataSource.qrCodes.contains { $0.id == id } }.sorted { $0.uuidString < $1.uuidString }
+        for id in ordered {
+            let snapshot = used.filter { $0.paymentQRCodeId == id }
+                .max { $0.displayDate < $1.displayDate }?.paymentQRCodeName
+            let title = dataSource.qrCodeName(for: id) ?? snapshot ?? String.localized("reportQRCodeUnrecorded")
+            options.append((.qrCode(id), title))
+        }
+        options.append((.voided, String.localized("transactionFilterVoided")))
+        return options
+    }
+
+    /// 目前篩選的名稱（顯示在篩選按鈕上）
+    var filterTitle: String {
+        filterOptions.first { $0.filter == filter }?.title ?? String.localized("transactionFilterAll")
     }
 
     /// 金額排序時使用的打平列表
@@ -116,7 +136,28 @@ class TransactionHistoryViewModel: ObservableObject {
 
     /// 是否有套用篩選（用於顯示篩選狀態）
     var hasActiveFilter: Bool {
-        return paymentFilter != .all
+        return filter != .all
+    }
+
+    // MARK: - 日期標題與卡片文字
+
+    /// 日期標題的金額：篩選「已作廢」時是作廢金額，其他是有效交易的合計
+    func headerAmount(for group: DailyTransactionGroup) -> Decimal {
+        filter == .voided ? group.voidedAmount : group.totalAmount
+    }
+
+    /// 日期標題的筆數文字：篩選「已作廢」時是「作廢 N 筆」，其他是「N 筆交易」
+    func headerCountText(for group: DailyTransactionGroup) -> String {
+        filter == .voided
+            ? String.localized("transactionDailyVoidedCount \(group.voidedCount)")
+            : String.localized("transactionDailyCount \(group.count)")
+    }
+
+    /// 卡片的付款標籤：現金寫「現金」，電子支付寫交易當下記下的收款碼名稱（沒有就寫「電子支付」）
+    func paymentLabel(for transaction: TransactionModel) -> String {
+        guard transaction.paymentMethod == .ePayment else { return transaction.paymentMethod.displayName }
+        if let name = transaction.paymentQRCodeName, !name.isEmpty { return name }
+        return transaction.paymentMethod.displayName
     }
 
     init(dataSource: EventDataSource) {
@@ -302,6 +343,19 @@ struct DailyTransactionGroup: Identifiable {
     /// 當日交易筆數（只算有效交易）
     var count: Int {
         effectiveTransactions.count
+    }
+
+    /// 當日作廢的交易
+    var voidedTransactions: [TransactionModel] {
+        let effectiveIds = Set(effectiveTransactions.map(\.id))
+        return transactions.filter { !effectiveIds.contains($0.id) }
+    }
+
+    var voidedCount: Int { voidedTransactions.count }
+
+    /// 當日作廢交易的金額合計
+    var voidedAmount: Decimal {
+        voidedTransactions.reduce(0) { MoneyHelper.add($0, $1.totalAmount) }
     }
     
     /// 日期顯示文字
