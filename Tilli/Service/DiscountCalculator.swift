@@ -49,6 +49,14 @@ enum DiscountCalculator {
         transaction.appliedDiscounts.reduce(Decimal(0)) { MoneyHelper.add($0, $1.amount) }
     }
 
+    /// 百分比折扣扣掉多少：折後金額先取整到幣別最小單位，客人付的數字就是帳上的數字
+    /// （55 元打 9 折是 49.5，客人付 50，折扣記 5）。
+    private static func percentageDeduction(of running: Decimal, rate: Decimal, currency: Currency) -> Decimal {
+        let cut = MoneyHelper.multiply(running, MoneyHelper.divide(rate, 100))
+        let payable = MoneyHelper.rounded(MoneyHelper.subtract(running, cut), currency: currency)
+        return MoneyHelper.subtract(running, payable)
+    }
+
     // MARK: - 產生流水帳的折扣快照
 
     /// 把場次的折扣設定換算成**寫進流水帳**的 `AppliedDiscount`。
@@ -58,7 +66,7 @@ enum DiscountCalculator {
     ///
     /// 保證：`Σ result.amount == subtotal − total(subtotal:discounts:)`
     /// （`RevenueAllocator` 的攤提依賴這條）
-    static func applied(for discounts: [DiscountModel], subtotal: Decimal) -> [AppliedDiscount] {
+    static func applied(for discounts: [DiscountModel], subtotal: Decimal, currency: Currency = .twd) -> [AppliedDiscount] {
         guard subtotal > 0 else { return [] }
 
         var running = subtotal
@@ -67,7 +75,7 @@ enum DiscountCalculator {
         // 先百分比
         for discount in discounts where discount.type == .percentage {
             let rate = clampPercentage(discount.value)
-            let deduction = MoneyHelper.multiply(running, MoneyHelper.divide(rate, 100))
+            let deduction = percentageDeduction(of: running, rate: rate, currency: currency)
             running = MoneyHelper.subtract(running, deduction)
             result.append(AppliedDiscount(
                 discountId: discount.id,
@@ -116,15 +124,14 @@ enum DiscountCalculator {
     // MARK: - 套用折扣後的總額
 
     /// 套用折扣後的應付金額，保證 `>= 0`。
-    static func total(subtotal: Decimal, discounts: [DiscountModel]) -> Decimal {
+    static func total(subtotal: Decimal, discounts: [DiscountModel], currency: Currency = .twd) -> Decimal {
         guard subtotal > 0 else { return 0 }
 
         // 先百分比
         var running = subtotal
         for discount in discounts where discount.type == .percentage {
             let rate = clampPercentage(discount.value)
-            let cut = MoneyHelper.multiply(running, MoneyHelper.divide(rate, 100))
-            running = MoneyHelper.subtract(running, cut)
+            running = MoneyHelper.subtract(running, percentageDeduction(of: running, rate: rate, currency: currency))
         }
 
         // 後定額。每一筆都 clamp 到 0...running：
@@ -140,9 +147,9 @@ enum DiscountCalculator {
     }
 
     /// 單一折扣版本（目前 POS 只允許選一個）
-    static func total(subtotal: Decimal, discount: DiscountModel?) -> Decimal {
+    static func total(subtotal: Decimal, discount: DiscountModel?, currency: Currency = .twd) -> Decimal {
         guard let discount else { return max(subtotal, 0) }
-        return total(subtotal: subtotal, discounts: [discount])
+        return total(subtotal: subtotal, discounts: [discount], currency: currency)
     }
 
     // MARK: - 實際套用的折扣（寫進交易前的收斂）

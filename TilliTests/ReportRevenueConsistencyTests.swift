@@ -107,7 +107,8 @@ final class ReportRevenueConsistencyTests: XCTestCase {
             products: Dictionary(uniqueKeysWithValues: [daifuku, matcha, strawberry].map { ($0.id, $0) }),
             bundles: [set.id: set, combo.id: combo],
             categories: [CategoryModel.mock(id: dessert, name: "甜點")],
-            selectedDiscounts: [.percentage(15), .amount(7)]
+            selectedDiscounts: [.percentage(15), .amount(7)],
+            currency: .twd
         )
         let (items, deductions) = pricing.summaryItems(categoryName: { _ in "甜點" }, timestamp: Date())
         let record = CheckoutRecorder.makeRecord(

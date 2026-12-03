@@ -562,7 +562,8 @@ class POSViewModel: ObservableObject {
             products: Dictionary(activeProducts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
             bundles: bundlesById,
             categories: categories,
-            selectedDiscounts: selectedDiscounts
+            selectedDiscounts: selectedDiscounts,
+            currency: Currency(rawValue: event.currency) ?? .twd
         )
     }
 
@@ -584,7 +585,8 @@ class POSViewModel: ObservableObject {
         guard let amountDiscount = selectedAmount else { return false }
         let afterPercentage = DiscountCalculator.total(
             subtotal: pricing.discountBase,
-            discounts: selectedDiscounts.filter { $0.type == .percentage }
+            discounts: selectedDiscounts.filter { $0.type == .percentage },
+            currency: Currency(rawValue: event.currency) ?? .twd
         )
         return DiscountCalculator.exceedsSubtotal(amountDiscount, subtotal: afterPercentage)
     }

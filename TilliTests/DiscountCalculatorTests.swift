@@ -12,6 +12,34 @@ import XCTest
 
 final class DiscountCalculatorTests: XCTestCase {
 
+    // MARK: - 總額取整：客人付的數字就是帳上的數字
+
+    func testPercentageTotalIsRoundedToTheCurrencyUnit() {
+        // 55 打九折 = 49.5，客人付 50（四捨五入），折扣記 5，不是 5.5
+        XCTAssertEqual(DiscountCalculator.total(subtotal: 55, discounts: [.percentage(10)], currency: .twd), 50)
+        let applied = DiscountCalculator.applied(for: [.percentage(10)], subtotal: 55, currency: .twd)
+        XCTAssertEqual(applied.map(\.amount), [5])
+    }
+
+    func testRoundedTotalAndAppliedAmountsStayConsistent() {
+        // 總額 = 小計 − Σ 折扣快照，百分比取整後再扣定額
+        let discounts: [DiscountModel] = [.percentage(10), .amount(20)]
+        let total = DiscountCalculator.total(subtotal: 155, discounts: discounts, currency: .twd)
+        let applied = DiscountCalculator.applied(for: discounts, subtotal: 155, currency: .twd)
+
+        // 155 → 九折 139.5 → 140 → −20 = 120
+        XCTAssertEqual(total, 120)
+        XCTAssertEqual(applied.map(\.amount), [15, 20])
+        XCTAssertEqual(MoneyHelper.subtract(155, MoneyHelper.sum(applied.map(\.amount))), total)
+    }
+
+    func testTwoDecimalCurrencyRoundsToTheCent() {
+        // 4.25 打九折 = 3.825 → 3.83
+        XCTAssertEqual(DiscountCalculator.total(subtotal: Decimal(string: "4.25")!, discounts: [.percentage(10)], currency: .usd), Decimal(string: "3.83")!)
+        let applied = DiscountCalculator.applied(for: [.percentage(10)], subtotal: Decimal(string: "4.25")!, currency: .usd)
+        XCTAssertEqual(applied.map(\.amount), [Decimal(string: "0.42")!])
+    }
+
     // MARK: - 單一折扣金額
 
     func testPercentageAmount() {

@@ -59,7 +59,8 @@ final class CartPricingTests: XCTestCase {
             products: Dictionary(uniqueKeysWithValues: products.map { ($0.id, $0) }),
             bundles: Dictionary(uniqueKeysWithValues: bundles.map { ($0.id, $0) }),
             categories: [category],
-            selectedDiscounts: discounts
+            selectedDiscounts: discounts,
+            currency: .twd
         )
     }
 

@@ -190,14 +190,13 @@ final class RevenueAllocatorTests: XCTestCase {
         XCTAssertTrue(result.items.allSatisfy { $0.actualRevenue >= 0 })
     }
 
-    /// TWD 沒有小數，但打折後的總額可能有（33 打九折 = 29.7）。
-    /// 小數部分也要攤進去，加總才會等於流水帳的 totalAmount。
-    func testFractionalTotalInZeroDecimalCurrency() {
+    /// TWD 沒有小數：33 打九折 = 29.7，客人付 30（四捨五入），折扣記 3，攤提加總等於 30。
+    func testPercentageTotalInZeroDecimalCurrencyIsWholeAndAllocationSumsToIt() {
         let items: [SummaryItemModel] = [.mock(price: 11), .mock(price: 22)]
         let result = checkout(items, discounts: [.percentage(10)])
 
-        XCTAssertEqual(result.totalAmount, Decimal(string: "29.7")!)
-        XCTAssertEqual(revenueSum(result.items), Decimal(string: "29.7")!)
+        XCTAssertEqual(result.totalAmount, 30)
+        XCTAssertEqual(revenueSum(result.items), 30)
     }
 
     // MARK: - 邊界

@@ -177,6 +177,11 @@ class MoneyHelper {
         return nsValue.rounding(accordingToBehavior: handler).decimalValue
     }
 
+    /// 取整到幣別的最小單位（台幣到元、美金到分），規則同畫面金額（`Currency.roundingMode`）
+    static func rounded(_ value: Decimal, currency: Currency) -> Decimal {
+        NSDecimalNumber(decimal: value).rounding(accordingToBehavior: getHandlerForCurrency(currency)).decimalValue
+    }
+
     /// 無條件捨去到指定小數位數（攤提用：每一份先捨去，餘額再另外分配，
     /// 保證任何一份都不會超過它應得的金額）
     static func roundDown(_ value: Decimal, scale: Int) -> Decimal {

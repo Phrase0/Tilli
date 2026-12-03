@@ -65,7 +65,8 @@ struct CartPricing: Equatable {
         products: [UUID: ProductModel],
         bundles: [UUID: BundleModel],
         categories: [CategoryModel],
-        selectedDiscounts: [DiscountModel]
+        selectedDiscounts: [DiscountModel],
+        currency: Currency
     ) -> CartPricing {
         let bundleRows = cart.bundleLines
             .compactMap { id, line -> BundleRow? in
@@ -118,8 +119,8 @@ struct CartPricing: Equatable {
             productRows: productRows,
             combos: combos,
             subtotal: subtotal,
-            discounts: DiscountCalculator.applied(for: selectedDiscounts, subtotal: discountBase),
-            total: DiscountCalculator.total(subtotal: discountBase, discounts: selectedDiscounts),
+            discounts: DiscountCalculator.applied(for: selectedDiscounts, subtotal: discountBase, currency: currency),
+            total: DiscountCalculator.total(subtotal: discountBase, discounts: selectedDiscounts, currency: currency),
             products: products
         )
     }

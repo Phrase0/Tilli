@@ -123,7 +123,7 @@ final class InventoryReorderTests: XCTestCase {
         let products = [cheap.id: cheap, pricey.id: pricey].mapValues { p -> ProductModel in var p = p; p.categoryId = category.id; return p }
         func applied() -> [UUID] {
             CartPricing.price(cart: cart, products: products, bundles: [first.id: first, second.id: second],
-                              categories: [category], selectedDiscounts: []).combos.map(\.bundleId)
+                              categories: [category], selectedDiscounts: [], currency: .twd).combos.map(\.bundleId)
         }
         first.sortOrder = 0; second.sortOrder = 1
         let a = applied()
