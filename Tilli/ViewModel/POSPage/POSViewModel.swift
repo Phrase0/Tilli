@@ -222,7 +222,7 @@ class POSViewModel: ObservableObject {
     
     /// 從共用資料源重新取一份快照（跨頁回來、結帳完成時呼叫）
     func loadProducts() {
-        dataSource.reload()
+        dataSource.reloadIfNeeded()
         applySnapshot()
     }
 

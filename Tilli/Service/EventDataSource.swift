@@ -51,9 +51,28 @@ final class EventDataSource: ObservableObject {
     /// （各分頁平常只在出現時取一次，停在頁面上時靠這個更新）
     let didReloadAfterImport = PassthroughSubject<Void, Never>()
 
+    /// 載入過幾次。畫面用它判斷資料有沒有變（沒變就沿用上次的計算結果）
+    private(set) var dataVersion = 0
+
+    /// 上次載入之後有沒有任何 Core Data 存檔。存檔（含匯入合併）發生的執行緒不一定是主執行緒，
+    /// 所以同步在原執行緒標記、用鎖保護，不能等到主執行緒排程才標（那樣剛存完立刻問會漏掉）。
+    private final class StaleFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = true
+        func mark() { lock.lock(); value = true; lock.unlock() }
+        func clear() { lock.lock(); value = false; lock.unlock() }
+        var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
+    }
+    private let staleFlag = StaleFlag()
+    private var saveObserver: NSObjectProtocol?
+
     init(event: EventModel) {
         self.event = event
         self.categories = event.categories
+        let flag = staleFlag
+        saveObserver = NotificationCenter.default.addObserver(forName: .NSManagedObjectContextDidSave, object: nil, queue: nil) { _ in
+            flag.mark()
+        }
         localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -84,12 +103,23 @@ final class EventDataSource: ObservableObject {
         reload()
     }
 
+    deinit {
+        if let saveObserver { NotificationCenter.default.removeObserver(saveObserver) }
+    }
+
+    /// 上次載入之後有存檔才重新載入；沒有就沿用目前的資料（進頁面、回到頁面時用）
+    func reloadIfNeeded() {
+        guard staleFlag.isSet else { return }
+        reload()
+    }
+
     /// 重新載入全部資料。匯入（`localDataDidChange`）後也會自動呼叫。
     ///
     /// ⭐ `event`、`categories`、`products` 一定一起更新：
     /// 不可以只重載商品而讓類別留在舊的 `event` 快照上。
     func reload() {
         guard let productRepository, let transactionRepository, let inventoryChangeRepository else { return }
+        staleFlag.clear()   // 先清再讀：讀的途中又有存檔，下次還會重新讀
 
         if let eventRepository {
             if let fresh = eventRepository.fetchEvent(by: event.id) {
@@ -107,6 +137,7 @@ final class EventDataSource: ObservableObject {
         inventoryChanges = inventoryChangeRepository.fetchChanges(forEventId: event.id)
         transactionIndex = TransactionIndex(transactions: allTransactions)
         qrCodes = qrCodeRepository?.fetchAllIncludingDeleted() ?? []
+        dataVersion += 1
     }
 
     /// 收款碼目前的名稱（含已刪除的）；找不到回傳 nil，呼叫端改用交易記下的名稱快照

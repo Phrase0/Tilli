@@ -140,8 +140,8 @@ struct POSView: View {
 |------|------|-----------|-----------|
 | `TransactionIndex` | `Service/` | 5 個各自全表掃描的 `hasTransaction` | 自己寫迴圈找 `transaction.items` 判斷有沒有賣過 |
 | `TransactionVoidIndex` | `Service/` | 各處自己判斷交易有沒有作廢 | 在 VM／View 自己比對 `transactionId` 或另查作廢紀錄過濾（「交易是否作廢／有效交易」唯一來源） |
-| `EventDataSource` | `Service/` | 各分頁自己 fetch products/transactions | 場次工作區內另外呼叫 Repository 讀資料 |
-| `DiscountCalculator` | `Service/` | 8 處 `switch discountType` | `switch` 折扣型別；自己算 `value / 100` |
+| `EventDataSource`（進頁面用 `reloadIfNeeded()`，有存檔才重讀；`dataVersion` 讓畫面判斷要不要重算） | `Service/` | 各分頁自己 fetch products/transactions；每次進頁面都重讀並重算（上千筆時進報表頁約 0.5 秒） | 場次工作區內另外呼叫 Repository 讀資料；進頁面就無條件 `reload()`（寫入之後要立刻看到的地方才用 `reload()`） |
+| `DiscountCalculator`（`total`、`applied` 都要傳 `currency`） | `Service/` | 8 處 `switch discountType`；百分比折扣後的總額沒取整，客人付 50、帳上記 49.5（2026-12-03 改成折後金額先取整到幣別最小單位，折扣記差額） | `switch` 折扣型別；自己算 `value / 100`；折扣金額不取整就寫進交易 |
 | `ReportCalculator`（`sales`、`products`、`qrCodeName`）＋ `ReportModels` | `Service/Analytics/ReportCalculator.swift`、`Model/Analytics/ReportModels.swift` | 報表所有數字的唯一計算（2026-12-02 第 3 批）：實收、付款方式（依收款碼 id 合併）、每日、每月、時段、商品、套餐／組合份數、類別、未售出；畫面與 Excel 都讀它的結果 | 在 ViewModel／View／Excel 自己累加報表數字；自己判斷作廢（一律走 `TransactionVoidIndex`）；自己組商品、類別、收款碼的顯示名稱 |
 | `SharePercentage`（`split`、`text`） | `Service/Analytics/SharePercentage.swift` | 報表占比一律最大餘數法，合計 100；有值但算出 0 顯示「<1%」（第 3 批） | `Int(x * 100 / total)` 捨去小數 |
 | `BundleServings`（`fixedServings`、`comboGroups`） | `Service/BundleServings.swift` | 套餐份數、組合組數的唯一實作，交易明細頁與報表共用（第 3 批） | 自己取成員 `quantity` 最小值；按列加總 `bundleGroupCount`（涵蓋列每列都帶同一個組數，會重複算） |
@@ -543,3 +543,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-19 | 第 2 批最終審查：「共用計算元件」表新增 `BackupCodec`（共用日期格式化器、背景解碼成 `ImportFileRequest`）、`BackupStore`（檔名含裝置名稱、iCloud 只清這台的舊檔）；更新 `BackupImporter`（匯入後記資料變更時間、新收款碼排在後面）、`PriceMismatchFinder`（帶幣別）；新增「備份檔要容忍欄位缺少」（新欄位用 `decodeIfPresent`） |
 | 2026-12-01 | 新增「功能說明頁」：`docs/features/backup.html`、`oversold-stock.html` 描述目前規則，改規則時同一次修改更新；`InventoryLedger` 補上手動編輯庫存只能填 0 以上 |
 | 2026-12-03 | 第 3 批：「共用計算元件」表新增 `ReportCalculator`、`SharePercentage`、`BundleServings`、`XLSXWriter`／`ReportWorkbooks`，移除 `CSVExporter`（匯出改成 Excel）；多語言規則 3、4 改成 Excel 的寫法 |
+| 2026-12-03 | 第 3 批：`DiscountCalculator` 的百分比折扣改成折後金額四捨五入到幣別最小單位（客人付多少帳上記多少）；`EventDataSource.reloadIfNeeded()`／`dataVersion`：有存檔才重讀、資料沒變報表不重算 |

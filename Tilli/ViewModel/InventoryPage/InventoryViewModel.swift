@@ -55,6 +55,8 @@ class InventoryViewModel: ObservableObject {
 
     // MARK: - Export Properties
     @Published var showingExportFailed = false
+    /// 正在產生 Excel（按鈕顯示轉圈、不能重複按）
+    @Published private(set) var isExporting = false
     @Published var showingExportAlert = false
     @Published var currentShareItems: [Any] = []
 
@@ -149,7 +151,7 @@ class InventoryViewModel: ObservableObject {
     /// 管理頁要看得到下架商品（POS 才用 `isAvailableForSale` 隱藏）：
     /// 已下架的商品留在原類別、原位置，卡片灰掉並標「已下架」，與套餐／組合一致。
     func loadData() {
-        dataSource.reload()
+        dataSource.reloadIfNeeded()
         applySnapshot()
     }
 
@@ -204,23 +206,30 @@ class InventoryViewModel: ObservableObject {
     // MARK: - Export Management
 
     /// 產生庫存 Excel，檔案網址放進 `currentShareItems`；時間範圍用這一頁自己選的。
+    /// 排版與寫檔在背景執行，期間 `isExporting` 為 true、不能重複觸發。
     /// 失敗時不分享、顯示失敗提示，回傳 false。
     @discardableResult
-    func prepareExport() -> Bool {
-        let exported = ReportWorkbooks.inventory(
-            items: inventoryItems,
-            categories: dataSource.categories,
-            voidIndex: dataSource.voidIndex,
-            context: WorkbookContext(event: event, range: selectedTimeRange)
-        )
-        do {
-            currentShareItems = [try XLSXWriter.write(exported.workbook, fileName: exported.fileName)]
-            return true
-        } catch {
+    func prepareExport() async -> Bool {
+        guard !isExporting else { return false }
+        isExporting = true
+        defer { isExporting = false }
+
+        let items = inventoryItems
+        let categories = dataSource.categories
+        let voidIndex = dataSource.voidIndex
+        let context = WorkbookContext(event: event, range: selectedTimeRange)
+        let url = try? await Task.detached(priority: .userInitiated) { () -> URL in
+            let exported = ReportWorkbooks.inventory(items: items, categories: categories, voidIndex: voidIndex, context: context)
+            return try XLSXWriter.write(exported.workbook, fileName: exported.fileName)
+        }.value
+
+        guard let url else {
             currentShareItems = []
             showingExportFailed = true
             return false
         }
+        currentShareItems = [url]
+        return true
     }
 
     /// 匯出成功後顯示提示

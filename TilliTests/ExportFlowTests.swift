@@ -65,14 +65,15 @@ final class ExportFlowTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func exportedFile(of vm: ReportsViewModel) throws -> (url: URL, reader: XLSXTestReader) {
-        XCTAssertTrue(vm.prepareExport())
+    private func exportedFile(of vm: ReportsViewModel) async throws -> (url: URL, reader: XLSXTestReader) {
+        let succeeded = await vm.prepareExport()
+        XCTAssertTrue(succeeded)
         let url = try XCTUnwrap(vm.currentShareItems.first as? URL)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         return (url, try XLSXTestReader(data: Data(contentsOf: url)))
     }
 
-    func testEachReportTabExportsItsOwnWorkbook() throws {
+    func testEachReportTabExportsItsOwnWorkbook() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
         vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
 
@@ -83,14 +84,14 @@ final class ExportFlowTests: XCTestCase {
         ]
         for (tab, label, sheets) in expected {
             vm.selectedTab = tab
-            let file = try exportedFile(of: vm)
+            let file = try await exportedFile(of: vm)
             XCTAssertEqual(file.url.pathExtension, "xlsx")
             XCTAssertTrue(file.url.lastPathComponent.hasPrefix(String.localized(String.LocalizationValue(label))), file.url.lastPathComponent)
             XCTAssertEqual(file.reader.sheetNames(), sheets.map { String.localized(String.LocalizationValue($0)) }, label)
         }
     }
 
-    func testExportUsesTheSelectedTimeRange() throws {
+    func testExportUsesTheSelectedTimeRange() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
         var range = ReportTimeRange(event: dataSource.event, type: .custom)
         range.customStart = calendar.date(byAdding: .day, value: -1, to: today)!
@@ -98,7 +99,7 @@ final class ExportFlowTests: XCTestCase {
         vm.reloadAllData(timeRange: range)
         vm.selectedTab = .analytics
 
-        let file = try exportedFile(of: vm)
+        let file = try await exportedFile(of: vm)
         let summary = file.reader.cells(sheet: 0)
 
         XCTAssertEqual(summary["B3"]?.text, DateFormatter.standardDate.string(from: range.actualStart), "選單日就只寫一個日期")
@@ -123,12 +124,13 @@ final class ExportFlowTests: XCTestCase {
         }
     }
 
-    func testInventoryPrepareExportProducesInventoryWorkbook() throws {
+    func testInventoryPrepareExportProducesInventoryWorkbook() async throws {
         let vm = InventoryViewModel(dataSource: dataSource)
         vm.loadData()
 
         XCTAssertFalse(vm.isExportDisabled)
-        XCTAssertTrue(vm.prepareExport())
+        let succeeded = await vm.prepareExport()
+        XCTAssertTrue(succeeded)
         let url = try XCTUnwrap(vm.currentShareItems.first as? URL)
         defer { try? FileManager.default.removeItem(at: url) }
         let reader = try XLSXTestReader(data: Data(contentsOf: url))

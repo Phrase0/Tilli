@@ -209,6 +209,9 @@ enum ReportCalculator {
 
         for transaction in valid {
             for item in transaction.items {
+                // 每一列的金額只算一次（NSDecimalNumber 運算在上千筆時是主要成本）
+                let total = item.total
+                let revenue = MoneyHelper.subtract(total, item.allocatedDiscount)
                 let orderDiscount = MoneyHelper.subtract(item.allocatedDiscount, item.bundleDiscount)
 
                 var acc = perProduct[item.productId] ?? ProductAccumulator()
@@ -222,16 +225,16 @@ enum ReportCalculator {
                 case .fixed?: acc.inBundle += item.quantity
                 case .chooseAny?: acc.inCombo += item.quantity
                 }
-                acc.gross = MoneyHelper.add(acc.gross, item.total)
+                acc.gross = MoneyHelper.add(acc.gross, total)
                 acc.bundleDiscount = MoneyHelper.add(acc.bundleDiscount, item.bundleDiscount)
                 acc.orderDiscount = MoneyHelper.add(acc.orderDiscount, orderDiscount)
-                acc.net = MoneyHelper.add(acc.net, item.actualRevenue)
+                acc.net = MoneyHelper.add(acc.net, revenue)
                 perProduct[item.productId] = acc
 
                 var category = perCategory[item.categoryId] ?? (snapshot: item.category, quantity: 0, net: 0)
                 category.snapshot = item.category
                 category.quantity += item.quantity
-                category.net = MoneyHelper.add(category.net, item.actualRevenue)
+                category.net = MoneyHelper.add(category.net, revenue)
                 perCategory[item.categoryId] = category
             }
 
@@ -247,12 +250,14 @@ enum ReportCalculator {
 
                 var groupGross: Decimal = 0, groupDiscount: Decimal = 0
                 for item in group {
-                    groupGross = MoneyHelper.add(groupGross, item.total)
+                    let total = item.total
+                    let orderDiscount = MoneyHelper.subtract(item.allocatedDiscount, item.bundleDiscount)
+                    groupGross = MoneyHelper.add(groupGross, total)
                     groupDiscount = MoneyHelper.add(groupDiscount, item.bundleDiscount)
-                    acc.gross = MoneyHelper.add(acc.gross, item.total)
+                    acc.gross = MoneyHelper.add(acc.gross, total)
                     acc.bundleDiscount = MoneyHelper.add(acc.bundleDiscount, item.bundleDiscount)
-                    acc.orderDiscount = MoneyHelper.add(acc.orderDiscount, MoneyHelper.subtract(item.allocatedDiscount, item.bundleDiscount))
-                    acc.net = MoneyHelper.add(acc.net, item.actualRevenue)
+                    acc.orderDiscount = MoneyHelper.add(acc.orderDiscount, orderDiscount)
+                    acc.net = MoneyHelper.add(acc.net, MoneyHelper.subtract(total, item.allocatedDiscount))
                     let name = productsById[item.productId]?.name ?? item.name
                     if acc.members[item.productId] == nil { acc.memberOrder.append(item.productId) }
                     acc.members[item.productId] = (name, (acc.members[item.productId]?.quantity ?? 0) + item.quantity)

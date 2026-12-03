@@ -36,9 +36,13 @@ class ReportsViewModel: ObservableObject {
     }
     /// 目前時間範圍與資料下，已經算過的分頁
     private var loadedTabs: Set<ReportsTab> = []
+    /// 上次計算用的資料版本（`EventDataSource.dataVersion`）
+    private var loadedDataVersion = -1
     @Published var currentShareItems: [Any] = []
     @Published var showingExportSuccessAlert = false
     @Published var showingExportFailed = false
+    /// 正在產生 Excel（按鈕顯示轉圈、不能重複按）
+    @Published private(set) var isExporting = false
 
     init(dataSource: EventDataSource) {
         self.dataSource = dataSource
@@ -51,10 +55,15 @@ class ReportsViewModel: ObservableObject {
         }
     }
 
-    /// 重新查 DB 一次，再重算正在看的那一頁（進頁面／回到頁面時用）
+    /// 進頁面／回到頁面時用：上次載入之後有存檔才重新查 DB，資料或時間範圍有變才重算正在看的那一頁，
+    /// 都沒變就沿用上次的結果。
     func reloadAllData(timeRange: ReportTimeRange) {
-        dataSource.reload()
-        loadAllData(timeRange: timeRange)
+        dataSource.reloadIfNeeded()
+        if dataSource.dataVersion != loadedDataVersion || timeRange != currentTimeRange {
+            loadAllData(timeRange: timeRange)
+        } else {
+            loadSelectedTabIfNeeded()
+        }
     }
 
     /// 只重算，不查 DB。
@@ -63,6 +72,7 @@ class ReportsViewModel: ObservableObject {
     /// 換記憶體裡的篩選條件，不查 DB。
     func loadAllData(timeRange: ReportTimeRange) {
         currentTimeRange = timeRange
+        loadedDataVersion = dataSource.dataVersion
         loadedTabs = []
         loadSelectedTabIfNeeded()
         objectWillChange.send()
@@ -94,9 +104,14 @@ class ReportsViewModel: ObservableObject {
     }
 
     /// 依目前的分頁產生對應的 Excel，檔案網址放進 `currentShareItems`。
+    /// 排版與寫檔在背景執行（上千筆交易要好幾百毫秒），期間 `isExporting` 為 true、不能重複觸發。
     /// 失敗時不分享、顯示失敗提示，回傳 false。
     @discardableResult
-    func prepareExport() -> Bool {
+    func prepareExport() async -> Bool {
+        guard !isExporting else { return false }
+        isExporting = true
+        defer { isExporting = false }
+
         let range = currentTimeRange ?? ReportTimeRange(event: dataSource.event, type: .all)
         let input = ReportInput(
             event: dataSource.event,
@@ -108,19 +123,23 @@ class ReportsViewModel: ObservableObject {
             range: range
         )
         let context = WorkbookContext(event: dataSource.event, range: range)
-        let exported: ExportedWorkbook
-        switch selectedTab {
-        case .transactions: exported = ReportWorkbooks.transactions(input, context: context)
-        case .performance: exported = ReportWorkbooks.products(input, context: context)
-        case .analytics: exported = ReportWorkbooks.sales(input, context: context)
-        }
-        do {
-            currentShareItems = [try XLSXWriter.write(exported.workbook, fileName: exported.fileName)]
-            return true
-        } catch {
+        let tab = selectedTab
+        let url = try? await Task.detached(priority: .userInitiated) { () -> URL in
+            let exported: ExportedWorkbook
+            switch tab {
+            case .transactions: exported = ReportWorkbooks.transactions(input, context: context)
+            case .performance: exported = ReportWorkbooks.products(input, context: context)
+            case .analytics: exported = ReportWorkbooks.sales(input, context: context)
+            }
+            return try XLSXWriter.write(exported.workbook, fileName: exported.fileName)
+        }.value
+
+        guard let url else {
             currentShareItems = []
             showingExportFailed = true
             return false
         }
+        currentShareItems = [url]
+        return true
     }
 }

@@ -217,12 +217,16 @@ struct EventWorkspaceView: View {
 
     private var inventoryExportMenu: some View {
         Button {
-            if inventoryVM.prepareExport() { inventoryShowShareSheet = true }
+            Task { if await inventoryVM.prepareExport() { inventoryShowShareSheet = true } }
         } label: {
-            Image(systemName: "square.and.arrow.up")
-                .foregroundColor(inventoryVM.isExportDisabled ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+            if inventoryVM.isExporting {
+                ProgressView()
+            } else {
+                Image(systemName: "square.and.arrow.up")
+                    .foregroundColor(inventoryVM.isExportDisabled ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+            }
         }
-        .disabled(inventoryVM.isExportDisabled)
+        .disabled(inventoryVM.isExportDisabled || inventoryVM.isExporting)
         // 匯出 Excel
         .accessibilityLabel(Text("exportExcel"))
     }
@@ -231,16 +235,20 @@ struct EventWorkspaceView: View {
 
     private var reportsExportMenu: some View {
         Button {
-            if reportsVM.prepareExport() { reportsShowingShareSheet = true }
+            Task { if await reportsVM.prepareExport() { reportsShowingShareSheet = true } }
         } label: {
-            Image(systemName: "square.and.arrow.up")
-                .foregroundColor(
-                    reportsVM.isCurrentTabExportDisabled()
-                        ? DesignSystem.ColorToken.muted
-                        : DesignSystem.ColorToken.ink
-                )
+            if reportsVM.isExporting {
+                ProgressView()
+            } else {
+                Image(systemName: "square.and.arrow.up")
+                    .foregroundColor(
+                        reportsVM.isCurrentTabExportDisabled()
+                            ? DesignSystem.ColorToken.muted
+                            : DesignSystem.ColorToken.ink
+                    )
+            }
         }
-        .disabled(reportsVM.isCurrentTabExportDisabled())
+        .disabled(reportsVM.isCurrentTabExportDisabled() || reportsVM.isExporting)
         // 匯出 Excel
         .accessibilityLabel(Text("exportExcel"))
     }
