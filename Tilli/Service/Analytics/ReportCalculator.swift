@@ -163,6 +163,15 @@ enum ReportCalculator {
         }
     }
 
+    /// 一筆電子支付交易的收款碼名稱：目前的名稱（含已刪除的收款碼），查不到用交易記下的名稱；都沒有回傳 nil
+    static func qrCodeName(for transaction: TransactionModel, qrCodes: [QRCodeModel]) -> String? {
+        if let id = transaction.paymentQRCodeId, let current = qrCodes.first(where: { $0.id == id })?.name {
+            return current
+        }
+        if let snapshot = transaction.paymentQRCodeName, !snapshot.isEmpty { return snapshot }
+        return nil
+    }
+
     // MARK: - 商品績效
 
     private struct ProductAccumulator {
