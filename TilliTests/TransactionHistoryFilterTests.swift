@@ -94,6 +94,34 @@ final class TransactionHistoryFilterTests: XCTestCase {
         XCTAssertEqual(vm.expandedDailyGroupIds.count, 2)
     }
 
+    func testDefaultExpansionFollowsTheFirstDayShownUnderSortAndFilter() throws {
+        try add(10, daysAgo: 0)
+        try add(20, voided: true, daysAgo: 2)
+        let vm = loadedViewModel()
+
+        vm.sortAscending = true   // 舊→新：第一個顯示的是最舊那天
+        XCTAssertEqual(vm.expandedDailyGroupIds, [vm.filteredGroupedTransactions[0].date])
+        XCTAssertEqual(vm.filteredGroupedTransactions[0].transactions.first?.totalAmount, 20)
+
+        vm.sortAscending = false
+        vm.filter = .voided   // 最新那天沒有作廢交易，展開的是有作廢的那天
+        XCTAssertEqual(vm.filteredGroupedTransactions.count, 1)
+        XCTAssertEqual(vm.expandedDailyGroupIds, [vm.filteredGroupedTransactions[0].date])
+    }
+
+    func testReloadKeepsTheDaysTheUserExpanded() throws {
+        try add(10, daysAgo: 0)
+        try add(20, daysAgo: 3)
+        let vm = loadedViewModel()
+        let older = vm.groupedTransactions[1].date
+        vm.toggleDailyGroupExpansion(older)
+
+        vm.loadData()   // 例如在舊日期的交易作廢後返回
+
+        XCTAssertTrue(vm.isDailyGroupExpanded(older))
+        XCTAssertEqual(vm.expandedDailyGroupIds.count, 2)
+    }
+
     func testDerivedListsFollowFilterAndSortChanges() throws {
         try add(100)
         try add(300, method: .ePayment)

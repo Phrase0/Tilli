@@ -33,6 +33,7 @@ struct PillSwitch<Value: Hashable>: View {
                 .background(Capsule().fill(isSelected ? DesignSystem.ColorToken.buttonFilled : DesignSystem.ColorToken.quietFill))
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

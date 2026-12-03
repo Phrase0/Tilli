@@ -61,14 +61,14 @@ final class ReportRevenueConsistencyTests: XCTestCase {
 
         func addTransaction(_ items: [SummaryItemModel], discounts: [DiscountModel], occurredAt: Date? = nil) {
             let subtotal = items.subtotal
-            let applied = DiscountCalculator.applied(for: discounts, subtotal: subtotal)
+            let applied = DiscountCalculator.applied(for: discounts, subtotal: subtotal, currency: .twd)
 
             let entity = CDTransactionEntity(context: context)
             entity.id = UUID()
             entity.eventId = event.id
             entity.eventTitle = event.title
             entity.currency = "TWD"
-            entity.totalAmount = NSDecimalNumber(decimal: DiscountCalculator.total(subtotal: subtotal, discounts: discounts))
+            entity.totalAmount = NSDecimalNumber(decimal: DiscountCalculator.total(subtotal: subtotal, discounts: discounts, currency: .twd))
             entity.paymentMethod = PaymentMethod.cash.rawValue
             entity.timestamp = Date()
             entity.occurredAt = occurredAt

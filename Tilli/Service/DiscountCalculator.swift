@@ -17,31 +17,6 @@ enum DiscountCalculator {
 
     // MARK: - 折扣金額
 
-    /// 單一折扣的金額，已 clamp 到 `0...subtotal`。
-    static func amount(type: DiscountType, value: Decimal, subtotal: Decimal) -> Decimal {
-        guard subtotal > 0 else { return 0 }
-
-        let raw: Decimal
-        switch type {
-        case .percentage:
-            let rate = clampPercentage(value)
-            raw = MoneyHelper.multiply(subtotal, MoneyHelper.divide(rate, 100))
-        case .amount:
-            raw = value
-        }
-
-        return clamp(raw, to: subtotal)
-    }
-
-    /// 多重折扣的總金額，已 clamp 到 `0...subtotal`。
-    ///
-    /// 順序固定為**先百分比、後定額** —— 百分比先作用於原小計，
-    /// 定額再從剩餘金額扣除，避免「先扣定額再打折」讓折扣被低估。
-    static func amount(for discounts: [DiscountModel], subtotal: Decimal) -> Decimal {
-        guard subtotal > 0, !discounts.isEmpty else { return 0 }
-        return MoneyHelper.subtract(subtotal, total(subtotal: subtotal, discounts: discounts))
-    }
-
     /// 流水帳的折扣總額 —— **直接加總 `amount` 快照，不重算**。
     ///
     /// ⭐ 重算的話，之後改了場次的折扣設定，歷史交易的金額就會變。
@@ -54,7 +29,7 @@ enum DiscountCalculator {
     private static func percentageDeduction(of running: Decimal, rate: Decimal, currency: Currency) -> Decimal {
         let cut = MoneyHelper.multiply(running, MoneyHelper.divide(rate, 100))
         let payable = MoneyHelper.rounded(MoneyHelper.subtract(running, cut), currency: currency)
-        return MoneyHelper.subtract(running, payable)
+        return min(max(MoneyHelper.subtract(running, payable), 0), running)
     }
 
     // MARK: - 產生流水帳的折扣快照
@@ -66,7 +41,7 @@ enum DiscountCalculator {
     ///
     /// 保證：`Σ result.amount == subtotal − total(subtotal:discounts:)`
     /// （`RevenueAllocator` 的攤提依賴這條）
-    static func applied(for discounts: [DiscountModel], subtotal: Decimal, currency: Currency = .twd) -> [AppliedDiscount] {
+    static func applied(for discounts: [DiscountModel], subtotal: Decimal, currency: Currency) -> [AppliedDiscount] {
         guard subtotal > 0 else { return [] }
 
         var running = subtotal
@@ -124,7 +99,7 @@ enum DiscountCalculator {
     // MARK: - 套用折扣後的總額
 
     /// 套用折扣後的應付金額，保證 `>= 0`。
-    static func total(subtotal: Decimal, discounts: [DiscountModel], currency: Currency = .twd) -> Decimal {
+    static func total(subtotal: Decimal, discounts: [DiscountModel], currency: Currency) -> Decimal {
         guard subtotal > 0 else { return 0 }
 
         // 先百分比
@@ -147,7 +122,7 @@ enum DiscountCalculator {
     }
 
     /// 單一折扣版本（目前 POS 只允許選一個）
-    static func total(subtotal: Decimal, discount: DiscountModel?, currency: Currency = .twd) -> Decimal {
+    static func total(subtotal: Decimal, discount: DiscountModel?, currency: Currency) -> Decimal {
         guard let discount else { return max(subtotal, 0) }
         return total(subtotal: subtotal, discounts: [discount], currency: currency)
     }

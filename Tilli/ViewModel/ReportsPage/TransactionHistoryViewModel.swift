@@ -44,12 +44,18 @@ class TransactionHistoryViewModel: ObservableObject {
     // 排序狀態
     @Published var sortType: TransactionSortType = .time
     @Published var sortAscending: Bool = false {  // false = 降序（新→舊 / 高→低）
-        didSet { memo = Memo() }
+        didSet {
+            memo = Memo()
+            expandedDailyGroupIds = defaultExpandedDates()
+        }
     }
 
     // 篩選狀態
     @Published var filter: TransactionFilter = .all {
-        didSet { memo = Memo() }
+        didSet {
+            memo = Memo()
+            expandedDailyGroupIds = defaultExpandedDates()
+        }
     }
 
     /// 畫面每次重畫都會讀下面幾個衍生清單（上千筆時排序、分組、掃描都要幾十毫秒），
@@ -244,14 +250,20 @@ class TransactionHistoryViewModel: ObservableObject {
             )
         }.sorted { $0.date > $1.date }
 
-        // 初始化所有日期為展開狀態
         initializeDailyGroupExpansion()
     }
     
-    /// 只展開最新一天（時間排序的日期區塊不是 LazyVStack，全部展開會一次建出上千張卡片，進頁面與每次重畫都很慢）；
-    /// 其他日期收合，點日期標題展開。
+    /// 預設只展開畫面上排第一的那一天（時間排序的日期區塊不是 LazyVStack，全部展開會一次建出上千張卡片，
+    /// 進頁面與每次重畫都很慢）；其他日期收合，點日期標題展開。依目前的篩選與排序方向決定是哪一天。
+    private func defaultExpandedDates() -> Set<Date> {
+        Set(filteredGroupedTransactions.prefix(1).map(\.date))
+    }
+
+    /// 重新載入後：使用者展開過而且還存在的日期維持展開；沒有就用預設
     private func initializeDailyGroupExpansion() {
-        expandedDailyGroupIds = Set(groupedTransactions.prefix(1).map { $0.date })
+        let existing = Set(groupedTransactions.map(\.date))
+        let kept = expandedDailyGroupIds.intersection(existing)
+        expandedDailyGroupIds = kept.isEmpty ? defaultExpandedDates() : kept
     }
 
     // MARK: - 交易明細

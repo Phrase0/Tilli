@@ -18,7 +18,7 @@ final class AppliedDiscountTests: XCTestCase {
         let percentage = DiscountModel.percentage(10)
         let amount = DiscountModel.amount(20)
 
-        let applied = DiscountCalculator.applied(for: [percentage, amount], subtotal: 200)
+        let applied = DiscountCalculator.applied(for: [percentage, amount], subtotal: 200, currency: .twd)
 
         XCTAssertEqual(applied.count, 2)
         // 先百分比：200 的 10% = 20
@@ -35,8 +35,7 @@ final class AppliedDiscountTests: XCTestCase {
     func testAppliedAlwaysPutsPercentageFirstRegardlessOfInputOrder() {
         let applied = DiscountCalculator.applied(
             for: [.amount(20), .percentage(10)],
-            subtotal: 200
-        )
+            subtotal: 200, currency: .twd)
 
         XCTAssertEqual(applied.map(\.type), [.percentage, .amount])
     }
@@ -55,8 +54,8 @@ final class AppliedDiscountTests: XCTestCase {
         ]
 
         for (subtotal, discounts) in cases {
-            let applied = DiscountCalculator.applied(for: discounts, subtotal: subtotal)
-            let total = DiscountCalculator.total(subtotal: subtotal, discounts: discounts)
+            let applied = DiscountCalculator.applied(for: discounts, subtotal: subtotal, currency: .twd)
+            let total = DiscountCalculator.total(subtotal: subtotal, discounts: discounts, currency: .twd)
             let sum = applied.reduce(Decimal(0)) { MoneyHelper.add($0, $1.amount) }
 
             XCTAssertEqual(sum, MoneyHelper.subtract(subtotal, total),
@@ -68,22 +67,21 @@ final class AppliedDiscountTests: XCTestCase {
         // 200 → 九折剩 180 → 定額 500 只能折 180
         let applied = DiscountCalculator.applied(
             for: [.percentage(10), .amount(500)],
-            subtotal: 200
-        )
+            subtotal: 200, currency: .twd)
 
         XCTAssertEqual(applied[0].amount, 20)
         XCTAssertEqual(applied[1].amount, 180)
-        XCTAssertEqual(DiscountCalculator.total(subtotal: 200, discounts: [.percentage(10), .amount(500)]), 0)
+        XCTAssertEqual(DiscountCalculator.total(subtotal: 200, discounts: [.percentage(10), .amount(500)], currency: .twd), 0)
     }
 
     func testAppliedIsEmptyWhenNothingToDiscount() {
-        XCTAssertTrue(DiscountCalculator.applied(for: [], subtotal: 200).isEmpty)
-        XCTAssertTrue(DiscountCalculator.applied(for: [.amount(10)], subtotal: 0).isEmpty)
+        XCTAssertTrue(DiscountCalculator.applied(for: [], subtotal: 200, currency: .twd).isEmpty)
+        XCTAssertTrue(DiscountCalculator.applied(for: [.amount(10)], subtotal: 0, currency: .twd).isEmpty)
     }
 
     func testAppliedKeepsDiscountIdForTraceability() {
         let discount = DiscountModel.percentage(10)
-        let applied = DiscountCalculator.applied(for: [discount], subtotal: 200)
+        let applied = DiscountCalculator.applied(for: [discount], subtotal: 200, currency: .twd)
 
         XCTAssertEqual(applied.first?.discountId, discount.id,
                        "設定被刪除後仍要能追溯是哪一個折扣")

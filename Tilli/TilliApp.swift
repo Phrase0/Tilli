@@ -54,7 +54,8 @@ struct TilliApp: App {
                 .task { eventDataManager.purgeExpiredDeletedImages() }
                 .task {
                     #if DEBUG
-                    if Self.seedSampleData {
+                    // 跑測試時不匯入（測試的宿主也是這個 App）
+                    if Self.seedSampleData, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
                         await SampleDataSeeder.seedIfNeeded(
                             eventRepository: eventDataManager,
                             productRepository: productRepository,

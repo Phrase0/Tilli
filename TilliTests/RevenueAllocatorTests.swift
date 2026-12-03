@@ -22,8 +22,8 @@ final class RevenueAllocatorTests: XCTestCase {
         currency: String = "TWD"
     ) -> (items: [SummaryItemModel], totalAmount: Decimal) {
         let subtotal = items.subtotal
-        let applied = DiscountCalculator.applied(for: discounts, subtotal: subtotal)
-        let total = DiscountCalculator.total(subtotal: subtotal, discounts: discounts)
+        let applied = DiscountCalculator.applied(for: discounts, subtotal: subtotal, currency: .twd)
+        let total = DiscountCalculator.total(subtotal: subtotal, discounts: discounts, currency: .twd)
         let allocated = RevenueAllocator.allocate(items, discounts: applied, currency: currency)
         return (allocated, total)
     }

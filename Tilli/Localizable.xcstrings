@@ -1115,22 +1115,6 @@
         }
       }
     },
-    "analyticsViewLabel" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "視圖"
-          }
-        }
-      }
-    },
     "analyticsYearMonthFormat %lld %lld" : {
       "localizations" : {
         "en" : {

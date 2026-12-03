@@ -96,7 +96,7 @@ final class POSDiscountSelectionTests: XCTestCase {
     func testExceedsLimitComparesAgainstAmountAfterPercentage() {
         // 沒有商品時小計為 0，用 DiscountCalculator 直接驗證同一條規則：
         // 小計 200 → 九折剩 180 → 定額 200 超過 180，應該要提示
-        let afterPercentage = DiscountCalculator.total(subtotal: 200, discounts: [p10])
+        let afterPercentage = DiscountCalculator.total(subtotal: 200, discounts: [p10], currency: .twd)
         XCTAssertEqual(afterPercentage, 180)
         XCTAssertTrue(DiscountCalculator.exceedsSubtotal(.amount(200), subtotal: afterPercentage),
                       "比的是折後金額，不是原始小計")

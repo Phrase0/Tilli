@@ -38,6 +38,8 @@ class ReportsViewModel: ObservableObject {
     private var loadedTabs: Set<ReportsTab> = []
     /// 上次計算用的資料版本（`EventDataSource.dataVersion`）
     private var loadedDataVersion = -1
+    /// 上次計算用的實際起訖（半開區間）
+    private var loadedInterval: DateInterval?
     @Published var currentShareItems: [Any] = []
     @Published var showingExportSuccessAlert = false
     @Published var showingExportFailed = false
@@ -59,7 +61,8 @@ class ReportsViewModel: ObservableObject {
     /// 都沒變就沿用上次的結果。
     func reloadAllData(timeRange: ReportTimeRange) {
         dataSource.reloadIfNeeded()
-        if dataSource.dataVersion != loadedDataVersion || timeRange != currentTimeRange {
+        // 比實際的起訖日而不是範圍設定：「今日」「最近 30 天」App 開著過夜後起訖日會變
+        if dataSource.dataVersion != loadedDataVersion || timeRange != currentTimeRange || timeRange.dateInterval != loadedInterval {
             loadAllData(timeRange: timeRange)
         } else {
             loadSelectedTabIfNeeded()
@@ -73,6 +76,7 @@ class ReportsViewModel: ObservableObject {
     func loadAllData(timeRange: ReportTimeRange) {
         currentTimeRange = timeRange
         loadedDataVersion = dataSource.dataVersion
+        loadedInterval = timeRange.dateInterval
         loadedTabs = []
         loadSelectedTabIfNeeded()
         objectWillChange.send()

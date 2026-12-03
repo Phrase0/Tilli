@@ -45,14 +45,14 @@ final class DiscountCalculatorTests: XCTestCase {
     func testPercentageAmount() {
         // 200 的 10%（打九折）= 20
         XCTAssertEqual(
-            DiscountCalculator.amount(type: .percentage, value: 10, subtotal: 200),
+            DiscountCalculator.applied(for: [DiscountModel(type: .percentage, value: 10)], subtotal: 200, currency: .twd).first?.amount ?? 0,
             20
         )
     }
 
     func testFixedAmount() {
         XCTAssertEqual(
-            DiscountCalculator.amount(type: .amount, value: 20, subtotal: 200),
+            DiscountCalculator.applied(for: [DiscountModel(type: .amount, value: 20)], subtotal: 200, currency: .twd).first?.amount ?? 0,
             20
         )
     }
@@ -62,8 +62,7 @@ final class DiscountCalculatorTests: XCTestCase {
     func testPercentageAppliedBeforeFixedAmount() {
         let total = DiscountCalculator.total(
             subtotal: 200,
-            discounts: [.percentage(10), .amount(20)]
-        )
+            discounts: [.percentage(10), .amount(20)], currency: .twd)
 
         // 200 → 九折 180 → −20 = 160
         // 若順序寫反（先 −20 再九折）會得到 162，這條就是用來擋那個 bug
@@ -71,8 +70,8 @@ final class DiscountCalculatorTests: XCTestCase {
     }
 
     func testDiscountOrderIsIndependentOfArrayOrder() {
-        let a = DiscountCalculator.total(subtotal: 200, discounts: [.percentage(10), .amount(20)])
-        let b = DiscountCalculator.total(subtotal: 200, discounts: [.amount(20), .percentage(10)])
+        let a = DiscountCalculator.total(subtotal: 200, discounts: [.percentage(10), .amount(20)], currency: .twd)
+        let b = DiscountCalculator.total(subtotal: 200, discounts: [.amount(20), .percentage(10)], currency: .twd)
 
         XCTAssertEqual(a, b, "順序由型別決定，不該受陣列排列影響")
         XCTAssertEqual(a, 160)
@@ -80,11 +79,11 @@ final class DiscountCalculatorTests: XCTestCase {
 
     func testCombinedAmountEqualsSubtotalMinusTotal() {
         let discounts: [DiscountModel] = [.percentage(10), .amount(20)]
-        let amount = DiscountCalculator.amount(for: discounts, subtotal: 200)
+        let amount = MoneyHelper.subtract(200, DiscountCalculator.total(subtotal: 200, discounts: discounts, currency: .twd))
 
         XCTAssertEqual(amount, 40)
         XCTAssertEqual(
-            DiscountCalculator.total(subtotal: 200, discounts: discounts),
+            DiscountCalculator.total(subtotal: 200, discounts: discounts, currency: .twd),
             200 - amount
         )
     }
@@ -94,11 +93,11 @@ final class DiscountCalculatorTests: XCTestCase {
     func testFixedAmountIsClampedToSubtotal() {
         // 小計 50、折抵 100 → 只能折 50
         XCTAssertEqual(
-            DiscountCalculator.amount(type: .amount, value: 100, subtotal: 50),
+            DiscountCalculator.applied(for: [DiscountModel(type: .amount, value: 100)], subtotal: 50, currency: .twd).first?.amount ?? 0,
             50
         )
         XCTAssertEqual(
-            DiscountCalculator.total(subtotal: 50, discounts: [.amount(100)]),
+            DiscountCalculator.total(subtotal: 50, discounts: [.amount(100)], currency: .twd),
             0,
             "總額不可為負"
         )
@@ -106,11 +105,11 @@ final class DiscountCalculatorTests: XCTestCase {
 
     func testPercentageOverHundredIsClampedToHundred() {
         XCTAssertEqual(
-            DiscountCalculator.amount(type: .percentage, value: 150, subtotal: 200),
+            DiscountCalculator.applied(for: [DiscountModel(type: .percentage, value: 150)], subtotal: 200, currency: .twd).first?.amount ?? 0,
             200
         )
         XCTAssertEqual(
-            DiscountCalculator.total(subtotal: 200, discounts: [.percentage(150)]),
+            DiscountCalculator.total(subtotal: 200, discounts: [.percentage(150)], currency: .twd),
             0
         )
     }
@@ -118,31 +117,31 @@ final class DiscountCalculatorTests: XCTestCase {
     // MARK: - Clamp 下界
 
     func testNegativeDiscountValueIsClampedToZero() {
-        XCTAssertEqual(DiscountCalculator.amount(type: .amount, value: -50, subtotal: 200), 0)
-        XCTAssertEqual(DiscountCalculator.amount(type: .percentage, value: -10, subtotal: 200), 0)
-        XCTAssertEqual(DiscountCalculator.total(subtotal: 200, discounts: [.amount(-50)]), 200)
+        XCTAssertEqual(DiscountCalculator.applied(for: [DiscountModel(type: .amount, value: -50)], subtotal: 200, currency: .twd).first?.amount ?? 0, 0)
+        XCTAssertEqual(DiscountCalculator.applied(for: [DiscountModel(type: .percentage, value: -10)], subtotal: 200, currency: .twd).first?.amount ?? 0, 0)
+        XCTAssertEqual(DiscountCalculator.total(subtotal: 200, discounts: [.amount(-50)], currency: .twd), 200)
     }
 
     // MARK: - 邊界
 
     func testZeroSubtotalNeverDividesByZero() {
-        XCTAssertEqual(DiscountCalculator.amount(type: .percentage, value: 10, subtotal: 0), 0)
-        XCTAssertEqual(DiscountCalculator.amount(type: .amount, value: 10, subtotal: 0), 0)
-        XCTAssertEqual(DiscountCalculator.amount(for: [.percentage(10)], subtotal: 0), 0)
-        XCTAssertEqual(DiscountCalculator.total(subtotal: 0, discounts: [.amount(10)]), 0)
+        XCTAssertEqual(DiscountCalculator.applied(for: [DiscountModel(type: .percentage, value: 10)], subtotal: 0, currency: .twd).first?.amount ?? 0, 0)
+        XCTAssertEqual(DiscountCalculator.applied(for: [DiscountModel(type: .amount, value: 10)], subtotal: 0, currency: .twd).first?.amount ?? 0, 0)
+        XCTAssertEqual(MoneyHelper.subtract(0, DiscountCalculator.total(subtotal: 0, discounts: [.percentage(10)], currency: .twd)), 0)
+        XCTAssertEqual(DiscountCalculator.total(subtotal: 0, discounts: [.amount(10)], currency: .twd), 0)
     }
 
     func testEmptyDiscountsLeaveSubtotalUnchanged() {
-        XCTAssertEqual(DiscountCalculator.amount(for: [], subtotal: 200), 0)
-        XCTAssertEqual(DiscountCalculator.total(subtotal: 200, discounts: []), 200)
-        XCTAssertEqual(DiscountCalculator.total(subtotal: 200, discount: nil), 200)
+        XCTAssertEqual(MoneyHelper.subtract(200, DiscountCalculator.total(subtotal: 200, discounts: [], currency: .twd)), 0)
+        XCTAssertEqual(DiscountCalculator.total(subtotal: 200, discounts: [], currency: .twd), 200)
+        XCTAssertEqual(DiscountCalculator.total(subtotal: 200, discount: nil, currency: .twd), 200)
     }
 
     func testTwoPercentageDiscountsApplySequentially() {
         // UI 不允許同時選兩個百分比，但資料層要可預測、不能爆
         // 200 → 九折 180 → 再九折 162
         XCTAssertEqual(
-            DiscountCalculator.total(subtotal: 200, discounts: [.percentage(10), .percentage(10)]),
+            DiscountCalculator.total(subtotal: 200, discounts: [.percentage(10), .percentage(10)], currency: .twd),
             162
         )
     }
@@ -181,7 +180,7 @@ final class DiscountCalculatorTests: XCTestCase {
     func testUnclampedDiscountCannotProduceNegativeRevenue() {
         let subtotal: Decimal = 50
         let effective = DiscountCalculator.effective(.amount(9999), subtotal: subtotal)
-        let total = DiscountCalculator.total(subtotal: subtotal, discount: effective)
+        let total = DiscountCalculator.total(subtotal: subtotal, discount: effective, currency: .twd)
 
         XCTAssertEqual(total, 0)
         XCTAssertGreaterThanOrEqual(total, 0)
