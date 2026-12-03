@@ -110,7 +110,12 @@ final class SalesAnalyticsViewModel: ObservableObject {
 
     // MARK: - 選取
 
-    /// 點長條：選取那個小時，再點一次取消
+    /// 點折線圖的點或清單的日期：選取那一天，再點一次取消
+    func selectDay(_ day: Date) {
+        selectedDay = selectedDay == day ? nil : day
+    }
+
+    /// 點長條或清單的時段：選取那個小時，再點一次取消
     func selectHour(_ hour: Int) {
         selectedHour = selectedHour == hour ? nil : hour
     }

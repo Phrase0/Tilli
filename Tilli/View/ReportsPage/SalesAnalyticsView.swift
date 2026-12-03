@@ -193,14 +193,12 @@ struct SalesAnalyticsView: View {
                 cardTitle("salesDailyRevenue")
                 Spacer()
                 if viewModel.showsMonthToggle {
-                    Picker("analyticsViewLabel", selection: $viewModel.trendMode) {
+                    PillSwitch(selection: $viewModel.trendMode, options: [
                         // 每日
-                        Text("analyticsDailyView").tag(SalesAnalyticsViewModel.TrendMode.daily)
+                        (.daily, "analyticsDailyView"),
                         // 每月
-                        Text("analyticsMonthlyView").tag(SalesAnalyticsViewModel.TrendMode.monthly)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 120)
+                        (.monthly, "analyticsMonthlyView")
+                    ])
                 }
             }
 
@@ -314,7 +312,7 @@ struct SalesAnalyticsView: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: .stride(by: .day, count: max(1, report.dailySeries.count / 5))) { _ in
+            AxisMarks(values: .stride(by: .day, count: max(1, (report.dailySeries.count + 3) / 4))) { _ in
                 AxisGridLine()
                 AxisValueLabel(format: .dateTime.month().day())
             }
@@ -331,7 +329,7 @@ struct SalesAnalyticsView: View {
                         let nearest = report.dailySeries.min {
                             abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
                         }
-                        viewModel.selectedDay = nearest?.date
+                        if let nearest { viewModel.selectDay(nearest.date) }
                     }
             }
         }
@@ -356,6 +354,8 @@ struct SalesAnalyticsView: View {
                         .padding(.horizontal, DesignSystem.Spacing.xs)
                         .background(viewModel.selectedDay == row.date ? DesignSystem.ColorToken.quietFill : Color.clear)
                         .cornerRadius(DesignSystem.Radius.sm)
+                        .contentShape(Rectangle())
+                        .onTapGesture { viewModel.selectDay(row.date) }
                         .id(row.date)
                     }
                 }
@@ -372,10 +372,19 @@ struct SalesAnalyticsView: View {
 
     private func hourCard(_ report: SalesReport) -> some View {
         card {
-            cardTitle("salesPeakHours")
+            cardTitle("salesHourDistribution")
 
             if let peak = report.peakHour, let first = report.hourly.first?.hour, let last = report.hourly.last?.hour {
+                let rows = (first...last).map { hour in
+                    report.hourly.first { $0.hour == hour } ?? HourRow(hour: hour, count: 0, amount: 0)
+                }
+                hourChart(rows, peakHour: peak.hour)
+
+                // 熱門時段與具體時段清單放在一起
                 VStack(alignment: .leading, spacing: 2) {
+                    Text("salesPeakHours")
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.muted)
                     Text("\(hourText(peak.hour))–\(hourText(peak.hour + 1))")
                         .font(DesignSystem.Typography.title2)
                     HStack(spacing: 0) {
@@ -387,11 +396,7 @@ struct SalesAnalyticsView: View {
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
                 }
-
-                let rows = (first...last).map { hour in
-                    report.hourly.first { $0.hour == hour } ?? HourRow(hour: hour, count: 0, amount: 0)
-                }
-                hourChart(rows)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text("salesActiveHours \(report.hourly.count)")
                     .font(DesignSystem.Typography.caption)
@@ -402,7 +407,13 @@ struct SalesAnalyticsView: View {
         }
     }
 
-    private func hourChart(_ rows: [HourRow]) -> some View {
+    /// 時段多時圖上只標每 3 小時與熱門時段（熱門時段粗體；緊鄰它的整點讓位，免得黏在一起），
+    /// 完整時間在下方清單；8 個以內全部標示
+    private func shouldLabel(hour: Int, count: Int, peakHour: Int) -> Bool {
+        count <= 8 || hour == peakHour || (hour % 3 == 0 && abs(hour - peakHour) > 1)
+    }
+
+    private func hourChart(_ rows: [HourRow], peakHour: Int) -> some View {
         Chart(rows) { row in
             BarMark(x: .value("chartTime", hourText(row.hour)), y: .value("chartAmount", MoneyHelper.toUIDouble(row.amount)))
                 .foregroundStyle(
@@ -412,9 +423,13 @@ struct SalesAnalyticsView: View {
                 )
         }
         .chartXAxis {
-            AxisMarks { value in
-                AxisValueLabel {
-                    if let label = value.as(String.self) { Text(String(label.prefix(2))) }
+            AxisMarks(values: rows.map { hourText($0.hour) }) { value in
+                if let label = value.as(String.self), let hour = Int(label.prefix(2)),
+                   shouldLabel(hour: hour, count: rows.count, peakHour: peakHour) {
+                    AxisValueLabel {
+                        Text(String(label.prefix(2)))
+                            .fontWeight(hour == peakHour ? .bold : .regular)
+                    }
                 }
             }
         }

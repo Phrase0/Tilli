@@ -129,6 +129,17 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
         XCTAssertNil(vm.selectedHour)
     }
 
+    func testSelectingADayFromTheListOrChartTogglesIt() throws {
+        let vm = try makeViewModel(dateType: .permanent, start: day(-20), end: nil)
+
+        vm.selectDay(day(-3))
+        XCTAssertEqual(vm.selectedDay, day(-3))
+        vm.selectDay(day(-5))
+        XCTAssertEqual(vm.selectedDay, day(-5))
+        vm.selectDay(day(-5))
+        XCTAssertNil(vm.selectedDay)
+    }
+
     func testExportDisabledWhenNoTransactionsAtAll() throws {
         let empty = try makeViewModel(dateType: .single, start: today, end: nil)
         empty.loadData(timeRange: ReportTimeRange(event: empty.event, type: .all))

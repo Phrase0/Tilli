@@ -248,18 +248,12 @@ class TransactionHistoryViewModel: ObservableObject {
         initializeDailyGroupExpansion()
     }
     
-    /// 交易不多時全部展開；很多時只展開最新一天（時間排序的日期區塊不是 LazyVStack，
-    /// 全部展開會一次建出上千張卡片，進頁面與每次重畫都很慢）
-    static let expandAllLimit = 150
-
+    /// 只展開最新一天（時間排序的日期區塊不是 LazyVStack，全部展開會一次建出上千張卡片，進頁面與每次重畫都很慢）；
+    /// 其他日期收合，點日期標題展開。
     private func initializeDailyGroupExpansion() {
-        if transactions.count <= Self.expandAllLimit {
-            expandedDailyGroupIds = Set(groupedTransactions.map { $0.date })
-        } else {
-            expandedDailyGroupIds = Set(groupedTransactions.prefix(1).map { $0.date })
-        }
+        expandedDailyGroupIds = Set(groupedTransactions.prefix(1).map { $0.date })
     }
-    
+
     // MARK: - 交易明細
 
     /// 明細頁與卡片共用的還原結果（只讀交易快照）

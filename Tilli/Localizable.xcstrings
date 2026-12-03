@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
+    "salesHourDistribution" : {
+      "comment" : "時間分布",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time Distribution"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間分布"
+          }
+        }
+      }
+    },
     "" : {
 
     },
@@ -6841,18 +6858,18 @@
       }
     },
     "salesDailyRevenue" : {
-      "comment" : "每日營收",
+      "comment" : "營收",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daily Revenue"
+            "value" : "Revenue"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每日營收"
+            "value" : "營收"
           }
         }
       }

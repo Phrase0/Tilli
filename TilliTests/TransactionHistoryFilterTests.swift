@@ -82,14 +82,16 @@ final class TransactionHistoryFilterTests: XCTestCase {
         return viewModel
     }
 
-    func testFewTransactionsAreAllExpandedAndManyOnlyTheNewestDay() throws {
-        for index in 0..<TransactionHistoryViewModel.expandAllLimit { try add(10, daysAgo: index % 3) }
-        let few = loadedViewModel()
-        XCTAssertEqual(few.expandedDailyGroupIds.count, 3)
+    func testOnlyTheNewestDayIsExpandedByDefault() throws {
+        try add(10, daysAgo: 0)
+        try add(10, daysAgo: 1)
+        try add(10, daysAgo: 2)
+        let vm = loadedViewModel()
 
-        try add(10, daysAgo: 5)
-        let many = loadedViewModel()
-        XCTAssertEqual(many.expandedDailyGroupIds, [many.groupedTransactions[0].date])
+        XCTAssertEqual(vm.groupedTransactions.count, 3)
+        XCTAssertEqual(vm.expandedDailyGroupIds, [vm.groupedTransactions[0].date])
+        vm.toggleDailyGroupExpansion(vm.groupedTransactions[2].date)
+        XCTAssertEqual(vm.expandedDailyGroupIds.count, 2)
     }
 
     func testDerivedListsFollowFilterAndSortChanges() throws {
