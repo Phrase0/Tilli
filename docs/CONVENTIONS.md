@@ -142,7 +142,10 @@ struct POSView: View {
 | `TransactionVoidIndex` | `Service/` | 各處自己判斷交易有沒有作廢 | 在 VM／View 自己比對 `transactionId` 或另查作廢紀錄過濾（「交易是否作廢／有效交易」唯一來源） |
 | `EventDataSource` | `Service/` | 各分頁自己 fetch products/transactions | 場次工作區內另外呼叫 Repository 讀資料 |
 | `DiscountCalculator` | `Service/` | 8 處 `switch discountType` | `switch` 折扣型別；自己算 `value / 100` |
-| `CSVExporter` | `Service/` | 9 處建檔樣板 + 假逸出 | `FileManager.default.temporaryDirectory`；`replacingOccurrences(of: ",", with: "，")` |
+| `ReportCalculator`（`sales`、`products`、`qrCodeName`）＋ `ReportModels` | `Service/Analytics/ReportCalculator.swift`、`Model/Analytics/ReportModels.swift` | 報表所有數字的唯一計算（2026-12-02 第 3 批）：實收、付款方式（依收款碼 id 合併）、每日、每月、時段、商品、套餐／組合份數、類別、未售出；畫面與 Excel 都讀它的結果 | 在 ViewModel／View／Excel 自己累加報表數字；自己判斷作廢（一律走 `TransactionVoidIndex`）；自己組商品、類別、收款碼的顯示名稱 |
+| `SharePercentage`（`split`、`text`） | `Service/Analytics/SharePercentage.swift` | 報表占比一律最大餘數法，合計 100；有值但算出 0 顯示「<1%」（第 3 批） | `Int(x * 100 / total)` 捨去小數 |
+| `BundleServings`（`fixedServings`、`comboGroups`） | `Service/BundleServings.swift` | 套餐份數、組合組數的唯一實作，交易明細頁與報表共用（第 3 批） | 自己取成員 `quantity` 最小值；按列加總 `bundleGroupCount`（涵蓋列每列都帶同一個組數，會重複算） |
+| `XLSXWriter`／`ZipStoreWriter`／`ReportWorkbooks` | `Service/Export/` | 匯出只出 Excel（`.xlsx`，無第三方套件）：`XLSXWriter` 產生檔案、`ReportWorkbooks` 排四個檔案的分頁與欄位（交易明細、商品績效、銷售分析、庫存）。取代 `CSVExporter`（第 3 批） | 再做 CSV 匯出；在 ViewModel 自己組欄位或寫檔；用 `FileManager.default.temporaryDirectory` 自己寫匯出檔 |
 | `ProductModel.isAvailableForSale(in:)` | `Service/ProductAvailability.swift` | POS 的兩層停用判斷 | `categories.first(where:)?.isDisabled == false`（找不到時會靜默隱藏） |
 | `[CategoryModel].active` / `.disabled` | 同上 | 5 處 `filter { !$0.isDisabled }.sorted { ... }` | 自己過濾＋排序類別 |
 | `[TransactionModel].summary` / `.total` | `Service/EventDataSource.swift` | 2 種不同的加總寫法 | `reduce { $0 + $1.totalAmount }`（原生 `+` 捨入可能不同） |
@@ -162,7 +165,7 @@ struct POSView: View {
 | `SectionedScrollView`／`SectionChipRow`／`SectionHighlight`／`SectionScrollState`／`onUserScroll` | `View/Components/SectionedScrollView.swift`、`SectionChipRow.swift` | 管理商品頁自己畫的 chip 列與收銀頁私有的捲動收合（2026-11-04） | 頁面自己做區塊 chip 列或捲動追蹤（一律用 `SectionedScrollView`）；chip 的身分（`ForEach` id 或 `.id`）與區塊 id 相同（點 chip 會捲動 chip 列而不是商品列表）；`ScrollViewReader` 同時包住 chip 列與商品列表；自己寫偵測手指捲動的手勢 |
 | `PaymentQRCodePreference` | `Utilities/PaymentQRCodePreference.swift` | （新）收款碼的「這台」偏好（2026-11-12 第 1 批；2026-11-17 拿掉預設收款碼）：場次上次用的、`resolve`（場次上次用的 → 排序第一個，指到已刪除的就用排序第一個） | 在 VM／View 自己讀寫場次上次用的收款碼；把這些寫進 CoreData／場次資料；自己決定電子支付預設顯示哪一個 |
 | `QuantityStepper` | `View/Components/QuantityStepper.swift` | 收銀頁列表／格狀卡片、套餐卡片各自的 `minus.circle.fill`／`plus.circle.fill` 增減列（2026-10-29） | 卡片或訂單摘要自己畫 ＋/− 按鈕列；自己管「哪一項展開」（一律用 `POSViewModel.expandedItem`／`increment`／`decrement`／`canIncrement`） |
-| `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動 CSV 各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
+| `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動匯出各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
 | `DiscountBreakdownView` | `View/Components/DiscountBreakdownView.swift` | 交易明細頁與訂單摘要各自畫的「小計／組合／折扣／總計」（2026-10-29） | 自己排小計、組合優惠、折扣、總計與「共省」；自己寫 `"-" + 金額` 的折抵格式 |
 | `EventRepository.recordCheckout`／`recordVoid`、`ProductRepository.addProduct(initialChange:)`／`updateProduct(stockChange:)`（內部共用 `InventoryChangeRepository.insertChange`） | `Data/Repositories/` | 結帳、作廢、商品存檔把庫存、異動紀錄、交易／作廢紀錄分成多次存檔（2026-11-05） | 另外呼叫一次 `save` 寫異動或庫存；新增「只寫異動」「只改庫存」的公開 API。庫存異動一律跟著造成它的那筆寫入**同一次存檔**，失敗時全部撤回並回報 |
 | `DeviceName`（`current`／`set`／`showsDeviceNames`） | `Utilities/DeviceName.swift` | （新）收銀裝置名稱：預設裝置型號，Repository 寫入交易、作廢、庫存異動時用 `deviceName: String = DeviceName.current()` 記下快照（2026-11-12） | 自己讀 `UserDefaults` 的 `deviceName`；自己判斷「要不要顯示裝置名稱」（同場次兩個以上不同名稱才顯示） |
@@ -376,9 +379,9 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 3. **錢一律走 `MoneyHelper.format`**，不要用 SwiftUI 原生的 `format: .currency(...)`。
    通道 1 注入的是純語言碼 `Locale(identifier: "zh-Hant")`，`region` 與 `currency` 都是 `nil`，
    原生幣別格式會印出 `XXX 1,234.50`。畫面金額是整數時不顯示小數（`$88`），有分才顯示幣別的完整小數位數（`$88.50`）；
-   CSV 的金額欄用 `MoneyHelper.toDisplayString`，固定小數位數（`88.00`）、不加幣別符號與千分位。
-4. **機器可讀的欄位**（CSV 日期欄、匯出檔名）不該跟著顯示語言跑，用固定數字 pattern
-   （`isoDate`、`fileTimestamp`）。
+   Excel 的金額是真正的數字，小數位數跟著幣別（`XLSXColumn.Kind.number(decimals:)`），欄位表頭寫幣別代碼（`實收金額(TWD)`）。
+4. **機器可讀的欄位**（匯出檔名、備份檔名）不該跟著顯示語言跑，用固定數字 pattern
+   （`fileTimestamp`、`yyyyMMdd`）。
 
 > ⚠️ 通道 3 不跟隨 App 語言是**已知未解問題**，登記在
 > `FEATURE_PLAN_V1.md` §1.7（F1–F4）。修法取決於「App 內語言切換要留還是拿掉」這個
@@ -539,3 +542,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-19 | 第 2 批 Task 7：幫手來回整合測試（`HelperRoundTripTests`）；共用計算元件表無新增 |
 | 2026-11-19 | 第 2 批最終審查：「共用計算元件」表新增 `BackupCodec`（共用日期格式化器、背景解碼成 `ImportFileRequest`）、`BackupStore`（檔名含裝置名稱、iCloud 只清這台的舊檔）；更新 `BackupImporter`（匯入後記資料變更時間、新收款碼排在後面）、`PriceMismatchFinder`（帶幣別）；新增「備份檔要容忍欄位缺少」（新欄位用 `decodeIfPresent`） |
 | 2026-12-01 | 新增「功能說明頁」：`docs/features/backup.html`、`oversold-stock.html` 描述目前規則，改規則時同一次修改更新；`InventoryLedger` 補上手動編輯庫存只能填 0 以上 |
+| 2026-12-03 | 第 3 批：「共用計算元件」表新增 `ReportCalculator`、`SharePercentage`、`BundleServings`、`XLSXWriter`／`ReportWorkbooks`，移除 `CSVExporter`（匯出改成 Excel）；多語言規則 3、4 改成 Excel 的寫法 |
