@@ -378,9 +378,7 @@ struct SalesAnalyticsView: View {
                 let rows = (first...last).map { hour in
                     report.hourly.first { $0.hour == hour } ?? HourRow(hour: hour, count: 0, amount: 0)
                 }
-                hourChart(rows, peakHour: peak.hour)
-
-                // 熱門時段與具體時段清單放在一起
+                // 熱門時段放在標題下方
                 VStack(alignment: .leading, spacing: 2) {
                     Text("salesPeakHours")
                         .font(DesignSystem.Typography.caption)
@@ -397,6 +395,8 @@ struct SalesAnalyticsView: View {
                     .foregroundColor(DesignSystem.ColorToken.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+                hourChart(rows, peakHour: peak.hour)
 
                 Text("salesActiveHours \(report.hourly.count)")
                     .font(DesignSystem.Typography.caption)
@@ -434,6 +434,8 @@ struct SalesAnalyticsView: View {
             }
         }
         .chartYAxis { AxisMarks(position: .leading) }
+        // 兩端留白，第一個與最後一個時段的標籤才不會被截成「…」
+        .chartXScale(range: .plotDimension(padding: 10))
         .frame(height: 160)
         .chartOverlay { proxy in
             GeometryReader { geometry in

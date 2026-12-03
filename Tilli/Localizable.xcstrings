@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
+    "myEditProfile" : {
+      "comment" : "編輯個人資料",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Profile"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯個人資料"
+          }
+        }
+      }
+    },
     "salesHourDistribution" : {
       "comment" : "時間分布",
       "localizations" : {
@@ -5105,13 +5122,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Name Set"
+            "value" : "My Name"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未設定名稱"
+            "value" : "我的名稱"
           }
         }
       }

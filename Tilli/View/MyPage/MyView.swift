@@ -40,16 +40,6 @@ struct MyView: View {
         // 我的
         .navigationTitle(String.localized("myPageTitle"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                NavigationLink {
-                    ProfileEditView()
-                } label: {
-                    Image(systemName: "pencil")
-                        .foregroundColor(DesignSystem.ColorToken.ink)
-                }
-            }
-        }
         .sheet(isPresented: $showTilliProSheet) {
             TilliProSheetView()
         }
@@ -73,14 +63,24 @@ struct MyView: View {
         HStack(spacing: DesignSystem.Spacing.md) {
             profileImageView
 
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs / 2) {
-                let name = profileViewModel.profile?.name ?? ""
-                Text(name.isEmpty ? String.localized("myNoName") : name)
-                    .font(DesignSystem.Typography.title2)
-                    .foregroundColor(DesignSystem.ColorToken.ink)
-            }
+            let name = profileViewModel.profile?.name ?? ""
+            Text(name.isEmpty ? String.localized("myNoName") : name)
+                .font(DesignSystem.Typography.title2)
+                .foregroundColor(DesignSystem.ColorToken.ink)
 
             Spacer()
+
+            // 編輯個人資料（靠右）
+            NavigationLink {
+                ProfileEditView()
+            } label: {
+                Image(systemName: "pencil")
+                    .font(DesignSystem.Typography.body)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+                    .padding(DesignSystem.Spacing.xs)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text("myEditProfile"))
         }
     }
 
@@ -105,9 +105,15 @@ struct MyView: View {
                 .fill(DesignSystem.ColorToken.quietFill)
                 .frame(width: 60, height: 60)
 
-            Text(name.isEmpty ? "?" : String(name.prefix(2)))
-                .font(DesignSystem.Typography.title2)
-                .foregroundColor(DesignSystem.ColorToken.ink)
+            if name.isEmpty {
+                Image(systemName: "person.fill")
+                    .font(DesignSystem.Typography.title2)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+            } else {
+                Text(String(name.prefix(2)))
+                    .font(DesignSystem.Typography.title2)
+                    .foregroundColor(DesignSystem.ColorToken.ink)
+            }
         }
     }
 
