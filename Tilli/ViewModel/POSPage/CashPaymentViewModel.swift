@@ -10,19 +10,19 @@ import SwiftUI
 
 class CashPaymentViewModel: ObservableObject {
 
-    let totalAmount: Decimal
     let event: EventModel
-    let summaryItems: [SummaryItemModel]
-    let appliedDiscounts: [AppliedDiscount]
-    let bundleDeductions: [RevenueAllocator.BundleDeduction]
-    let occurredAt: Date?  // 補記帳時的實際發生時間
+    /// 進付款頁當下的定價快照（含補記帳日期）
+    let snapshot: PaymentSnapshot
 
     @Published var receivedAmountText: String = ""
-    @Published var errorMessage: String? = nil
-    @Published var showDateWarning: Bool = false
-    @Published var showCheckoutFailed = false
-    @Published var dateWarningMessage: String = ""
-    
+    /// 日期不在場次期間、結帳失敗兩個提示框
+    @Published var alerts = CheckoutAlerts()
+
+    /// 「現在」的基準，測試時注入
+    var now: () -> Date = Date.init
+
+    var totalAmount: Decimal { snapshot.total }
+
     var receivedAmount: Decimal {
         Decimal(string: receivedAmountText) ?? 0
     }
@@ -81,58 +81,24 @@ class CashPaymentViewModel: ObservableObject {
         receivedAmountText = MoneyHelper.toEditableString(roundedTotalAmount, currency: currentCurrency)
     }
 
-    init(totalAmount: Decimal, event: EventModel, summaryItems: [SummaryItemModel], appliedDiscounts: [AppliedDiscount] = [], bundleDeductions: [RevenueAllocator.BundleDeduction] = [], occurredAt: Date? = nil) {
-        self.totalAmount = totalAmount
+    init(event: EventModel, snapshot: PaymentSnapshot) {
         self.event = event
-        self.summaryItems = summaryItems
-        self.appliedDiscounts = appliedDiscounts
-        self.bundleDeductions = bundleDeductions
-        self.occurredAt = occurredAt
+        self.snapshot = snapshot
+        self.submitter = CheckoutSubmitter(event: event, ledgerWriter: nil, productRepository: nil)
     }
 
-    private var ledgerWriter: LedgerWriter?
+    /// 注入前沒有寫入點，送出一律失敗
+    private var submitter: CheckoutSubmitter
 
-    /// 由 View 的 onAppear 注入結帳寫入點
-    func updateDataManagers(ledgerWriter: LedgerWriter) {
-        self.ledgerWriter = ledgerWriter
+    /// 由 View 的 onAppear 注入結帳寫入點與庫存來源
+    func updateDataManagers(ledgerWriter: LedgerWriter, productRepository: ProductRepository) {
+        submitter = CheckoutSubmitter(event: event, ledgerWriter: ledgerWriter, productRepository: productRepository)
     }
 
-    /// 驗證交易日期是否在場次範圍內
-    func validateTransactionDate() -> Bool {
-        if let violation = EventDateRules.validateTransactionDate(Date(), in: event) {
-            dateWarningMessage = violation.message(for: event)
-            showDateWarning = true
-            return false
-        }
-        return true
-    }
-
-    /// 結帳寫入：交易、銷售扣庫存異動、商品庫存一次存檔（`LedgerWriter.recordCheckout`）。
-    /// 失敗時什麼都沒寫入，設定 `showCheckoutFailed` 並回傳 false，畫面留在付款頁讓使用者重試。
-    func performCheckout(
-        productRepository: ProductRepository
-    ) -> Bool {
-        // 同一商品多列會累加扣除
-        let currentStock = Dictionary(
-            uniqueKeysWithValues: productRepository.fetchProducts(forEventId: event.id).map { ($0.id, $0.stock) }
-        )
-        let stockUpdates = CheckoutRecorder.stockUpdates(for: summaryItems, currentStock: currentStock)
-
-        let record = CheckoutRecorder.makeRecord(
-            event: event,
-            items: summaryItems,
-            bundleDeductions: bundleDeductions,
-            appliedDiscounts: appliedDiscounts,
-            totalAmount: totalAmount,
-            paymentMethod: .cash,
-            occurredAt: occurredAt,
-            now: Date()
-        )
-
-        guard let ledgerWriter, ledgerWriter.recordCheckout(record, stockUpdates: stockUpdates) else {
-            showCheckoutFailed = true
-            return false
-        }
-        return true
+    /// 結帳寫入（`CheckoutSubmitter`）：交易、銷售扣庫存異動、商品庫存一次存檔。
+    /// 日期不在場次期間或寫入失敗時什麼都沒寫入，設定對應的提示框並回傳 false，畫面留在付款頁。
+    func performCheckout() -> Bool {
+        let outcome = submitter.submit(snapshot: snapshot, method: .cash, qrCode: nil, now: now())
+        return alerts.apply(outcome, event: event)
     }
 }

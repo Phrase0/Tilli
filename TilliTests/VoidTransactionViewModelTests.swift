@@ -110,6 +110,17 @@ final class VoidTransactionViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.canSubmit)
     }
 
+    func testVoidWithoutLedgerWriterFailsAndWritesNothing() throws {
+        let viewModel = makeViewModel(for: openTransactionId)
+        viewModel.selectedReason = .returned
+        viewModel.restockChoice = true
+
+        XCTAssertEqual(viewModel.performVoid(), .voidFailed)
+        let request: NSFetchRequest<CDTransactionVoidEntity> = CDTransactionVoidEntity.fetchRequest()
+        XCTAssertEqual(try container.viewContext.count(for: request), 1, "只有原本那筆已作廢的紀錄")
+        XCTAssertFalse(dataSource.voidIndex.isVoided(openTransactionId))
+    }
+
     func testConfirmTextUsesDisplayNumberAmountAndRestockChoice() {
         let viewModel = makeViewModel(for: openTransactionId)
         let amount = MoneyHelper.format(350, currencyCode: "TWD")

@@ -160,35 +160,15 @@ struct CheckoutSummaryView: View {
         // MARK: - Navigation Destinations
         .navigationDestination(isPresented: $viewModel.navigateToCashPayment) {
             if let snapshot = viewModel.paymentSnapshot {
-                CashPaymentView(
-                    totalAmount: snapshot.total,
-                    event: event,
-                    summaryItems: snapshot.items,
-                    appliedDiscounts: snapshot.discounts,
-                    bundleDeductions: snapshot.bundleDeductions,
-                    occurredAt: viewModel.occurredAtValue
-                )
+                CashPaymentView(event: event, snapshot: snapshot)
             }
         }
         .navigationDestination(isPresented: $viewModel.navigateToEPayment) {
             if let snapshot = viewModel.paymentSnapshot {
-                EPaymentView(
-                    totalAmount: snapshot.total,
-                    event: event,
-                    summaryItems: snapshot.items,
-                    appliedDiscounts: snapshot.discounts,
-                    bundleDeductions: snapshot.bundleDeductions,
-                    occurredAt: viewModel.occurredAtValue
-                )
+                EPaymentView(event: event, snapshot: snapshot)
             }
         }
-        // 無法新增交易
-        .alert("checkoutDateWarningTitle", isPresented: $viewModel.showDateWarning) {
-            // 確定
-            Button("commonConfirm", role: .cancel) { }
-        } message: {
-            Text(viewModel.dateWarningMessage)
-        }
+        .checkoutDateWarningAlert(isPresented: $viewModel.showDateWarning, message: viewModel.dateWarningMessage)
         // 訂單摘要
         .navigationTitle("checkoutSummaryTitle")
         .navigationBarTitleDisplayMode(.inline)

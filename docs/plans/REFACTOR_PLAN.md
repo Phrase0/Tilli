@@ -88,7 +88,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2 | 套餐正式資料表、備份格式 | ✅ | 完成（2026-12-04） |
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 完成（2026-12-04） |
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 完成（2026-12-04） |
-| 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 未開始 |
+| 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 完成（2026-12-05）：5.1–5.2 表單 body 無副作用、日期範圍快取；5.3a／5.3b View 內計算與狀態移到 VM；5.4 現金／電子支付共用 `CheckoutSubmitter` |
 | 6 | 拆大檔 | | 未開始 |
 | 7 | 測試分資料夾、文件總整理 | | 未開始 |
 
@@ -310,16 +310,16 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 **Files:** `AddEventView`、`AddNewProductView`（`let _ = viewModel.updateDataManagers(...)` 移到 `.task`／`onAppear`，只跑一次）
 
-- [ ] **Step 1: 測試** `testUpdateDataManagersIsIdempotent`（呼叫兩次只 fetch 一次）。
-- [ ] **Step 2: 實作。**
-- [ ] **Step 3: 全部測試。**
+- [x] **Step 1: 測試** `testUpdateDataManagersIsIdempotent`（呼叫兩次只 fetch 一次）。
+- [x] **Step 2: 實作。**
+- [x] **Step 3: 全部測試。**
 
 #### Task 5.2：AddEvent 不在每次重繪查資料庫
 
 **Files:** `AddEventViewModel`（`getTransactionDateRange` 在 `load()` 算一次存成 `transactionDateRange`；`validateDates()` 改讀它）、`AddEventView`（L146、L322 改讀 VM 的 `@Published dateViolation`）
 
-- [ ] **Step 1: 測試** `testValidateDatesDoesNotFetchTransactions`（mock 計數 = 1）、`testTransactionDateRangeReloadsOnLoad`。
-- [ ] **Step 2–3：實作、全部測試。**
+- [x] **Step 1: 測試** `testValidateDatesDoesNotFetchTransactions`（mock 計數 = 1）、`testTransactionDateRangeReloadsOnLoad`。
+- [x] **Step 2–3：實作、全部測試。**
 
 #### Task 5.3：View 內的計算與狀態移到 VM
 
@@ -344,9 +344,9 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 - 另：`ImportFlowViewModel.deviceNameSaved`（L135）、`ReportsViewModel.loadAllData`（L82）的 `objectWillChange.send()` 改成 `@Published` 狀態；`ProfileEditViewModel` 預設 `UserRepository()` 刪除，`MyView` 與 `ProfileEditView` 共用一個 VM；`TransactionHistoryViewModel` 的 `groupTransactionsByDate` 與 `computeFilteredGroups` 合一、`DailyTransactionGroup.id` 改用日期、L326／L344 的 `reduce` 改 `.total`、刪 `paymentMethodColor`；`InventoryProductItem.isLowStock` 的 `< 3` 改具名常數 `InventoryRules.lowStockThreshold`。
 
-- [ ] **Step 1: 每個移到 VM 的計算寫一個測試**（例如 `testEventsGroupedByStatusInDisplayOrder`、`testHourRowsFillGapsWithZero`、`testAllowedEndRangeForPermanentIsCappedAt89Days`、`testWorkspaceChildrenSeeImportedEventChanges`）。
-- [ ] **Step 2: 逐列搬移，每搬完一個頁面跑該頁測試。**
-- [ ] **Step 3: 全部測試；手動檢查：切語言、匯入覆蓋後工作區各頁顯示新資料。**
+- [x] **Step 1: 每個移到 VM 的計算寫一個測試**（例如 `testEventsGroupedByStatusInDisplayOrder`、`testHourRowsFillGapsWithZero`、`testAllowedEndRangeForPermanentIsCappedAt89Days`、`testWorkspaceChildrenSeeImportedEventChanges`）。
+- [x] **Step 2: 逐列搬移，每搬完一個頁面跑該頁測試。**
+- [x] **Step 3: 全部測試；手動檢查：切語言、匯入覆蓋後工作區各頁顯示新資料。**
 
 #### Task 5.4：結帳 VM 去重
 
@@ -356,9 +356,9 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 **Interfaces:** `struct CheckoutSubmitter { func submit(snapshot: PaymentSnapshot, method: PaymentMethod, qrCode: QRCodeModel?, now: Date) -> CheckoutOutcome }`；日期檢查用 `snapshot.occurredAt ?? now`。
 
-- [ ] **Step 1: 測試** `testBackdatedCheckoutValidatesOccurredDate`、`testCashAndEPaymentProduceSameStockUpdates`。
-- [ ] **Step 2–3：實作、全部測試。**
-- [ ] **Step 4: 更新 `CONVENTIONS.md` MVVM 段落（body 無副作用、View 不算資料）、`pages.md`（新 View）、§3、§4，請使用者確認後 commit。**
+- [x] **Step 1: 測試** `testBackdatedCheckoutValidatesOccurredDate`、`testCashAndEPaymentProduceSameStockUpdates`。
+- [x] **Step 2–3：實作、全部測試。**
+- [x] **Step 4: 更新 `CONVENTIONS.md` MVVM 段落（body 無副作用、View 不算資料）、`pages.md`（新 View）、§3、§4，請使用者確認後 commit。**
 
 ---
 
@@ -542,6 +542,14 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 5.3b | `EventsViewModel.updateDataManagers` 的 `qrCodeRepository` | 改成必填（5.3a 審查留下的項目），測試一併傳入 | — |
 | 5.3b | 測試先寫後驗 | 新測試與實作同一輪完成，沒有留下單獨的 RED 輸出（新 API 在舊程式碼上無法編譯） | 同 5.3a |
 | 5.3b | 手動檢查（切語言、匯入覆蓋後工作區各頁） | 未執行 | 實作子代理無法操作實機；請使用者確認 |
+| 5.4 | 介面 `submit(snapshot:method:qrCode:now:)` | `CheckoutSubmitter` 是 `struct`，建立時帶 `event`、`ledgerWriter: LedgerWriter?`、`productRepository: ProductRepository?`（付款 VM 在 init 建一份沒有寫入點的，`updateDataManagers` 再換成有的）；`submit` 介面與計畫相同。`CheckoutOutcome`：`.saved`、`.dateRejected(EventDateViolation)`、`.saveFailed`（沒有寫入點或存檔失敗）。放 `ViewModel/POSPage/`（計畫指定的位置；持有 Repository 實例，不符合 Service「無狀態」，所以不放 `Service/Checkout/`），沒有新增資料夾 | 寫入邊界要讀目前庫存與寫入，必須持有 Repository |
+| 5.4 | `PaymentSnapshot` 帶補記帳日期 | `PaymentSnapshot` 新增 `occurredAt`，由 `CheckoutSummaryViewModel.makePaymentSnapshot` 填入 `occurredAtValue`；兩個付款 VM 與 View 的 init 改成 `(event:snapshot:)`（原本 6 個參數），`totalAmount` 改成讀 `snapshot.total` | 計畫介面用 `snapshot.occurredAt`；去掉兩個 VM 重複的 init |
+| 5.4 | 刪付款 VM 的 `validateTransactionDate` | 兩個付款 VM 的 `validateTransactionDate()` 沒有任何呼叫者（用 `Date()`，補記帳也不看），刪除；日期檢查改在 `CheckoutSubmitter.submit` 內，用 `snapshot.occurredAt ?? now`。**行為差異**：原本只在訂單摘要按付款方式時檢查一次，現在送出時再檢查一次。正常操作結果相同（訂單摘要已擋），只有停在付款頁跨過場次最後一天的午夜後才按「完成」會被拒絕（原本會寫入一筆場次期間外的交易）。付款頁因此新增「無法新增交易」提示框，標題、按鈕、訊息與訂單摘要的相同（共用新的 `checkoutDateWarningAlert`，訂單摘要也改用它） | Review Focus 4；守衛放在寫入邊界、只拒絕 |
+| 5.4 | 提示框狀態 | 兩個付款 VM 的 `showCheckoutFailed`／`showDateWarning`／`dateWarningMessage` 合成 `@Published var alerts: CheckoutAlerts`（值型別，`apply(_:event:)` 依送出結果設定，與 `CheckoutSubmitter` 同檔）；現金付款 VM 未使用的 `errorMessage` 刪除 | 兩份相同的結果處理只留一份 |
+| 5.4 | 付款 VM 的時間 | 兩個付款 VM 新增 `var now: () -> Date = Date.init`，送出時傳給 `submit`（原本 `Date()`） | 時間可測，同 5.3b 的 `CheckoutSummaryViewModel.now` |
+| 5.4 | `performCheckout` 參數 | `ProductRepository` 改在 `updateDataManagers` 注入（`CashPaymentViewModel.updateDataManagers(ledgerWriter:productRepository:)`、`EPaymentViewModel.updateDataManagers(ledgerWriter:productRepository:qrCodeRepository:)`），`performCheckout()`／`performCheckout(paymentQRCode:defaults:)` 不再收 Repository | MVVM 規則 2：Repository 一律經 `updateDataManagers` |
+| 5.4 | 測試 | 新增 `CheckoutSubmitterTests`（9 個：補記帳日期檢查、補記帳在期間內而現在已過仍可寫入、沒補記帳時用現在、兩種付款扣庫存相同、沒有寫入點拒絕且不寫、兩個付款 VM 沒有寫入點時顯示結帳失敗且不寫、付款 VM 成功寫入、日期不在期間顯示日期提示）；`VoidTransactionViewModelTests.testVoidWithoutLedgerWriterFailsAndWritesNothing`（3.1 審查留下的項目）；`testPaymentSnapshotCarriesTheBackdatedDate` | 控制者要求補上沒有寫入點時的拒絕測試 |
+| 5.4 | CONVENTIONS MVVM 段落 | MVVM 規則新增第 7 條「`body` 沒有副作用、View 不算資料」；「共用計算元件」表新增 `CheckoutSubmitter`／`CheckoutAlerts`。`pages.md` 沒有新增 View，只在現金付款、電子支付的說明補上送出時的日期提示 | 計畫 Step 4 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

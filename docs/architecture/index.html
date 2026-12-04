@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">193 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">194 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -177,23 +177,23 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-CashPaymentView">
   <header><h3>現金付款</h3><code class="type">CashPaymentView</code></header>
-  <div class="desc"><p>輸入收到的金額（計算機或簡化鍵盤），顯示找零；「剛好」一鍵填入應收金額。按「完成」寫入交易，失敗時留在本頁提示。</p></div>
+  <div class="desc"><p>輸入收到的金額（計算機或簡化鍵盤），顯示找零；「剛好」一鍵填入應收金額。按「完成」寫入交易，失敗時留在本頁提示；交易日期（補記帳日期，沒有就用現在）不在場次期間時跳「無法新增交易」、不寫入。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><code>CashPaymentViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
+    <dt>ViewModel</dt><dd><code>CashPaymentViewModel</code> <code>CheckoutSummaryViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>RevenueAllocator</code></dd>
     
   </dl>
 </article>
 <article class="card" id="page-EPaymentView">
   <header><h3>電子支付</h3><code class="type">EPaymentView</code></header>
-  <div class="desc"><p>顯示收款碼的 QR code 給客人掃，確認收款後按「完成」寫入交易，交易記下收款碼 id 與名稱。收款碼有 2 個以上時上方顯示切換列，預設是這個場次在這台上次用的 → 排序第一個；結帳成功後記下這次用的。沒有收款碼時提示去設定。</p></div>
+  <div class="desc"><p>顯示收款碼的 QR code 給客人掃，確認收款後按「完成」寫入交易，交易記下收款碼 id 與名稱。收款碼有 2 個以上時上方顯示切換列，預設是這個場次在這台上次用的 → 排序第一個；結帳成功後記下這次用的。沒有收款碼時提示去設定。寫入失敗與日期不在場次期間的提示同現金付款。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><code>EPaymentViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
+    <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>管理商品 <span class="muted">InventoryPage</span></h2><div class="cards">
@@ -861,6 +861,7 @@ a { color: var(--accent); }
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
     CashPaymentViewModel[&quot;CashPaymentViewModel&quot;]
+    CheckoutSubmitter[&quot;CheckoutSubmitter&quot;]
     CheckoutSummaryViewModel[&quot;CheckoutSummaryViewModel&quot;]
     EPaymentViewModel[&quot;EPaymentViewModel&quot;]
     POSViewModel[&quot;POSViewModel&quot;]
@@ -917,20 +918,23 @@ a { color: var(--accent); }
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
   CashPaymentView --&gt; CashPaymentViewModel
+  CashPaymentView --&gt; CheckoutSummaryViewModel
   CashPaymentView --&gt; LedgerWriter
   CashPaymentView --&gt; ProductRepository
-  CashPaymentView --&gt; RevenueAllocator
-  CashPaymentView --&gt; TransactionRepository
-  CashPaymentViewModel --&gt; CheckoutRecorder
-  CashPaymentViewModel --&gt; EventDateRules
+  CashPaymentViewModel --&gt; CheckoutSubmitter
+  CashPaymentViewModel --&gt; CheckoutSummaryViewModel
   CashPaymentViewModel --&gt; LedgerWriter
   CashPaymentViewModel --&gt; ProductRepository
-  CashPaymentViewModel --&gt; RevenueAllocator
   CheckoutFlowView --&gt; CheckoutSummaryView
   CheckoutFlowView --&gt; POSViewModel
   CheckoutRecorder --&gt; CartPricing
   CheckoutRecorder --&gt; DiscountCalculator
   CheckoutRecorder --&gt; RevenueAllocator
+  CheckoutSubmitter --&gt; CheckoutRecorder
+  CheckoutSubmitter --&gt; CheckoutSummaryViewModel
+  CheckoutSubmitter --&gt; EventDateRules
+  CheckoutSubmitter --&gt; LedgerWriter
+  CheckoutSubmitter --&gt; ProductRepository
   CheckoutSummaryView --&gt; CashPaymentView
   CheckoutSummaryView --&gt; CheckoutSummaryViewModel
   CheckoutSummaryView --&gt; EPaymentView
@@ -938,19 +942,17 @@ a { color: var(--accent); }
   CheckoutSummaryViewModel --&gt; CartPricing
   CheckoutSummaryViewModel --&gt; EventDateRules
   CheckoutSummaryViewModel --&gt; RevenueAllocator
+  EPaymentView --&gt; CheckoutSummaryViewModel
   EPaymentView --&gt; EPaymentViewModel
   EPaymentView --&gt; LedgerWriter
   EPaymentView --&gt; ProductRepository
   EPaymentView --&gt; QRCodeRepository
-  EPaymentView --&gt; RevenueAllocator
-  EPaymentView --&gt; TransactionRepository
-  EPaymentViewModel --&gt; CheckoutRecorder
-  EPaymentViewModel --&gt; EventDateRules
+  EPaymentViewModel --&gt; CheckoutSubmitter
+  EPaymentViewModel --&gt; CheckoutSummaryViewModel
   EPaymentViewModel --&gt; LedgerWriter
   EPaymentViewModel --&gt; PaymentQRCodePreference
   EPaymentViewModel --&gt; ProductRepository
   EPaymentViewModel --&gt; QRCodeRepository
-  EPaymentViewModel --&gt; RevenueAllocator
   EventDataSource --&gt; BundleRepository
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
@@ -1560,7 +1562,7 @@ a { color: var(--accent); }
 └── ViewModel/    畫面狀態與流程
     ├── Root/            1 個檔案
     ├── EventsPage/      4 個檔案
-    ├── POSPage/         4 個檔案
+    ├── POSPage/         5 個檔案
     ├── InventoryPage/   4 個檔案
     ├── ReportsPage/     6 個檔案
     └── MyPage/          7 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
@@ -1747,7 +1749,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>收銀</h3><code class="type">ViewModel/POSPage/</code></header>
   <div class="desc"><p>對應 <code>View/POSPage</code>。</p></div>
-  <div class="files"><code>CashPaymentViewModel</code> <code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code> <code>POSViewModel</code></div>
+  <div class="files"><code>CashPaymentViewModel</code> <code>CheckoutSubmitter</code> <code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code> <code>POSViewModel</code></div>
 </article>
 <article class="card">
   <header><h3>管理商品</h3><code class="type">ViewModel/InventoryPage/</code></header>
@@ -1890,7 +1892,7 @@ a { color: var(--accent); }
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
     <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li></ul>
-    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>makeRecord</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：先用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
     participant POSViewModel
@@ -1898,6 +1900,7 @@ a { color: var(--accent); }
     participant CheckoutSummaryViewModel
     participant CashPaymentView
     participant CashPaymentViewModel
+    participant CheckoutSubmitter
     participant CheckoutRecorder
     participant LedgerWriter
     participant DB as CoreData
@@ -1907,19 +1910,27 @@ a { color: var(--accent); }
     U-&gt;&gt;POSView: 按「結帳」
     POSView-&gt;&gt;CheckoutSummaryView: 打開結帳視窗（CheckoutFlowView）
     U-&gt;&gt;CheckoutSummaryView: 確認內容、（可選）改交易日期、選現金
-    CheckoutSummaryView-&gt;&gt;CheckoutSummaryViewModel: checkout（makePaymentSnapshot 把定價拆成寫入列；檢查交易日期，通過才導頁）
+    CheckoutSummaryView-&gt;&gt;CheckoutSummaryViewModel: checkout（makePaymentSnapshot 把定價拆成寫入列、帶上補記帳日期；檢查交易日期，通過才導頁）
     CheckoutSummaryView-&gt;&gt;CashPaymentView: 帶著定價快照（paymentSnapshot）進付款頁
+    CashPaymentView-&gt;&gt;CashPaymentViewModel: onAppear：updateDataManagers（LedgerWriter、ProductRepository → 建 CheckoutSubmitter）
     U-&gt;&gt;CashPaymentView: 輸入收款金額、按「完成」
     CashPaymentView-&gt;&gt;CashPaymentViewModel: performCheckout
-    CashPaymentViewModel-&gt;&gt;CheckoutRecorder: stockUpdates（算出結帳後各商品庫存）
-    CashPaymentViewModel-&gt;&gt;CheckoutRecorder: makeRecord（RevenueAllocator 攤提折扣）
-    CashPaymentViewModel-&gt;&gt;LedgerWriter: recordCheckout(交易, 庫存)
+    CashPaymentViewModel-&gt;&gt;CheckoutSubmitter: submit(快照, 現金, 收款碼 nil, now)
+    alt 補記帳日期（沒有就用現在）不在場次期間
+        CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: dateRejected（什麼都不寫）
+        CashPaymentViewModel--&gt;&gt;U: 「無法新增交易」提示，留在付款頁
+    end
+    CheckoutSubmitter-&gt;&gt;CheckoutRecorder: stockUpdates（ProductRepository 目前庫存 → 結帳後各商品庫存）
+    CheckoutSubmitter-&gt;&gt;CheckoutRecorder: makeRecord（RevenueAllocator 攤提折扣）
+    CheckoutSubmitter-&gt;&gt;LedgerWriter: recordCheckout(交易, 庫存)
     LedgerWriter-&gt;&gt;DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()；庫存不夾 0，可為負數）
-    alt 存檔失敗
-        LedgerWriter--&gt;&gt;CashPaymentViewModel: false
+    alt 存檔失敗或沒有寫入點
+        LedgerWriter--&gt;&gt;CheckoutSubmitter: false
+        CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: saveFailed
         CashPaymentViewModel--&gt;&gt;U: 「結帳失敗」，留在付款頁
     else 成功
-        LedgerWriter--&gt;&gt;CashPaymentViewModel: true
+        LedgerWriter--&gt;&gt;CheckoutSubmitter: true
+        CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: saved
         CashPaymentView-&gt;&gt;POSView: 回報金額並關閉結帳視窗
         POSView-&gt;&gt;POSViewModel: loadProducts（EventDataSource.reload）
         POSView--&gt;&gt;U: 視窗關閉後顯示「付款完成」方塊

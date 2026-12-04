@@ -10,7 +10,6 @@ import Foundation
 
 struct EPaymentView: View {
 
-    @EnvironmentObject var transactionDataManager: TransactionRepository
     @EnvironmentObject var ledgerWriter: LedgerWriter
     @EnvironmentObject var productRepository: ProductRepository
     @EnvironmentObject var qrCodeDataManager: QRCodeRepository
@@ -21,23 +20,9 @@ struct EPaymentView: View {
 
     @StateObject var viewModel: EPaymentViewModel
 
-    init(
-        totalAmount: Decimal,
-        event: EventModel,
-        summaryItems: [SummaryItemModel],
-        appliedDiscounts: [AppliedDiscount] = [],
-        bundleDeductions: [RevenueAllocator.BundleDeduction] = [],
-        occurredAt: Date? = nil
-    ) {
+    init(event: EventModel, snapshot: PaymentSnapshot) {
         self.event = event
-        self._viewModel = StateObject(wrappedValue: EPaymentViewModel(
-            totalAmount: totalAmount,
-            event: event,
-            summaryItems: summaryItems,
-            appliedDiscounts: appliedDiscounts,
-            bundleDeductions: bundleDeductions,
-            occurredAt: occurredAt
-        ))
+        self._viewModel = StateObject(wrappedValue: EPaymentViewModel(event: event, snapshot: snapshot))
     }
 
     var body: some View {
@@ -129,9 +114,12 @@ struct EPaymentView: View {
         .padding()
         .background(DesignSystem.ColorToken.paper)
         .navigationTitle("")
-        .checkoutFailedAlert(isPresented: $viewModel.showCheckoutFailed)
+        .checkoutFailedAlert(isPresented: $viewModel.alerts.showCheckoutFailed)
+        .checkoutDateWarningAlert(isPresented: $viewModel.alerts.showDateWarning,
+                                  message: viewModel.alerts.dateWarningMessage)
         .onAppear {
-            viewModel.updateDataManagers(ledgerWriter: ledgerWriter, qrCodeRepository: qrCodeDataManager)
+            viewModel.updateDataManagers(ledgerWriter: ledgerWriter, productRepository: productRepository,
+                                         qrCodeRepository: qrCodeDataManager)
             viewModel.loadQRCodes()
         }
     }
@@ -166,11 +154,8 @@ struct EPaymentView: View {
     private func completePayment() {
         guard let code = viewModel.selectedQRCode, selectedQRImage != nil else { return }
 
-        // 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」，留在付款頁
-        let saved = viewModel.performCheckout(
-            productRepository: productRepository,
-            paymentQRCode: code
-        )
+        // 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」或日期提示，留在付款頁
+        let saved = viewModel.performCheckout(paymentQRCode: code)
         if saved { closeFlow(viewModel.totalAmount) }
     }
 }

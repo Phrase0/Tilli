@@ -13,6 +13,8 @@ struct PaymentSnapshot {
     let bundleDeductions: [RevenueAllocator.BundleDeduction]
     let discounts: [AppliedDiscount]
     let total: Decimal
+    /// 補記帳時的實際發生時間；nil 表示現在
+    let occurredAt: Date?
 }
 
 class CheckoutSummaryViewModel: ObservableObject {
@@ -67,14 +69,15 @@ class CheckoutSummaryViewModel: ObservableObject {
         backdatedDate = range.contains(now) ? now : range.upperBound
     }
 
-    /// 進付款頁時才把定價拆成寫入用的列（含套餐／組合差額），交給付款 VM
+    /// 進付款頁時才把定價拆成寫入用的列（含套餐／組合差額），連同補記帳日期交給付款 VM
     func makePaymentSnapshot(pricing: CartPricing, categoryName: (UUID) -> String) -> PaymentSnapshot {
         let summary = pricing.summaryItems(categoryName: categoryName, timestamp: now())
         return PaymentSnapshot(
             items: summary.items,
             bundleDeductions: summary.bundleDeductions,
             discounts: pricing.discounts,
-            total: pricing.total
+            total: pricing.total,
+            occurredAt: occurredAtValue
         )
     }
 

@@ -206,6 +206,19 @@ final class CheckoutSummaryPaymentSnapshotTests: XCTestCase {
         XCTAssertEqual(snapshot.items.map(\.quantity), [2])
         XCTAssertEqual(snapshot.items.map(\.timestamp), [fixedNow])
         XCTAssertEqual(snapshot.items.map(\.category), ["甜點"])
+        XCTAssertNil(snapshot.occurredAt, "沒開補記帳就是現在")
+    }
+
+    func testPaymentSnapshotCarriesTheBackdatedDate() {
+        let viewModel = CheckoutSummaryViewModel()
+        let (pricing, _) = pricing()
+        viewModel.toggleBackdatedMode(for: EventModel.mock(startDate: Date().addingTimeInterval(-86_400 * 2), dateType: .permanent))
+        let backdated = Date().addingTimeInterval(-86_400)
+        viewModel.backdatedDate = backdated
+
+        let snapshot = viewModel.makePaymentSnapshot(pricing: pricing, categoryName: { _ in "甜點" })
+
+        XCTAssertEqual(snapshot.occurredAt, backdated)
     }
 
     func testCheckoutKeepsTheSnapshotAndNavigatesWhenTheDateIsValid() {
@@ -395,9 +408,12 @@ final class QRCodeListViewModelTests: XCTestCase {
 
     func testEPaymentPageLoadsCodesAndPicksTheDefault() throws {
         let codes = try ["街口", "Line Pay"].map { try XCTUnwrap(repository.add(name: $0, imageData: nil)) }
-        let viewModel = EPaymentViewModel(totalAmount: 100, event: .mock(), summaryItems: [])
+        let snapshot = PaymentSnapshot(items: [], bundleDeductions: [], discounts: [], total: 100, occurredAt: nil)
+        let viewModel = EPaymentViewModel(event: .mock(), snapshot: snapshot)
         let container = TestStore.makeInMemoryContainer()
-        viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container), qrCodeRepository: repository)
+        viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container),
+                                     productRepository: ProductRepository(container: container),
+                                     qrCodeRepository: repository)
         let defaults = UserDefaults(suiteName: "QRCodeListViewModelTests")!
         defaults.removePersistentDomain(forName: "QRCodeListViewModelTests")
 

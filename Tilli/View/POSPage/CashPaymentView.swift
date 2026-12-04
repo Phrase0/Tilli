@@ -10,7 +10,6 @@ import Foundation
 
 struct CashPaymentView: View {
 
-    @EnvironmentObject var transactionDataManager: TransactionRepository
     @EnvironmentObject var ledgerWriter: LedgerWriter
     @EnvironmentObject var productRepository: ProductRepository
 
@@ -22,23 +21,9 @@ struct CashPaymentView: View {
 
     @AppStorage("calculatorEnabled") private var calculatorEnabled = true
 
-    init(
-        totalAmount: Decimal,
-        event: EventModel,
-        summaryItems: [SummaryItemModel],
-        appliedDiscounts: [AppliedDiscount] = [],
-        bundleDeductions: [RevenueAllocator.BundleDeduction] = [],
-        occurredAt: Date? = nil
-    ) {
+    init(event: EventModel, snapshot: PaymentSnapshot) {
         self.event = event
-        self._viewModel = StateObject(wrappedValue: CashPaymentViewModel(
-            totalAmount: totalAmount,
-            event: event,
-            summaryItems: summaryItems,
-            appliedDiscounts: appliedDiscounts,
-            bundleDeductions: bundleDeductions,
-            occurredAt: occurredAt
-        ))
+        self._viewModel = StateObject(wrappedValue: CashPaymentViewModel(event: event, snapshot: snapshot))
     }
 
     var body: some View {
@@ -49,8 +34,10 @@ struct CashPaymentView: View {
                 simpleModeView
             }
         }
-        .checkoutFailedAlert(isPresented: $viewModel.showCheckoutFailed)
-        .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter) }
+        .checkoutFailedAlert(isPresented: $viewModel.alerts.showCheckoutFailed)
+        .checkoutDateWarningAlert(isPresented: $viewModel.alerts.showDateWarning,
+                                  message: viewModel.alerts.dateWarningMessage)
+        .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter, productRepository: productRepository) }
     }
 
     // MARK: - 完整計算機模式（自訂數字鍵盤，不使用系統鍵盤，不需要處理彈出/收起的避讓）
@@ -202,12 +189,9 @@ struct CashPaymentView: View {
         finishCheckout()
     }
 
-    /// 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」，留在付款頁
+    /// 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」或日期提示，留在付款頁
     private func finishCheckout() {
-        let saved = viewModel.performCheckout(
-            productRepository: productRepository
-        )
-        guard saved else { return }
+        guard viewModel.performCheckout() else { return }
         let amount = viewModel.totalAmount
         DispatchQueue.main.async {
             closeFlow(amount)
