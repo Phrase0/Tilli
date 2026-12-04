@@ -34,7 +34,8 @@ final class POSQuantityControlTests: XCTestCase {
             eventRepository: EventRepository(container: container),
             productRepository: ProductRepository(container: container),
             transactionRepository: TransactionRepository(container: container),
-            inventoryChangeRepository: InventoryChangeRepository(container: container)
+            inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
         )
         viewModel = POSViewModel(dataSource: dataSource)
         viewModel.loadProducts()
@@ -90,7 +91,7 @@ final class POSQuantityControlTests: XCTestCase {
             .mock(id: comboId, name: "任選兩個", price: 80, mode: .chooseAny(count: 2), productIds: [daifukuId, matchaId]),
             .mock(name: "已下架套餐", price: 90, mode: .fixed, productIds: [daifukuId, matchaId], isDisabled: true),
         ]
-        event.bundlesData = try JSONEncoder().encode(bundles)
+        event.insertBundles(bundles)
         event.discountsData = try JSONEncoder().encode([DiscountModel.percentage(10)])
 
         try context.save()

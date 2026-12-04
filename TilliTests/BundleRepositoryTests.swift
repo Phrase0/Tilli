@@ -122,6 +122,27 @@ final class BundleRepositoryTests: XCTestCase {
         XCTAssertTrue(repository.fetchBundles(forEventId: eventB).isEmpty)
     }
 
+    func testSaveRejectsUnknownEventEvenWithNothingToWrite() {
+        XCTAssertFalse(repository.save([BundleModel.fixedMock()], forEventId: UUID()))
+        XCTAssertFalse(repository.save([], forEventId: UUID()), "找不到場次一律回傳 false")
+        XCTAssertTrue(repository.save([], forEventId: makeEvent()))
+    }
+
+    func testSaveOnSoftDeletedBundleDoesNotBringBackItsPhoto() {
+        let eventId = makeEvent()
+        var bundle = BundleModel.fixedMock(name: "套餐")
+        bundle.imageData = Data([1, 2, 3])
+        XCTAssertTrue(repository.save([bundle], forEventId: eventId))
+        XCTAssertTrue(repository.softDelete(bundle.id))
+
+        // 舊快照（刪除前讀出的、帶著照片）又被存一次
+        XCTAssertTrue(repository.save([bundle], forEventId: eventId))
+
+        let stored = repository.fetchBundles(forEventId: eventId, includeDeleted: true).first
+        XCTAssertNotNil(stored?.deletedAt, "維持刪除")
+        XCTAssertNil(stored?.imageData, "刪除時清掉的照片不會被帶回")
+    }
+
     func testSaveRejectsBundleBelongingToAnotherEvent() {
         let eventA = makeEvent()
         let eventB = makeEvent()
@@ -153,7 +174,11 @@ final class BundleRepositoryTests: XCTestCase {
 
         var reordered = first
         reordered.sortOrder = 5
-        XCTAssertTrue(repository.save([reordered], forEventId: eventId))
+        XCTAssertFalse(repository.save([reordered], forEventId: eventId), "只送一部分：不是完整的排序，拒絕")
+        var secondFirst = second
+        secondFirst.sortOrder = 0
+        reordered.sortOrder = 1
+        XCTAssertTrue(repository.save([secondFirst, reordered], forEventId: eventId), "全部送來、只改排序：放行")
         XCTAssertTrue(repository.updateOrder([second.id, first.id]))
 
         let fetched = repository.fetchBundles(forEventId: eventId)

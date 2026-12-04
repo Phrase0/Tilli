@@ -22,12 +22,14 @@ enum SampleDataSeeder {
     static func seedIfNeeded(
         eventRepository: EventRepository,
         productRepository: ProductRepository,
+        bundleRepository: BundleRepository,
         qrCodeRepository: QRCodeRepository
     ) async {
         guard !eventRepository.events.contains(where: { $0.title.hasPrefix(titlePrefix) }) else { return }
 
         var rng = SeededGenerator(seed: 20261203)
-        let seeder = Seeder(events: eventRepository, products: productRepository, qrCodes: qrCodeRepository)
+        let seeder = Seeder(events: eventRepository, products: productRepository, bundles: bundleRepository,
+                            qrCodes: qrCodeRepository)
 
         let qr = seeder.makeQRCodes()
         let today = Calendar.current.startOfDay(for: Date())
@@ -98,6 +100,7 @@ private struct QRSet {
 private struct Seeder {
     let events: EventRepository
     let products: ProductRepository
+    let bundles: BundleRepository
     let qrCodes: QRCodeRepository
 
     private let devices = ["攤位收銀機", "老闆手機", "幫手 小美"]
@@ -164,7 +167,7 @@ private struct Seeder {
         let byName = Dictionary(uniqueKeysWithValues: productModels.map { ($0.name, $0) })
 
         let bundles = Self.makeBundles(spec.catalog, byName: byName)
-        _ = events.saveBundles(bundles, forEventId: eventId)
+        _ = self.bundles.save(bundles, forEventId: eventId)
 
         guard spec.transactions > 0 else { return }
 

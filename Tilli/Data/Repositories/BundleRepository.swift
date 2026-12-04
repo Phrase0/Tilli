@@ -32,10 +32,10 @@ final class BundleRepository: ObservableObject {
     // MARK: - Write
 
     /// 新增或更新場次的套餐／組合（以 id 對應；`sortOrder` 照 model 寫）。不在清單內的套餐不動，刪除走 `softDelete`。
-    /// 已軟刪除的套餐只更新欄位、維持刪除。
-    /// 找不到場次（含已刪除）、任一 id 屬於別的場次、不是擁有者卻改了排序以外的內容、或存檔失敗回傳 false，整次不寫。
+    /// 已軟刪除的套餐只更新欄位、維持刪除（照片不寫）。
+    /// 不是擁有者時只能改排序：送來的必須正好是場次目前全部未刪除的套餐，且排序以外的內容不變。
+    /// 找不到場次（含已刪除）、任一 id 屬於別的場次、不是擁有者卻改了排序以外的內容、查詢或存檔失敗回傳 false，整次不寫。
     func save(_ bundles: [BundleModel], forEventId eventId: UUID) -> Bool {
-        guard !bundles.isEmpty else { return true }
         let eventRequest: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         eventRequest.predicate = SoftDelete.and(NSPredicate(format: "id == %@", eventId as CVarArg))
         eventRequest.fetchLimit = 1
@@ -43,6 +43,7 @@ final class BundleRepository: ObservableObject {
             logger.error("save: event not found")
             return false
         }
+        guard !bundles.isEmpty else { return true }
 
         let request: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id IN %@", bundles.map(\.id))
@@ -60,12 +61,12 @@ final class BundleRepository: ObservableObject {
 
         let ownedHere = event.ownership.isOwnedByThisDevice
         if !ownedHere {
-            // 只能改排序：每個都要已存在、未刪除，且排序以外的內容不變
-            let onlyOrderChanged = bundles.allSatisfy { bundle in
-                guard let entity = existing[bundle.id], entity.deletedAt == nil else { return false }
-                return Self.ignoringOrder(entity.toModel()) == Self.ignoringOrder(bundle)
-            }
-            guard onlyOrderChanged else {
+            guard let stored = try? context.fetchBundleEntities(forEventId: eventId) else { return false }
+            let storedById = Dictionary(stored.map { ($0.id, Self.ignoringOrder($0.toModel())) },
+                                        uniquingKeysWith: { a, _ in a })
+            let submittedById = Dictionary(bundles.map { ($0.id, Self.ignoringOrder($0)) },
+                                           uniquingKeysWith: { a, _ in a })
+            guard submittedById.count == bundles.count, storedById == submittedById else {
                 logger.error("save: not owner, bundle content change rejected")
                 return false
             }
@@ -84,13 +85,14 @@ final class BundleRepository: ObservableObject {
     }
 
     /// 軟刪除套餐／組合：標 `deletedAt`、清掉照片（`deletedWithEvent` 維持 false）。
-    /// 找不到（含已刪除）、不是擁有者或存檔失敗回傳 false。
+    /// 找不到（含已刪除）、場次不存在或已刪除、不是擁有者或存檔失敗回傳 false。
     func softDelete(_ id: UUID, now: Date = Date()) -> Bool {
         let request: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", id as CVarArg))
         request.fetchLimit = 1
         do {
-            guard let entity = try context.fetch(request).first, isEditable(eventId: entity.eventId) else {
+            guard let entity = try context.fetch(request).first,
+                  let event = activeEvent(entity.eventId), event.ownership.isOwnedByThisDevice else {
                 return false
             }
             entity.deletedAt = now
@@ -132,6 +134,14 @@ final class BundleRepository: ObservableObject {
         var copy = bundle
         copy.sortOrder = 0
         return copy
+    }
+
+    /// 未刪除的場次（找不到或已刪除為 nil）
+    private func activeEvent(_ eventId: UUID) -> CDEventEntity? {
+        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", eventId as CVarArg))
+        request.fetchLimit = 1
+        return try? context.fetch(request).first
     }
 
     /// 這台是不是這個場次的擁有者（找不到場次資料時視為這台）

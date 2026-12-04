@@ -55,10 +55,10 @@ final class JSONFieldCodecTests: XCTestCase {
         XCTAssertEqual(transaction.appliedDiscounts.count, 0)
     }
 
-    func testCorruptEventBundlesDecodeToEmpty() {
+    func testCorruptBundleProductIdsDecodeToEmpty() {
         let context = TestStore.makeInMemoryContainer().viewContext
-        let event = CDEventEntity(context: context)
-        event.bundlesData = Data("garbage".utf8)
-        XCTAssertTrue(event.activeBundles.isEmpty)
+        let bundle = CDBundleEntity.make(from: .fixedMock(), eventId: UUID(), in: context)
+        bundle.productIdsData = Data("garbage".utf8)
+        XCTAssertTrue(bundle.toModel().productIds.isEmpty)
     }
 }

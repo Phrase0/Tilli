@@ -36,17 +36,17 @@ final class BundleOrderTests: XCTestCase {
     func testNewBundleIsAppendedAtEndOfItsKind() {
         let daifuku = ProductModel.mock(name: "大福", price: 40)
         let matcha = ProductModel.mock(name: "抹茶", price: 60)
-        var event = EventModel.mock()
-        event.bundles = [
+        let existing = [
             bundle("套餐0", created: 1, order: 0),
             bundle("套餐1", created: 2, order: 1),
             bundle("組合7", created: 3, order: 7, mode: .chooseAny(count: 2)),
         ]
-        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, products: [daifuku, matcha])
+        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: .mock(), bundles: existing,
+                                     products: [daifuku, matcha])
         vm.name = "新套餐"
         vm.priceText = "90"
         vm.selectedProductIds = [daifuku.id, matcha.id]
-        let added = vm.bundlesToSave()?.first { $0.name == "新套餐" }
+        let added = vm.bundleToSave()
         XCTAssertEqual(added?.sortOrder, 2, "只看同 kind（套餐）的最大值")
     }
 }

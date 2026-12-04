@@ -85,7 +85,7 @@ class InventoryViewModel: ObservableObject {
     /// 場次工作區的共用資料源
     private let dataSource: EventDataSource
     private var productRepository: ProductRepository?
-    private var eventRepository: EventRepository?
+    private var bundleRepository: BundleRepository?
 
     /// ⭐ 一律從 dataSource 取，商品與類別是同一份快照
     var event: EventModel { dataSource.event }
@@ -140,9 +140,9 @@ class InventoryViewModel: ObservableObject {
     // MARK: - Public Methods
 
     /// 注入寫入用的 Repository（讀取一律走 dataSource）
-    func updateRepositories(productRepository: ProductRepository, eventRepository: EventRepository) {
+    func updateRepositories(productRepository: ProductRepository, bundleRepository: BundleRepository) {
         self.productRepository = productRepository
-        self.eventRepository = eventRepository
+        self.bundleRepository = bundleRepository
         loadData()
     }
 
@@ -294,7 +294,7 @@ class InventoryViewModel: ObservableObject {
     func deletionImpact(for productId: UUID) -> BundleDeletionImpact {
         BundleDeletionImpact.impact(
             ofDeleting: [productId],
-            bundles: event.bundles,
+            bundles: dataSource.bundles,
             activeProductIds: Set(dataSource.products.map(\.id))
         )
     }
@@ -461,7 +461,7 @@ extension InventoryViewModel {
     var comboBundles: [BundleModel] { bundles(of: .chooseAny) }
 
     private func bundles(of kind: BundleKind) -> [BundleModel] {
-        event.bundles
+        dataSource.bundles
             .filter { $0.kind == kind }
             .filter { searchText.isEmpty || $0.name.localizedCaseInsensitiveContains(searchText) }
             .sortedForDisplay()
@@ -503,35 +503,28 @@ extension InventoryViewModel {
 
     /// 下架／上架
     func setBundleDisabled(_ id: UUID, _ disabled: Bool) {
-        var bundles = event.bundles
-        guard let index = bundles.firstIndex(where: { $0.id == id }) else { return }
-        bundles[index].isDisabled = disabled
-        saveBundles(bundles)
+        guard let bundleRepository, var bundle = dataSource.bundles.first(where: { $0.id == id }) else { return }
+        bundle.isDisabled = disabled
+        if bundleRepository.save([bundle], forEventId: event.id) {
+            loadData()
+        } else {
+            // 儲存失敗，請再試一次
+            pendingResultMessage = String.localized("bundleSaveFailed")
+        }
         // 從列上的按鈕觸發，沒有開著的確認視窗，失敗訊息直接顯示
         alertDidDismiss()
     }
 
-    /// 刪除（不論有沒有交易紀錄都能刪；確認由 View 負責），連同本機照片。
+    /// 刪除（軟刪除，不論有沒有交易紀錄都能刪；確認由 View 負責），照片一併清掉。
     /// 在確認視窗的按鈕動作裡呼叫：失敗訊息留在 `pendingResultMessage`，視窗關閉後由 View 呼叫 `alertDidDismiss` 顯示
     func deleteBundle(_ id: UUID) {
-        let bundles = event.bundles.filter { $0.id != id }
-        guard bundles.count != event.bundles.count else { return }
-        if saveBundles(bundles) {
-            BundleImageStore.delete(for: id)
-            noteBundleDeleted()
-        }
-    }
-
-    /// 失敗訊息放進 `pendingResultMessage`，由 `alertDidDismiss` 顯示
-    @discardableResult
-    private func saveBundles(_ bundles: [BundleModel]) -> Bool {
-        guard let eventRepository else { return false }
-        guard eventRepository.saveBundles(bundles, forEventId: event.id) else {
+        guard let bundleRepository, dataSource.bundles.contains(where: { $0.id == id }) else { return }
+        guard bundleRepository.softDelete(id) else {
             // 儲存失敗，請再試一次
             pendingResultMessage = String.localized("bundleSaveFailed")
-            return false
+            return
         }
         loadData()
-        return true
+        noteBundleDeleted()
     }
 }

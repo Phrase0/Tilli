@@ -45,7 +45,6 @@ final class ExportEventViewModelTests: XCTestCase {
         e.dateType = EventDateType.multi.rawValue
         e.createdAt = t0
         e.currency = "TWD"
-        e.bundlesData = try? JSONEncoder().encode([BundleModel]())
         e.discountsData = try? JSONEncoder().encode([DiscountModel]())
         try context.save()
         return EventModel.mock(id: e.id, title: title)

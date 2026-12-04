@@ -24,6 +24,8 @@ final class EventDataSource: ObservableObject {
     @Published private(set) var event: EventModel
     @Published private(set) var products: [ProductModel] = []
     @Published private(set) var categories: [CategoryModel] = []
+    /// 場次未刪除的套餐與組合（依顯示順序）
+    @Published private(set) var bundles: [BundleModel] = []
     /// 含已作廢交易
     @Published private(set) var allTransactions: [TransactionModel] = []
     /// 有效交易（排除已作廢）
@@ -43,6 +45,7 @@ final class EventDataSource: ObservableObject {
     private var transactionRepository: TransactionRepository?
     private var inventoryChangeRepository: InventoryChangeRepository?
     private var qrCodeRepository: QRCodeRepository?
+    private var bundleRepository: BundleRepository?
 
     /// 匯入寫入後重新載入（存著才會持續收到；跟著這個物件釋放而取消）
     private var localDataObserver: AnyCancellable?
@@ -92,6 +95,7 @@ final class EventDataSource: ObservableObject {
         productRepository: ProductRepository,
         transactionRepository: TransactionRepository,
         inventoryChangeRepository: InventoryChangeRepository,
+        bundleRepository: BundleRepository? = nil,
         qrCodeRepository: QRCodeRepository? = nil
     ) {
         self.eventRepository = eventRepository
@@ -99,6 +103,7 @@ final class EventDataSource: ObservableObject {
         self.transactionRepository = transactionRepository
         self.inventoryChangeRepository = inventoryChangeRepository
         self.qrCodeRepository = qrCodeRepository
+        self.bundleRepository = bundleRepository
         reload()
     }
 
@@ -114,7 +119,7 @@ final class EventDataSource: ObservableObject {
 
     /// 重新載入全部資料。匯入（`localDataDidChange`）後也會自動呼叫。
     ///
-    /// ⭐ `event`、`categories`、`products` 一定一起更新：
+    /// ⭐ `event`、`categories`、`products`、`bundles` 一定一起更新：
     /// 不可以只重載商品而讓類別留在舊的快照上。
     func reload() {
         guard let productRepository, let transactionRepository, let inventoryChangeRepository else { return }
@@ -130,6 +135,7 @@ final class EventDataSource: ObservableObject {
         }
         categories = eventRepository?.fetchCategories(forEventId: event.id) ?? categories
         products = productRepository.fetchProducts(forEventId: event.id)
+        bundles = bundleRepository?.fetchBundles(forEventId: event.id) ?? []
         allTransactions = transactionRepository.fetchTransactions(forEventId: event.id)
         voidIndex = TransactionVoidIndex(voids: transactionRepository.fetchVoids(forEventId: event.id))
         transactions = voidIndex.effective(allTransactions)

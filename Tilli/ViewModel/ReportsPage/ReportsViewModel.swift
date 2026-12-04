@@ -121,6 +121,7 @@ class ReportsViewModel: ObservableObject {
             event: dataSource.event,
             products: dataSource.products,
             categories: dataSource.categories,
+            bundles: dataSource.bundles,
             transactions: dataSource.allTransactions(in: range.dateInterval),
             voidIndex: dataSource.voidIndex,
             qrCodes: dataSource.qrCodes,

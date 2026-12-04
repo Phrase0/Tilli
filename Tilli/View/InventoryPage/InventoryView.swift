@@ -36,7 +36,7 @@ struct InventoryView: View {
     @Binding var formTarget: InventoryFormTarget?
 
     @EnvironmentObject var productRepository: ProductRepository
-    @EnvironmentObject var eventRepository: EventRepository
+    @EnvironmentObject var bundleRepository: BundleRepository
 
     @State private var timeRange: ReportTimeRange
     @State private var searchText = ""
@@ -153,7 +153,7 @@ struct InventoryView: View {
             if !isShown { viewModel.alertDidDismiss() }
         }
         .onAppear {
-            viewModel.updateRepositories(productRepository: productRepository, eventRepository: eventRepository)
+            viewModel.updateRepositories(productRepository: productRepository, bundleRepository: bundleRepository)
         }
         .onChange(of: searchText) {
             viewModel.searchText = searchText

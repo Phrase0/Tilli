@@ -189,7 +189,7 @@ final class ProductDeletionGuardTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func setBundles(_ bundles: [BundleModel], on event: CDEventEntity) throws {
-        event.bundlesData = try JSONEncoder().encode(bundles)
+        event.insertBundles(bundles)
     }
 
     func testDeleteProductCascadesToBundlesInOneSave() throws {
@@ -209,30 +209,28 @@ final class ProductDeletionGuardTests: XCTestCase {
         guard case .deleted = result else { return XCTFail("應可刪除，實際為 \(result)") }
         XCTAssertFalse(context.hasChanges, "商品與套餐同一次存檔")
         XCTAssertEqual(a.deletedAt, now)
-        let stored = Dictionary(uniqueKeysWithValues: event.activeBundles.map { ($0.id, $0) })
+        let stored = Dictionary(uniqueKeysWithValues: (try event.storedBundles()).map { ($0.id, $0) })
         XCTAssertNil(stored[teaSet.id], "套餐一併刪除")
         XCTAssertEqual(stored[combo.id]?.productIds, [b.id, c.id], "組合候選仍足夠，保留並拿掉被刪的商品")
         XCTAssertNotNil(stored[unrelated.id])
     }
 
-    func testDeleteProductDeletesBundlePhotoAfterSave() throws {
+    func testDeleteProductClearsDeletedBundlePhoto() throws {
         let event = makeEvent()
         let category = makeCategory(in: event)
         let a = makeProduct(in: category, event: event)
         let b = makeProduct(in: category, event: event)
-        let teaSet = BundleModel.fixedMock(name: "下午茶套餐", productIds: [a.id, b.id])
+        var teaSet = BundleModel.fixedMock(name: "下午茶套餐", productIds: [a.id, b.id])
+        teaSet.imageData = Data([1, 2, 3])
         try setBundles([teaSet], on: event)
         try context.save()
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { context in
-            UIColor.red.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
-        }
-        XCTAssertTrue(BundleImageStore.save(image, for: teaSet.id))
-        defer { BundleImageStore.delete(for: teaSet.id) }
 
         _ = repository.deleteProduct(a.id, now: now)
 
-        XCTAssertNil(BundleImageStore.data(for: teaSet.id), "連帶刪除的套餐照片立刻刪檔")
+        XCTAssertFalse(context.hasChanges, "商品與套餐同一次存檔")
+        let deleted = try XCTUnwrap(try event.storedBundles(includeDeleted: true).first)
+        XCTAssertEqual(deleted.deletedAt, now)
+        XCTAssertNil(deleted.imageData, "連帶刪除的套餐照片立刻清掉")
     }
 
     func testProductWithTransactionStillCannotBeDeleted() throws {
@@ -249,6 +247,6 @@ final class ProductDeletionGuardTests: XCTestCase {
 
         guard case .failed = result else { return XCTFail("有交易的商品應回傳 .failed，實際為 \(result)") }
         XCTAssertNil(a.deletedAt)
-        XCTAssertEqual(event.activeBundles, [teaSet], "套餐不動")
+        XCTAssertEqual((try event.storedBundles()), [teaSet], "套餐不動")
     }
 }

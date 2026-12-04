@@ -85,7 +85,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 批 | 內容 | 需重裝 App | 狀態 |
 |----|------|:---:|------|
 | 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 完成（2026-12-04） |
-| 2 | 套餐正式資料表、備份格式 | ✅ | 未開始 |
+| 2 | 套餐正式資料表、備份格式 | ✅ | 進行中（2.1、2.2 完成） |
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 未開始 |
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 未開始 |
 | 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 未開始 |
@@ -458,6 +458,17 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2.1 | — | 新增 `NSManagedObjectContext.fetchBundleEntities(forEventId:includeDeleted:)`（`EventScopedFetch.swift`） | 依場次查 entity 只留一份，2.2／2.3 的軟刪除也要用 |
 | 2.1 | — | `BackupExporterTests.testEveryCoreDataAttributeIsCoveredByBackup` 暫時略過 `CDBundleEntity` | 備份格式在 Task 2.4 才改；目前套餐仍隨場次的 `bundles` 匯出 |
 | 2.1 | TilliApp 注入、VM 在 `updateDataManagers()` 取得 | 只在 `TilliApp` 注入 `@EnvironmentObject`；VM 取得留給 2.2 | 2.2 才切換呼叫端 |
+| 2.2 | 只改呼叫端 | `EventModel.bundles` 刪除：套餐改由 `EventDataSource.bundles`（`attach(bundleRepository:)`，預設 nil 時為空）提供；`POSViewModel` 多 `bundles`、`ReportInput` 多 `bundles`（預設空）、`BundleFormViewModel`／`BundleFormView` 多 `bundles:` 參數 | 套餐和類別一樣依 `eventId` 另外查；留著 `EventModel.bundles` 會變成只有工作區才有值的半套欄位 |
+| 2.2 | `InventoryViewModel.deleteBundle`、`InventoryReorderViewModel.saveBundles` | 兩個 VM 的 `updateRepositories` 改收 `BundleRepository`（不再收 `EventRepository`，原本只拿來存套餐）；`AddEventViewModel.updateDataManagers` 多 `bundleRepository:`；刪套餐走 `softDelete`、下架／上架與表單存檔走 `save([單一套餐])`、排序走 `save(全部套餐)` | VM 在注入點取得 Repository（控制端裁示） |
+| 2.2 | — | `BundleFormViewModel.bundlesToSave()`（回傳整個陣列）改成 `bundleToSave()`（只回傳要存的那一個）；照片在存檔時用 `ImageProcessor.processForLocal(.thumbnail)` 轉成 `imageData`，處理失敗與存檔失敗同樣顯示失敗提示 | `BundleRepository.save` 以 id upsert，不需要整份清單 |
+| 2.2 | `SoftDeleteOps.applyBundleImpact` 規則不變 | 規則（哪些套餐一併刪、哪些組合修剪）不變；簽名改為 `applyBundleImpact(_:now:in:) -> Bool`，一併刪除的改成軟刪除（標 `deletedAt`、清 `imageData`）而不是從 JSON 拿掉；查詢或編碼失敗回傳 false 不改資料 | 套餐改正式 entity；照片與刪除同一次存檔，不再「存檔後刪檔」 |
+| 2.2 | — | 刪商品的連帶處理改依商品的 `eventId` 查套餐（原本先找場次 entity，找不到就略過）；改價守衛查套餐失敗時拒絕（原本當成沒有套餐） | 守衛只准拒絕；查詢失敗不放行 |
+| 2.2 | 2.1 審查帶過來的問題 | (a) `CDBundleEntity.update(from:)` 遇到已軟刪除的 entity 不寫 `imageData`（`EntityMappingRoundTripTests` 對應斷言改成照片不變）；所有呼叫端傳的都是從 entity 讀出、帶 `imageData` 的 model。(b) 不是擁有者時 `save` 送來的必須正好是場次目前全部未刪除的套餐、只改排序（`BundleRepositoryTests` 的部分清單改為拒絕）。(c) 找不到場次時 `save` 一律回傳 false（含空清單） | 控制端裁示 |
+| 2.2 | — | `BundleRepository.softDelete` 場次不存在或已刪除時拒絕（2.1 版找不到場次視為可編輯） | 舊 `saveBundles` 在場次被刪後失敗，`InventoryDeletionFlowTests` 依此驗證失敗訊息 |
+| 2.2 | 備份格式不變 | 格式不變；匯出的 `EventRecord.bundles` = 未刪除的套餐＋跟著場次一起刪除的（`deletedWithEvent`），依顯示順序，`imageData`／`deletedAt` 拿掉、照片放 `bundleImages`。匯入寫場次時把該場次的 `CDBundleEntity` 整份換成檔案裡的：檔案沒有的**直接從 context 刪除**（不是軟刪除），照片用檔案的、檔案沒帶就保留這台的；場次已刪除時套餐標 `deletedWithEvent` | 與舊行為等價（舊 JSON 整份取代、照片檔「檔案沒帶就保留」）；正式的套餐備份區塊在 Task 2.4 |
+| 2.2 | — | 30 天清理與永久刪除改清場次底下所有 `CDBundleEntity.imageData`（含已刪除），與商品圖片同一次存檔 | 照片不再是檔案 |
+| 2.2 | `BundleImageView` 改 `EntityImageView(imageData:)` | `View/Components/BundleImageView.swift` 刪除，收銀頁與管理頁直接用 `EntityImageView(imageData: bundle.imageData, contentMode: .fill)`；`imageUpdatedAt` 保留但不再用來重讀檔 | 只剩一行轉呼叫；Components 不在 `pages.md` |
+| 2.2 | — | 測試調整：`BundleModelPersistenceTests` 的 `saveBundles` 測試刪除（同等案例已在 `BundleRepositoryTests`），只留「更新場次不動套餐」；`EventsViewModelLoadTests` 的「別的 Repository 寫入後重新載入」改用場次改名驗證（場次列表不再帶套餐）；`JSONFieldCodecTests` 的壞 JSON 案例改成 `productIdsData`；`BundleImageLifecycleTests` 改寫成 `imageData` 版；測試 fixture 用 `CDEventEntity.insertBundles(_:)`／`storedBundles()`／`removeAllBundles()`（`TestHelpers.swift`） | `bundlesData`、照片檔已不存在 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

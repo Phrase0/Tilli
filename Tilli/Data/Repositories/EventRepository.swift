@@ -100,42 +100,6 @@ class EventRepository: ObservableObject {
         return true
     }
 
-    /// 儲存場次的組合與套餐。`updateEvent` 不從 model 寫 `bundlesData`（避免設定頁的舊快照覆蓋），
-    /// 只在移除類別時依資料庫現值連帶處理；其餘套餐寫入一律走這裡。找不到場次回傳 false。
-    @discardableResult
-    func saveBundles(_ active: [BundleModel], forEventId eventId: UUID, now: Date = Date()) -> Bool {
-        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", eventId as CVarArg))
-        guard let entity = try? context.fetch(request).first else {
-            logger.error("saveBundles: event not found")
-            return false
-        }
-        // 不是擁有者時只能改排序，內容有變就拒絕；只改排序時記為這台排過
-        let ownedHere = entity.ownership.isOwnedByThisDevice
-        if !ownedHere {
-            func ignoringOrder(_ list: [BundleModel]) -> [UUID: BundleModel] {
-                Dictionary(list.map { bundle -> (UUID, BundleModel) in
-                    var copy = bundle
-                    copy.sortOrder = 0
-                    return (bundle.id, copy)
-                }, uniquingKeysWith: { a, _ in a })
-            }
-            guard ignoringOrder(active) == ignoringOrder(entity.activeBundles) else {
-                logger.error("saveBundles: not owner, bundle content change rejected")
-                return false
-            }
-        }
-        // 編碼失敗就不寫：寫入 nil 等於清空所有套餐，還會回報成功
-        guard let data = JSONFieldCodec.encode(active, field: "event.bundlesData") else {
-            return false
-        }
-        entity.bundlesData = data
-        guard context.saveOrRollback("EventRepository.saveBundles") else { return false }
-        if !ownedHere { OwnershipLocalState.markLocallyOrdered(eventId) }
-        fetchEvents()
-        return true
-    }
-
     /// 更新 Event 與它的類別：`categories` 是編輯後的完整類別清單（不在清單內的類別會被刪除）。
     /// 驗證不過、找不到場次、不是擁有者、查詢或存檔失敗回傳 false，整次修改撤回。
     func updateEvent(_ model: EventModel, categories: [CategoryModel], now: Date = Date()) -> Bool {
@@ -160,14 +124,13 @@ class EventRepository: ObservableObject {
                 return false
             }
 
-            // 更新 Event 基本屬性（套餐不從 model 寫，見 `saveBundles`）
+            // 更新 Event 基本屬性（套餐不在場次上，見 `BundleRepository`）
             entity.update(from: model)
 
             // 處理 Categories 的變更（移除類別會連帶處理套餐／組合）；查詢失敗整次不存
-            let deletedBundleIds = try updateCategoriesForEvent(entity: entity, newCategories: categories, now: now)
+            try updateCategoriesForEvent(entity: entity, newCategories: categories, now: now)
 
             guard context.saveOrRollback("EventRepository.updateEvent") else { return false }
-            deletedBundleIds.forEach { BundleImageStore.delete(for: $0) }
             fetchEvents()
             return true
         } catch {
@@ -177,9 +140,9 @@ class EventRepository: ObservableObject {
         }
     }
     
-    /// 更新 Event 的 Categories（不存檔）。回傳連帶刪除的套餐／組合 id，存檔成功後才刪照片檔。
-    /// 類別或商品查詢失敗時 throw（呼叫端撤回整次修改），不把失敗當成「沒有商品」放行刪除。
-    private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel], now: Date) throws -> [UUID] {
+    /// 更新 Event 的 Categories（不存檔）。
+    /// 類別、商品或套餐查詢失敗時 throw（呼叫端撤回整次修改），不把失敗當成「沒有商品」放行刪除。
+    private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel], now: Date) throws {
         let existingCategories = Set(try context.fetchCategories(forEventId: entity.id))
         let existingCategoryIds = Set(existingCategories.map { $0.id })
         // 已刪除的類別 id 也算「存在」：過期的類別清單帶著它時不可再建一個同 id 的類別
@@ -213,21 +176,19 @@ class EventRepository: ObservableObject {
             }
             return true
         }
-        var deletedBundleIds: [UUID] = []
         if !removable.isEmpty {
             let productIds = Set(try removable.flatMap { try context.fetchProductEntities(forCategoryId: $0.id) }.map(\.id))
             let impact = BundleDeletionImpact.impact(
                 ofDeleting: productIds,
-                bundles: entity.activeBundles,
+                bundles: try context.fetchBundleEntities(forEventId: entity.id).map { $0.toModel() },
                 activeProductIds: try SoftDeleteOps.activeProductIds(forEventId: entity.id, in: context)
             )
-            if let ids = SoftDeleteOps.applyBundleImpact(impact, to: entity, now: now) {
-                deletedBundleIds = ids
+            if SoftDeleteOps.applyBundleImpact(impact, now: now, in: context) {
                 for categoryEntity in removable {
                     try SoftDeleteOps.deleteCategory(categoryEntity, now: now, in: context)
                 }
             } else {
-                logger.error("bundle impact encode failed, categories kept")
+                logger.error("bundle impact failed, categories kept")
             }
         }
 
@@ -243,13 +204,12 @@ class EventRepository: ObservableObject {
                 categoryEntity.update(from: categoryModel)
             }
         }
-        return deletedBundleIds
     }
 
     /// 刪除 Event（軟刪除）
     ///
-    /// 場次、底下尚未刪除的類別與商品標上 `deletedAt`（類別、商品另標 `deletedWithEvent`）。
-    /// 交易、作廢紀錄、庫存異動、商品圖片與套餐照片檔都保留（照片檔由啟動時的清理依 30 天規則處理）。
+    /// 場次、底下尚未刪除的類別、商品與套餐標上 `deletedAt`（另標 `deletedWithEvent`）。
+    /// 交易、作廢紀錄、庫存異動、商品圖片與套餐照片都保留（照片由啟動時的清理依 30 天規則清掉）。
     /// 找不到場次、查詢或存檔失敗回傳 false，什麼都不改。
     func deleteEvent(_ eventId: UUID, now: Date = Date()) -> Bool {
         guard SoftDeleteOps.deleteEvent(eventId, now: now, in: context) else { return false }
@@ -294,7 +254,7 @@ class EventRepository: ObservableObject {
     }
 
     /// 在「最近刪除」永久刪除場次：設 `purgedAt`，
-    /// 同一次存檔清掉商品圖片；存檔成功後刪套餐照片檔。tombstone 照常保留。
+    /// 同一次存檔清掉商品圖片與套餐照片。tombstone 照常保留。
     /// 只處理已刪除、尚未永久刪除的場次；其他 id 略過。存檔失敗回傳 false 並撤回。
     func permanentlyDeleteEvents(_ eventIds: [UUID], now: Date = Date()) -> Bool {
         guard !eventIds.isEmpty else { return true }
@@ -305,13 +265,11 @@ class EventRepository: ObservableObject {
         for event in events {
             event.purgedAt = now
         }
-        let bundleIds = clearImages(of: events)
-        guard context.saveOrRollback("EventRepository.permanentlyDeleteEvents") else { return false }
-        bundleIds.forEach { BundleImageStore.delete(for: $0) }
-        return true
+        clearImages(of: events)
+        return context.saveOrRollback("EventRepository.permanentlyDeleteEvents")
     }
 
-    /// 刪除滿 30 天的場次：清掉底下商品圖片與所有套餐的照片檔。可重複執行。
+    /// 刪除滿 30 天的場次：清掉底下商品圖片與所有套餐（含已刪除）的照片。可重複執行。
     func purgeExpiredDeletedImages(now: Date = Date()) {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "deletedAt != nil")
@@ -320,23 +278,24 @@ class EventRepository: ObservableObject {
         }
         guard !expired.isEmpty else { return }
 
-        let bundleIds = clearImages(of: expired)
+        clearImages(of: expired)
         if context.hasChanges { _ = context.saveOrRollback("EventRepository.purgeExpiredDeletedImages") }
-        bundleIds.forEach { BundleImageStore.delete(for: $0) }
     }
 
-    /// 清掉場次底下商品的圖片（不存檔），回傳要刪照片檔的套餐 id
-    private func clearImages(of events: [CDEventEntity]) -> [UUID] {
-        var bundleIds: [UUID] = []
+    /// 清掉場次底下商品的圖片與套餐（含已刪除）的照片（不存檔）
+    private func clearImages(of events: [CDEventEntity]) {
         for event in events {
-            bundleIds += event.activeBundles.map(\.id)
             let productRequest: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
             productRequest.predicate = NSPredicate(format: "eventId == %@ AND imageData != nil", event.id as CVarArg)
             for product in (try? context.fetch(productRequest)) ?? [] {
                 product.imageData = nil
             }
+            let bundleRequest: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
+            bundleRequest.predicate = NSPredicate(format: "eventId == %@ AND imageData != nil", event.id as CVarArg)
+            for bundle in (try? context.fetch(bundleRequest)) ?? [] {
+                bundle.imageData = nil
+            }
         }
-        return bundleIds
     }
 
     // MARK: - Transaction Operations (僅允許新增)
@@ -449,7 +408,7 @@ class EventRepository: ObservableObject {
                 return nil
             }
 
-            // 創建新的 Event 實體（套餐在商品建好後另外寫入）
+            // 創建新的 Event 實體（套餐在商品建好後另外建立）
             let newEventEntity = CDEventEntity.make(from: EventModel(
                 title: newTitle,
                 startDate: newStartDate,
@@ -500,23 +459,15 @@ class EventRepository: ObservableObject {
                 }
             }
 
-            // 複製套餐與組合：成員換成新商品 id，照片帶到新套餐
-            do {
-                let originalBundles = originalEntity.activeBundles
-                var newBundles: [BundleModel] = []
-                for original in originalBundles {
-                    guard let copy = original.remapped(productIdMap: productIdMap) else {
-                        // duplicateEvent 會複製全部商品，正常不會發生
-                        logger.error("duplicateEvent: bundle member missing from product id map, bundle skipped: \(original.id, privacy: .public)")
-                        assertionFailure("bundle member missing from product id map")
-                        continue
-                    }
-                    BundleImageStore.copy(from: original.id, to: copy.id)
-                    newBundles.append(copy)
+            // 複製未刪除的套餐與組合：換新 id、成員換成新商品 id，照片一起帶過去
+            for original in try context.fetchBundleEntities(forEventId: originalEntity.id) {
+                guard let copy = original.toModel().remapped(productIdMap: productIdMap) else {
+                    // duplicateEvent 會複製全部商品，正常不會發生
+                    logger.error("duplicateEvent: bundle member missing from product id map, bundle skipped: \(original.id, privacy: .public)")
+                    assertionFailure("bundle member missing from product id map")
+                    continue
                 }
-                if let data = JSONFieldCodec.encode(newBundles, field: "event.bundlesData") {
-                    newEventEntity.bundlesData = data
-                }
+                _ = CDBundleEntity.make(from: copy, eventId: newEventEntity.id, in: context)
             }
 
             guard context.saveOrRollback("EventRepository.duplicateEvent") else { return nil }

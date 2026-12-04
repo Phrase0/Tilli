@@ -4,7 +4,8 @@
 //
 //  CDBundleEntity ↔ BundleModel（唯一一份對應）。
 //  `mode` 拆成 `kind`（字串）＋`requiredCount`（chooseAny 的 N，fixed 存 0）；`productIds` 存 JSON（fixed 可重複）。
-//  `update(from:)` 不寫 id、eventId、createdAt、刪除狀態；`imageData` 照 model 寫（nil 就清掉）。
+//  `update(from:)` 不寫 id、eventId、createdAt、刪除狀態；`imageData` 照 model 寫（nil 就清掉），
+//  但已軟刪除的套餐不寫照片（刪除時已清掉，不可被舊快照帶回）。呼叫端一律傳從 entity 讀出的 model（帶著 imageData）。
 //  `BundleModel` 沒有 eventId，建立時由 `make(from:eventId:in:)` 寫入。
 //
 
@@ -58,7 +59,7 @@ extension CDBundleEntity {
         }
         isDisabled = model.isDisabled
         sortOrder = Int16(clamping: model.sortOrder)
-        imageData = model.imageData
+        if deletedAt == nil { imageData = model.imageData }
         imageUpdatedAt = model.imageUpdatedAt
     }
 

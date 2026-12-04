@@ -1,7 +1,7 @@
 # 刪除場次（軟刪除）
 
-場次、同 `eventId` 尚未刪除的類別與商品只標 `deletedAt`（類別、商品另標 `deletedWithEvent`），不從資料庫移除。
-交易、作廢紀錄、庫存異動、商品圖片與套餐照片檔都不動（照片檔與圖片保留 30 天，之後由啟動清理處理）；
+場次、同 `eventId` 尚未刪除的類別、商品與套餐只標 `deletedAt`（類別、商品、套餐另標 `deletedWithEvent`），不從資料庫移除。
+交易、作廢紀錄、庫存異動、商品圖片與套餐照片都不動（圖片與照片保留 30 天，之後由啟動清理處理）；
 有交易的場次也可以刪。所有畫面與報表查詢排除 `deletedAt != nil` 的資料。
 
 ```mermaid
@@ -18,8 +18,8 @@ sequenceDiagram
     loop 每個選取的場次
         EventsViewModel->>EventRepository: deleteEvent(id)
         EventRepository->>SoftDeleteOps: deleteEvent(id, now)
-        SoftDeleteOps->>DB: fetchCategories／fetchProductEntities(forEventId)：依 eventId 找未刪除的類別與商品
-        SoftDeleteOps->>DB: 場次、這些類別與商品標 deletedAt
+        SoftDeleteOps->>DB: fetchCategories／fetchProductEntities／fetchBundleEntities(forEventId)：依 eventId 找未刪除的類別、商品、套餐
+        SoftDeleteOps->>DB: 場次、這些類別、商品與套餐標 deletedAt
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
         EventRepository->>DB: 存檔
     end

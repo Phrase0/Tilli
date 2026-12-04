@@ -2,8 +2,8 @@
 //  BundleModel.swift
 //  Tilli
 //
-//  組合與套餐。目前存於 `CDEventEntity.bundlesData`（JSON）；`CDBundleEntity` 的對應見 `CDBundleEntity+Mapping.swift`。
-//  `imageData`、`deletedAt` 只在 `CDBundleEntity` 有，不寫進 JSON。
+//  組合與套餐，存於 `CDBundleEntity`（依 `eventId` 屬於場次；對應見 `CDBundleEntity+Mapping.swift`）。
+//  Codable 只用於備份檔的 `EventRecord.bundles`：`imageData`（備份另放 `bundleImages`）、`deletedAt` 不寫進 JSON。
 //
 
 import Foundation
@@ -29,7 +29,7 @@ struct BundleModel: Identifiable, Codable, Hashable {
     var createdAt: Date = Date()
     /// 同一 kind（套餐／組合）內的顯示順序（排序畫面寫入；新增時排在最後）。不影響組合的自動套用順序
     var sortOrder: Int = 0
-    /// 照片最後一次更換的時間；`BundleImageView` 靠它在換照片後重讀檔
+    /// 照片最後一次更換的時間
     var imageUpdatedAt: Date?
     /// 套餐照片（`CDBundleEntity.imageData`）。不寫進 JSON
     var imageData: Data? = nil

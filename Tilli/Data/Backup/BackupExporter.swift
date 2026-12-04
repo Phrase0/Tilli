@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  把 CoreData 讀成 BackupSnapshot（備份匯出的唯一實作）。
-//  - .full：所有 entity（含已刪除）、所有收款碼、個人資料、所有套餐照片；忽略 qrCodeIds
+//  - .full：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、個人資料、所有套餐照片；忽略 qrCodeIds
 //  - .event(id)：該場次與它的類別、商品（含已刪除）、全部交易／作廢／庫存異動、
 //    該場次的套餐照片、qrCodeIds 指定的收款碼（依傳入順序，不存在的略過）；不含個人資料
 //  找不到指定的場次時，快照不含任何場次與資料。
@@ -45,19 +45,15 @@ enum BackupExporter {
         eventEntities.sort { $0.createdAt < $1.createdAt }
 
         let eventIds = eventEntities.map(\.id)
-        snapshot.events = eventEntities.map { entity in
-            var record = eventRecord(entity)
+        snapshot.events = try eventEntities.map { entity in
+            let bundles = try exportedBundles(of: entity, context: context)
+            var record = eventRecord(entity, bundles: bundles)
             record.owner = exported(entity.ownership, createdAt: entity.createdAt)
-            return record
-        }
-
-        // 套餐照片：檔案還在才帶
-        for event in eventEntities {
-            for bundle in event.activeBundles {
-                if let data = BundleImageStore.data(for: bundle.id) {
-                    snapshot.bundleImages[bundle.id] = data
-                }
+            // 套餐照片：還有照片才帶
+            for bundle in bundles {
+                if let data = bundle.imageData { snapshot.bundleImages[bundle.id] = data }
             }
+            return record
         }
 
         snapshot.categories = try fetchScoped(CDCategoryEntity.fetchRequest(), scope: scope, eventIds: eventIds,
@@ -126,13 +122,30 @@ enum BackupExporter {
         return try context.fetch(request)
     }
 
+    /// 場次的套餐與組合（依顯示順序）：未刪除的，加上跟著場次一起刪除的（`deletedWithEvent`）；
+    /// 單獨刪除的不帶。model 帶著 `imageData`，寫進 record 前由 `eventRecord` 拿掉
+    private static func exportedBundles(of event: CDEventEntity,
+                                        context: NSManagedObjectContext) throws -> [BundleModel] {
+        try context.fetchBundleEntities(forEventId: event.id, includeDeleted: true)
+            .filter { $0.deletedAt == nil || $0.deletedWithEvent }
+            .map { $0.toModel() }
+            .sortedForDisplay()
+    }
+
     // MARK: - Entity → Record（匯入端算價格差也用這裡，唯一一份）
 
-    static func eventRecord(_ e: CDEventEntity) -> EventRecord {
-        EventRecord(id: e.id, title: e.title, currency: e.currency,
-                    dateType: e.dateType, startDate: e.startDate, endDate: e.endDate, createdAt: e.createdAt,
-                    deletedAt: e.deletedAt, purgedAt: e.purgedAt,
-                    bundles: e.activeBundles, discounts: e.activeDiscounts, owner: e.ownership)
+    /// `bundles` 只寫進設定欄位（照片另放 `bundleImages`、刪除狀態跟著場次）
+    static func eventRecord(_ e: CDEventEntity, bundles: [BundleModel] = []) -> EventRecord {
+        let settings = bundles.map { bundle -> BundleModel in
+            var copy = bundle
+            copy.imageData = nil
+            copy.deletedAt = nil
+            return copy
+        }
+        return EventRecord(id: e.id, title: e.title, currency: e.currency,
+                           dateType: e.dateType, startDate: e.startDate, endDate: e.endDate, createdAt: e.createdAt,
+                           deletedAt: e.deletedAt, purgedAt: e.purgedAt,
+                           bundles: settings, discounts: e.activeDiscounts, owner: e.ownership)
     }
 
     private static func categoryRecord(_ c: CDCategoryEntity) -> CategoryRecord {

@@ -142,7 +142,7 @@ ol.steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 <div class="wrap">
   <h1>Tilli 備份功能導覽</h1>
   <p class="lede">第 2 批的備份與還原：整個 App 的備份、單一場次的匯出與合併、iCloud 自動備份，以及擁有者制。這頁依程式碼整理每個檔案做什麼，下方有三個可以操作的模擬。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-04（依 refactor/FolderStructure 分支的程式碼）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-04（依 refactor/FolderStructure 分支的程式碼；套餐照片改存資料庫）</p>
 
   <nav class="toc" aria-label="目錄">
     <a href="#overview">全貌</a><a href="#layers">分層</a><a href="#files">檔案地圖</a><a href="#flows">流程</a><a href="#demo-merge">Demo：攤主與幫手</a><a href="#demo-auto">Demo：自動備份</a><a href="#demo-restore">Demo：整包還原</a><a href="#tests">測試</a>
@@ -329,6 +329,7 @@ const FILES = [
   { f: "BackupExporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
     "CoreData → <code>BackupSnapshot</code>",
     "<code>.full</code>：所有 entity（含已刪除）、所有收款碼、個人資料、套餐照片；manifest 帶帳號代碼",
+    "套餐從 <code>CDBundleEntity</code> 讀，跟著場次寫進 <code>EventRecord.bundles</code>（未刪除的，加上跟著場次一起刪除的；單獨刪除的不帶），照片取 <code>imageData</code> 放 <code>bundleImages</code>",
     "<code>.event(id)</code>：該場次與類別、商品、全部流水帳，加上勾選的收款碼",
     "manifest 帶這台裝置 ID；這台擁有的寫上目前的收銀裝置名稱"] },
   { f: "BackupImporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
@@ -336,7 +337,8 @@ const FILES = [
     "<code>overwriteEvent</code>：只取代同 id 的場次與底下資料，這台已有的擁有者不變",
     "<code>mergeEvent</code>：流水帳聯集；設定看 <code>adoptsIncoming</code>；回傳 <code>MergeReport</code>",
     "內部的 <code>Writer</code>：設定依 id 寫入，流水帳只新增還沒有的 id；類別、庫存異動的 <code>eventId</code> 或商品的 <code>categoryId</code> 指到不存在的場次／類別就整份不寫（CoreData 沒有關聯，參照由這裡把關）",
-    "全部寫完一次 <code>save()</code>，失敗就 rollback；之後重算庫存、寫套餐照片、發 <code>localDataDidChange</code>"] },
+    "寫入場次時套餐整份換成檔案裡的（<code>CDBundleEntity</code>，照片寫進 <code>imageData</code>；檔案沒帶照片時保留這台原本的）；場次已刪除時套餐標成跟著場次刪除",
+    "全部寫完一次 <code>save()</code>（套餐與照片在同一次存檔），失敗就 rollback；之後重算庫存、發 <code>localDataDidChange</code>"] },
   { f: "BackupStore.swift", p: "Tilli/Data/Backup/", l: "data", d: [
     "App 自己寫的備份放在哪：iCloud 容器 <code>Documents/</code> 或本機 <code>Documents/</code>",
     "檔名 <code>Tilli-&lt;裝置&gt;-&lt;auto|before-restore&gt;-yyyyMMdd_HHmmss.tilli</code>（手機所在地時區）",

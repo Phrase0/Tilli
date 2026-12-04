@@ -46,6 +46,7 @@ class AddEventViewModel: ObservableObject {
     // 用於獲取最新狀態的 DataManager
     private var transactionDataManager: TransactionRepository?
     private var productRepository: ProductRepository?
+    private var bundleRepository: BundleRepository?
 
     /// 交易索引（建立一次，之後都是 Set.contains）
     private var transactionIndex: TransactionIndex = .empty
@@ -145,9 +146,11 @@ class AddEventViewModel: ObservableObject {
     }
     
     /// 更新 DataManager 引用
-    func updateDataManagers(transactionDataManager: TransactionRepository, productRepository: ProductRepository) {
+    func updateDataManagers(transactionDataManager: TransactionRepository, productRepository: ProductRepository,
+                            bundleRepository: BundleRepository) {
         self.transactionDataManager = transactionDataManager
         self.productRepository = productRepository
+        self.bundleRepository = bundleRepository
         self.transactionIndex = editingEvent.map {
             TransactionIndex(transactions: transactionDataManager.fetchTransactions(forEventId: $0.id))
         } ?? .empty
@@ -463,9 +466,9 @@ class AddEventViewModel: ObservableObject {
     /// 商品與套餐都從 Repository 讀最新的（別頁刪商品時可能已連帶改過套餐），不用表單帶進來的場次快照。
     /// 這張表單裡已移除、尚未儲存的類別先套用，避免同一個套餐／組合重複列出、候選數算錯。
     func deletionImpact(forCategoryId categoryId: UUID) -> BundleDeletionImpact {
-        guard let event = editingEvent, let productRepo = productRepository else { return .none }
+        guard let event = editingEvent, let productRepo = productRepository, let bundleRepository else { return .none }
         let products = productRepo.fetchProducts(forEventId: event.id)
-        let bundles = productRepo.fetchBundles(forEventId: event.id)
+        let bundles = bundleRepository.fetchBundles(forEventId: event.id)
         let keptCategoryIds = Set(categories.map(\.id))
         let removedEarlier = Set(products.filter { !keptCategoryIds.contains($0.categoryId) }.map(\.id))
         let allIds = Set(products.map(\.id))

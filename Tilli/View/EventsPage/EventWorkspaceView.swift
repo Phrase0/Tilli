@@ -30,6 +30,7 @@ struct EventWorkspaceView: View {
     @EnvironmentObject private var transactionRepository: TransactionRepository
     @EnvironmentObject private var inventoryChangeRepository: InventoryChangeRepository
     @EnvironmentObject private var qrCodeRepository: QRCodeRepository
+    @EnvironmentObject private var bundleRepository: BundleRepository
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab: WorkspaceTab
@@ -107,6 +108,7 @@ struct EventWorkspaceView: View {
                 productRepository: productRepository,
                 transactionRepository: transactionRepository,
                 inventoryChangeRepository: inventoryChangeRepository,
+                bundleRepository: bundleRepository,
                 qrCodeRepository: qrCodeRepository
             )
             // 從商品／套餐表單返回：表單已關閉，顯示待處理的改價提醒
@@ -148,12 +150,14 @@ struct EventWorkspaceView: View {
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             // 套餐／組合表單讀 dataSource 的最新快照（現有套餐、商品），不用進場時的 event
             case .newBundle(let kind):
-                BundleFormView(kind: kind, event: dataSource.event, products: dataSource.products,
+                BundleFormView(kind: kind, event: dataSource.event, bundles: dataSource.bundles,
+                               products: dataSource.products,
                                categories: dataSource.categories, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             case .editBundle(let bundle):
-                BundleFormView(kind: bundle.kind, editing: bundle, event: dataSource.event, products: dataSource.products,
+                BundleFormView(kind: bundle.kind, editing: bundle, event: dataSource.event,
+                               bundles: dataSource.bundles, products: dataSource.products,
                                categories: dataSource.categories, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })

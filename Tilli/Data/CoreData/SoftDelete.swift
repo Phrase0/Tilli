@@ -2,7 +2,7 @@
 //  SoftDelete.swift
 //  Tilli
 //
-//  軟刪除的共用 predicate 與寫入操作。場次、類別、商品都只標 `deletedAt`，不從資料庫移除；
+//  軟刪除的共用 predicate 與寫入操作。場次、類別、商品、套餐都只標 `deletedAt`，不從資料庫移除；
 //  交易、作廢紀錄、庫存異動永遠不刪。
 //
 
@@ -23,8 +23,8 @@ enum SoftDelete {
 /// 守衛（有交易）不在這裡，留在 Repository。
 enum SoftDeleteOps {
 
-    /// 場次、同 `eventId` 尚未刪除的類別與商品都標上 `deletedAt = now`（類別與商品另標 `deletedWithEvent = true`）。
-    /// 先前已單獨刪除的類別、商品原樣不動。圖片、套餐照片、交易、異動、作廢紀錄都不動。
+    /// 場次、同 `eventId` 尚未刪除的類別、商品與套餐都標上 `deletedAt = now`（另標 `deletedWithEvent = true`）。
+    /// 先前已單獨刪除的類別、商品、套餐原樣不動。圖片、套餐照片、交易、異動、作廢紀錄都不動。
     /// 找不到場次回傳 false。
     @discardableResult
     static func deleteEvent(_ eventId: UUID, now: Date, in context: NSManagedObjectContext) -> Bool {
@@ -35,9 +35,14 @@ enum SoftDeleteOps {
         // 已刪除的場次不重標，否則會重新起算 30 天
         guard event.deletedAt == nil else { return true }
 
-        // 查詢失敗就整個不刪（不當成「沒有類別、商品」只標場次）
+        // 查詢失敗就整個不刪（不當成「沒有類別、商品、套餐」只標場次）
         guard let products = try? context.fetchProductEntities(forEventId: eventId),
-              let categories = try? context.fetchCategories(forEventId: eventId) else { return false }
+              let categories = try? context.fetchCategories(forEventId: eventId),
+              let bundles = try? context.fetchBundleEntities(forEventId: eventId) else { return false }
+        for bundle in bundles {
+            bundle.deletedAt = now
+            bundle.deletedWithEvent = true
+        }
         for product in products {
             product.deletedAt = now
             product.deletedWithEvent = true
@@ -50,10 +55,10 @@ enum SoftDeleteOps {
         return true
     }
 
-    /// 復原已刪除的場次（不存檔）。只救回跟場次同一次被刪（`deletedWithEvent`）的類別、商品；
+    /// 復原已刪除的場次（不存檔）。只救回跟場次同一次被刪（`deletedWithEvent`）的類別、商品、套餐；
     /// 刪場次之前就單獨刪掉的，不論有沒有交易都維持刪除（刪除一律是擁有者自己的決定）。
     /// 被救回的項目 `deletedWithEvent = false`；`isDisabled` 不動；最後重算這些商品的庫存。
-    /// 套餐、折扣不在此處理（它們從未被刪場次標記）。找不到場次、或場次沒被刪除回傳 false。
+    /// 折扣不在此處理（存在場次上，從未被刪場次標記）。找不到場次、或場次沒被刪除回傳 false。
     @discardableResult
     static func restoreEvent(_ eventId: UUID, in context: NSManagedObjectContext) -> Bool {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
@@ -62,9 +67,10 @@ enum SoftDeleteOps {
         // 永久刪除（`purgedAt`）的場次不能復原
         guard let event = (try? context.fetch(request))?.first, event.deletedAt != nil, event.purgedAt == nil else { return false }
 
-        // 查詢失敗就不復原（不當成「沒有類別、商品」只救回場次）
+        // 查詢失敗就不復原（不當成「沒有類別、商品、套餐」只救回場次）
         guard let categories = try? context.fetchCategories(forEventId: eventId, includeDeleted: true),
-              let products = try? context.fetchProductEntities(forEventId: eventId, includeDeleted: true) else { return false }
+              let products = try? context.fetchProductEntities(forEventId: eventId, includeDeleted: true),
+              let bundles = try? context.fetchBundleEntities(forEventId: eventId, includeDeleted: true) else { return false }
         var restoredProductIds = Set<UUID>()
         for category in categories
         where category.deletedAt != nil && category.deletedWithEvent {
@@ -76,6 +82,11 @@ enum SoftDeleteOps {
             product.deletedAt = nil
             product.deletedWithEvent = false
             restoredProductIds.insert(product.id)
+        }
+        for bundle in bundles
+        where bundle.deletedAt != nil && bundle.deletedWithEvent {
+            bundle.deletedAt = nil
+            bundle.deletedWithEvent = false
         }
 
         event.deletedAt = nil
@@ -98,15 +109,31 @@ enum SoftDeleteOps {
         entity.imageData = nil
     }
 
-    /// 刪商品／類別時連帶處理套餐與組合（規則見 `BundleDeletionImpact`），寫回 `bundlesData`：
-    /// 一併刪除的從 JSON 拿掉；修剪的組合寫新 `productIds`。回傳一併刪除的套餐／組合 id，呼叫端**存檔成功後**才刪照片檔。
-    /// 編碼失敗回傳 nil，且不改動任何資料。
-    static func applyBundleImpact(_ impact: BundleDeletionImpact, to event: CDEventEntity, now: Date) -> [UUID]? {
-        guard !impact.isEmpty else { return [] }
-        let active = impact.applied(to: event.activeBundles)
-        guard let data = JSONFieldCodec.encode(active, field: "event.bundlesData") else { return nil }
-        event.bundlesData = data
-        return impact.deletedRecordIds
+    /// 刪商品／類別時連帶處理套餐與組合（規則見 `BundleDeletionImpact`）：
+    /// 一併刪除的套餐／組合標 `deletedAt = now`、清掉照片（單獨刪除，`deletedWithEvent` 維持 false）；
+    /// 修剪的組合寫新 `productIds`。查詢或編碼失敗回傳 false，且不改動任何資料。
+    static func applyBundleImpact(_ impact: BundleDeletionImpact, now: Date, in context: NSManagedObjectContext) -> Bool {
+        guard !impact.isEmpty else { return true }
+        let ids = impact.deletedRecordIds + impact.trimmedCombos.map(\.id)
+        let request: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
+        request.predicate = SoftDelete.and(NSPredicate(format: "id IN %@", ids))
+        guard let entities = try? context.fetch(request) else { return false }
+        let byId = Dictionary(entities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+
+        var trimmedData: [UUID: Data] = [:]
+        for combo in impact.trimmedCombos {
+            guard let data = JSONFieldCodec.encode(combo.productIds, field: "bundle.productIdsData") else { return false }
+            trimmedData[combo.id] = data
+        }
+        for (id, data) in trimmedData {
+            byId[id]?.productIdsData = data
+        }
+        for id in impact.deletedRecordIds {
+            guard let entity = byId[id] else { continue }
+            entity.deletedAt = now
+            entity.imageData = nil
+        }
+        return true
     }
 
     /// 場次內未刪除的商品 id（含已下架），`BundleDeletionImpact` 判斷組合剩下的候選用

@@ -209,3 +209,36 @@ extension BundleModel {
         mock(id: id, name: name, price: price, mode: .chooseAny(count: count), productIds: productIds)
     }
 }
+
+extension CDEventEntity {
+    /// 測試 fixture：直接建這個場次的 `CDBundleEntity`（不存檔；場次已刪除時標成跟著場次一起刪除）
+    @discardableResult
+    func insertBundles(_ bundles: [BundleModel]) -> [CDBundleEntity] {
+        guard let context = managedObjectContext else { return [] }
+        return bundles.map { bundle in
+            let entity = CDBundleEntity.make(from: bundle, eventId: id, in: context)
+            if let deletedAt {
+                entity.deletedAt = deletedAt
+                entity.deletedWithEvent = true
+            }
+            return entity
+        }
+    }
+
+    /// 這個場次的套餐（含已刪除），依顯示順序
+    func storedBundles(includeDeleted: Bool = false) throws -> [BundleModel] {
+        guard let context = managedObjectContext else { return [] }
+        return try context.fetchBundleEntities(forEventId: id, includeDeleted: includeDeleted)
+            .map { $0.toModel() }.sortedForDisplay()
+    }
+}
+
+extension CDEventEntity {
+    /// 測試 fixture：把這個場次的套餐全部從 context 拿掉（不存檔）
+    func removeAllBundles() throws {
+        guard let context = managedObjectContext else { return }
+        for entity in try context.fetchBundleEntities(forEventId: id, includeDeleted: true) {
+            context.delete(entity)
+        }
+    }
+}

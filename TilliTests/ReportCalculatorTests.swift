@@ -96,18 +96,16 @@ final class ReportCalculatorTests: XCTestCase {
         let categories = [CategoryModel.mock(id: dessertId, name: "甜點", sortOrder: 0),
                           CategoryModel.mock(id: drinkId, name: "飲品", sortOrder: 1),
                           CategoryModel.mock(id: craftId, name: "文創", sortOrder: 2)]
-        var eventWithBundles = event
-        eventWithBundles.bundles = [setBundle, comboBundle, unsoldBundle]
-
         input = ReportInput(
-            event: eventWithBundles,
+            event: event,
             products: [daifuku, bean, roll, coffee, tea, sticker, gift],   // 帆布袋已刪除，不在清單裡
             categories: categories,
+            bundles: [setBundle, comboBundle, unsoldBundle],
             transactions: [t1, t2, t3, t4, t5, t6, t7],
             voidIndex: TransactionVoidIndex(voids: voids),
             qrCodes: [QRCodeModel(id: lineId, name: "LINE Pay", sortOrder: 0),
                       QRCodeModel(id: jkoId, name: "街口支付", sortOrder: 1, deletedAt: at(2, 22))],
-            range: ReportTimeRange(event: eventWithBundles, type: .all)
+            range: ReportTimeRange(event: event, type: .all)
         )
     }
 
@@ -282,9 +280,8 @@ final class ReportCalculatorTests: XCTestCase {
 
     func testSoldBundleThatWasDeletedStillAppearsWithPriceFromItsLastSale() {
         var removed = input!
-        var event = removed.event
-        event.bundles = [comboBundle, unsoldBundle]   // 午茶套餐已從設定刪除
-        removed = ReportInput(event: event, products: removed.products, categories: removed.categories,
+        removed = ReportInput(event: removed.event, products: removed.products, categories: removed.categories,
+                              bundles: [comboBundle, unsoldBundle],   // 午茶套餐已從設定刪除
                               transactions: removed.transactions, voidIndex: removed.voidIndex, qrCodes: removed.qrCodes,
                               range: removed.range)
 
@@ -305,7 +302,8 @@ final class ReportCalculatorTests: XCTestCase {
     // MARK: - 邊界
 
     func testEmptyRangeReturnsZerosWithoutDividingByZero() {
-        let empty = ReportInput(event: input.event, products: input.products, categories: input.categories, transactions: [],
+        let empty = ReportInput(event: input.event, products: input.products, categories: input.categories,
+                                bundles: input.bundles, transactions: [],
                                 voidIndex: .empty, qrCodes: input.qrCodes, range: input.range)
         let sales = ReportCalculator.sales(empty)
         let products = ReportCalculator.products(empty)

@@ -18,6 +18,8 @@ struct ReportInput {
     let event: EventModel
     let products: [ProductModel]
     let categories: [CategoryModel]
+    /// 場次未刪除的套餐與組合（套餐績效列出「沒賣出的」用）
+    var bundles: [BundleModel] = []
     let transactions: [TransactionModel]
     let voidIndex: TransactionVoidIndex
     let qrCodes: [QRCodeModel]

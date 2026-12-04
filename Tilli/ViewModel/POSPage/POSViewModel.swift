@@ -34,16 +34,18 @@ class POSViewModel: ObservableObject {
     /// 匯入後資料源重新載入時，停在收銀頁也更新商品（跟著這個物件釋放而取消）
     private var importObserver: AnyCancellable?
 
-    /// ⭐ event / categories / products 一律一起從 dataSource 取同一份快照，
-    /// 商品與類別永遠是同一個時間點的資料
-    @Published private(set) var event: EventModel {
-        didSet { bundlesById = Self.index(event.bundles) }
+    /// ⭐ event / categories / products / bundles 一律一起從 dataSource 取同一份快照，
+    /// 商品、類別與套餐永遠是同一個時間點的資料
+    @Published private(set) var event: EventModel
+    /// 場次未刪除的套餐與組合
+    @Published private(set) var bundles: [BundleModel] = [] {
+        didSet { bundlesById = Self.index(bundles) }
     }
     @Published private(set) var categories: [CategoryModel] = []
     @Published private(set) var products: [ProductModel] = [] {
         didSet { productsById = Self.index(products) }
     }
-    /// 依 id 查商品／套餐；隨 `products`／`event` 更新，不在每次存取時重建
+    /// 依 id 查商品／套餐；隨 `products`／`bundles` 更新，不在每次存取時重建
     private(set) var productsById: [UUID: ProductModel] = [:]
     private(set) var bundlesById: [UUID: BundleModel] = [:]
     /// 購物車：單點商品、套餐行、本筆交易已取消的組合
@@ -157,7 +159,8 @@ class POSViewModel: ObservableObject {
         self.dataSource = dataSource
         self.defaults = defaults
         self.event = dataSource.event
-        self.bundlesById = Self.index(dataSource.event.bundles)
+        self.bundles = dataSource.bundles
+        self.bundlesById = Self.index(dataSource.bundles)
 
         // 讀回上次的網格／列表；沒有時預設列表
         if let savedMode = defaults.string(forKey: Self.layoutModeKey),
@@ -230,6 +233,7 @@ class POSViewModel: ObservableObject {
     private func applySnapshot() {
         let previousNames = Dictionary(products.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         event = dataSource.event
+        bundles = dataSource.bundles
         categories = dataSource.categories
         products = dataSource.products
 
@@ -346,7 +350,7 @@ class POSViewModel: ObservableObject {
     /// 下架類（套餐／成員下架、類別停用）不列；缺貨照列、卡片灰掉（`BundleAvailability.isListedOnPOS`）
     var fixedBundles: [BundleModel] {
         let products = productsById
-        return event.bundles
+        return bundles
             .filter { $0.kind == .fixed && BundleAvailability.isListedOnPOS($0, products: products, categories: categories) }
             .sortedForDisplay()
     }
@@ -478,7 +482,7 @@ class POSViewModel: ObservableObject {
 
     /// 本筆交易已取消的組合（訂單摘要以灰色劃線顯示並可「恢復」）；已刪除或已停用的組合不列
     var cancelledCombos: [BundleModel] {
-        event.bundles
+        bundles
             .filter { cart.cancelledComboIds.contains($0.id) && $0.kind == .chooseAny && !$0.isDisabled }
             .sortedForDisplay()
     }
@@ -488,7 +492,7 @@ class POSViewModel: ObservableObject {
     var comboRows: [DiscountBreakdownView.ComboLine] {
         let applied = Dictionary(pricing.combos.map { ($0.bundleId, $0) }, uniquingKeysWith: { first, _ in first })
         let cancelled = Set(cancelledCombos.map(\.id))
-        return event.bundles
+        return bundles
             .filter { applied[$0.id] != nil || cancelled.contains($0.id) }
             .sortedForDisplay()
             .compactMap { bundle in

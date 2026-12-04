@@ -50,7 +50,6 @@ final class OwnershipTests: XCTestCase {
         e.dateType = EventDateType.multi.rawValue
         e.createdAt = t0
         e.currency = "TWD"
-        e.bundlesData = try? JSONEncoder().encode([BundleModel]())
         e.discountsData = try? JSONEncoder().encode([DiscountModel]())
         if let owner { e.ownership = Ownership(deviceId: owner, deviceName: "老闆", since: t0) }
         return e
@@ -105,7 +104,7 @@ final class OwnershipTests: XCTestCase {
         let event = makeEvent(owner: other)
         let product = makeProduct(in: event)
         let bundle = BundleModel.fixedMock(name: "套餐", productIds: [product.id])
-        event.bundlesData = try JSONEncoder().encode([bundle])
+        event.insertBundles([bundle])
         try context.save()
 
         let products = ProductRepository(container: container)
@@ -123,7 +122,7 @@ final class OwnershipTests: XCTestCase {
         let events = EventRepository(container: container)
         var renamed = bundle
         renamed.name = "亂改"
-        XCTAssertFalse(events.saveBundles([renamed], forEventId: event.id))
+        XCTAssertFalse(BundleRepository(container: container).save([renamed], forEventId: event.id))
         var model = event.toModel()
         model.title = "亂改"
         XCTAssertFalse(events.updateEvent(model, categories: events.fetchCategories(forEventId: event.id)))
@@ -135,14 +134,14 @@ final class OwnershipTests: XCTestCase {
         let product = makeProduct(in: event)
         let b1 = BundleModel.fixedMock(name: "一", productIds: [product.id])
         let b2 = BundleModel.fixedMock(name: "二", productIds: [product.id])
-        event.bundlesData = try JSONEncoder().encode([b1, b2])
+        event.insertBundles([b1, b2])
         try context.save()
 
         var first = b2
         first.sortOrder = 0
         var second = b1
         second.sortOrder = 1
-        XCTAssertTrue(EventRepository(container: container).saveBundles([second, first], forEventId: event.id))
+        XCTAssertTrue(BundleRepository(container: container).save([second, first], forEventId: event.id))
         XCTAssertTrue(OwnershipLocalState.isLocallyOrdered(event.id))
     }
 

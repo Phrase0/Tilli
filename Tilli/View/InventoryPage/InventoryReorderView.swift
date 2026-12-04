@@ -11,7 +11,7 @@ import SwiftUI
 
 struct InventoryReorderView: View {
     @EnvironmentObject private var productRepository: ProductRepository
-    @EnvironmentObject private var eventRepository: EventRepository
+    @EnvironmentObject private var bundleRepository: BundleRepository
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: InventoryReorderViewModel
 
@@ -69,7 +69,7 @@ struct InventoryReorderView: View {
             }
         }
         .onAppear {
-            viewModel.updateRepositories(productRepository: productRepository, eventRepository: eventRepository)
+            viewModel.updateRepositories(productRepository: productRepository, bundleRepository: bundleRepository)
         }
     }
 

@@ -64,7 +64,8 @@ final class TransactionHistoryVoidTests: XCTestCase {
             eventRepository: EventRepository(container: container),
             productRepository: ProductRepository(container: container),
             transactionRepository: TransactionRepository(container: container),
-            inventoryChangeRepository: InventoryChangeRepository(container: container)
+            inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
         )
         return dataSource
     }

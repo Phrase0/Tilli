@@ -17,7 +17,6 @@ final class BackupImporterTests: XCTestCase {
     private var now: Date { t0.addingTimeInterval(1_000) }
     private let suiteName = "BackupImporterTests"
     private var defaults: UserDefaults!
-    private var bundleImageIds: [UUID] = []
 
     override func setUp() {
         super.setUp()
@@ -27,8 +26,6 @@ final class BackupImporterTests: XCTestCase {
     }
 
     override func tearDown() {
-        for id in bundleImageIds { BundleImageStore.restore(nil, for: id) }
-        bundleImageIds = []
         UserDefaults().removePersistentDomain(forName: suiteName)
         defaults = nil
         container = nil
@@ -51,10 +48,10 @@ final class BackupImporterTests: XCTestCase {
         e.dateType = EventDateType.multi.rawValue
         e.createdAt = t0
         e.currency = "TWD"
-        e.bundlesData = try? JSONEncoder().encode(bundles)
         e.discountsData = try? JSONEncoder().encode(discounts)
         e.deletedAt = deletedAt
         e.purgedAt = purgedAt
+        e.insertBundles(bundles)
         return e
     }
 
@@ -133,9 +130,20 @@ final class BackupImporterTests: XCTestCase {
                                      totalAmount: MoneyHelper.multiply(price, Decimal(quantity)), timestamp: t(5))
     }
 
-    private func saveImage(_ bytes: [UInt8], for bundleId: UUID) {
-        BundleImageStore.restore(Data(bytes), for: bundleId)
-        bundleImageIds.append(bundleId)
+    /// 套餐照片寫進 `CDBundleEntity.imageData`（不存檔）
+    private func saveImage(_ bytes: [UInt8], for bundleId: UUID, in ctx: NSManagedObjectContext? = nil) {
+        let request: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", bundleId as CVarArg)
+        let entity = try? (ctx ?? context).fetch(request).first
+        XCTAssertNotNil(entity, "套餐要先建好")
+        entity?.imageData = Data(bytes)
+    }
+
+    /// 這台存著的套餐照片（找不到套餐或沒有照片為 nil）
+    private func storedImage(_ bundleId: UUID) throws -> Data? {
+        let request: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", bundleId as CVarArg)
+        return try context.fetch(request).first?.imageData
     }
 
     private func export(_ ctx: NSManagedObjectContext, _ scope: BackupScope = .full,
@@ -206,8 +214,8 @@ final class BackupImporterTests: XCTestCase {
         makeQRCode(ctx, name: "活", sortOrder: 0)
         makeQRCode(ctx, name: "刪", sortOrder: 1, deleted: true)
         makeProfile(ctx, name: "我")
-        saveImage([1, 2, 3], for: bundle.id)
-        saveImage([4], for: deletedBundle.id)
+        saveImage([1, 2, 3], for: bundle.id, in: ctx)
+        saveImage([4], for: deletedBundle.id, in: ctx)
     }
 
     // MARK: - 覆蓋（整個 App）
@@ -249,7 +257,7 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertTrue(try fetch(CDProductEntity.self).isEmpty)
         XCTAssertTrue(try fetch(CDQRCodeEntity.self).isEmpty)
         XCTAssertTrue(try fetch(CDUserProfileEntity.self).isEmpty, "備份沒有個人資料 → 這台也沒有")
-        XCTAssertNil(BundleImageStore.data(for: oldBundle.id), "舊的套餐照片檔已刪除")
+        XCTAssertNil(try storedImage(oldBundle.id), "舊的套餐與照片已刪除")
     }
 
     func testOverwriteAllowedWhenDeviceHasData() throws {
@@ -562,7 +570,6 @@ final class BackupImporterTests: XCTestCase {
             ],
             qrCodes: [helperQR],
             bundleImages: [newBundle.id: Data([2])])
-        bundleImageIds.append(newBundle.id)
         XCTAssertEqual(BackupImporter.localOnlyTransactionCount(eventId: nangangId, comparedWith: incoming,
                                                                 context: context), 1)
 
@@ -575,8 +582,8 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertEqual(try fetch(CDTransactionEntity.self).map(\.id), [sale.id])
         XCTAssertEqual(try fetch(CDInventoryChangeEntity.self).filter { $0.eventId == nangangId }.count, 2)
         XCTAssertEqual(try fetch(CDCategoryEntity.self).filter { $0.eventId == nangangId }.map(\.id), [categoryId])
-        XCTAssertNil(BundleImageStore.data(for: oldBundle.id))
-        XCTAssertEqual(BundleImageStore.data(for: newBundle.id), Data([2]))
+        XCTAssertNil(try storedImage(oldBundle.id))
+        XCTAssertEqual(try storedImage(newBundle.id), Data([2]))
 
         // 其他場次、收款碼、個人資料不動
         XCTAssertEqual(try event(neihu.id)?.title, "內湖")
@@ -745,7 +752,6 @@ final class BackupImporterTests: XCTestCase {
 
         // 商品指到不存在的類別：匯入時參照檢查失敗，整份不寫
         let newBundle = BundleModel.fixedMock(name: "新套餐")
-        bundleImageIds.append(newBundle.id)
         var broken = try export(context)
         broken.events.append(EventRecord(id: UUID(), title: "壞", currency: "TWD",
                                          dateType: "single", startDate: t0, createdAt: t0, bundles: [newBundle]))
@@ -765,8 +771,8 @@ final class BackupImporterTests: XCTestCase {
             XCTAssertEqual(try fetch(CDQRCodeEntity.self).map(\.name), ["我的碼"], label)
             let persisted = container.newBackgroundContext()
             XCTAssertEqual(try persisted.performAndWait { try fetch(CDEventEntity.self, persisted).count }, 1, label)
-            XCTAssertEqual(BundleImageStore.data(for: keptBundle.id), Data([1]), "\(label)：原本的照片沒被刪")
-            XCTAssertNil(BundleImageStore.data(for: newBundle.id), "\(label)：新照片沒寫入")
+            XCTAssertEqual(try storedImage(keptBundle.id), Data([1]), "\(label)：原本的照片沒被刪")
+            XCTAssertNil(try storedImage(newBundle.id), "\(label)：新照片沒寫入")
             XCTAssertNil(SharedEventRegistry.lastSharedAt(brokenEventId, defaults: defaults), label)
         }
 

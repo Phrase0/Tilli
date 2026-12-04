@@ -41,7 +41,7 @@ final class SoftDeleteTests: XCTestCase {
         event.createdAt = Date()
         event.currency = "TWD"
         event.dateType = EventDateType.single.rawValue
-        event.bundlesData = try JSONEncoder().encode(bundles)
+        event.insertBundles(bundles)
         return event
     }
 
@@ -403,6 +403,84 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertEqual(productRepository.fetchProducts(forEventId: copy.id).map(\.categoryId), copiedCategories.map(\.id))
     }
 
+    func testDuplicateEventCopiesBundlesWithNewIdsAndRemappedProductIds() throws {
+        let event = try makeEvent()
+        let category = makeCategory(in: event)
+        let a = makeProduct(name: "大福", in: category, event: event)
+        let b = makeProduct(name: "抹茶", in: category, event: event)
+        var teaSet = BundleModel.fixedMock(name: "下午茶套餐", productIds: [a.id, b.id])
+        teaSet.imageData = Data([7, 8])
+        teaSet.sortOrder = 1
+        let combo = BundleModel.comboMock(name: "任選", count: 2, productIds: [a.id, b.id])
+        let removed = BundleModel.fixedMock(name: "已刪除", productIds: [a.id, b.id])
+        event.insertBundles([teaSet, combo, removed])
+        try context.save()
+        XCTAssertTrue(BundleRepository(container: container).softDelete(removed.id, now: now))
+
+        let copy = try XCTUnwrap(eventRepository.duplicateEvent(
+            originalEventId: event.id, newTitle: "複製", newStartDate: Date(),
+            newEndDate: nil, newDateType: .single
+        ))
+
+        let newProducts = Dictionary(uniqueKeysWithValues:
+            productRepository.fetchProducts(forEventId: copy.id).map { ($0.name, $0.id) })
+        let copied = BundleRepository(container: container).fetchBundles(forEventId: copy.id, includeDeleted: true)
+        XCTAssertEqual(copied.map(\.name), ["任選", "下午茶套餐"], "已刪除的不複製，順序照 sortOrder")
+        XCTAssertTrue(Set(copied.map(\.id)).isDisjoint(with: [teaSet.id, combo.id, removed.id]), "換新 id")
+        for bundle in copied {
+            XCTAssertEqual(bundle.productIds, [newProducts["大福"], newProducts["抹茶"]].compactMap { $0 },
+                           "成員換成新商品 id")
+            XCTAssertNil(bundle.deletedAt)
+        }
+        XCTAssertEqual(copied.last?.imageData, Data([7, 8]), "照片一起帶過去")
+        XCTAssertEqual(copied.last?.mode, .fixed)
+        XCTAssertEqual(copied.first?.mode, .chooseAny(count: 2))
+        XCTAssertEqual(try event.storedBundles().count, 2, "原場次不動")
+    }
+
+    // MARK: - 刪場次／復原場次：套餐跟著
+
+    func testDeletingEventSoftDeletesBundles() throws {
+        let kept = BundleModel.fixedMock(name: "跟著場次")
+        let earlier = BundleModel.fixedMock(name: "先單獨刪掉")
+        let event = try makeEvent(bundles: [kept, earlier])
+        let other = try makeEvent(title: "別的場次", bundles: [BundleModel.fixedMock(name: "別人的")])
+        try context.save()
+        XCTAssertTrue(BundleRepository(container: container).softDelete(earlier.id, now: now.addingTimeInterval(-60)))
+
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now))
+
+        let stored = Dictionary(uniqueKeysWithValues:
+            try event.storedBundles(includeDeleted: true).map { ($0.name, $0) })
+        XCTAssertEqual(stored["跟著場次"]?.deletedAt, now)
+        let keptEntity = try XCTUnwrap(try context.fetchBundleEntities(forEventId: event.id, includeDeleted: true)
+            .first { $0.id == kept.id })
+        XCTAssertTrue(keptEntity.deletedWithEvent)
+        let earlierEntity = try XCTUnwrap(try context.fetchBundleEntities(forEventId: event.id, includeDeleted: true)
+            .first { $0.id == earlier.id })
+        XCTAssertEqual(earlierEntity.deletedAt, now.addingTimeInterval(-60), "先前單獨刪除的不重標")
+        XCTAssertFalse(earlierEntity.deletedWithEvent)
+        XCTAssertEqual(try other.storedBundles().count, 1, "別的場次不動")
+    }
+
+    func testRestoringEventRestoresBundlesDeletedWithEvent() throws {
+        let kept = BundleModel.fixedMock(name: "跟著場次")
+        let earlier = BundleModel.fixedMock(name: "先單獨刪掉")
+        let event = try makeEvent(bundles: [kept, earlier])
+        try context.save()
+        XCTAssertTrue(BundleRepository(container: container).softDelete(earlier.id, now: now.addingTimeInterval(-60)))
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now))
+
+        XCTAssertTrue(eventRepository.restoreEvent(event.id))
+
+        XCTAssertEqual(try event.storedBundles().map(\.id), [kept.id], "只救回跟著場次刪除的")
+        let keptEntity = try XCTUnwrap(try context.fetchBundleEntities(forEventId: event.id).first)
+        XCTAssertFalse(keptEntity.deletedWithEvent)
+        let earlierEntity = try XCTUnwrap(try context.fetchBundleEntities(forEventId: event.id, includeDeleted: true)
+            .first { $0.id == earlier.id })
+        XCTAssertNotNil(earlierEntity.deletedAt, "單獨刪除的維持刪除")
+    }
+
     // MARK: - 守衛略過已刪除的商品
 
     func testGuardsIgnoreDeletedProductsAndBundles() throws {
@@ -428,7 +506,7 @@ final class SoftDeleteTests: XCTestCase {
         let a = makeProduct(name: "A", in: category, event: event)
         let b = makeProduct(name: "B", in: category, event: event)
         let bundle = BundleModel.fixedMock(name: "雙拼套餐", price: 150, productIds: [a.id, b.id])
-        event.bundlesData = try JSONEncoder().encode([bundle])
+        event.insertBundles([bundle])
         try context.save()
 
         // 改價：套餐未刪除時必須拒絕（證明守衛真的在作用）
@@ -442,7 +520,7 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertEqual(a.price.decimalValue, 100)
 
         // 套餐刪除（從 JSON 拿掉）後：改價放行；刪商品、移除類別都放行
-        event.bundlesData = try JSONEncoder().encode([BundleModel]())
+        try event.removeAllBundles()
         try context.save()
 
         XCTAssertEqual(productRepository.updateProduct(a.id, productModel: cheaper), .updated)
@@ -451,12 +529,12 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertNotNil(a.deletedAt)
         _ = eventRepository.updateEvent(event.toModel(), categories: [])
         XCTAssertNotNil(category.deletedAt, "已刪除的套餐不該擋類別移除")
-        XCTAssertTrue(event.activeBundles.isEmpty)
+        XCTAssertTrue((try event.storedBundles()).isEmpty)
     }
 
     // MARK: - 套餐／組合連帶處理（不存檔）
 
-    func testApplyBundleImpactWritesJSONWithoutSaving() throws {
+    func testApplyBundleImpactMarksBundlesWithoutSaving() throws {
         let a = UUID(), b = UUID(), c = UUID()
         let teaSet = BundleModel.fixedMock(name: "下午茶套餐", productIds: [a, b])
         let combo = BundleModel.comboMock(name: "任選 2 件", count: 2, productIds: [a, b, c])
@@ -464,15 +542,17 @@ final class SoftDeleteTests: XCTestCase {
         let event = try makeEvent(bundles: [teaSet, combo, tooFew])
         try context.save()
         let impact = BundleDeletionImpact.impact(
-            ofDeleting: [a], bundles: event.activeBundles, activeProductIds: [a, b, c]
+            ofDeleting: [a], bundles: (try event.storedBundles()), activeProductIds: [a, b, c]
         )
 
-        let deletedIds = try XCTUnwrap(SoftDeleteOps.applyBundleImpact(impact, to: event, now: now))
+        XCTAssertTrue(SoftDeleteOps.applyBundleImpact(impact, now: now, in: context))
 
         XCTAssertTrue(context.hasChanges, "ops 不存檔")
-        XCTAssertEqual(Set(deletedIds), [teaSet.id, tooFew.id])
-        let stored = Dictionary(uniqueKeysWithValues: event.activeBundles.map { ($0.id, $0) })
-        XCTAssertEqual(stored.count, 1, "一併刪除的從 JSON 拿掉")
+        let stored = Dictionary(uniqueKeysWithValues: (try event.storedBundles()).map { ($0.id, $0) })
+        XCTAssertEqual(stored.count, 1, "一併刪除的軟刪除")
         XCTAssertEqual(stored[combo.id]?.productIds, [b, c])
+        let deleted = try event.storedBundles(includeDeleted: true).filter { $0.deletedAt != nil }
+        XCTAssertEqual(Set(deleted.map(\.id)), [teaSet.id, tooFew.id])
+        XCTAssertTrue(deleted.allSatisfy { $0.deletedAt == now })
     }
 }

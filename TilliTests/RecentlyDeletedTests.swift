@@ -17,7 +17,6 @@ final class RecentlyDeletedTests: XCTestCase {
     private var context: NSManagedObjectContext { container.viewContext }
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let day: TimeInterval = 86400
-    private var bundleIds: [UUID] = []
 
     override func setUp() {
         super.setUp()
@@ -26,14 +25,23 @@ final class RecentlyDeletedTests: XCTestCase {
     }
 
     override func tearDown() {
-        bundleIds.forEach { BundleImageStore.delete(for: $0) }
-        bundleIds = []
         eventRepository = nil
         container = nil
         super.tearDown()
     }
 
     // MARK: - Fixtures
+
+    private func photoBundle(_ name: String = "套餐") -> BundleModel {
+        var bundle = BundleModel.fixedMock(name: name, price: 90, productIds: [UUID()])
+        bundle.imageData = Data([1, 2, 3])
+        return bundle
+    }
+
+    /// 場次所有套餐（含已刪除）的照片
+    private func bundlePhotos(of event: CDEventEntity) throws -> [Data?] {
+        try event.storedBundles(includeDeleted: true).map(\.imageData)
+    }
 
     private func makeEvent(title: String = "場次", bundles: [BundleModel] = []) throws -> CDEventEntity {
         let event = CDEventEntity(context: context)
@@ -43,7 +51,7 @@ final class RecentlyDeletedTests: XCTestCase {
         event.createdAt = Date()
         event.currency = "TWD"
         event.dateType = EventDateType.single.rawValue
-        event.bundlesData = try JSONEncoder().encode(bundles)
+        event.insertBundles(bundles)
         return event
     }
 
@@ -89,13 +97,6 @@ final class RecentlyDeletedTests: XCTestCase {
         transaction.items = [.mock(productId: product.id, categoryId: category.id, quantity: 1)]
         transaction.eventId = event.id
         return transaction
-    }
-
-    private func solidImage() -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { ctx in
-            UIColor.red.setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
-        }
     }
 
     // MARK: - 列表
@@ -180,23 +181,20 @@ final class RecentlyDeletedTests: XCTestCase {
     }
 
     func testPermanentDeleteHidesEventClearsImagesAndKeepsTombstone() throws {
-        let photoBundle = BundleModel.fixedMock(name: "套餐", price: 90, productIds: [])
-        bundleIds.append(photoBundle.id)
-        let event = try makeEvent(title: "花博", bundles: [photoBundle])
+        let event = try makeEvent(title: "花博", bundles: [photoBundle()])
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
         let productUpdatedAt = now.addingTimeInterval(-5 * day)
         event.deletedAt = now.addingTimeInterval(-day)
         try context.save()
-        XCTAssertTrue(BundleImageStore.save(solidImage(), for: photoBundle.id))
-        XCTAssertNotNil(BundleImageStore.load(for: photoBundle.id))
+        XCTAssertEqual(try bundlePhotos(of: event), [Data([1, 2, 3])])
 
         XCTAssertTrue(eventRepository.permanentlyDeleteEvents([event.id], now: now))
 
         XCTAssertEqual(event.purgedAt, now)
         XCTAssertNotNil(event.deletedAt, "tombstone 保留")
         XCTAssertNil(product.imageData)
-        XCTAssertNil(BundleImageStore.load(for: photoBundle.id))
+        XCTAssertEqual(try bundlePhotos(of: event), [nil], "套餐照片清掉")
         XCTAssertTrue(eventRepository.fetchRecentlyDeletedEvents(now: now).isEmpty)
     }
 
@@ -353,51 +351,44 @@ final class RecentlyDeletedTests: XCTestCase {
 
     // MARK: - 清圖片
 
-    private func makeDeletedEventWithImages(daysAgo: Int) throws -> (CDProductEntity, UUID) {
-        let bundle = BundleModel.fixedMock(name: "套餐", price: 100, productIds: [UUID()])
-        let deleted = BundleModel.fixedMock(name: "第二個套餐", price: 100, productIds: [UUID()])
-        bundleIds = [bundle.id, deleted.id]
-        let event = try makeEvent(bundles: [bundle, deleted])
+    private func makeDeletedEventWithImages(daysAgo: Int) throws -> (CDProductEntity, CDEventEntity) {
+        let event = try makeEvent(bundles: [photoBundle(), photoBundle("第二個套餐")])
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
-        XCTAssertTrue(BundleImageStore.save(solidImage(), for: bundle.id))
-        XCTAssertTrue(BundleImageStore.save(solidImage(), for: deleted.id))
         try context.save()
         _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-TimeInterval(daysAgo) * day))
-        return (product, bundle.id)
+        return (product, event)
     }
 
     func testPurgeClearsImagesAfter30Days() throws {
-        let (product, _) = try makeDeletedEventWithImages(daysAgo: 31)
+        let (product, event) = try makeDeletedEventWithImages(daysAgo: 31)
 
         eventRepository.purgeExpiredDeletedImages(now: now)
         eventRepository.purgeExpiredDeletedImages(now: now)
 
         XCTAssertNil(product.imageData)
-        for id in bundleIds { XCTAssertNil(BundleImageStore.data(for: id), "套餐（含已刪除）照片檔都清掉") }
+        XCTAssertEqual(try bundlePhotos(of: event), [nil, nil], "套餐（含已刪除）照片都清掉")
+        XCTAssertFalse(context.hasChanges, "已存檔")
     }
 
     func testPurgeKeepsImagesWithin30Days() throws {
-        let (product, _) = try makeDeletedEventWithImages(daysAgo: 29)
+        let (product, event) = try makeDeletedEventWithImages(daysAgo: 29)
 
         eventRepository.purgeExpiredDeletedImages(now: now)
 
         XCTAssertNotNil(product.imageData)
-        for id in bundleIds { XCTAssertNotNil(BundleImageStore.data(for: id)) }
+        XCTAssertEqual(try bundlePhotos(of: event).compactMap { $0 }.count, 2)
     }
 
     func testPurgeIgnoresNonDeletedEvents() throws {
-        let bundle = BundleModel.fixedMock(name: "套餐", price: 100, productIds: [UUID()])
-        bundleIds = [bundle.id]
-        let event = try makeEvent(bundles: [bundle])
+        let event = try makeEvent(bundles: [photoBundle()])
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
-        XCTAssertTrue(BundleImageStore.save(solidImage(), for: bundle.id))
         try context.save()
 
         eventRepository.purgeExpiredDeletedImages(now: now.addingTimeInterval(100 * day))
 
         XCTAssertNotNil(product.imageData)
-        XCTAssertNotNil(BundleImageStore.data(for: bundle.id))
+        XCTAssertEqual(try bundlePhotos(of: event), [Data([1, 2, 3])])
     }
 }

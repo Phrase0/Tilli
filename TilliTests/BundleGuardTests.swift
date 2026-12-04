@@ -37,7 +37,7 @@ final class BundleGuardTests: XCTestCase {
         event.createdAt = Date()
         event.currency = "TWD"
         event.dateType = EventDateType.single.rawValue
-        event.bundlesData = try JSONEncoder().encode(bundles)
+        event.insertBundles(bundles)
         return event
     }
 
@@ -85,7 +85,7 @@ final class BundleGuardTests: XCTestCase {
             return XCTFail("被套餐引用的商品確認後可刪除，實際為 \(result)")
         }
         XCTAssertNotNil(product.deletedAt)
-        XCTAssertTrue(event.activeBundles.isEmpty, "套餐一併刪除（從 JSON 拿掉）")
+        XCTAssertTrue((try event.storedBundles()).isEmpty, "套餐一併刪除（從 JSON 拿掉）")
     }
 
     func testDeletingUnreferencedProductWithoutTransactionsStillSucceeds() throws {

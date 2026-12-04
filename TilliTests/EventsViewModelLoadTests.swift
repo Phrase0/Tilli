@@ -61,7 +61,7 @@ final class EventsViewModelLoadTests: XCTestCase {
         product.categoryId = category.id
         productId = product.id
 
-        event.bundlesData = try JSONEncoder().encode([
+        event.insertBundles([
             BundleModel.fixedMock(name: "大福套餐", price: 90, productIds: [product.id]),
         ])
 
@@ -117,14 +117,16 @@ final class EventsViewModelLoadTests: XCTestCase {
     func testLoadPicksUpChangesWrittenByOtherRepositories() throws {
         let viewModel = makeViewModel()
         viewModel.load()
-        XCTAssertEqual(viewModel.events.first { $0.id == eventId }?.bundles.map(\.name), ["大福套餐"])
+        let original = try XCTUnwrap(viewModel.events.first { $0.id == eventId })
 
-        // 管理商品頁刪商品：ProductRepository 連帶刪掉套餐，不經 EventRepository
-        let result = ProductRepository(container: container).deleteProduct(productId)
-        guard case .deleted = result else { return XCTFail("刪除失敗：\(result)") }
+        // 另一個 Repository 實例（例如設定頁）改了場次名稱
+        let other = EventRepository(container: container)
+        var renamed = original
+        renamed.title = "改名後"
+        XCTAssertTrue(other.updateEvent(renamed, categories: other.fetchCategories(forEventId: eventId)))
 
         viewModel.load()
-        XCTAssertEqual(viewModel.events.first { $0.id == eventId }?.bundles, [])
+        XCTAssertEqual(viewModel.events.first { $0.id == eventId }?.title, "改名後")
     }
 
     func testReloadsWhenLocalDataDidChange() throws {

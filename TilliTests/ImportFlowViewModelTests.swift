@@ -61,7 +61,6 @@ final class ImportFlowViewModelTests: XCTestCase {
         e.dateType = EventDateType.multi.rawValue
         e.createdAt = createdAt ?? t0
         e.currency = "TWD"
-        e.bundlesData = try? JSONEncoder().encode([BundleModel]())
         e.discountsData = try? JSONEncoder().encode([DiscountModel]())
         return e
     }

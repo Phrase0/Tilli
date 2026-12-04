@@ -57,9 +57,9 @@ struct POSBundleSection: View {
             .joinedAsList()
     }
 
-    /// 照片：BundleImageStore 的本機照片；沒有時與無照片商品相同的 placeholder
+    /// 照片：套餐的 `imageData`；沒有時與無照片商品相同的 placeholder
     private func image(_ bundle: BundleModel) -> some View {
-        BundleImageView(bundleId: bundle.id, imageUpdatedAt: bundle.imageUpdatedAt)
+        EntityImageView(imageData: bundle.imageData, contentMode: .fill)
     }
 
     // MARK: - 列表卡片（同 posProductCard）

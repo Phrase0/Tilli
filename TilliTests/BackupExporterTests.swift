@@ -14,7 +14,6 @@ final class BackupExporterTests: XCTestCase {
     private var container: NSPersistentContainer!
     private var context: NSManagedObjectContext { container.viewContext }
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
-    private var bundleImageIds: [UUID] = []
 
     override func setUp() {
         super.setUp()
@@ -22,8 +21,6 @@ final class BackupExporterTests: XCTestCase {
     }
 
     override func tearDown() {
-        for id in bundleImageIds { BundleImageStore.restore(nil, for: id) }
-        bundleImageIds = []
         container = nil
         super.tearDown()
     }
@@ -56,7 +53,7 @@ final class BackupExporterTests: XCTestCase {
         event.dateType = EventDateType.multi.rawValue
         event.createdAt = now
         event.currency = "TWD"
-        event.bundlesData = try? JSONEncoder().encode([bundle, deletedBundle])
+        let bundleEntities = event.insertBundles([bundle, deletedBundle])
         event.discountsData = try? JSONEncoder().encode([DiscountModel(type: .percentage, value: 10), deletedDiscount])
         event.deletedAt = now
         event.purgedAt = now
@@ -127,9 +124,12 @@ final class BackupExporterTests: XCTestCase {
         change.deviceName = "iPhone A"
         change.voidId = void.id
 
-        BundleImageStore.restore(Data(imageBytes), for: bundle.id)
-        BundleImageStore.restore(Data(imageBytes + [9]), for: deletedBundle.id)
-        bundleImageIds += [bundle.id, deletedBundle.id]
+        bundleEntities[0].imageData = Data(imageBytes)
+        bundleEntities[1].imageData = Data(imageBytes + [9])
+        for entity in bundleEntities {
+            entity.deletedAt = now
+            entity.deletedWithEvent = true
+        }
         return Fixture(event: event, category: category, product: product, transaction: transaction,
                        void: void, change: change, bundleId: bundle.id)
     }
@@ -263,7 +263,7 @@ final class BackupExporterTests: XCTestCase {
 
         // entity → (JSON 區塊, CoreData 以 JSON 存放的欄位 → record 上的 key)
         let mapping: [String: (section: String, renamed: [String: String])] = [
-            "CDEventEntity": ("events", ["bundlesData": "bundles", "discountsData": "discounts",
+            "CDEventEntity": ("events", ["discountsData": "discounts",
                                          "ownerDeviceId": "owner", "ownerDeviceName": "owner", "ownerSince": "owner"]),
             "CDCategoryEntity": ("categories", [:]),
             "CDProductEntity": ("products", [:]),
@@ -275,7 +275,7 @@ final class BackupExporterTests: XCTestCase {
             "CDUserProfileEntity": ("profile", [:]),
         ]
         let derived: Set<String> = []
-        // 套餐目前隨場次的 `bundles`（`bundlesData`）匯出，`CDBundleEntity` 還沒有備份區塊
+        // 套餐目前隨場次的 `bundles`（照片另放 `bundleImages`）匯出，`CDBundleEntity` 還沒有自己的備份區塊
         let notYetBackedUp: Set<String> = ["CDBundleEntity"]
 
         let model = container.managedObjectModel

@@ -46,7 +46,7 @@
 
 ```
 程式碼      94 個 Swift 檔（排除 _Deprecated）、17341 行
-CoreData    9 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有關聯，entity 之間只用 id 欄位參照；同日新增 CDBundleEntity）
+CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有關聯，entity 之間只用 id 欄位參照；同日新增 CDBundleEntity、刪除 CDEventEntity.bundlesData）
 內嵌模型    2 個（SummaryItemModel、DiscountModel，以 JSON 存在 Binary 欄位內）
 ```
 
@@ -120,7 +120,6 @@ CoreData    9 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `dateType` | L | 現有 | single / multi / permanent。multi 與 permanent 需要 Pro |
 | `currency` | L | 現有 | |
 | `discountsData` | L | 現有 | `[DiscountModel]` 的 JSON。見 §5 |
-| `bundlesData` | L | 刪除 | `[BundleModel]` 的 JSON（組合／套餐）。見 §5。改存 `CDBundleEntity`，重構第 2 批 Task 2.2 呼叫端改完後刪除 |
 | `createdAt` | R | 現有 | |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
 | `purgedAt` | M | 現有 | 在「最近刪除」永久刪除的時間（2026-11-18）。有值 = 不再列出、不能復原、圖片已清；tombstone 照常保留，合併時跟著擁有者的場次設定帶過去 |
@@ -163,8 +162,8 @@ CoreData    9 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有�
 
 ### CDBundleEntity
 
-> 資料類型：**文件**（套餐／組合，軟刪除規則同商品）。2026-12-04 重構第 2 批 Task 2.1 新增；Task 2.2 把呼叫端從 `CDEventEntity.bundlesData` 改過來之前，資料仍存在 `bundlesData`。
-> 讀寫只經 `BundleRepository`；對應見 `CDBundleEntity+Mapping.swift`（`BundleModel.mode` ↔ `kind` + `requiredCount`）。
+> 資料類型：**文件**（套餐／組合，軟刪除規則同商品）。2026-12-04 重構第 2 批 Task 2.1 新增，Task 2.2 取代 `CDEventEntity.bundlesData`（已刪除）與 `BundleImageStore` 照片檔（已刪除）。
+> 讀寫經 `BundleRepository`（場次工作區經 `EventDataSource.bundles`）；軟刪除的連帶處理在 `SoftDeleteOps`（刪商品／類別、刪除與復原場次）。對應見 `CDBundleEntity+Mapping.swift`（`BundleModel.mode` ↔ `kind` + `requiredCount`）。
 
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
@@ -177,7 +176,7 @@ CoreData    9 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `productIdsData` | L | 現有 | `[UUID]` 的 JSON（`JSONFieldCodec`）：套餐成員或組合候選。fixed 可重複（同一商品拿兩個） |
 | `isDisabled` | L | 現有 | 停用 |
 | `sortOrder` | L | 現有 | 同一 kind 內的顯示順序（排序畫面寫入）。只影響顯示，組合的自動套用順序由 `ComboApplier` 決定 |
-| `imageData` | **X** | 現有 | 套餐照片（Allows External Storage）。軟刪除時清掉 |
+| `imageData` | **X** | 現有 | 套餐照片（Allows External Storage，縮圖規格同商品照片）。單獨刪除（含刪商品／類別連帶刪除）時立刻清掉；跟著場次刪除的保留，場次刪除滿 30 天或永久刪除時清掉。已刪除的套餐 `update(from:)` 不寫照片 |
 | `imageUpdatedAt` | L | 現有 | 照片最後更換時間 |
 | `createdAt` | R | 現有 | `sortOrder` 相同時依此排序 |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除 |
@@ -312,9 +311,9 @@ CoreData    9 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `value` | S | **新增** | |
 | `amount` | S | **新增** | ⚠️ 實際折抵金額快照 —— 之後改折扣設定，歷史不受影響 |
 
-### BundleModel（存於 `CDEventEntity.bundlesData`）
+### BundleModel（存於 `CDBundleEntity`；備份檔內嵌在 `EventRecord.bundles`）
 
-> 2026-12-04 重構第 2 批：改存 `CDBundleEntity`（見 §4）；Task 2.2 呼叫端改完前仍存在 `bundlesData`。`BundleModel` 另有 `imageData`、`deletedAt`，只對應 `CDBundleEntity`，不寫進 JSON。
+> 2026-12-04 重構第 2 批：改存 `CDBundleEntity`（見 §4），`CDEventEntity.bundlesData` 已刪除。JSON 只剩備份檔的 `EventRecord.bundles` 在用（重構 Task 2.4 改備份格式）。`BundleModel` 另有 `imageData`、`deletedAt`，只對應 `CDBundleEntity`，不寫進 JSON（備份的照片另放 `bundleImages`）。
 
 > 2026-10-27 修訂：移除 `sortOrder`（套用順序由系統自動決定）。細節見 `docs/superpowers/specs/2026-10-27-bundles-design.md`。
 > 2026-11-04 修訂：加回 `sortOrder`，但**只決定顯示順序**（排序畫面寫入），組合的自動套用順序仍由系統決定。
@@ -331,7 +330,9 @@ CoreData    9 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `isDisabled` | L | 現有 | |
 | `createdAt` | L | 現有 | 建立時間；`sortOrder` 相同時依此排序 |
 | `sortOrder` | L | 現有 | 同一 kind 內的顯示順序（排序畫面寫入，新增時排在最後）。只影響顯示，組合的自動套用順序仍由系統決定（2026-11-04） |
-| `imageUpdatedAt` | L | **新增** | 套餐照片最後更換時間；`BundleImageView` 靠它在換照片後立即重讀檔 |
+| `imageUpdatedAt` | L | 現有 | 套餐照片最後更換時間 |
+| `imageData` | X | 現有 | 套餐照片（`CDBundleEntity.imageData`）；不寫進 JSON |
+| `deletedAt` | M | 現有 | 軟刪除時間（`CDBundleEntity.deletedAt`）；不寫進 JSON |
 
 ---
 
@@ -525,3 +526,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-11-26 | 管理權固定（spec §9.2、§9.6）：`ownerSince` 不再拿來比先後；拿掉換機檔，manifest 的 `transferCode` 移除、加 `accountCode`（整個 App 的備份綁 Apple ID）；裝置 ID 改存 UserDefaults，整個 App 還原時換成備份裡的。同日曾短暫加過 `ownerGeneration`、`ownerFromCode`，已拿掉 |
 | 2026-12-04 | 重構第 1 批 Task 1.3：拿掉所有 CoreData relationship（Event↔Category↔Product、Event↔Transaction、Event／Product↔InventoryChange）。§2 關聯數改 0；§4 各 id 欄位寫明參照哪個 entity、設 fetch index；Category、InventoryChange 的 `eventId` 改為必填；刪除「另需新增 product relationship」的註記 |
 | 2026-12-04 | 重構第 2 批 Task 2.1：§4 新增 `CDBundleEntity`（14 個屬性，`eventId` 有 fetch index、`imageData` 開 External Storage）；`CDEventEntity.bundlesData` 標「刪除」（Task 2.2 呼叫端改用 `BundleRepository` 後移除） |
+| 2026-12-04 | 重構第 2 批 Task 2.2：刪除 `CDEventEntity.bundlesData`（§2 屬性數 91 → 90）；套餐照片改存 `CDBundleEntity.imageData`，`BundleImageStore` 照片檔刪除；§5 `BundleModel` 改寫存放位置、補 `imageData`／`deletedAt` 列 |

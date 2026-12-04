@@ -24,7 +24,7 @@ final class InventoryReorderTests: XCTestCase {
         inventory = InventoryViewModel(dataSource: dataSource)
         inventory.updateRepositories(
             productRepository: ProductRepository(container: fixture.container),
-            eventRepository: EventRepository(container: fixture.container)
+            bundleRepository: BundleRepository(container: fixture.container)
         )
         viewModel = makeReorderViewModel()
     }
@@ -43,7 +43,7 @@ final class InventoryReorderTests: XCTestCase {
         let reorder = InventoryReorderViewModel(dataSource: dataSource) { inventory.loadData() }
         reorder.updateRepositories(
             productRepository: ProductRepository(container: fixture.container),
-            eventRepository: EventRepository(container: fixture.container)
+            bundleRepository: BundleRepository(container: fixture.container)
         )
         return reorder
     }
@@ -79,11 +79,9 @@ final class InventoryReorderTests: XCTestCase {
         // 再加一個套餐，排序後管理頁與收銀頁的套餐順序跟著變
         let context = fixture.container.viewContext
         let event = try XCTUnwrap(context.fetch(CDEventEntity.fetchRequest()).first)
-        var bundles = try JSONDecoder().decode([BundleModel].self, from: XCTUnwrap(event.bundlesData))
         let second = BundleModel.mock(name: "飲料套餐", price: 90, mode: .fixed,
                                       productIds: [fixture.productIds["紅茶"]!, fixture.productIds["咖啡"]!], sortOrder: 1)
-        bundles.append(second)
-        event.bundlesData = try JSONEncoder().encode(bundles)
+        event.insertBundles([second])
         try context.save()
         inventory.loadData()
         viewModel = makeReorderViewModel()

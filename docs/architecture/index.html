@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">185 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">183 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -124,7 +124,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>AddEventViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleDeletionImpact</code> <code>ProductRepository</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>ProductRepository</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -136,7 +136,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>匯出這個場次</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleImageStore</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -205,7 +205,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleImageStore</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ProductRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDataSource</code> <code>ProductRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -228,7 +228,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>BundleFormViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleImageStore</code> <code>BundleValidator</code> <code>EventRepository</code> <code>SharedEventRegistry</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleRepository</code> <code>BundleValidator</code> <code>SharedEventRegistry</code></dd>
     
   </dl>
 </article>
@@ -239,7 +239,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>InventoryReorderViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>EventRepository</code> <code>ProductRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleRepository</code> <code>EventDataSource</code> <code>ProductRepository</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>報表 <span class="muted">ReportsPage</span></h2><div class="cards">
@@ -529,7 +529,6 @@ a { color: var(--accent); }
   Data_Backup --&gt; Data_CoreData
   Data_Backup --&gt; Data_Local
   Data_Repositories --&gt; Data_CoreData
-  Data_Repositories --&gt; Data_Local
   Service_Analytics --&gt; Service_Bundle
   Service_Backup --&gt; Data_Backup
   Service_Checkout --&gt; Service_Bundle
@@ -678,7 +677,8 @@ a { color: var(--accent); }
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
     BackupStore[&quot;BackupStore&quot;]
-    BundleImageStore[&quot;BundleImageStore&quot;]
+    BundleRepository[&quot;BundleRepository&quot;]
+    CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
@@ -700,15 +700,16 @@ a { color: var(--accent); }
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
   AddEventView --&gt; AddEventViewModel
+  AddEventView --&gt; BundleRepository
   AddEventView --&gt; ProductRepository
   AddEventView --&gt; TransactionRepository
   AddEventViewModel --&gt; BundleDeletionImpact
+  AddEventViewModel --&gt; BundleRepository
   AddEventViewModel --&gt; ProductRepository
   AddEventViewModel --&gt; SharedEventRegistry
   AddEventViewModel --&gt; TransactionIndex
   AddEventViewModel --&gt; TransactionRepository
   BackupCodec --&gt; BackupSnapshot
-  BackupExporter --&gt; BundleImageStore
   BackupExporter --&gt; CDCategoryEntity_CoreDataClass
   BackupExporter --&gt; CDEventEntity_CoreDataClass
   BackupExporter --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -720,28 +721,33 @@ a { color: var(--accent); }
   BackupFileIO --&gt; BackupStore
   BackupSnapshot --&gt; BackupCodec
   BackupStore --&gt; BackupFileIO
+  BundleRepository --&gt; CDBundleEntity_CoreDataClass
+  BundleRepository --&gt; CDEventEntity_CoreDataClass
+  BundleRepository --&gt; Persistence
+  BundleRepository --&gt; SoftDelete
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
   CheckoutRecorder --&gt; CartPricing
   CheckoutRecorder --&gt; DiscountCalculator
   CheckoutRecorder --&gt; RevenueAllocator
+  EventDataSource --&gt; BundleRepository
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
   EventDataSource --&gt; ProductRepository
   EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionRepository
-  EventRepository --&gt; BundleImageStore
+  EventRepository --&gt; CDBundleEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
-  EventRepository --&gt; JSONFieldCodec
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
+  EventWorkspaceView --&gt; BundleRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
   EventWorkspaceView --&gt; ExportEventView
@@ -780,9 +786,8 @@ a { color: var(--accent); }
   InventoryLedger --&gt; TransactionVoidIndex
   InventoryViewModel --&gt; BundleAvailability
   InventoryViewModel --&gt; BundleDeletionImpact
-  InventoryViewModel --&gt; BundleImageStore
+  InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
-  InventoryViewModel --&gt; EventRepository
   InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; SharedEventRegistry
@@ -794,7 +799,6 @@ a { color: var(--accent); }
   POSViewModel --&gt; EventDataSource
   POSViewModel --&gt; TransactionBreakdown
   PriceMismatchFinder --&gt; BackupSnapshot
-  ProductRepository --&gt; BundleImageStore
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
   ProductRepository --&gt; CDEventEntity_CoreDataClass
   ProductRepository --&gt; CDProductEntity_CoreDataClass
@@ -813,6 +817,7 @@ a { color: var(--accent); }
   ReportsViewModel --&gt; EventDataSource
   ReportsViewModel --&gt; ReportWorkbooks
   ReportsViewModel --&gt; XLSXWriter
+  SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
@@ -866,7 +871,8 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
-    BundleImageStore[&quot;BundleImageStore&quot;]
+    BundleRepository[&quot;BundleRepository&quot;]
+    CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
@@ -886,6 +892,10 @@ a { color: var(--accent); }
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
+  BundleRepository --&gt; CDBundleEntity_CoreDataClass
+  BundleRepository --&gt; CDEventEntity_CoreDataClass
+  BundleRepository --&gt; Persistence
+  BundleRepository --&gt; SoftDelete
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
@@ -919,19 +929,19 @@ a { color: var(--accent); }
   EPaymentViewModel --&gt; PaymentQRCodePreference
   EPaymentViewModel --&gt; ProductRepository
   EPaymentViewModel --&gt; RevenueAllocator
+  EventDataSource --&gt; BundleRepository
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
   EventDataSource --&gt; ProductRepository
   EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionRepository
-  EventRepository --&gt; BundleImageStore
+  EventRepository --&gt; CDBundleEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
-  EventRepository --&gt; JSONFieldCodec
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
@@ -950,7 +960,6 @@ a { color: var(--accent); }
   POSViewModel --&gt; DiscountCalculator
   POSViewModel --&gt; EventDataSource
   POSViewModel --&gt; TransactionBreakdown
-  ProductRepository --&gt; BundleImageStore
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
   ProductRepository --&gt; CDEventEntity_CoreDataClass
   ProductRepository --&gt; CDProductEntity_CoreDataClass
@@ -960,6 +969,7 @@ a { color: var(--accent); }
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
   QRCodeRepository --&gt; SoftDelete
+  SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
@@ -1018,7 +1028,8 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
-    BundleImageStore[&quot;BundleImageStore&quot;]
+    BundleRepository[&quot;BundleRepository&quot;]
+    CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
@@ -1048,31 +1059,34 @@ a { color: var(--accent); }
   BackupCodec --&gt; BackupSnapshot
   BackupSnapshot --&gt; BackupCodec
   BundleFormView --&gt; BundleFormViewModel
-  BundleFormView --&gt; EventRepository
+  BundleFormView --&gt; BundleRepository
   BundleFormViewModel --&gt; AddNewProductViewModel
-  BundleFormViewModel --&gt; BundleImageStore
+  BundleFormViewModel --&gt; BundleRepository
   BundleFormViewModel --&gt; BundleValidator
-  BundleFormViewModel --&gt; EventRepository
   BundleFormViewModel --&gt; SharedEventRegistry
+  BundleRepository --&gt; CDBundleEntity_CoreDataClass
+  BundleRepository --&gt; CDEventEntity_CoreDataClass
+  BundleRepository --&gt; Persistence
+  BundleRepository --&gt; SoftDelete
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
   CheckoutRecorder --&gt; CartPricing
   CheckoutRecorder --&gt; DiscountCalculator
   CheckoutRecorder --&gt; RevenueAllocator
+  EventDataSource --&gt; BundleRepository
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
   EventDataSource --&gt; ProductRepository
   EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionRepository
-  EventRepository --&gt; BundleImageStore
+  EventRepository --&gt; CDBundleEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
-  EventRepository --&gt; JSONFieldCodec
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
@@ -1080,29 +1094,27 @@ a { color: var(--accent); }
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   InventoryProductCard --&gt; InventoryViewModel
+  InventoryReorderView --&gt; BundleRepository
   InventoryReorderView --&gt; EventDataSource
-  InventoryReorderView --&gt; EventRepository
   InventoryReorderView --&gt; InventoryReorderViewModel
   InventoryReorderView --&gt; ProductRepository
+  InventoryReorderViewModel --&gt; BundleRepository
   InventoryReorderViewModel --&gt; EventDataSource
-  InventoryReorderViewModel --&gt; EventRepository
   InventoryReorderViewModel --&gt; ProductRepository
-  InventoryView --&gt; EventRepository
+  InventoryView --&gt; BundleRepository
   InventoryView --&gt; InventoryBundleCard
   InventoryView --&gt; InventoryProductCard
   InventoryView --&gt; InventoryViewModel
   InventoryView --&gt; ProductRepository
   InventoryViewModel --&gt; BundleAvailability
   InventoryViewModel --&gt; BundleDeletionImpact
-  InventoryViewModel --&gt; BundleImageStore
+  InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
-  InventoryViewModel --&gt; EventRepository
   InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; SharedEventRegistry
   InventoryViewModel --&gt; XLSXWriter
   PriceMismatchFinder --&gt; BackupSnapshot
-  ProductRepository --&gt; BundleImageStore
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
   ProductRepository --&gt; CDEventEntity_CoreDataClass
   ProductRepository --&gt; CDProductEntity_CoreDataClass
@@ -1118,6 +1130,7 @@ a { color: var(--accent); }
   ReportWorkbooks --&gt; SharePercentage
   ReportWorkbooks --&gt; TransactionVoidIndex
   ReportWorkbooks --&gt; XLSXWriter
+  SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
@@ -1181,7 +1194,8 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
-    BundleImageStore[&quot;BundleImageStore&quot;]
+    BundleRepository[&quot;BundleRepository&quot;]
+    CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
@@ -1202,25 +1216,29 @@ a { color: var(--accent); }
   end
   BackupCodec --&gt; BackupSnapshot
   BackupSnapshot --&gt; BackupCodec
+  BundleRepository --&gt; CDBundleEntity_CoreDataClass
+  BundleRepository --&gt; CDEventEntity_CoreDataClass
+  BundleRepository --&gt; Persistence
+  BundleRepository --&gt; SoftDelete
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
   CheckoutRecorder --&gt; CartPricing
   CheckoutRecorder --&gt; DiscountCalculator
   CheckoutRecorder --&gt; RevenueAllocator
+  EventDataSource --&gt; BundleRepository
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
   EventDataSource --&gt; ProductRepository
   EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionRepository
-  EventRepository --&gt; BundleImageStore
+  EventRepository --&gt; CDBundleEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
-  EventRepository --&gt; JSONFieldCodec
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
@@ -1234,7 +1252,6 @@ a { color: var(--accent); }
   ProductPerformanceViewModel --&gt; EventDataSource
   ProductPerformanceViewModel --&gt; ReportCalculator
   ProductPerformanceViewModel --&gt; SharePercentage
-  ProductRepository --&gt; BundleImageStore
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
   ProductRepository --&gt; CDEventEntity_CoreDataClass
   ProductRepository --&gt; CDProductEntity_CoreDataClass
@@ -1265,6 +1282,7 @@ a { color: var(--accent); }
   SalesAnalyticsViewModel --&gt; EventDataSource
   SalesAnalyticsViewModel --&gt; ReportCalculator
   SalesAnalyticsViewModel --&gt; SharePercentage
+  SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
@@ -1346,7 +1364,7 @@ a { color: var(--accent); }
     BackupFileIO[&quot;BackupFileIO&quot;]
     BackupImporter[&quot;BackupImporter&quot;]
     BackupStore[&quot;BackupStore&quot;]
-    BundleImageStore[&quot;BundleImageStore&quot;]
+    CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
@@ -1371,7 +1389,6 @@ a { color: var(--accent); }
   AutoBackupScheduler --&gt; BackupStore
   AutoBackupScheduler --&gt; Persistence
   BackupCodec --&gt; BackupSnapshot
-  BackupExporter --&gt; BundleImageStore
   BackupExporter --&gt; CDCategoryEntity_CoreDataClass
   BackupExporter --&gt; CDEventEntity_CoreDataClass
   BackupExporter --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1382,7 +1399,7 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
   BackupFileIO --&gt; BackupStore
   BackupImporter --&gt; BackupExporter
-  BackupImporter --&gt; BundleImageStore
+  BackupImporter --&gt; CDBundleEntity_CoreDataClass
   BackupImporter --&gt; CDCategoryEntity_CoreDataClass
   BackupImporter --&gt; CDEventEntity_CoreDataClass
   BackupImporter --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1410,14 +1427,13 @@ a { color: var(--accent); }
   CheckoutRecorder --&gt; CartPricing
   CheckoutRecorder --&gt; DiscountCalculator
   CheckoutRecorder --&gt; RevenueAllocator
-  EventRepository --&gt; BundleImageStore
+  EventRepository --&gt; CDBundleEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; CDTransactionEntity_CoreDataClass
   EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
-  EventRepository --&gt; JSONFieldCodec
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
@@ -1466,6 +1482,7 @@ a { color: var(--accent); }
   RecentlyDeletedViewModel --&gt; EventRepository
   RecentlyDeletedViewModel --&gt; RecentlyDeleted
   RecentlyDeletedViewModel --&gt; TransactionBreakdown
+  SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
   SoftDelete --&gt; CDProductEntity_CoreDataClass
@@ -1495,7 +1512,7 @@ a { color: var(--accent); }
 │   ├── Repositories/     BundleRepository、EventRepository、InventoryChangeRepository
 │   │                     ProductRepository、QRCodeRepository、RepositorySupport
 │   │                     TransactionRepository、UserRepository
-│   ├── Local/            BundleImageStore、PaymentQRCodePreference、SharedEventRegistry
+│   ├── Local/            PaymentQRCodePreference、SharedEventRegistry
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore
 ├── Model/        資料的形狀
@@ -1529,7 +1546,7 @@ a { color: var(--accent); }
 ├── Debug/        SampleDataSeeder
 ├── View/         畫面
 │   ├── Root/            1 個檔案
-│   ├── Components/      16 個檔案
+│   ├── Components/      15 個檔案
 │   ├── EventsPage/      6 個檔案
 │   ├── POSPage/         6 個檔案
 │   ├── InventoryPage/   6 個檔案
@@ -1569,8 +1586,8 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
-  <div class="desc"><p>只屬於這台手機的東西：套餐照片檔、場次上次用的收款碼、哪些場次共用中。不進資料庫。</p></div>
-  <div class="files"><code>BundleImageStore</code> <code>PaymentQRCodePreference</code> <code>SharedEventRegistry</code></div>
+  <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中。不進資料庫。</p></div>
+  <div class="files"><code>PaymentQRCodePreference</code> <code>SharedEventRegistry</code></div>
 </article>
 <article class="card">
   <header><h3>備份的讀寫</h3><code class="type">Data/Backup/</code></header>
@@ -1670,7 +1687,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>共用元件</h3><code class="type">View/Components/</code></header>
   <div class="desc"><p>兩個以上頁面會用到的畫面元件。</p></div>
-  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>BundleImageView</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>FloatingActionButton</code> <code>MetricSwitch</code> <code>QuantityStepper</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
+  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>FloatingActionButton</code> <code>MetricSwitch</code> <code>QuantityStepper</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
 </article>
 <article class="card">
   <header><h3>場次</h3><code class="type">View/EventsPage/</code></header>
@@ -1818,7 +1835,6 @@ a { color: var(--accent); }
     Date createdAt
     String currency
     String dateType
-    Binary bundlesData &quot;optional&quot;
     Binary discountsData &quot;optional&quot;
     Date endDate &quot;optional&quot;
     UUID id
@@ -1958,6 +1974,7 @@ a { color: var(--accent); }
     participant EventDataSource
     participant EventRepository
     participant ProductRepository
+    participant BundleRepository
     participant TransactionRepository
     participant InventoryChangeRepository
 
@@ -1969,12 +1986,13 @@ a { color: var(--accent); }
     EventDataSource-&gt;&gt;EventRepository: fetchEvent（找不到 → isEventDeleted）
     EventDataSource-&gt;&gt;EventRepository: fetchCategories(forEventId)（類別不在 EventModel 內，依 eventId 另外查）
     EventDataSource-&gt;&gt;ProductRepository: fetchProducts
+    EventDataSource-&gt;&gt;BundleRepository: fetchBundles(forEventId)（套餐不在 EventModel 內，與類別、商品一起重載）
     EventDataSource-&gt;&gt;TransactionRepository: fetchTransactions、fetchVoids
     EventDataSource-&gt;&gt;InventoryChangeRepository: fetchChanges
     EventDataSource-&gt;&gt;EventDataSource: 建 TransactionVoidIndex、TransactionIndex
     EventWorkspaceView-&gt;&gt;EventWorkspaceView: 同一份資料源交給 Inventory／POS／Reports 三個 ViewModel
     Note over EventWorkspaceView,EventDataSource: 場次被刪除時 isEventDeleted 變 true，工作區自動退回列表
-</pre></div></section><section class="seq" id="seq-05-delete-event"><h2>刪除場次（軟刪除）</h2><p>場次、同 <code>eventId</code> 尚未刪除的類別與商品只標 <code>deletedAt</code>（類別、商品另標 <code>deletedWithEvent</code>），不從資料庫移除。 交易、作廢紀錄、庫存異動、商品圖片與套餐照片檔都不動（照片檔與圖片保留 30 天，之後由啟動清理處理）； 有交易的場次也可以刪。所有畫面與報表查詢排除 <code>deletedAt != nil</code> 的資料。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-05-delete-event"><h2>刪除場次（軟刪除）</h2><p>場次、同 <code>eventId</code> 尚未刪除的類別、商品與套餐只標 <code>deletedAt</code>（類別、商品、套餐另標 <code>deletedWithEvent</code>），不從資料庫移除。 交易、作廢紀錄、庫存異動、商品圖片與套餐照片都不動（圖片與照片保留 30 天，之後由啟動清理處理）； 有交易的場次也可以刪。所有畫面與報表查詢排除 <code>deletedAt != nil</code> 的資料。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant EventsView
     participant EventsViewModel
@@ -1987,15 +2005,15 @@ a { color: var(--accent); }
     loop 每個選取的場次
         EventsViewModel-&gt;&gt;EventRepository: deleteEvent(id)
         EventRepository-&gt;&gt;SoftDeleteOps: deleteEvent(id, now)
-        SoftDeleteOps-&gt;&gt;DB: fetchCategories／fetchProductEntities(forEventId)：依 eventId 找未刪除的類別與商品
-        SoftDeleteOps-&gt;&gt;DB: 場次、這些類別與商品標 deletedAt
+        SoftDeleteOps-&gt;&gt;DB: fetchCategories／fetchProductEntities／fetchBundleEntities(forEventId)：依 eventId 找未刪除的類別、商品、套餐
+        SoftDeleteOps-&gt;&gt;DB: 場次、這些類別、商品與套餐標 deletedAt
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
         EventRepository-&gt;&gt;DB: 存檔
     end
     EventsViewModel-&gt;&gt;EventRepository: load()：fetchEvents 重新讀場次
     EventsViewModel-&gt;&gt;EventsViewModel: 算好各場次交易摘要，更新 events／summaries
     EventsViewModel--&gt;&gt;EventsView: @Published 更新列表（已刪除的不出現）
-</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時只設定 Firebase（Analytics、Crashlytics），建立各 Repository 放進 environment， 然後直接顯示場次列表。根畫面出現時另外清理圖片：刪除滿 30 天的場次，其商品圖片與套餐照片檔會被清掉（文字資料保留）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時只設定 Firebase（Analytics、Crashlytics），建立各 Repository 放進 environment， 然後直接顯示場次列表。根畫面出現時另外清理圖片：刪除滿 30 天的場次，其商品圖片與套餐照片（<code>imageData</code>）會被清掉（文字資料保留）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
     participant FB as Firebase
     participant RootTabView

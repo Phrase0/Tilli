@@ -31,7 +31,7 @@ final class InventoryReorderViewModel: ObservableObject {
     /// 有寫入資料庫時通知管理頁重新載入（成功或中途失敗都會通知）
     private let onDataChanged: () -> Void
     private var productRepository: ProductRepository?
-    private var eventRepository: EventRepository?
+    private var bundleRepository: BundleRepository?
 
     init(dataSource: EventDataSource, onDataChanged: @escaping () -> Void = {}) {
         self.dataSource = dataSource
@@ -40,9 +40,9 @@ final class InventoryReorderViewModel: ObservableObject {
     }
 
     /// 注入寫入用的 Repository（讀取一律走 dataSource）
-    func updateRepositories(productRepository: ProductRepository, eventRepository: EventRepository) {
+    func updateRepositories(productRepository: ProductRepository, bundleRepository: BundleRepository) {
         self.productRepository = productRepository
-        self.eventRepository = eventRepository
+        self.bundleRepository = bundleRepository
     }
 
     // MARK: - 拖曳（只能在同一組內移動）
@@ -66,7 +66,7 @@ final class InventoryReorderViewModel: ObservableObject {
     /// 任何一步失敗就設 `saveFailed` 並回傳 false
     @discardableResult
     func save() -> Bool {
-        guard let productRepository, let eventRepository else {
+        guard let productRepository, let bundleRepository else {
             saveFailed = true
             return false
         }
@@ -83,12 +83,12 @@ final class InventoryReorderViewModel: ObservableObject {
             var order: [UUID: Int] = [:]
             for (index, bundle) in draft.combos.enumerated() { order[bundle.id] = index }
             for (index, bundle) in draft.fixed.enumerated() { order[bundle.id] = index }
-            let bundles = dataSource.event.bundles.map { bundle -> BundleModel in
+            let bundles = dataSource.bundles.map { bundle -> BundleModel in
                 var copy = bundle
                 if let index = order[bundle.id] { copy.sortOrder = index }
                 return copy
             }
-            guard eventRepository.saveBundles(bundles, forEventId: dataSource.event.id) else {
+            guard bundleRepository.save(bundles, forEventId: dataSource.event.id) else {
                 saveFailed = true
                 return false
             }
@@ -112,7 +112,7 @@ final class InventoryReorderViewModel: ObservableObject {
 
     /// 組合、套餐依顯示順序；類別依類別順序，各類別商品依 sortOrder（不套搜尋、含已下架，沒有商品的類別不列）
     private static func makeDraft(from dataSource: EventDataSource) -> ReorderDraft {
-        let bundles = dataSource.event.bundles
+        let bundles = dataSource.bundles
         return ReorderDraft(
             combos: bundles.filter { $0.kind == .chooseAny }.sortedForDisplay(),
             fixed: bundles.filter { $0.kind == .fixed }.sortedForDisplay(),

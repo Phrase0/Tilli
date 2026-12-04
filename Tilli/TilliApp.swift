@@ -59,6 +59,7 @@ struct TilliApp: App {
                         await SampleDataSeeder.seedIfNeeded(
                             eventRepository: eventDataManager,
                             productRepository: productRepository,
+                            bundleRepository: bundleRepository,
                             qrCodeRepository: qRCodeDataManager
                         )
                     }

@@ -18,6 +18,7 @@ struct AddEventView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var transactionDataManager: TransactionRepository
     @EnvironmentObject var productRepository: ProductRepository
+    @EnvironmentObject var bundleRepository: BundleRepository
 
     enum FocusField: Hashable {
         case eventName
@@ -40,7 +41,8 @@ struct AddEventView: View {
     var body: some View {
         let _ = viewModel.updateDataManagers(
             transactionDataManager: transactionDataManager,
-            productRepository: productRepository
+            productRepository: productRepository,
+            bundleRepository: bundleRepository
         )
 
         Form {

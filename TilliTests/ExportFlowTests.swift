@@ -55,6 +55,7 @@ final class ExportFlowTests: XCTestCase {
             productRepository: ProductRepository(container: container),
             transactionRepository: TransactionRepository(container: container),
             inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container),
             qrCodeRepository: QRCodeRepository(container: container)
         )
     }

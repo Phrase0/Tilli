@@ -50,7 +50,7 @@ final class CategoryDeletionImpactFreshnessTests: XCTestCase {
             products[name] = product
         }
         let ids = ["大福", "抹茶", "紅豆"].map { products[$0]!.id }
-        event.bundlesData = try JSONEncoder().encode([
+        event.insertBundles([
             BundleModel.fixedMock(name: "下午茶套餐", price: 90, productIds: [ids[0], ids[1]]),
             BundleModel.comboMock(name: "任選兩件", price: 90, count: 2, productIds: ids),
         ])
@@ -69,7 +69,7 @@ final class CategoryDeletionImpactFreshnessTests: XCTestCase {
         // 場次列表在刪商品之前就載入好的場次（編輯場次頁從列表拿到的就是這份）
         let snapshot = try XCTUnwrap(EventRepository(container: container).fetchEvent(by: event.id))
         let categories = EventRepository(container: container).fetchCategories(forEventId: event.id)
-        XCTAssertEqual(snapshot.bundles.count, 2)
+        XCTAssertEqual(BundleRepository(container: container).fetchBundles(forEventId: event.id).count, 2)
 
         // 管理商品頁刪「大福」：套餐「下午茶套餐」一起刪除，組合「任選兩件」剩抹茶、紅豆
         let result = ProductRepository(container: container).deleteProduct(products["大福"]!.id)
@@ -78,7 +78,8 @@ final class CategoryDeletionImpactFreshnessTests: XCTestCase {
         let viewModel = AddEventViewModel(eventToEdit: snapshot, categories: categories)
         viewModel.updateDataManagers(
             transactionDataManager: TransactionRepository(container: container),
-            productRepository: ProductRepository(container: container)
+            productRepository: ProductRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
         )
         let impact = viewModel.deletionImpact(forCategoryId: category.id)
 

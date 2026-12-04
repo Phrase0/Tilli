@@ -50,7 +50,7 @@ final class InventoryDeletionFlowTests: XCTestCase {
             products[name] = product
         }
         let ids = ["大福", "抹茶", "紅豆"].map { products[$0]!.id }
-        event.bundlesData = try JSONEncoder().encode([
+        event.insertBundles([
             BundleModel.fixedMock(name: "下午茶套餐", price: 90, productIds: [ids[0], ids[1]]),
             BundleModel.comboMock(name: "任選兩件", price: 90, count: 2, productIds: ids),
         ])
@@ -72,12 +72,13 @@ final class InventoryDeletionFlowTests: XCTestCase {
             eventRepository: EventRepository(container: container),
             productRepository: ProductRepository(container: container),
             transactionRepository: TransactionRepository(container: container),
-            inventoryChangeRepository: InventoryChangeRepository(container: container)
+            inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
         )
         let viewModel = InventoryViewModel(dataSource: dataSource)
         viewModel.updateRepositories(
             productRepository: ProductRepository(container: container),
-            eventRepository: EventRepository(container: container)
+            bundleRepository: BundleRepository(container: container)
         )
         return viewModel
     }
@@ -123,7 +124,7 @@ final class InventoryDeletionFlowTests: XCTestCase {
         let viewModel = try makeViewModel()
 
         // 清空套餐與組合 → 紅豆沒被用到
-        event.bundlesData = try JSONEncoder().encode([BundleModel]())
+        try event.removeAllBundles()
         try context.save()
         viewModel.loadData()
         viewModel.handleDeleteAction(for: products["紅豆"]!.id)
@@ -218,7 +219,7 @@ final class InventoryDeletionFlowTests: XCTestCase {
     func testFailedBundleDeleteShowsMessageAfterDialogClosesAndProductAlertStillPresents() async throws {
         let viewModel = try makeViewModel()
         let teaSet = try XCTUnwrap(viewModel.fixedBundles.first)
-        // 場次在別處被刪除 → saveBundles 找不到場次而失敗
+        // 場次在別處被刪除 → softDelete 找不到未刪除的場次而失敗
         event.deletedAt = Date()
         try context.save()
 

@@ -21,7 +21,7 @@ final class InventorySectionTests: XCTestCase {
         viewModel = InventoryViewModel(dataSource: try fixture.makeDataSource())
         viewModel.updateRepositories(
             productRepository: ProductRepository(container: fixture.container),
-            eventRepository: EventRepository(container: fixture.container)
+            bundleRepository: BundleRepository(container: fixture.container)
         )
     }
 
@@ -57,7 +57,7 @@ final class InventorySectionTests: XCTestCase {
                 )
             }
             .environmentObject(ProductRepository(container: fixture.container))
-            .environmentObject(EventRepository(container: fixture.container))
+            .environmentObject(BundleRepository(container: fixture.container))
         )
     }
 

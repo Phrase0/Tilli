@@ -9,24 +9,18 @@ final class BundleFormViewModelTests: XCTestCase {
 
     private var products: [ProductModel] { [daifuku, matcha, redBean] }
 
-    private func event(bundles: [BundleModel] = []) -> EventModel {
-        var event = EventModel.mock()
-        event.bundles = bundles
-        return event
-    }
+    private let event = EventModel.mock()
 
     func testNewFixedBundleAppendsWhenValid() {
         let existing = BundleModel.fixedMock(name: "早餐套餐", price: 50, productIds: [daifuku.id, redBean.id])
-        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event(bundles: [existing]), products: products)
+        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, bundles: [existing], products: products)
         vm.name = "下午茶套餐"
         vm.priceText = "100"
         vm.selectedProductIds = [daifuku.id, matcha.id, redBean.id]
 
-        let saved = vm.bundlesToSave()
+        let added = vm.bundleToSave()
 
-        XCTAssertEqual(saved?.count, 2)
-        XCTAssertEqual(saved?.first, existing)
-        let added = saved?.last
+        XCTAssertNotEqual(added?.id, existing.id, "新增一個新的 id")
         XCTAssertEqual(added?.name, "下午茶套餐")
         XCTAssertEqual(added?.price, 100)
         XCTAssertEqual(added?.mode, .fixed)
@@ -35,20 +29,20 @@ final class BundleFormViewModelTests: XCTestCase {
     }
 
     func testNewComboUsesChosenCount() {
-        let vm = BundleFormViewModel(kind: .chooseAny, editing: nil, event: event(), products: products)
+        let vm = BundleFormViewModel(kind: .chooseAny, editing: nil, event: event, products: products)
         XCTAssertEqual(vm.count, 3)
         vm.name = "大福兩個"
         vm.priceText = "70"
         vm.count = 2
         vm.selectedProductIds = [daifuku.id]
 
-        XCTAssertEqual(vm.bundlesToSave()?.last?.mode, .chooseAny(count: 2))
+        XCTAssertEqual(vm.bundleToSave()?.mode, .chooseAny(count: 2))
     }
 
     func testEditReplacesBundleWithSameId() {
         let target = BundleModel.fixedMock(name: "下午茶套餐", price: 100, productIds: [daifuku.id, matcha.id])
         let other = BundleModel.comboMock(price: 100, count: 3, productIds: [daifuku.id])
-        let vm = BundleFormViewModel(kind: .fixed, editing: target, event: event(bundles: [target, other]), products: products)
+        let vm = BundleFormViewModel(kind: .fixed, editing: target, event: event, bundles: [target, other], products: products)
 
         XCTAssertEqual(vm.name, "下午茶套餐")
         XCTAssertEqual(vm.priceText, "100")
@@ -56,28 +50,26 @@ final class BundleFormViewModelTests: XCTestCase {
 
         vm.name = "午茶套餐"
         vm.priceText = "90"
-        let saved = vm.bundlesToSave()
+        let saved = vm.bundleToSave()
 
-        XCTAssertEqual(saved?.count, 2)
-        XCTAssertEqual(saved?.first?.id, target.id)
-        XCTAssertEqual(saved?.first?.name, "午茶套餐")
-        XCTAssertEqual(saved?.first?.price, 90)
-        XCTAssertEqual(saved?.first?.createdAt, target.createdAt)
-        XCTAssertEqual(saved?.last, other)
+        XCTAssertEqual(saved?.id, target.id)
+        XCTAssertEqual(saved?.name, "午茶套餐")
+        XCTAssertEqual(saved?.price, 90)
+        XCTAssertEqual(saved?.createdAt, target.createdAt)
     }
 
     func testInvalidFormReturnsNilAndExposesErrors() {
-        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event(), products: products)
+        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, products: products)
         vm.name = "下午茶套餐"
         vm.priceText = "121"
         vm.selectedProductIds = [daifuku.id, matcha.id, redBean.id]
 
         XCTAssertEqual(vm.errors, [.priceAboveLimit(limit: 120)])
-        XCTAssertNil(vm.bundlesToSave())
+        XCTAssertNil(vm.bundleToSave())
     }
 
     func testPriceAtLimitShowsNoDiscountHint() {
-        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event(), products: products)
+        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, products: products)
         vm.name = "下午茶套餐"
         vm.priceText = "120"
         vm.selectedProductIds = [daifuku.id, matcha.id, redBean.id]
@@ -87,7 +79,7 @@ final class BundleFormViewModelTests: XCTestCase {
     }
 
     func testFreshFormCannotSaveButShowsNoRedErrors() {
-        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event(), products: products)
+        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, products: products)
 
         XCTAssertFalse(vm.canSave)
         XCTAssertNil(vm.nameError)
@@ -98,7 +90,7 @@ final class BundleFormViewModelTests: XCTestCase {
     }
 
     func testPriceAboveLimitShowsInlineErrorAndBlocksSave() {
-        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event(), products: products)
+        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, products: products)
         vm.name = "下午茶套餐"
         vm.selectedProductIds = [daifuku.id, matcha.id, redBean.id]
 
@@ -113,7 +105,7 @@ final class BundleFormViewModelTests: XCTestCase {
     }
 
     func testZeroPriceShowsErrorOnlyOnceTyped() {
-        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event(), products: products)
+        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, products: products)
         vm.name = "下午茶套餐"
         vm.selectedProductIds = [daifuku.id, matcha.id]
         XCTAssertNil(vm.priceError)
@@ -125,7 +117,7 @@ final class BundleFormViewModelTests: XCTestCase {
 
     func testDuplicateNameShowsInlineError() {
         let existing = BundleModel.fixedMock(name: "早餐套餐", price: 50, productIds: [daifuku.id, redBean.id])
-        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event(bundles: [existing]), products: products)
+        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, bundles: [existing], products: products)
         vm.name = " 早餐套餐 "
         vm.priceText = "50"
         vm.selectedProductIds = [daifuku.id, redBean.id]
@@ -135,18 +127,18 @@ final class BundleFormViewModelTests: XCTestCase {
     }
 
     func testComboLimitHintOnlyForCombosWithCandidates() {
-        let combo = BundleFormViewModel(kind: .chooseAny, editing: nil, event: event(), products: products)
+        let combo = BundleFormViewModel(kind: .chooseAny, editing: nil, event: event, products: products)
         XCTAssertNil(combo.comboLimitHint)
         combo.selectedProductIds = [daifuku.id, matcha.id]
         XCTAssertNotNil(combo.comboLimitHint)
 
-        let fixed = BundleFormViewModel(kind: .fixed, editing: nil, event: event(), products: products)
+        let fixed = BundleFormViewModel(kind: .fixed, editing: nil, event: event, products: products)
         fixed.selectedProductIds = [daifuku.id, matcha.id]
         XCTAssertNil(fixed.comboLimitHint)
     }
 
     func testComboPriceAboveNTimesCheapestBlocksSave() {
-        let vm = BundleFormViewModel(kind: .chooseAny, editing: nil, event: event(), products: products)
+        let vm = BundleFormViewModel(kind: .chooseAny, editing: nil, event: event, products: products)
         vm.name = "任選 3"
         vm.selectedProductIds = [daifuku.id, matcha.id]   // 最便宜 40 → 上限 120
 
@@ -159,7 +151,7 @@ final class BundleFormViewModelTests: XCTestCase {
     }
 
     func testOriginalTotalSumsSelectedMembers() {
-        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event(), products: products)
+        let vm = BundleFormViewModel(kind: .fixed, editing: nil, event: event, products: products)
         vm.selectedProductIds = [daifuku.id, matcha.id, redBean.id]
         XCTAssertEqual(vm.originalTotal, 120)
 

@@ -24,7 +24,6 @@ extension CDEventEntity {
     @NSManaged public var createdAt: Date
     @NSManaged public var currency: String
     @NSManaged public var discountsData: Data?   // 折扣選項（JSON 編碼）
-    @NSManaged public var bundlesData: Data?     // 組合與套餐（JSON 編碼的 [BundleModel]）
     @NSManaged public var deletedAt: Date?       // 軟刪除時間（nil 表示未刪除）
     @NSManaged public var ownerDeviceId: UUID?   // 擁有者（建立它的那台）的裝置 ID；nil = 沒有擁有者資料，視為這台（只有測試資料會是空的）
     @NSManaged public var ownerDeviceName: String? // 擁有者的收銀裝置名稱（顯示「來自 …」）

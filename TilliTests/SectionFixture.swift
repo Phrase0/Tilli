@@ -65,7 +65,7 @@ struct SectionFixture {
             .mock(id: teaSetId, name: "下午茶套餐", price: 90, mode: .fixed, productIds: [productIds["大福"]!, productIds["抹茶"]!]),
             .mock(id: comboId, name: "任選兩個", price: 80, mode: .chooseAny(count: 2), productIds: [productIds["紅茶"]!, productIds["綠茶"]!]),
         ]
-        event.bundlesData = try JSONEncoder().encode(bundles)
+        event.insertBundles(bundles)
         try context.save()
     }
 
@@ -76,7 +76,8 @@ struct SectionFixture {
             eventRepository: EventRepository(container: container),
             productRepository: ProductRepository(container: container),
             transactionRepository: TransactionRepository(container: container),
-            inventoryChangeRepository: InventoryChangeRepository(container: container)
+            inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
         )
         return dataSource
     }

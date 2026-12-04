@@ -38,7 +38,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         event.createdAt = Date()
         event.currency = "TWD"
         event.dateType = EventDateType.single.rawValue
-        event.bundlesData = try JSONEncoder().encode(bundles)
+        event.insertBundles(bundles)
         return event
     }
 
@@ -136,7 +136,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         XCTAssertFalse(context.hasChanges, "類別、商品、套餐同一次存檔")
         XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 0, "類別刪除")
         XCTAssertEqual(try count(CDProductEntity.self, id: fixture.daifukuId), 0, "類別內商品刪除")
-        let stored = Dictionary(uniqueKeysWithValues: fixture.event.activeBundles.map { ($0.id, $0) })
+        let stored = Dictionary(uniqueKeysWithValues: (try fixture.event.storedBundles()).map { ($0.id, $0) })
         XCTAssertNil(stored[fixture.teaSet.id], "套餐一併刪除")
         XCTAssertNotNil(stored[fixture.combo.id], "組合候選仍足夠，保留")
         XCTAssertEqual(stored[fixture.combo.id]?.productIds, Array(fixture.combo.productIds.dropFirst()))
@@ -153,7 +153,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
 
         XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 1, "底下還有賣過的商品就擋住")
         XCTAssertEqual(try count(CDProductEntity.self, id: fixture.daifukuId), 1)
-        XCTAssertEqual(fixture.event.activeBundles, [fixture.teaSet, fixture.combo], "套餐不動")
+        XCTAssertEqual(Set(try fixture.event.storedBundles()), [fixture.teaSet, fixture.combo], "套餐不動")
     }
 
     func testCategoryWithDisabledSoldProductStillBlocked() throws {
@@ -192,7 +192,8 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
                                           categories: repository.fetchCategories(forEventId: fixture.event.id))
         viewModel.updateDataManagers(
             transactionDataManager: TransactionRepository(container: container),
-            productRepository: ProductRepository(container: container)
+            productRepository: ProductRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
         )
         return viewModel
     }
@@ -248,7 +249,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
     func testDeleteActionOnUnreferencedCategoryKeepsPlainConfirmation() throws {
         let fixture = try makeFixture()
         // 把套餐、組合都清掉，飲料就沒有被引用
-        fixture.event.bundlesData = try JSONEncoder().encode([BundleModel]())
+        try fixture.event.removeAllBundles()
         try context.save()
         let viewModel = makeViewModel(for: fixture)
         let category = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.drink.id })

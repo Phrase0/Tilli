@@ -152,7 +152,7 @@ struct POSView: View {
 | `[SummaryItemModel].subtotal` | `Model/Domain/SummaryItemModel.swift` | 3 處重複 reduce | 自己 reduce 算小計 |
 | `RevenueAllocator` | `Service/Checkout/` | 報表端 3 處各自按比例攤提折扣（2026-10-08 第 4 批） | 報表裡用 `item.total / subtotal` 算比例；報表讀 `appliedDiscounts` 重算每項折扣 —— 一律讀 `item.actualRevenue`／`item.allocatedDiscount` |
 | `BundleValidator` | `Service/Bundle/BundleValidator.swift` | （新）套餐／組合價格與欄位驗證；改價守衛（`bundlesViolated(byPrice:)`、`bundles(referencing:)`） | 在 Form VM／Repository 各自算「成員原價合計」或價格上限；各處自己判斷改價會不會讓套餐比原價還貴 |
-| `BundleDeletionImpact`（`impact(ofDeleting:bundles:activeProductIds:)`、`applied(to:)`、`confirmationMessage(for:)`）＋`SoftDeleteOps.applyBundleImpact` | `Service/Bundle/BundleDeletionImpact.swift`、`Data/CoreData/SoftDelete.swift` | 刪除商品／類別對套餐、組合的影響（2026-11-13 第 1 批 Task 11）：套餐一併刪除；組合拿掉候選，剩下未刪除的候選（含已下架）不足 N 時一併刪除。確認視窗文字與 Repository 的連帶處理用同一份答案，與商品／類別軟刪除同一次存檔 | 在 VM／Repository 自己判斷「被套餐引用的商品／類別能不能刪」或自己改 `bundlesData`；在 View 自己組影響文字；存檔前就刪套餐照片 |
+| `BundleDeletionImpact`（`impact(ofDeleting:bundles:activeProductIds:)`、`applied(to:)`、`confirmationMessage(for:)`）＋`SoftDeleteOps.applyBundleImpact` | `Service/Bundle/BundleDeletionImpact.swift`、`Data/CoreData/SoftDelete.swift` | 刪除商品／類別對套餐、組合的影響（2026-11-13 第 1 批 Task 11）：套餐一併刪除；組合拿掉候選，剩下未刪除的候選（含已下架）不足 N 時一併刪除。確認視窗文字與 Repository 的連帶處理用同一份答案，與商品／類別軟刪除同一次存檔（一併刪除的套餐標 `deletedAt`、清 `imageData`） | 在 VM／Repository 自己判斷「被套餐引用的商品／類別能不能刪」或自己改 `CDBundleEntity`；在 View 自己組影響文字 |
 | `BundleAvailability`（`check`、`isListedOnPOS`、`remainingStock`、`invalidLines`、`comboWarning`、`BundleUnavailableReason.displayText`） | `Service/Bundle/BundleAvailability.swift` | （新）套餐可用性、收銀頁要不要列出（下架就藏、缺貨就灰）、購物車庫存雙向佔用、管理頁警告文字 | 在 View／VM 自己展開套餐成員算庫存或可售；自己判斷收銀頁要不要顯示套餐；自己寫「缺貨／已下架」文字（一律用 `displayText`）；**組合**列的 ⚠️ 用套餐規則（組合要看可賣候選庫存合計，一律走 `comboWarning`） |
 | `ComboApplier` | `Service/Bundle/ComboApplier.swift` | （新）`.chooseAny` 自動套用 | 在 View／VM 自己算組合折抵、自己挑「最貴的 N 個」；自己排序比較「單價／N」（用 `MoneyHelper.multiply` 交叉相乘，不做除法） |
 | `CartPricing` | `Service/Checkout/CartPricing.swift` | （新）購物車定價：套餐列、商品列、組合、整筆折扣、總計、`summaryItems` | 在 POS／結帳 VM 自己累加小計、總計或「省多少」（省 = 小計 − 總計）；自己把套餐展開成成員 `SummaryItemModel`；折扣基準自己重算（一律用 `CartPricing.discountBase`／`CartPricing.discountBase(subtotal:deductions:)`；收銀頁折扣上限提示與 `CheckoutRecorder` 也走它） |
@@ -173,7 +173,8 @@ struct POSView: View {
 | `CDxxxEntity+Mapping`（`toModel()`／`update(from:)`／`make(from:in:)`） | `Data/CoreData/Entities/` | （2026-12-04 重構第 1 批）Entity 與 Model 的唯一欄位對應：`update(from:)` 寫所有可編輯欄位（不寫 id、`createdAt`、`deletedAt`／`deletedWithEvent`／`purgedAt`、擁有者）；新增一律 `make(from:in:)`（另寫 id、`createdAt`）；刪除狀態、擁有者只由專用操作寫 | Model 上的 `init(entity:)`；Repository／匯入逐欄手寫 `entity.x = model.x`；Domain Model 引用 CoreData 型別 |
 | `NSManagedObjectContext.fetchCategories(forEventId:includeDeleted:)`／`fetchProductEntities(forEventId:includeDeleted:)`／`fetchProductEntities(forCategoryId:includeDeleted:)`；Model 層用 `EventRepository.fetchCategories(forEventId:includeDeleted:)` | `Data/CoreData/EventScopedFetch.swift`、`Data/Repositories/EventRepository.swift` | （2026-12-04 重構第 1 批）CoreData **沒有 relationship**，場次底下的類別、商品一律依 `eventId`／`categoryId` 查；類別依 `sortOrder` 排序，預設排除已刪除；查詢失敗記錄後 throw，守衛與刪除遇到失敗一律拒絕，商品歸屬以 `categoryId` 為準。`EventModel` 不帶類別，需要類別的頁面從 `EventDataSource.categories`（工作區）或 `EventRepository.fetchCategories`（場次設定頁）取 | 在 model 檔加 relationship；述詞或預取用 `event.id`、`category.id` 這類關聯路徑；另寫一份「場次的類別」查詢；把類別塞回 `EventModel` |
 | `NSManagedObjectContext.fetchOne(_:id:)`／`saveOrRollback(_:)`／`transactionIndex(forEventId:)` | `Data/Repositories/RepositorySupport.swift` | （2026-12-04 重構第 1 批）各 Repository 各自的 `fetchEventEntity`、`saveContext`、`transactionIndex`：依 id 取一筆（不排除已刪除）；存檔失敗用 `Logger` 記錄、`rollback()` 並回傳 false；刪除守衛用的交易索引，查詢失敗回傳 nil。Repository 寫入方法一律回傳結果（`Bool`／`Result`／enum），不回傳 `Void` | 在 Repository 自己寫 `do { try context.save() } catch { … }`、自己 fetch 單筆 entity、自己建交易索引；寫入失敗只 `print` 不回報；在 `Data/` 用 `print`（一律 `os.Logger`，subsystem 為 bundle id、category 為型別名） |
-| `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | 場次內套餐、折扣 JSON 的讀取（`activeBundles`／`activeDiscounts`）；刪除時直接從 JSON 拿掉（2026-11-25） | 自己 decode `bundlesData`、`discountsData` |
+| `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | 場次內折扣 JSON 的讀取（`activeDiscounts`）；刪除時直接從 JSON 拿掉（2026-11-25）。套餐改存 `CDBundleEntity`（2026-12-04） | 自己 decode `discountsData` |
+| `BundleRepository` | `Data/Repositories/BundleRepository.swift` | 套餐／組合的讀寫（2026-12-04 重構第 2 批）：依 `eventId` 查、`save` 以 id 新增或更新（不是擁有者時只能送全部未刪除的套餐、只改排序）、`softDelete` 標刪除並清照片、`updateOrder`。照片存 `imageData`。場次工作區讀 `EventDataSource.bundles` | 把套餐存回場次 JSON 或另存照片檔；VM 拿 View 組出的 model 覆蓋照片（`editing` 必須是從 Repository 讀出、帶著 `imageData` 的 model） |
 | `JSONFieldCodec`（`decode`／`encode`） | `Data/CoreData/JSONFieldCodec.swift` | （2026-12-04 重構第 1 批）CoreData JSON 欄位的唯一編解碼：解碼失敗用 `Logger` 記欄位名並回傳 nil（呼叫端用空值）；編碼失敗回傳 nil，寫入端 `if let data = … { entity.x = data }`，不覆蓋原值 | 對 CoreData 的 `xxxData` 欄位直接 `try? JSONEncoder().encode`／`try? JSONDecoder().decode` |
 | `RecentlyDeleted` | `Service/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則：`isListed`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `BackupMerger`（`adoptsIncoming`／`appendingNewQRCodes`） | `Service/Backup/BackupMerger.swift` | 單一場次合併的純規則（2026-11-25 擁有者制，2026-11-26 管理權固定，spec §9.3）：場次設定與收款碼要不要採用檔案的版本只看擁有者；這台是擁有者不採用，不是擁有者只採用同一個擁有者本人匯出的；新收款碼排在這台的後面 | 在 Importer／VM 自己判斷要採用哪一邊；逐欄比較兩邊的設定 |
@@ -455,10 +456,10 @@ Tilli/
 │   ├── EventDataSource         場次工作區的共用資料源
 │   ├── CoreData/               Persistence、SoftDelete、StockRecalculator、EventJSONRecords
 │   │   └── Entities/           CDxxxEntity+CoreDataClass / +CoreDataProperties / +Mapping
-│   ├── Repositories/           單一 entity 的 CRUD（Event / Product / InventoryChange /
+│   ├── Repositories/           單一 entity 的 CRUD（Event / Product / Bundle / InventoryChange /
 │   │                           Transaction / QRCode / User）
-│   ├── Local/                  CoreData 以外的本機儲存：BundleImageStore（照片檔）、
-│   │                           PaymentQRCodePreference、SharedEventRegistry（UserDefaults）
+│   ├── Local/                  CoreData 以外的本機儲存：PaymentQRCodePreference、
+│   │                           SharedEventRegistry（UserDefaults）
 │   └── Backup/                 備份與匯入的讀寫
 │
 ├── Model/
@@ -572,4 +573,5 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-03 | 第 3 批：`DiscountCalculator` 的百分比折扣改成折後金額四捨五入到幣別最小單位（客人付多少帳上記多少）；`EventDataSource.reloadIfNeeded()`／`dataVersion`：有存檔才重讀、資料沒變報表不重算 |
 | 2026-12-03 | 多語言規範新增「套餐／組合用詞」：英文介面套餐為 Set、組合為 Combo，不使用 bundle；14 個英文字串由 Bundle 改為 Set |
 | 2026-12-03 | 資料夾整理（只搬檔、不改邏輯）：`Service/` 依領域分 `Bundle/`、`Checkout/`、`Transaction/`、`Inventory/`；`EventDataSource` 移到 `Data/`；`BundleImageStore`、`PaymentQRCodePreference`、`SharedEventRegistry` 移到 `Data/Local/`；身分與擁有權移到 `Utilities/Identity/`；檔案組織規範同步改寫 |
+| 2026-12-04 | 重構第 2 批 Task 2.2：「共用計算元件」表新增 `BundleRepository`；`EventJSONRecords` 只剩折扣；`BundleImageStore`（套餐照片檔）刪除，照片改存 `CDBundleEntity.imageData` |
 | 2026-12-04 | 架構地圖新增「資料夾結構」分頁：結構樹由程式碼產生，各資料夾說明在 `docs/architecture/folders.md`，缺說明或多出不存在的資料夾會擋 commit |

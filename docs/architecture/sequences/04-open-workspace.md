@@ -12,6 +12,7 @@ sequenceDiagram
     participant EventDataSource
     participant EventRepository
     participant ProductRepository
+    participant BundleRepository
     participant TransactionRepository
     participant InventoryChangeRepository
 
@@ -23,6 +24,7 @@ sequenceDiagram
     EventDataSource->>EventRepository: fetchEvent（找不到 → isEventDeleted）
     EventDataSource->>EventRepository: fetchCategories(forEventId)（類別不在 EventModel 內，依 eventId 另外查）
     EventDataSource->>ProductRepository: fetchProducts
+    EventDataSource->>BundleRepository: fetchBundles(forEventId)（套餐不在 EventModel 內，與類別、商品一起重載）
     EventDataSource->>TransactionRepository: fetchTransactions、fetchVoids
     EventDataSource->>InventoryChangeRepository: fetchChanges
     EventDataSource->>EventDataSource: 建 TransactionVoidIndex、TransactionIndex

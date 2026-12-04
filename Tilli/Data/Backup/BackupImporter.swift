@@ -4,14 +4,14 @@
 //
 //  把備份快照寫進 CoreData（備份匯入的唯一實作）。
 //  - `overwrite`：整個 App 覆蓋，只能還原到同一個 Apple ID 的手機（或這台自己匯出的，`RestoreCheck`）；
-//    清空所有 entity 與 BundleImages/ 後寫入快照（含已刪除的），這台的裝置 ID 換成備份裡的（新手機就是原本那台）
+//    清空所有 entity 後寫入快照（含已刪除的），這台的裝置 ID 換成備份裡的（新手機就是原本那台）
 //  - `overwriteEvent`：單一場次覆蓋，只取代同 id 的場次（含已刪除的）與底下的資料；這台已有的場次擁有者不變；
 //    收款碼只新增或更新、不刪；個人資料與其他場次不動
 //  - `mergeEvent`：單一場次合併：流水帳取聯集；場次設定整份採用某一邊（`BackupMerger.adoptsIncoming`）；
 //    收款碼只新增或更新、不刪；庫存走 StockRecalculator
 //  管理權固定：檔案裡沒有擁有者資料的視為匯出那台擁有；這台已有的場次與收款碼，擁有者不會被檔案改掉。
 //  三者都是「全部寫進 context → 一次 save()」；任何錯誤 rollback 並 throw `BackupError.writeFailed`。
-//  套餐照片檔、UserDefaults 的紀錄、`localDataDidChange` 都在存檔成功後才處理。
+//  套餐跟著場次的設定整份寫入（照片 `bundleImages` 寫進 `imageData`）；UserDefaults 的紀錄、`localDataDidChange` 都在存檔成功後才處理。
 //  呼叫前 context 不應有未存的變更（失敗時會一起被 rollback，成功時會一起存檔）。
 //
 
@@ -70,11 +70,6 @@ enum BackupImporter {
             }
         }
 
-        let keep = Set(s.bundleImages.keys)
-        for id in BundleImageStore.storedBundleIds() where !keep.contains(id) {
-            BundleImageStore.delete(for: id)
-        }
-        writeBundleImages(s.bundleImages)
         OwnershipLocalState.reset(defaults: defaults)
         if let id = s.manifest.deviceId { DeviceIdentity.adopt(id) }
         postDidChange()
@@ -107,18 +102,17 @@ enum BackupImporter {
             throw BackupError.eventNotInFile
         }
         let scoped = scopedSnapshot(s, eventId: eventId, record: record)
-        var oldBundleIds: [UUID] = []
 
         try commit(context) {
             let single = NSPredicate(format: "id == %@", eventId as CVarArg)
             let byEventId = NSPredicate(format: "eventId == %@", eventId as CVarArg)
             let events = try fetch(CDEventEntity.self, single, context)
-            oldBundleIds = events.flatMap { $0.activeBundles.map(\.id) }
             // 管理權固定：這台已有這個場次時，擁有者維持這台記的
             let keptOwner = events.first?.ownership
             let doomed: [NSManagedObject] = events
                 + (try fetch(CDCategoryEntity.self, byEventId, context))
                 + (try fetch(CDProductEntity.self, byEventId, context))
+                + (try fetch(CDBundleEntity.self, byEventId, context))
                 + (try fetch(CDTransactionEntity.self, byEventId, context))
                 + (try fetch(CDTransactionVoidEntity.self, byEventId, context))
                 + (try fetch(CDInventoryChangeEntity.self, byEventId, context))
@@ -131,10 +125,6 @@ enum BackupImporter {
             StockRecalculator.recompute(productIds: Set(scoped.products.map(\.id)), in: context)
         }
 
-        for id in oldBundleIds where s.bundleImages[id] == nil {
-            BundleImageStore.delete(for: id)
-        }
-        writeBundleImages(s.bundleImages.filter { id, _ in record.bundles.contains { $0.id == id } })
         markEventImported(eventId, incomingQRCodeIds: incomingQRCodeIds, now: now, defaults: defaults)
         postDidChange()
     }
@@ -163,7 +153,6 @@ enum BackupImporter {
         let fileDeviceId = s.manifest.deviceId
         var report = MergeReport()
         var adopted = false
-        var oldBundleIds: [UUID] = []
 
         try commit(context) {
             let writer = try Writer(context: context, loadExisting: true, fileDeviceId: fileDeviceId)
@@ -175,7 +164,6 @@ enum BackupImporter {
             let eventName = adopted ? record.title : (local?.title ?? record.title)
 
             if adopted {
-                oldBundleIds = local?.activeBundles.map(\.id) ?? []
                 let keepOrder = local != nil && OwnershipLocalState.isLocallyOrdered(eventId, defaults: defaults)
                 let order = keepOrder ? writer.sortOrders(eventId: eventId) : nil
                 let keptOwner = local?.ownership
@@ -207,14 +195,6 @@ enum BackupImporter {
             }
         }
 
-        if adopted {
-            for id in oldBundleIds where !record.bundles.contains(where: { $0.id == id }) {
-                BundleImageStore.delete(for: id)
-            }
-            writeBundleImages(s.bundleImages.filter { id, data in
-                record.bundles.contains { $0.id == id } && BundleImageStore.data(for: id) != data
-            })
-        }
         markEventImported(eventId, incomingQRCodeIds: incomingQRCodeIds, now: now, defaults: defaults)
         postDidChange()
         return report
@@ -223,20 +203,22 @@ enum BackupImporter {
     // MARK: - 共用
 
     private static let allEntityNames = [
-        "CDEventEntity", "CDCategoryEntity", "CDProductEntity", "CDTransactionEntity",
+        "CDEventEntity", "CDCategoryEntity", "CDProductEntity", "CDBundleEntity", "CDTransactionEntity",
         "CDTransactionVoidEntity", "CDInventoryChangeEntity", "CDQRCodeEntity", "CDUserProfileEntity",
     ]
 
-    /// 檔案裡這個場次與它的類別、商品、流水帳（收款碼、個人資料另外處理）
+    /// 檔案裡這個場次與它的類別、商品、套餐照片、流水帳（收款碼、個人資料另外處理）
     private static func scopedSnapshot(_ s: BackupSnapshot, eventId: UUID, record: EventRecord) -> BackupSnapshot {
-        BackupSnapshot(
+        let bundleIds = Set(record.bundles.map(\.id))
+        return BackupSnapshot(
             manifest: s.manifest,
             events: [record],
             categories: s.categories.filter { $0.eventId == eventId },
             products: s.products.filter { $0.eventId == eventId },
             transactions: s.transactions.filter { $0.eventId == eventId },
             voids: s.voids.filter { $0.eventId == eventId },
-            inventoryChanges: s.inventoryChanges.filter { $0.eventId == eventId })
+            inventoryChanges: s.inventoryChanges.filter { $0.eventId == eventId },
+            bundleImages: s.bundleImages.filter { bundleIds.contains($0.key) })
     }
 
     /// 執行寫入並存檔一次；任何錯誤都 rollback（context 回到呼叫前），
@@ -259,12 +241,6 @@ enum BackupImporter {
         return try context.fetch(request)
     }
 
-    private static func writeBundleImages(_ images: [UUID: Data]) {
-        for (id, data) in images {
-            BundleImageStore.restore(data, for: id)
-        }
-    }
-
     private static func markEventImported(_ eventId: UUID, incomingQRCodeIds: [UUID], now: Date,
                                           defaults: UserDefaults) {
         SharedEventRegistry.markShared(eventId, at: now, defaults: defaults)
@@ -280,7 +256,7 @@ enum BackupImporter {
 
 // MARK: - 寫入
 
-/// 依 id 寫入快照：場次、類別、商品、收款碼照快照寫入每個欄位（含擁有者、刪除狀態、圖片）；
+/// 依 id 寫入快照：場次（連同它的套餐）、類別、商品、收款碼照快照寫入每個欄位（含擁有者、刪除狀態、圖片）；
 /// 流水帳（交易、作廢紀錄、庫存異動）只新增還沒有的 id。
 /// 關聯（類別→場次、商品→類別、交易與異動→場次）依快照的 id 接上；必填的關聯找不到時留空，存檔驗證會失敗。
 private final class Writer {
@@ -319,10 +295,13 @@ private final class Writer {
         changeIds = Set(try load(CDInventoryChangeEntity.self).map(\.id))
     }
 
-    /// 寫入快照除了個人資料、套餐照片以外的全部內容。
-    /// `settingsOnlyIfMissing`：場次、類別、商品只補這台沒有的，已有的不動（合併時採用這台的設定）
+    /// 寫入快照除了個人資料以外的全部內容。
+    /// `settingsOnlyIfMissing`：場次（含套餐）、類別、商品只補這台沒有的，已有的不動（合併時採用這台的設定）
     func write(_ s: BackupSnapshot, settingsOnlyIfMissing: Bool = false) throws {
-        for record in s.events where !(settingsOnlyIfMissing && events[record.id] != nil) { try upsert(record) }
+        for record in s.events where !(settingsOnlyIfMissing && events[record.id] != nil) {
+            try upsert(record)
+            try replaceBundles(of: record, images: s.bundleImages)
+        }
         for record in s.categories where !(settingsOnlyIfMissing && categories[record.id] != nil) { try upsert(record) }
         for record in s.products where !(settingsOnlyIfMissing && products[record.id] != nil) { try upsert(record) }
         for model in s.transactions { insert(model) }
@@ -337,37 +316,63 @@ private final class Writer {
         var order = SortOrders()
         for c in categories.values where c.eventId == eventId { order.categories[c.id] = c.sortOrder }
         for p in products.values where p.eventId == eventId { order.products[p.id] = p.sortOrder }
-        for b in events[eventId]?.activeBundles ?? [] { order.bundles[b.id] = b.sortOrder }
+        for b in (try? bundleEntities(eventId: eventId)) ?? [] where b.deletedAt == nil {
+            order.bundles[b.id] = Int(b.sortOrder)
+        }
         return order
     }
 
     func restore(_ order: SortOrders, eventId: UUID) throws {
         for (id, value) in order.categories { categories[id]?.sortOrder = value }
         for (id, value) in order.products { products[id]?.sortOrder = value }
-        guard let event = events[eventId], !order.bundles.isEmpty else { return }
-        let bundles = event.activeBundles.map { bundle -> BundleModel in
-            var copy = bundle
-            if let value = order.bundles[bundle.id] { copy.sortOrder = value }
-            return copy
+        guard !order.bundles.isEmpty else { return }
+        for bundle in try bundleEntities(eventId: eventId) where bundle.deletedAt == nil {
+            if let value = order.bundles[bundle.id] { bundle.sortOrder = Int16(clamping: value) }
         }
-        event.bundlesData = try JSONEncoder().encode(bundles)
     }
 
     private func upsert(_ r: EventRecord) throws {
         let model = EventModel(id: r.id, title: r.title, startDate: r.startDate, endDate: r.endDate,
                                dateType: EventDateType(rawValue: r.dateType) ?? .single,
                                createdAt: r.createdAt ?? r.startDate, currency: r.currency,
-                               discounts: r.discounts, bundles: r.bundles)
+                               discounts: r.discounts)
         let e = events[r.id] ?? CDEventEntity(context: context)
         e.update(from: model)
         e.id = model.id
         e.createdAt = model.createdAt
-        e.bundlesData = try JSONEncoder().encode(r.bundles)
         e.discountsData = try JSONEncoder().encode(r.discounts)
         e.deletedAt = r.deletedAt
         e.purgedAt = r.purgedAt
         e.ownership = filled(r.owner)
         events[r.id] = e
+    }
+
+    /// 場次的套餐整份換成檔案裡的：檔案沒有的刪掉；照片用檔案的，檔案沒帶照片時保留這台原本的。
+    /// 場次已刪除時套餐標成跟著場次一起刪除（`deletedWithEvent`）
+    private func replaceBundles(of r: EventRecord, images: [UUID: Data]) throws {
+        let existing = Dictionary(try bundleEntities(eventId: r.id).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let incomingIds = Set(r.bundles.map(\.id))
+        for (id, entity) in existing where !incomingIds.contains(id) { context.delete(entity) }
+        for bundle in r.bundles {
+            var model = bundle
+            model.imageData = images[bundle.id] ?? existing[bundle.id]?.imageData
+            let entity: CDBundleEntity
+            if let found = existing[bundle.id] {
+                entity = found
+                entity.deletedAt = nil
+                entity.createdAt = model.createdAt
+                entity.update(from: model)
+            } else {
+                entity = CDBundleEntity.make(from: model, eventId: r.id, in: context)
+            }
+            entity.deletedAt = r.deletedAt
+            entity.deletedWithEvent = r.deletedAt != nil
+        }
+    }
+
+    /// 這台這個場次的套餐（含已刪除；context 內已標記刪除的不算）
+    private func bundleEntities(eventId: UUID) throws -> [CDBundleEntity] {
+        try context.fetchBundleEntities(forEventId: eventId, includeDeleted: true).filter { !$0.isDeleted }
     }
 
     /// 類別指到不存在的場次、商品指到不存在的類別、庫存異動指到不存在的場次：整份不寫
@@ -481,7 +486,7 @@ private final class Writer {
         let productIds = Set(newTransactions.flatMap { $0.items.map(\.productId) })
         let current = productIds.compactMap { products[$0] }.map(BackupExporter.productRecord)
         let eventIds = Set(newTransactions.map(\.eventId))
-        let eventRecords = eventIds.compactMap { events[$0] }.map(BackupExporter.eventRecord)
+        let eventRecords = eventIds.compactMap { events[$0] }.map { BackupExporter.eventRecord($0) }
         return PriceMismatchFinder.find(newTransactions: newTransactions, products: current, events: eventRecords)
     }
 }

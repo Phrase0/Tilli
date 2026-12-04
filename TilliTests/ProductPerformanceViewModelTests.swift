@@ -43,7 +43,7 @@ final class ProductPerformanceViewModelTests: XCTestCase {
         event.createdAt = Date()
         event.currency = "TWD"
         event.dateType = EventDateType.single.rawValue
-        if bundleConfigured { event.bundlesData = try JSONEncoder().encode([bundle]) }
+        if bundleConfigured { event.insertBundles([bundle]) }
 
         func makeCategory(_ name: String, order: Int16, deleted: Bool = false) -> CDCategoryEntity {
             let category = CDCategoryEntity(context: context)
@@ -110,7 +110,8 @@ final class ProductPerformanceViewModelTests: XCTestCase {
             eventRepository: EventRepository(container: container),
             productRepository: ProductRepository(container: container),
             transactionRepository: TransactionRepository(container: container),
-            inventoryChangeRepository: InventoryChangeRepository(container: container)
+            inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
         )
         let viewModel = ProductPerformanceViewModel(dataSource: dataSource)
         viewModel.loadData()

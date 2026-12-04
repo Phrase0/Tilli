@@ -29,10 +29,7 @@ final class EntityMappingRoundTripTests: XCTestCase {
         let original = EventModel(
             id: UUID(), title: "花博市集", startDate: t0, endDate: t1, dateType: .multi,
             createdAt: t2, currency: "USD",
-            discounts: [DiscountModel(type: .percentage, value: 10), DiscountModel(type: .amount, value: 30)],
-            bundles: [BundleModel(name: "雙拼", price: 150, mode: .chooseAny(count: 2),
-                                  productIds: [UUID(), UUID()], isDisabled: true, createdAt: t1,
-                                  sortOrder: 3, imageUpdatedAt: t2)]
+            discounts: [DiscountModel(type: .percentage, value: 10), DiscountModel(type: .amount, value: 30)]
         )
         let entity = CDEventEntity.make(from: original, in: context)
         XCTAssertEqual(entity.toModel(), original)
@@ -90,7 +87,7 @@ final class EntityMappingRoundTripTests: XCTestCase {
         XCTAssertEqual(entity.name, "改名")
         XCTAssertEqual(entity.kind, "chooseAny")
         XCTAssertEqual(entity.requiredCount, 1)
-        XCTAssertNil(entity.imageData)
+        XCTAssertEqual(entity.imageData, Data([1]), "已刪除的套餐不寫照片（不被舊快照清掉或帶回）")
         XCTAssertEqual(entity.createdAt, t0)
         XCTAssertEqual(entity.deletedAt, t1)
         XCTAssertTrue(entity.deletedWithEvent)

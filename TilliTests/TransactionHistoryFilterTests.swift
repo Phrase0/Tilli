@@ -75,6 +75,7 @@ final class TransactionHistoryFilterTests: XCTestCase {
             productRepository: ProductRepository(container: container),
             transactionRepository: TransactionRepository(container: container),
             inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container),
             qrCodeRepository: qrRepository
         )
         let viewModel = TransactionHistoryViewModel(dataSource: dataSource)

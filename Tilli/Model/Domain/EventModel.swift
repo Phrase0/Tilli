@@ -15,8 +15,7 @@ struct EventModel: Identifiable, Codable, Hashable {
     var dateType: EventDateType       // 場次類型：單日/多日/無限期
     var createdAt: Date                 // 場次建立時間
     var currency: String = "TWD"        // 場次使用的幣別，預設為台幣
-    var discounts: [DiscountModel] = [] // 場次可用的折扣選項
-    var bundles: [BundleModel] = []     // 場次的組合與套餐
+    var discounts: [DiscountModel] = [] // 場次可用的折扣選項（套餐／組合不在場次內，依 eventId 另外查：`BundleRepository`）
     var deletedAt: Date? = nil          // 軟刪除時間（nil 表示未刪除）
     var ownership = Ownership()         // 擁有者（建立它的那台）；寫入 CoreData 由 Repository／匯入處理，`update(from:)` 不動它
 

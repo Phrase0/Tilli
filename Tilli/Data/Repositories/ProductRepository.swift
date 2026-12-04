@@ -126,7 +126,7 @@ class ProductRepository: ObservableObject {
                     return .failed(String.localized("ownershipReadOnlyFailure"))
                 }
                 if entity.price.decimalValue != productModel.price {
-                    let bundles = fetchBundles(forEventId: entity.eventId)
+                    let bundles = try context.fetchBundleEntities(forEventId: entity.eventId).map { $0.toModel() }
                     let products = Dictionary(
                         uniqueKeysWithValues: fetchProducts(forEventId: entity.eventId).map { ($0.id, $0) }
                     )
@@ -201,7 +201,7 @@ class ProductRepository: ObservableObject {
     /// 守衛**只拒絕、不偷偷做別的事**（不會自動改成下架），呼叫端收到的結果就是實際發生的事。
     ///
     /// 被套餐／組合使用時，與商品軟刪除**同一次存檔**連帶處理（規則見 `BundleDeletionImpact`，
-    /// 確認視窗已先列出同一份影響）；一併刪除的套餐照片在存檔成功後才刪檔。
+    /// 確認視窗已先列出同一份影響）；一併刪除的套餐同時清掉照片。
     func deleteProduct(_ productId: UUID, now: Date = Date()) -> ProductDeletionResult {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", productId as CVarArg))
@@ -223,17 +223,13 @@ class ProductRepository: ObservableObject {
                 return .failed(String.localized("productDetailCannotDelete"))
             }
 
-            var deletedBundleIds: [UUID] = []
-            if let eventEntity = context.fetchOne(CDEventEntity.self, id: productEntity.eventId) {
-                let impact = BundleDeletionImpact.impact(
-                    ofDeleting: [productId],
-                    bundles: eventEntity.activeBundles,
-                    activeProductIds: try SoftDeleteOps.activeProductIds(forEventId: eventEntity.id, in: context)
-                )
-                guard let ids = SoftDeleteOps.applyBundleImpact(impact, to: eventEntity, now: now) else {
-                    return .failed(String.localized("productSaveFailed"))
-                }
-                deletedBundleIds = ids
+            let impact = BundleDeletionImpact.impact(
+                ofDeleting: [productId],
+                bundles: try context.fetchBundleEntities(forEventId: productEntity.eventId).map { $0.toModel() },
+                activeProductIds: try SoftDeleteOps.activeProductIds(forEventId: productEntity.eventId, in: context)
+            )
+            guard SoftDeleteOps.applyBundleImpact(impact, now: now, in: context) else {
+                return .failed(String.localized("productSaveFailed"))
             }
 
             // 庫存異動留在資料裡
@@ -241,20 +237,11 @@ class ProductRepository: ObservableObject {
             guard context.saveOrRollback("ProductRepository.deleteProduct") else {
                 return .failed(String.localized("productSaveFailed"))
             }
-            deletedBundleIds.forEach { BundleImageStore.delete(for: $0) }
             return .deleted
         } catch {
             logger.error("deleteProduct failed: \(String(describing: error), privacy: .public)")
             return .failed(String.localized("productDeleteFailed \(error.localizedDescription)"))
         }
-    }
-
-    // MARK: - Helper Methods
-
-    /// 讀取場次目前未刪除的套餐／組合（直接查資料庫，不經場次快照）
-    func fetchBundles(forEventId eventId: UUID?) -> [BundleModel] {
-        guard let eventId else { return [] }
-        return context.fetchOne(CDEventEntity.self, id: eventId)?.activeBundles ?? []
     }
 
     // MARK: - Query Methods

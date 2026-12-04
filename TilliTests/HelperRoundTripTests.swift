@@ -74,7 +74,6 @@ final class HelperRoundTripTests: XCTestCase {
         event.dateType = EventDateType.multi.rawValue
         event.createdAt = t0
         event.currency = "TWD"
-        event.bundlesData = try JSONEncoder().encode([BundleModel]())
         event.discountsData = try JSONEncoder().encode([DiscountModel]())
         event.ownership = Ownership(deviceId: owner.deviceId, deviceName: owner.name, since: t0)
 

@@ -290,7 +290,7 @@ enum ReportCalculator {
         }
 
         // 套餐與組合：場次設定的（含沒賣出的）加上賣過但已刪除的
-        let configured = input.event.bundles.sorted { lhs, rhs in
+        let configured = input.bundles.sorted { lhs, rhs in
             if lhs.kind != rhs.kind { return lhs.kind == .fixed }
             if lhs.sortOrder != rhs.sortOrder { return lhs.sortOrder < rhs.sortOrder }
             return lhs.createdAt < rhs.createdAt
