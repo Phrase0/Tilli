@@ -29,8 +29,6 @@ enum InventoryFormTarget: Identifiable, Hashable {
 }
 
 struct InventoryView: View {
-    let event: EventModel
-
     @ObservedObject var viewModel: InventoryViewModel
     @Binding var showShareSheet: Bool
     @Binding var formTarget: InventoryFormTarget?
@@ -38,28 +36,23 @@ struct InventoryView: View {
     @EnvironmentObject var productRepository: ProductRepository
     @EnvironmentObject var bundleRepository: BundleRepository
 
-    @State private var timeRange: ReportTimeRange
-    @State private var searchText = ""
     @State private var bundlePendingDeletion: BundleModel?
 
     init(
-        event: EventModel,
         viewModel: InventoryViewModel,
         showShareSheet: Binding<Bool>,
         formTarget: Binding<InventoryFormTarget?>
     ) {
-        self.event = event
         self.viewModel = viewModel
         self._showShareSheet = showShareSheet
         self._formTarget = formTarget
-        self._timeRange = State(initialValue: ReportTimeRange(event: event, now: Date()))
     }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 0) {
                 // 時間範圍選擇器
-                ReportTimeRangeSelector(event: viewModel.event, selectedRange: $timeRange)
+                ReportTimeRangeSelector(event: viewModel.event, selectedRange: $viewModel.selectedTimeRange)
                     .padding(.horizontal, DesignSystem.Spacing.md)
                     .padding(.top, DesignSystem.Spacing.xs)
                 if !viewModel.event.isOwnedByThisDevice {
@@ -155,22 +148,6 @@ struct InventoryView: View {
         .onAppear {
             viewModel.updateRepositories(productRepository: productRepository, bundleRepository: bundleRepository)
         }
-        .onChange(of: searchText) {
-            viewModel.searchText = searchText
-        }
-        .onChange(of: timeRange.type) {
-            viewModel.selectedTimeRange = timeRange
-        }
-        .onChange(of: timeRange.customStart) {
-            if timeRange.type == .custom {
-                viewModel.selectedTimeRange = timeRange
-            }
-        }
-        .onChange(of: timeRange.customEnd) {
-            if timeRange.type == .custom {
-                viewModel.selectedTimeRange = timeRange
-            }
-        }
     }
 
     // MARK: - 商品列表（chip 列＋組合｜套餐｜類別…區塊；排序在「排序」畫面）
@@ -206,7 +183,7 @@ struct InventoryView: View {
             // 套餐
             return Text("bundleChipFixed")
         case .category(let categoryId):
-            return Text(verbatim: viewModel.sortedCategories.first { $0.id == categoryId }?.name ?? "")
+            return Text(verbatim: viewModel.categoryTitle(categoryId))
         }
     }
 
@@ -232,7 +209,7 @@ struct InventoryView: View {
         InventoryProductCard(
             item: item,
             filteredChanges: viewModel.filteredChanges(for: item),
-            currency: event.currency,
+            currency: viewModel.event.currency,
             showsDeviceNames: viewModel.showsDeviceNames,
             onToggle: { viewModel.toggleExpanded(for: item.id) },
             onEdit: {
@@ -264,7 +241,7 @@ struct InventoryView: View {
             bundle: bundle,
             summary: viewModel.bundleSummary(bundle),
             warning: viewModel.bundleWarning(bundle),
-            currency: event.currency,
+            currency: viewModel.event.currency,
             onEdit: { formTarget = .editBundle(bundle) },
             onToggleDisabled: { viewModel.setBundleDisabled(bundle.id, !bundle.isDisabled) },
             onDelete: { bundlePendingDeletion = bundle },

@@ -10,7 +10,14 @@ import SwiftUI
 
 class AddEventViewModel: ObservableObject {
     @Published var eventName: String
-    @Published var eventDate: Date
+    /// 開始日期。多日場次改到結束日當天或之後時，結束日改成預設值（`EventDateRules.defaultEndDate`）
+    @Published var eventDate: Date {
+        didSet {
+            if dateType == .multi, endDate <= eventDate {
+                endDate = EventDateRules.defaultEndDate(for: .multi, start: eventDate) ?? eventDate
+            }
+        }
+    }
     @Published var selectedCurrency: String
     @Published var newCategory: String = ""
     @Published var categories: [CategoryModel]
@@ -20,7 +27,14 @@ class AddEventViewModel: ObservableObject {
     var originalCategoryName: String?
 
     // 多日場次支援
-    @Published var dateType: EventDateType
+    /// 場次類型。切到多日時結束日改成預設值（開始日隔天）
+    @Published var dateType: EventDateType {
+        didSet {
+            if dateType == .multi, oldValue != .multi {
+                endDate = EventDateRules.defaultEndDate(for: .multi, start: eventDate) ?? eventDate
+            }
+        }
+    }
     @Published var endDate: Date
 
     // 折扣相關狀態
@@ -112,16 +126,16 @@ class AddEventViewModel: ObservableObject {
 
     // MARK: - 日期範圍計算（用於 DatePicker 限制）
 
-    /// 結束日期的可選範圍（多日場次：開始日期隔天 ~ +30天，確保至少 2 天）
+    /// 結束日期的可選範圍（多日場次：開始日期隔天 ~ `EventDateRules.maxEndDate`，至少 2 天）
     var endDateRange: ClosedRange<Date> {
-        let calendar = Calendar.current
-        let startDateDay = calendar.startOfDay(for: eventDate)
+        let startDateDay = Calendar.current.startOfDay(for: eventDate)
+        let minEndDate = EventDateRules.defaultEndDate(for: .multi, start: startDateDay) ?? startDateDay
+        return minEndDate...EventDateRules.maxEndDate(start: startDateDay)
+    }
 
-        // 結束日期：從開始日期隔天開始，最多往後 30 天（總共 31 天）
-        let minEndDate = calendar.date(byAdding: .day, value: 1, to: startDateDay)!
-        let maxEndDate = calendar.date(byAdding: .day, value: 30, to: startDateDay)!
-
-        return minEndDate...maxEndDate
+    /// 類別目前的名稱（編輯中的輸入欄讀它）
+    func categoryName(id: UUID) -> String {
+        categories.first(where: { $0.id == id })?.name ?? ""
     }
 
     /// `categories`：編輯既有場次時，場次目前未刪除的類別（依 sortOrder）
@@ -699,6 +713,68 @@ class AddEventViewModel: ObservableObject {
             // ⭐ 排序在這裡做，不在新增時做（見 tryAddDiscount）
             discounts: discounts.sortedForStorage
         )
+    }
+
+    // MARK: - 畫面動作（失敗訊息一律以提醒視窗顯示）
+
+    /// 儲存按鈕不能按：名稱空白或日期不合規則
+    var isSaveDisabled: Bool {
+        eventName.trimmingCharacters(in: .whitespaces).isEmpty || dateViolation != nil
+    }
+
+    /// 按儲存：通過驗證回傳要存的場次；不通過顯示提醒、回傳 nil
+    func attemptSave() -> EventModel? {
+        switch validateSave() {
+        case .success:
+            return save()
+        case .failure(let error):
+            showReminder(error)
+            return nil
+        }
+    }
+
+    /// 按 + 新增類別；失敗顯示提醒。回傳是否成功
+    @discardableResult
+    func addCategory() -> Bool {
+        guard let error = tryAddCategory() else { return true }
+        showReminder(error)
+        return false
+    }
+
+    /// 按 + 新增折扣；失敗顯示提醒。回傳是否成功
+    @discardableResult
+    func addDiscount(type: DiscountType) -> Bool {
+        guard let error = tryAddDiscount(type: type) else { return true }
+        showReminder(error)
+        return false
+    }
+
+    /// 離開類別名稱輸入欄：結束編輯；名稱空白或重複時恢復原名並顯示提醒
+    func endCategoryNameEditing() {
+        if let error = finishEditingCategory() { showReminder(error) }
+    }
+
+    /// 點類別：能改名就開始編輯並回傳 true（畫面把游標移到輸入欄）；
+    /// 不能改名時顯示「已有交易紀錄」說明、回傳 false
+    @discardableResult
+    func tapCategory(id: UUID) -> Bool {
+        guard canEditCategoryName(for: id) else {
+            showCategoryEditWarning = true
+            return false
+        }
+        showCategoryEditWarning = false
+        if let error = startEditingCategory(id: id) { showReminder(error) }
+        return true
+    }
+
+    /// 游標移到新增類別欄：收起「已有交易紀錄」說明
+    func newCategoryFieldFocused() {
+        showCategoryEditWarning = false
+    }
+
+    private func showReminder(_ message: String) {
+        alertMessage = message
+        showAlert = true
     }
 
     // MARK: - Alert

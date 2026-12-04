@@ -39,6 +39,11 @@ final class InventorySectionTests: XCTestCase {
         XCTAssertEqual(viewModel.sectionIDs, [.comboBundles, .fixedBundles, category("甜點"), category("飲料"), category("季節")])
     }
 
+    func testCategorySectionTitleIsTheCategoryName() {
+        XCTAssertEqual(viewModel.categoryTitle(fixture.categoryIds["飲料"]!), "飲料")
+        XCTAssertEqual(viewModel.categoryTitle(UUID()), "")
+    }
+
     func testSearchListsOnlyMatchingSections() {
         viewModel.searchText = "咖啡"
         XCTAssertEqual(viewModel.sectionIDs, [category("飲料")])
@@ -50,7 +55,6 @@ final class InventorySectionTests: XCTestCase {
         InteractionHarness(
             NavigationStack {
                 InventoryView(
-                    event: viewModel.event,
                     viewModel: viewModel,
                     showShareSheet: .constant(false),
                     formTarget: .constant(nil)
@@ -93,5 +97,22 @@ final class InventorySectionTests: XCTestCase {
             if let label = h.selectedLabels.first, up.last != label { up.append(label) }
         }
         XCTAssertEqual(up, titles.reversed())
+    }
+}
+
+/// 商品表單的類別選單文字
+final class AddNewProductCategoryLabelTests: XCTestCase {
+
+    func testCategoryLabelShowsTheSelectedCategoryOrThePlaceholder() {
+        var disabled = CategoryModel(id: UUID(), name: "停用")
+        disabled.isDisabled = true
+        let drinks = CategoryModel(id: UUID(), name: "飲料")
+        let vm = AddNewProductViewModel(event: .mock(), categories: [drinks, disabled])
+
+        XCTAssertEqual(vm.selectedCategoryLabel, "飲料")
+        vm.selectedCategoryID = nil
+        XCTAssertEqual(vm.selectedCategoryLabel, String.localized("addProductCategoryPlaceholder"))
+        vm.selectedCategoryID = disabled.id
+        XCTAssertEqual(vm.selectedCategoryLabel, String.localized("addProductCategoryPlaceholder"))
     }
 }

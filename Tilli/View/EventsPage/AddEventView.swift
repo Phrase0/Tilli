@@ -71,11 +71,6 @@ struct AddEventView: View {
                     Text("eventsDateTypePermanent").tag(EventDateType.permanent)
                 }
                 .pickerStyle(.segmented)
-                .onChange(of: viewModel.dateType) { _, newType in
-                    if newType == .multi {
-                        viewModel.endDate = EventDateRules.defaultEndDate(for: .multi, start: viewModel.eventDate) ?? viewModel.eventDate
-                    }
-                }
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
@@ -90,11 +85,6 @@ struct AddEventView: View {
                 case .multi:
                     // 開始日期
                     DatePicker("eventsDuplicateStartDate", selection: $viewModel.eventDate, displayedComponents: .date)
-                        .onChange(of: viewModel.eventDate) { _, newStartDate in
-                            if viewModel.endDate <= newStartDate {
-                                viewModel.endDate = EventDateRules.defaultEndDate(for: .multi, start: newStartDate) ?? newStartDate
-                            }
-                        }
 
                     // 結束日期
                     DatePicker(
@@ -303,21 +293,12 @@ struct AddEventView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 // 儲存
                 Button("addEventSave") {
-                    switch viewModel.validateSave() {
-                    case .success:
-                        let event = viewModel.save()
-                        onSave(event, viewModel.categories)
-                        if viewModel.showsRepriceReminder { onRepriceReminder?(event) }
-                        dismiss()
-                    case .failure(let error):
-                        viewModel.alertMessage = error
-                        viewModel.showAlert = true
-                    }
+                    guard let event = viewModel.attemptSave() else { return }
+                    onSave(event, viewModel.categories)
+                    if viewModel.showsRepriceReminder { onRepriceReminder?(event) }
+                    dismiss()
                 }
-                .disabled(
-                    viewModel.eventName.trimmingCharacters(in: .whitespaces).isEmpty ||
-                    viewModel.dateViolation != nil
-                )
+                .disabled(viewModel.isSaveDisabled)
             }
         }
         .alert(isPresented: $viewModel.showAlert) {
@@ -325,13 +306,10 @@ struct AddEventView: View {
         }
         .onChange(of: focusedField) { oldValue, newValue in
             if oldValue == .editingCategory {
-                if let error = viewModel.finishEditingCategory() {
-                    viewModel.alertMessage = error
-                    viewModel.showAlert = true
-                }
+                viewModel.endCategoryNameEditing()
             }
             if newValue == .newCategory {
-                viewModel.showCategoryEditWarning = false
+                viewModel.newCategoryFieldFocused()
             }
         }
         .onAppear {
@@ -350,10 +328,7 @@ struct AddEventView: View {
 
     /// 按 + 新增：成功後游標移到下一行的新增欄並打開鍵盤，方便連續輸入
     private func addCategoryAction() {
-        if let error = viewModel.tryAddCategory() {
-            viewModel.alertMessage = error
-            viewModel.showAlert = true
-        } else {
+        if viewModel.addCategory() {
             focusedField = nil
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 focusedField = .newCategory
@@ -435,10 +410,7 @@ struct AddEventView: View {
     }
 
     private func addDiscountAction(type: DiscountType) {
-        if let error = viewModel.tryAddDiscount(type: type) {
-            viewModel.alertMessage = error
-            viewModel.showAlert = true
-        } else {
+        if viewModel.addDiscount(type: type) {
             // 新增成功後把游標留在同一區，方便連續輸入
             let field: FocusField = type == .percentage ? .newPercentageDiscount : .newAmountDiscount
             focusedField = nil
@@ -457,9 +429,7 @@ struct AddEventView: View {
                     .foregroundColor(DesignSystem.ColorToken.muted)
                 // 類別名稱
                 TextField("addEventCategoryNamePlaceholder", text: Binding(
-                    get: {
-                        viewModel.categories.first(where: { $0.id == category.id })?.name ?? ""
-                    },
+                    get: { viewModel.categoryName(id: category.id) },
                     set: { newValue in
                         viewModel.updateCategoryName(id: category.id, newName: newValue)
                     }
@@ -478,15 +448,8 @@ struct AddEventView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture {
-                if canEdit {
-                    viewModel.showCategoryEditWarning = false
-                    if let error = viewModel.startEditingCategory(id: category.id) {
-                        viewModel.alertMessage = error
-                        viewModel.showAlert = true
-                    }
+                if viewModel.tapCategory(id: category.id) {
                     focusedField = .editingCategory
-                } else {
-                    viewModel.showCategoryEditWarning = true
                 }
             }
         }

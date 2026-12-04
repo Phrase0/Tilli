@@ -19,9 +19,9 @@ enum WorkspaceTab: Hashable {
 /// 三個子頁的 ViewModel 由這裡統一持有，以建構子參數傳給子頁，子頁用 @ObservedObject 接收。
 /// nav bar 的 title / toolbar 也統一由容器層宣告，依 selectedTab 切換右上角內容，
 /// 避免三個子頁各自宣告 toolbar 在切換分頁時互相殘留。
+///
+/// 子頁與表單一律拿 `dataSource.event`（匯入覆蓋後的最新場次），不留進場時的快照。
 struct EventWorkspaceView: View {
-    let event: EventModel
-
     // 三個分頁共用的單一資料源
     @StateObject private var dataSource: EventDataSource
 
@@ -54,7 +54,6 @@ struct EventWorkspaceView: View {
     @State private var reexportingEvent: EventModel?
 
     init(event: EventModel, initialTab: WorkspaceTab) {
-        self.event = event
         _selectedTab = State(initialValue: initialTab)
 
         // 四者共用同一個 EventDataSource 實例
@@ -68,7 +67,6 @@ struct EventWorkspaceView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             InventoryView(
-                event: event,
                 viewModel: inventoryVM,
                 showShareSheet: $inventoryShowShareSheet,
                 formTarget: $inventoryFormTarget
@@ -89,7 +87,7 @@ struct EventWorkspaceView: View {
                 .tag(WorkspaceTab.pos)
 
             ReportsView(
-                event: event,
+                event: dataSource.event,
                 viewModel: reportsVM,
                 showingShareSheet: $reportsShowingShareSheet,
                 selectedTransaction: $selectedTransaction
@@ -125,7 +123,7 @@ struct EventWorkspaceView: View {
             Button("repriceReminderLater", role: .cancel) { }
         }
         .sheet(item: $reexportingEvent) { event in
-            ExportEventView(event: event, qrCodes: qrCodeRepository.qrCodes)
+            ExportEventView(event: event, qrCodes: dataSource.exportableQRCodes)
         }
         .onChange(of: dataSource.isEventDeleted) {
             // 場次被刪除 → 整個工作區退回上一頁
@@ -141,11 +139,11 @@ struct EventWorkspaceView: View {
         .navigationDestination(item: $inventoryFormTarget) { target in
             switch target {
             case .new:
-                AddNewProductView(event: event, categories: dataSource.categories, onSave: {
+                AddNewProductView(event: dataSource.event, categories: dataSource.categories, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             case .edit(let product):
-                AddNewProductView(event: event, categories: dataSource.categories, productToEdit: product, onSave: {
+                AddNewProductView(event: dataSource.event, categories: dataSource.categories, productToEdit: product, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             // 套餐／組合表單讀 dataSource 的最新快照（現有套餐、商品），不用進場時的 event

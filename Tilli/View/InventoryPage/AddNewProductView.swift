@@ -196,7 +196,7 @@ struct AddNewProductView: View {
                 }
                 label: {
                     HStack {
-                        Text(viewModel.sortedCategories.first { $0.id == viewModel.selectedCategoryID }?.name ?? String.localized("addProductCategoryPlaceholder"))
+                        Text(viewModel.selectedCategoryLabel)
                             .foregroundColor(viewModel.isNameAndCategoryLocked ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
                         Spacer()
                         Image(systemName: "chevron.up.chevron.down")

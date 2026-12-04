@@ -8,7 +8,6 @@
 import SwiftUI
 
 struct RootTabView: View {
-    @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
     @AppStorage("darkModeEnabled") private var darkModeEnabled = false
 
     var body: some View {

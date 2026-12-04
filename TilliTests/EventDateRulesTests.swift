@@ -164,6 +164,15 @@ final class EventDateRulesTests: XCTestCase {
         XCTAssertNil(EventDateRules.defaultEndDate(for: .permanent, start: start))
     }
 
+    func testMaxEndDateIsThe31stDayKeepingTheTime() {
+        let start = day(0, hour: 15)
+        XCTAssertEqual(EventDateRules.maxEndDate(start: start), day(30, hour: 15))
+        let multiToMax = EventModel.mock(startDate: start, endDate: EventDateRules.maxEndDate(start: start), dateType: .multi)
+        XCTAssertNil(EventDateRules.validate(multiToMax, transactionRange: nil))
+        let oneMore = EventModel.mock(startDate: start, endDate: day(31, hour: 15), dateType: .multi)
+        XCTAssertEqual(EventDateRules.validate(oneMore, transactionRange: nil), .tooManyDays)
+    }
+
     // MARK: - 顯示文字（xcstrings）
 
     func testMessagesComeFromLocalizableStrings() {
@@ -208,5 +217,39 @@ final class EventRepositoryDateGuardTests: XCTestCase {
 
         let stored = try container.viewContext.count(for: CDEventEntity.fetchRequest())
         XCTAssertEqual(stored, 0)
+    }
+
+    func testAddEventRejectsAMultiDayEventOf32Days() throws {
+        let container = TestStore.makeInMemoryContainer()
+        let repository = EventRepository(container: container)
+        let start = Calendar.current.startOfDay(for: Date())
+        let day32 = Calendar.current.date(byAdding: .day, value: EventDateRules.maxMultiDayCount, to: start)!
+
+        XCTAssertFalse(repository.addEvent(.mock(startDate: start, endDate: day32, dateType: .multi)))
+
+        XCTAssertEqual(try container.viewContext.count(for: CDEventEntity.fetchRequest()), 0)
+    }
+
+    func testUpdateEventRejectsAMultiDayEventOf32DaysAndKeepsTheStoredDates() throws {
+        let container = TestStore.makeInMemoryContainer()
+        let context = container.viewContext
+        let start = Calendar.current.startOfDay(for: Date())
+        let day3 = Calendar.current.date(byAdding: .day, value: 2, to: start)!
+        let original = EventModel.mock(startDate: start, endDate: day3, dateType: .multi)
+        let entity = CDEventEntity.make(from: original, in: context)
+        entity.ownership = .thisDevice(since: start, deviceName: "測試機")
+        try context.save()
+
+        let repository = EventRepository(container: container)
+        var tooLong = original
+        tooLong.endDate = EventDateRules.maxEndDate(start: start).addingTimeInterval(86400)
+        XCTAssertFalse(repository.updateEvent(tooLong, categories: []))
+
+        var atTheLimit = original
+        atTheLimit.endDate = EventDateRules.maxEndDate(start: start)
+        let stored = try XCTUnwrap(repository.fetchEvent(by: original.id))
+        XCTAssertEqual(stored.endDate, day3)
+        XCTAssertTrue(repository.updateEvent(atTheLimit, categories: []))
+        XCTAssertEqual(repository.fetchEvent(by: original.id)?.endDate, atTheLimit.endDate)
     }
 }

@@ -141,22 +141,13 @@ struct EventsCalendarView: View {
     // MARK: - Event List
 
     private var calendarEventList: some View {
-        let realEvents = calendarVM.getAllEventsForDate(from: events)
-        let permanentEvents = calendarVM.getPermanentEvents(from: events)
-        let sortByCreatedAt: (EventModel, EventModel) -> Bool = { $0.createdAt < $1.createdAt }
+        let listedEvents = calendarVM.listedEvents(from: events)
 
         return Group {
-            if !realEvents.isEmpty || !permanentEvents.isEmpty {
+            if !listedEvents.isEmpty {
                 ScrollView {
                     LazyVStack(spacing: DesignSystem.Spacing.sm) {
-                        if !permanentEvents.isEmpty {
-                            ForEach(permanentEvents.sorted(by: sortByCreatedAt)) { event in
-                                calendarEventCard(event)
-                                    .onTapGesture { onSelectEvent(event) }
-                            }
-                        }
-
-                        ForEach(realEvents.sorted(by: sortByCreatedAt)) { event in
+                        ForEach(listedEvents) { event in
                             calendarEventCard(event)
                                 .onTapGesture { onSelectEvent(event) }
                         }

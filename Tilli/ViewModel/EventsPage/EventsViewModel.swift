@@ -16,12 +16,22 @@ struct EventSummary: Equatable {
     static let empty = EventSummary(count: 0, total: 0)
 }
 
+/// 場次列表的一個區塊：同一個狀態的場次（今天｜即將到來｜已結束）
+struct EventStatusSection: Identifiable, Equatable {
+    let status: EventStatus
+    let events: [EventModel]
+
+    var id: EventStatus { status }
+}
+
 /// 場次頁（列表與月曆兩種模式）的 ViewModel。
 ///
 /// 畫面只讀這裡的 `events`、`summary(for:)`；資料在 `load()` 一次從 Repository 讀好，
 /// 頁面出現時、每次寫入場次後、匯入寫入後（`localDataDidChange`）各讀一次，別的 Repository 改過的場次資料也會跟著更新。
 class EventsViewModel: ObservableObject {
     @Published var displayMode: EventsDisplayMode = .list
+    /// 列表的搜尋文字（比對場次名稱）
+    @Published var searchText = ""
 
     /// 未刪除的場次（Repository 讀出的順序）
     @Published private(set) var events: [EventModel] = []
@@ -35,15 +45,32 @@ class EventsViewModel: ObservableObject {
     @Published var showDuplicateEventDialog = false
     @Published var eventToDuplicate: EventModel? = nil
     @Published var duplicateEventName = ""
-    @Published var duplicateEventDate = Date()
+    /// 複製場次的開始日期。多日場次改到結束日當天或之後時，結束日改成預設值（`EventDateRules.defaultEndDate`）
+    @Published var duplicateEventDate = Date() {
+        didSet {
+            if duplicateEventDateType == .multi, duplicateEventEndDate <= duplicateEventDate {
+                duplicateEventEndDate = EventDateRules.defaultEndDate(for: .multi, start: duplicateEventDate)
+                    ?? duplicateEventDate
+            }
+        }
+    }
     @Published var duplicateEventEndDate = Date()
-    @Published var duplicateEventDateType: EventDateType = .single
+    /// 複製場次的類型。切到多日時結束日改成預設值（開始日隔天）
+    @Published var duplicateEventDateType: EventDateType = .single {
+        didSet {
+            if duplicateEventDateType == .multi, oldValue != .multi {
+                duplicateEventEndDate = EventDateRules.defaultEndDate(for: .multi, start: duplicateEventDate)
+                    ?? duplicateEventDate
+            }
+        }
+    }
     @Published var hasEditedEventName = false
 
     private var eventRepository: EventRepository?
     private var eventDuplicator: EventDuplicator?
     private var transactionDataManager: TransactionRepository?
     private var productRepository: ProductRepository?
+    private var qrCodeRepository: QRCodeRepository?
     private let defaults: UserDefaults
     /// 場次狀態用的「現在」，測試時注入
     var now: () -> Date = Date.init
@@ -62,12 +89,19 @@ class EventsViewModel: ObservableObject {
         eventRepository: EventRepository,
         eventDuplicator: EventDuplicator,
         transactionDataManager: TransactionRepository,
-        productRepository: ProductRepository
+        productRepository: ProductRepository,
+        qrCodeRepository: QRCodeRepository? = nil
     ) {
         self.eventRepository = eventRepository
         self.eventDuplicator = eventDuplicator
         self.transactionDataManager = transactionDataManager
         self.productRepository = productRepository
+        self.qrCodeRepository = qrCodeRepository
+    }
+
+    /// 匯出場次時可勾選的收款碼（未刪除，依排序）
+    var exportableQRCodes: [QRCodeModel] {
+        qrCodeRepository?.qrCodes ?? []
     }
 
     /// 從 Repository 重新讀場次，並算好每個場次的有效交易筆數與金額
@@ -102,12 +136,25 @@ class EventsViewModel: ObservableObject {
         }
     }
 
-    /// 結束日期的可選範圍（開始日期的隔天到 +30 天）
+    /// 結束日期的可選範圍（開始日期的隔天到 `EventDateRules.maxEndDate`）
     var duplicateEndDateRange: ClosedRange<Date> {
-        let calendar = Calendar.current
-        let minDate = calendar.date(byAdding: .day, value: 1, to: duplicateEventDate) ?? duplicateEventDate
-        let maxDate = calendar.date(byAdding: .day, value: 30, to: duplicateEventDate) ?? duplicateEventDate
-        return minDate...maxDate
+        let minDate = EventDateRules.defaultEndDate(for: .multi, start: duplicateEventDate) ?? duplicateEventDate
+        return minDate...EventDateRules.maxEndDate(start: duplicateEventDate)
+    }
+
+    /// 列表顯示的場次：套用搜尋，依狀態（今天、即將到來、已結束）再依開始日期新到舊排序
+    var displayedEvents: [EventModel] {
+        sortedFilteredEvents(by: searchText, from: events)
+    }
+
+    /// 列表的區塊：依「今天、即將到來、已結束」的順序，沒有場次的狀態不列
+    var statusSections: [EventStatusSection] {
+        let now = now()
+        let displayed = displayedEvents
+        return [EventStatus.ongoing, .upcoming, .completed].compactMap { status in
+            let events = displayed.filter { $0.status(now: now) == status }
+            return events.isEmpty ? nil : EventStatusSection(status: status, events: events)
+        }
     }
 
     func sortedFilteredEvents(by keyword: String, from events: [EventModel]) -> [EventModel] {
@@ -210,7 +257,9 @@ class EventsViewModel: ObservableObject {
         if event.dateType == .multi, let endDate = event.endDate {
             let calendar = Calendar.current
             let daysDifference = calendar.dateComponents([.day], from: event.startDate, to: endDate).day ?? 1
-            duplicateEventEndDate = calendar.date(byAdding: .day, value: daysDifference, to: duplicateEventDate) ?? duplicateEventDate
+            let sameLength = calendar.date(byAdding: .day, value: daysDifference, to: duplicateEventDate) ?? duplicateEventDate
+            // 沿用原場次的天數，但不超過多日場次上限
+            duplicateEventEndDate = min(sameLength, EventDateRules.maxEndDate(start: duplicateEventDate))
         } else {
             duplicateEventEndDate = EventDateRules.defaultEndDate(for: .multi, start: duplicateEventDate) ?? duplicateEventDate
         }

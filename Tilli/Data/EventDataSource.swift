@@ -146,6 +146,11 @@ final class EventDataSource: ObservableObject {
         dataVersion += 1
     }
 
+    /// 匯出場次時可勾選的收款碼：未刪除的，依排序（`reload()` 讀到的那一份）
+    var exportableQRCodes: [QRCodeModel] {
+        qrCodes.filter { $0.deletedAt == nil }
+    }
+
     /// 收款碼目前的名稱（含已刪除的）；找不到回傳 nil，呼叫端改用交易記下的名稱快照
     func qrCodeName(for id: UUID) -> String? {
         qrCodes.first { $0.id == id }?.name

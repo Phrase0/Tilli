@@ -519,6 +519,14 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 5.1 | `updateDataManagers` 移到 `onAppear`，且只載入一次 | `AddEventView`、`AddNewProductView` 在 `.onAppear` 呼叫；VM 以 `loadCount` 判斷，第二次呼叫只更新 Repository 引用、不重查。第一幀 body 時載入結果還是空的，onAppear 之後才填入；載入結果（`transactionIndex`、`categoriesWithSoldProducts`、`transactionDateRange`）都是 `@Published private(set)`，載入完成會觸發重繪，所以第一幀可能短暫看不到交易筆數、鎖定與日期錯誤提示，下一次重繪即補上。測試用 `TransactionRepository` 子類別數 fetch 次數，沒有另建 mock | 與計畫一致（計畫寫 `.task`／`onAppear`，專案其他頁都用 `onAppear`） |
 | 5.2 | `dateViolation` 是計算屬性、不是 `@Published` | `AddEventViewModel.load()` 算好 `transactionDateRange` 快取；`dateViolation` 讀快取與表單欄位即時算出（日期欄位本身已是 `@Published`，View 會跟著重繪），不查資料庫。`validateDates()` 保留（儲存前驗證與既有測試用），內部讀 `dateViolation`。`updateDataManagers` 內呼叫新的 `load()`；`load()` 可重複呼叫重新讀取 | 避免為了 `@Published` 在每個日期欄位加 `didSet` 同步；行為與訊息不變 |
 | 5.1／5.2 | 測試先寫後驗 | 新測試與實作同一輪完成，沒有留下單獨的 RED 輸出 | 實作子代理省略 |
+| 5.3a | `EventsView` 的 `@AppStorage("selectedLanguage")` 若只為重繪則刪 | **保留**，加一行註解說明是重繪觸發；`RootTabView` 的同名屬性刪除 | 驗證：`String.localized` 用 `Bundle.appLocalized`，每次呼叫讀 `UserDefaults["selectedLanguage"]`，不跟 `\.locale` 環境值走。`TilliApp` 改 `\.locale` 只會讓 `Text(LocalizedStringKey)` 重新解析，不會讓不依賴任何狀態的 body 重算。`EventsView` body 內有 `String.localized`（導覽列標題、搜尋提示、空狀態文字），刪掉後在「我的」頁切語言，返回按鈕上的場次頁標題會停在舊語言。`RootTabView` body 沒有任何 `String.localized`，刪掉無影響 |
+| 5.3a | `AddEventView`／`EventsView` 的 `onChange` 算結束日 → VM 方法 | 改成 VM 屬性的 `didSet`（`AddEventViewModel.dateType`／`eventDate`、`EventsViewModel.duplicateEventDateType`／`duplicateEventDate`），條件與原本的 `onChange` 相同（切到多日；多日時開始日移到結束日當天或之後） | 畫面不用再轉送，測試直接設屬性；`startDuplicateEvent` 最後會明確設定結束日，`didSet` 的中間值不影響結果 |
+| 5.3a | 31 天上限改由 `EventDateRules` 導出 | 新增 `EventDateRules.maxEndDate(start:)`（開始日 + `maxMultiDayCount - 1` 天，保留時刻）；`AddEventViewModel.endDateRange` 傳 `startOfDay`、`duplicateEndDateRange` 傳原日期，兩者的範圍與原本完全相同。複製多日場次沿用原天數時多一個上限（不超過 `maxEndDate`），只影響本來就不合規則的超長舊場次 | 第 3.2 審查留下的項目 |
+| 5.3a | `EventsView` 依狀態分組移到 VM | 搜尋文字也一併移到 `EventsViewModel.searchText`；新增 `displayedEvents`、`statusSections`（`EventStatusSection`）；區塊標題的 `LocalizedStringKey` 對應留在 View | 分組與搜尋讀同一份狀態，畫面只對應標題 |
+| 5.3a | 匯出畫面的收款碼不由 View 讀 Repository | 場次頁：`EventsViewModel.exportableQRCodes`（`updateDataManagers` 多收 `qrCodeRepository`）；工作區：`EventDataSource.exportableQRCodes`（`reload()` 讀到的收款碼排除已刪除的，順序與 Repository 相同） | 工作區內一律走資料源；收款碼存檔會把資料源標成過期，下次 `reloadIfNeeded` 即更新 |
+| 5.3a | `EventWorkspaceView` 一律傳 `dataSource.event` | 刪掉 `let event` 快照；`InventoryView` 不再收 `event` 參數，改讀 `viewModel.event`（= `dataSource.event`）；`ReportsView`、`AddNewProductView` 傳 `dataSource.event`。`ReportsView` 本身的 `@State timeRange` 留給 5.3b | 子頁的 VM 本來就讀資料源；這裡只換掉 View 層的快照 |
+| 5.3a | `InventoryView` 的 `searchText` 鏡像 | 直接刪除：View 裡沒有任何輸入欄綁它，`onChange` 從未觸發 | 死碼 |
+| 5.3a | 測試先寫後驗 | 新測試與實作同一輪完成，沒有留下單獨的 RED 輸出（新 API 在舊程式碼上無法編譯） | 實作子代理省略；中斷後重新開始時直接實作 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

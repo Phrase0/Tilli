@@ -29,5 +29,6 @@ sequenceDiagram
     EventDataSource->>InventoryChangeRepository: fetchChanges
     EventDataSource->>EventDataSource: 建 TransactionVoidIndex、TransactionIndex
     EventWorkspaceView->>EventWorkspaceView: 同一份資料源交給 Inventory／POS／Reports 三個 ViewModel
+    Note over EventWorkspaceView,EventDataSource: 子頁、商品表單、匯出畫面的場次與收款碼都讀 EventDataSource 目前的值（匯入覆蓋後即更新），不留進場時的快照
     Note over EventWorkspaceView,EventDataSource: 場次被刪除時 isEventDeleted 變 true，工作區自動退回列表
 ```

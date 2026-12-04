@@ -105,6 +105,11 @@ enum EventDateRules {
         }
     }
 
+    /// 多日場次最晚可選的結束日期：開始日起算第 `maxMultiDayCount` 天（保留 `start` 的時刻）
+    static func maxEndDate(start: Date) -> Date {
+        Calendar.current.date(byAdding: .day, value: maxMultiDayCount - 1, to: start) ?? start
+    }
+
     // MARK: - 傳給過別台的場次
 
     /// 類型的範圍大小：單日 < 多日 < 永久

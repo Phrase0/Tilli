@@ -102,6 +102,11 @@ class InventoryViewModel: ObservableObject {
         dataSource.categories.active
     }
 
+    /// 類別區塊的標題（啟用中類別的名稱）
+    func categoryTitle(_ categoryId: UUID) -> String {
+        sortedCategories.first { $0.id == categoryId }?.name ?? ""
+    }
+
     // MARK: - 區塊（chip 列與清單區塊的單一定義）
 
     /// 畫面上的區塊與順序（套用搜尋）：組合、套餐，接著是有商品的類別

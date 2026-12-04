@@ -78,6 +78,11 @@ class AddNewProductViewModel: ObservableObject {
         return sortedCategories.first(where: { $0.id == id })
     }
 
+    /// 類別選單上顯示的文字：選中類別的名稱，沒選時顯示「選擇類別」
+    var selectedCategoryLabel: String {
+        selectedCategory?.name ?? String.localized("addProductCategoryPlaceholder")
+    }
+
     var pricePlaceholder: String {
         let currency = event.currencyValue
         return "\(currency.symbol) 0"

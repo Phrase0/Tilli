@@ -21,9 +21,10 @@ struct EventsView: View {
     @EnvironmentObject var qrCodeRepository: QRCodeRepository
     @StateObject private var eventsVM = EventsViewModel()
     @StateObject private var calendarVM = EventsCalendarViewModel()
+    // 重繪觸發：畫面裡 `String.localized` 的文字（標題、搜尋提示、空狀態）讀 UserDefaults 的語言，
+    // 不跟 `\.locale` 環境值走；切換語言時靠這個讓 body 重算
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
 
-    @State private var searchText = ""
     @FocusState private var isSearchFocused: Bool
     @State private var showAddEventSheet = false
     @State private var editingEvent: EventModel? = nil
@@ -35,22 +36,6 @@ struct EventsView: View {
     // 改價提醒：編輯表單關閉後（sheet onDismiss）才顯示，避免提醒被關閉中的表單吞掉
     @State private var pendingRepriceEvent: EventModel? = nil
     @State private var repriceReminderEvent: EventModel? = nil
-
-    private var displayedEvents: [EventModel] {
-        eventsVM.sortedFilteredEvents(by: searchText, from: eventsVM.events)
-    }
-
-    private var ongoingEvents: [EventModel] {
-        displayedEvents.filter { $0.status(now: eventsVM.now()) == .ongoing }
-    }
-
-    private var upcomingEvents: [EventModel] {
-        displayedEvents.filter { $0.status(now: eventsVM.now()) == .upcoming }
-    }
-
-    private var completedEvents: [EventModel] {
-        displayedEvents.filter { $0.status(now: eventsVM.now()) == .completed }
-    }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -133,7 +118,8 @@ struct EventsView: View {
                 eventRepository: eventDataManager,
                 eventDuplicator: eventDuplicator,
                 transactionDataManager: transactionDataManager,
-                productRepository: productRepository
+                productRepository: productRepository,
+                qrCodeRepository: qrCodeRepository
             )
             eventsVM.load()
         }
@@ -198,7 +184,7 @@ struct EventsView: View {
             Button("repriceReminderLater", role: .cancel) { }
         }
         .sheet(item: $exportingEvent) { event in
-            ExportEventView(event: event, qrCodes: qrCodeRepository.qrCodes)
+            ExportEventView(event: event, qrCodes: eventsVM.exportableQRCodes)
         }
     }
 
@@ -209,13 +195,13 @@ struct EventsView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(DesignSystem.ColorToken.muted)
 
-            TextField(String.localized("eventsSearchPrompt"), text: $searchText)
+            TextField(String.localized("eventsSearchPrompt"), text: $eventsVM.searchText)
                 .font(DesignSystem.Typography.body)
                 .focused($isSearchFocused)
 
-            if !searchText.isEmpty {
+            if !eventsVM.searchText.isEmpty {
                 Button {
-                    searchText = ""
+                    eventsVM.searchText = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(DesignSystem.ColorToken.muted)
@@ -251,7 +237,7 @@ struct EventsView: View {
             ZStack(alignment: .bottom) {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        if displayedEvents.isEmpty {
+                        if eventsVM.displayedEvents.isEmpty {
                             emptyStateContent
                         } else {
                             eventSections
@@ -273,7 +259,7 @@ struct EventsView: View {
 
     @ViewBuilder
     private var emptyStateContent: some View {
-        if searchText.isEmpty {
+        if eventsVM.searchText.isEmpty {
             EmptyStateView(
                 systemImage: "calendar.badge.plus",
                 title: String.localized("eventsEmptyTitle"),
@@ -283,7 +269,7 @@ struct EventsView: View {
             EmptyStateView(
                 systemImage: "magnifyingglass",
                 title: String.localized("eventsSearchEmptyTitle"),
-                message: String.localized("eventsSearchEmptyMessage \(searchText)")
+                message: String.localized("eventsSearchEmptyMessage \(eventsVM.searchText)")
             )
         }
     }
@@ -291,16 +277,21 @@ struct EventsView: View {
     // MARK: - Event Sections
 
     private var eventSections: some View {
-        let sections: [(key: String, title: LocalizedStringKey, data: [EventModel])] = [
-            ("today", "eventsSectionToday", ongoingEvents),
-            ("upcoming", "eventsSectionUpcoming", upcomingEvents),
-            ("past", "eventsSectionPast", completedEvents),
-        ].filter { !$0.data.isEmpty }
-
-        return VStack(spacing: 0) {
-            ForEach(Array(sections.enumerated()), id: \.element.key) { index, section in
-                eventSection(title: section.title, events: section.data, isFirst: index == 0)
+        VStack(spacing: 0) {
+            ForEach(Array(eventsVM.statusSections.enumerated()), id: \.element.id) { index, section in
+                eventSection(title: sectionTitle(section.status), events: section.events, isFirst: index == 0)
             }
+        }
+    }
+
+    private func sectionTitle(_ status: EventStatus) -> LocalizedStringKey {
+        switch status {
+        // 今天
+        case .ongoing: return "eventsSectionToday"
+        // 即將到來
+        case .upcoming: return "eventsSectionUpcoming"
+        // 已結束
+        case .completed: return "eventsSectionPast"
         }
     }
 
@@ -347,19 +338,19 @@ struct EventsView: View {
     private var selectionActionBar: some View {
         HStack {
             Button {
-                if eventsVM.isAllSelected(events: displayedEvents) {
+                if eventsVM.isAllSelected(events: eventsVM.displayedEvents) {
                     eventsVM.deselectAll()
                 } else {
-                    eventsVM.selectAll(events: displayedEvents)
+                    eventsVM.selectAll(events: eventsVM.displayedEvents)
                 }
             } label: {
-                Text(eventsVM.isAllSelected(events: displayedEvents)
+                Text(eventsVM.isAllSelected(events: eventsVM.displayedEvents)
                      ? String.localized("eventsDeselectAll") : String.localized("eventsSelectAll"))
                     .padding(.vertical, DesignSystem.Spacing.xs)
                     .padding(.horizontal, DesignSystem.Spacing.sm)
                     .contentShape(Rectangle())
             }
-            .disabled(displayedEvents.isEmpty)
+            .disabled(eventsVM.displayedEvents.isEmpty)
 
             Spacer()
 
@@ -440,13 +431,6 @@ struct EventsView: View {
                         Text("eventsDateTypePermanent").tag(EventDateType.permanent)
                     }
                     .pickerStyle(.segmented)
-                    .onChange(of: eventsVM.duplicateEventDateType) { _, newType in
-                        if newType == .multi {
-                            eventsVM.duplicateEventEndDate = EventDateRules.defaultEndDate(
-                                for: .multi, start: eventsVM.duplicateEventDate
-                            ) ?? eventsVM.duplicateEventDate
-                        }
-                    }
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
@@ -458,13 +442,6 @@ struct EventsView: View {
 
                     case .multi:
                         DatePicker("eventsDuplicateStartDate", selection: $eventsVM.duplicateEventDate, displayedComponents: .date)
-                            .onChange(of: eventsVM.duplicateEventDate) { _, newStartDate in
-                                if eventsVM.duplicateEventEndDate <= newStartDate {
-                                    eventsVM.duplicateEventEndDate = EventDateRules.defaultEndDate(
-                                        for: .multi, start: newStartDate
-                                    ) ?? newStartDate
-                                }
-                            }
 
                         DatePicker(
                             "eventsDuplicateEndDate",

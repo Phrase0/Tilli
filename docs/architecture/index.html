@@ -101,7 +101,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>EventsCalendarViewModel</code> <code>EventsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDateRules</code> <code>EventDuplicator</code> <code>EventRepository</code> <code>ProductRepository</code> <code>SharedEventRegistry</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDateRules</code> <code>EventDuplicator</code> <code>EventRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>SharedEventRegistry</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -541,7 +541,6 @@ a { color: var(--accent); }
   Service_Transaction --&gt; Service_Checkout
   View_EventsPage --&gt; Data
   View_EventsPage --&gt; Data_Repositories
-  View_EventsPage --&gt; Service_Event
   View_EventsPage --&gt; View_InventoryPage
   View_EventsPage --&gt; View_MyPage
   View_EventsPage --&gt; View_POSPage
@@ -706,7 +705,6 @@ a { color: var(--accent); }
   end
   AddEventView --&gt; AddEventViewModel
   AddEventView --&gt; BundleRepository
-  AddEventView --&gt; EventDateRules
   AddEventView --&gt; ProductRepository
   AddEventView --&gt; TransactionRepository
   AddEventViewModel --&gt; BundleDeletionImpact
@@ -771,7 +769,6 @@ a { color: var(--accent); }
   EventsCalendarView --&gt; EventsCalendarViewModel
   EventsCalendarView --&gt; EventsViewModel
   EventsView --&gt; AddEventView
-  EventsView --&gt; EventDateRules
   EventsView --&gt; EventDuplicator
   EventsView --&gt; EventRepository
   EventsView --&gt; EventWorkspaceView
@@ -786,6 +783,7 @@ a { color: var(--accent); }
   EventsViewModel --&gt; EventDuplicator
   EventsViewModel --&gt; EventRepository
   EventsViewModel --&gt; ProductRepository
+  EventsViewModel --&gt; QRCodeRepository
   EventsViewModel --&gt; SharedEventRegistry
   EventsViewModel --&gt; TransactionRepository
   ExportEventView --&gt; ExportEventViewModel
@@ -1997,6 +1995,7 @@ a { color: var(--accent); }
     EventDataSource-&gt;&gt;InventoryChangeRepository: fetchChanges
     EventDataSource-&gt;&gt;EventDataSource: 建 TransactionVoidIndex、TransactionIndex
     EventWorkspaceView-&gt;&gt;EventWorkspaceView: 同一份資料源交給 Inventory／POS／Reports 三個 ViewModel
+    Note over EventWorkspaceView,EventDataSource: 子頁、商品表單、匯出畫面的場次與收款碼都讀 EventDataSource 目前的值（匯入覆蓋後即更新），不留進場時的快照
     Note over EventWorkspaceView,EventDataSource: 場次被刪除時 isEventDeleted 變 true，工作區自動退回列表
 </pre></div></section><section class="seq" id="seq-05-delete-event"><h2>刪除場次（軟刪除）</h2><p>場次、同 <code>eventId</code> 尚未刪除的類別、商品與套餐只標 <code>deletedAt</code>（類別、商品、套餐另標 <code>deletedWithEvent</code>），不從資料庫移除。 交易、作廢紀錄、庫存異動、商品圖片與套餐照片都不動（圖片與照片保留 30 天，之後由啟動清理處理）； 有交易的場次也可以刪。所有畫面與報表查詢排除 <code>deletedAt != nil</code> 的資料。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
