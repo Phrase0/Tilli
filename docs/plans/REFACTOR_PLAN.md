@@ -1,0 +1,417 @@
+# Tilli 重構計畫：CoreData 統一、套餐正式資料表、分層與 MVVM 整理
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+> 建立日期：2026-12-04　分支：`refactor/FolderStructure`（七批全部在這個分支，不另開分支）
+> 來源：2026-12-03～04 對話中的討論，加上全部原始碼逐檔審查（`Tilli/` 底下每個 `.swift` 檔都讀過）。
+
+**Goal:** 不改任何使用者看得到的行為，把資料層、分層與 MVVM 整理成一致的寫法，並把套餐從場次的 JSON 欄位改成正式資料表。
+
+**Architecture:** 先統一 CoreData（每個 entity 同一套檔案與寫法、拿掉所有關聯），再把套餐升格為 `CDBundleEntity`，接著拆 `EventRepository`、把放錯層的程式歸位、修 MVVM 違規、拆大檔，最後整理測試資料夾與文件。前面的批次讓後面的批次改動變小，所以順序不能換。
+
+**Tech Stack:** SwiftUI、CoreData、XCTest；文件檢查用 `scripts/check_field_classification.py`、`scripts/build_docs.py`。
+
+**Spec:** 本文件 §1（決策）＋ `docs/CONVENTIONS.md`、`docs/ARCHITECTURE.md`。
+
+---
+
+## Global Constraints
+
+- App 尚未上架：CoreData 欄位、備份檔格式都可以直接改，不做遷移；第 1、2 批做完要**刪 App 重裝**。
+- 金額一律走 `MoneyHelper`，不用原生 `+ - * /`。
+- 使用者可見文字一律走 `Localizable.xcstrings`（lowerCamelCase key，上方註解中文原文）。
+- 程式註解只寫「現在怎麼運作」；改了什麼寫在本文件 §4 差異表。
+- 每個 CoreData 欄位在 `docs/ARCHITECTURE.md` §4 有一列；改 model 後跑 `python3 scripts/check_field_classification.py`。
+- 新增／刪除／改名 `View/<頁>/*View.swift` → 更新 `docs/architecture/pages.md`；資料夾異動 → `folders.md`；結帳、作廢、商品存檔、進入工作區、刪除場次、啟動流程 → `docs/architecture/sequences/`；備份規則 → `docs/features/backup.html`；超賣庫存 → `docs/features/oversold-stock.html`。
+- 每批結束：全部測試通過（基準 759 個、0 失敗）、`python3 scripts/build_docs.py --check` 通過、更新本文件 §3 狀態與 §4 差異表，**經使用者同意後**才 commit。
+- 不改任何畫面外觀、文案、計算結果。若某項整理會改到行為，停下來問。
+
+測試指令：
+
+```bash
+xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+## Review Focus
+
+1. **舊資料裡被編碼失敗清空的 JSON 欄位**：`try? JSONEncoder().encode` 失敗時目前會把 `discountsData` 寫成 nil。統一 codec 後，編碼失敗必須保留原值並記錄錯誤 → 第 1 批 Task 1.2 的測試 `testEncodeFailureKeepsExistingData`。
+2. **拿掉關聯後的孤兒資料**：刪場次後，類別、商品、套餐要靠 `eventId` 一起軟刪除，不再靠關聯走訪 → 第 1 批 Task 1.4 `testSoftDeleteEventMarksChildrenByEventId`；第 2 批 Task 2.3 加套餐。
+3. **匯入舊格式備份檔**：第 2 批改備份格式後，`formatVersion` 舊的檔要被拒絕並顯示既有的「格式不支援」訊息，不能當機或匯入一半 → Task 2.4 `testImportRejectsPreviousFormatVersion`。
+4. **補登交易的日期檢查**：結帳 VM 合併後，補登（`occurredAt` 有值）仍要用補登日期檢查是否在場次期間 → Task 5.4 `testBackdatedCheckoutValidatesOccurredDate`。
+5. **編輯場次時每次畫面重繪都查資料庫**：快取交易日期範圍後，新增交易後再進編輯頁仍要拿到新的範圍 → Task 5.2 `testTransactionDateRangeReloadsOnLoad`。
+
+---
+
+## 1. 決策（已和使用者確認）
+
+| 項目 | 決策 | 理由 |
+|------|------|------|
+| CoreData 檔案 | 每個 entity 三個檔：`+CoreDataClass`（空類別）、`+CoreDataProperties`（只放 `@NSManaged`）、`+Mapping`（`toModel()`／`update(from:)`） | Xcode 產生的兩個檔保持可重新產生；轉換邏輯集中一處 |
+| Domain Model | 不 import CoreData、不 import SwiftUI（`UIImage` 例外見 Task 4.3） | 模型可在 Service 與測試自由使用 |
+| `update(from:)` | 寫入所有使用者可編輯欄位；`deletedAt`、`deletedWithEvent`、`purgedAt`、擁有者欄位只由專用操作寫 | 現在各 Repository 手寫對應，常漏欄位 |
+| CoreData 關聯 | **全部拿掉**，改用 id 欄位＋ Repository 的 fetch helper | 2026-12-04 使用者確認「拿掉所有 CoreData 關聯 好」；備份匯入、軟刪除、預取都已經以 id 為主，關聯只造成兩套寫法 |
+| JSON 欄位 | 單一 `JSONFieldCodec`，解碼失敗記錄並回傳空值、編碼失敗保留原值 | 目前散在 6 處 `try?` |
+| 圖片欄位 | `imageData` 開 Allows External Storage | 大圖不塞進 SQLite |
+| 套餐 | 改正式 entity `CDBundleEntity`，軟刪除規則同商品；照片存 `imageData`，刪除 `BundleImageStore` 與照片檔 | 與商品一致；照片跟著資料走、備份不用另外帶檔 |
+| 折扣 | 維持場次上的 JSON 欄位 | 沒有獨立生命週期、沒有被交易以 id 引用 |
+| 分支 | 七批都在 `refactor/FolderStructure` | 使用者 2026-12-04 指定 |
+| 無作用的設定 | 「我的」頁的通知開關（`notificationsEnabled`）沒有任何程式讀取 → 移除 | 偏好用限制代替例外；保留一個不會動的開關會誤導 |
+
+## 2. 審查結果摘要（每項都已排進下方某一批）
+
+已用 grep 確認是**死碼**（只有定義、或只有測試在用）：
+
+| 位置 | 內容 | 處理批次 |
+|------|------|------|
+| `TransactionRepository` | `transactionUpdateTrigger`、`notifyTransactionsChanged()`、`static let shared`（沒有任何畫面觀察） | 1 |
+| `TransactionRepository` | `fetchTransactions(for:)`、`fetchTransactionsGroupedByEvent(for:)`（後者只有 `SoftDeleteTests` 用） | 1 |
+| `InventoryChangeRepository` | `fetchChanges(forProductId:)`、兩個 `in: DateInterval` 版本、未用的 `container` | 1 |
+| `ProductRepository` | `fetchProducts(forCategoryId:)`（只有測試用）、`updateStockWithBusinessLogic`（只是賦值） | 1 |
+| `PersistenceController` | `preview`、`backgroundContext`；`TilliApp` 注入的 `managedObjectContext` 環境值 | 1 |
+| `EventRepository.updateCategoriesForEvent` | 算出 `nameChanged` 等旗標後空的 `if` 區塊（約 L265–275） | 1 |
+| `CategoryModel.products` | 只有 init 填、種子資料塞，沒有任何計算讀取（`ComboApplier` 只看類別停用） | 1 |
+| `EventModel.isActive` | 沒有呼叫者 | 1 |
+| `InventoryChangeReason.increaseReasons/decreaseReasons` | 只有測試用 | 1 |
+| `Extensions/JSONEncoder.swift` | `encodeToString`／`decodeFromString` 沒有呼叫者 | 1 |
+| `TransactionHistoryViewModel.paymentMethodColor` | 沒有呼叫者 | 5 |
+| `MyView` 通知開關 | 沒有任何程式讀 `notificationsEnabled` | 5 |
+
+其他問題依批次列在各 Task 的「Files」與步驟中。
+
+---
+
+## 3. 執行順序與狀態
+
+| 批 | 內容 | 需重裝 App | 狀態 |
+|----|------|:---:|------|
+| 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 未開始 |
+| 2 | 套餐正式資料表、備份格式 | ✅ | 未開始 |
+| 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 未開始 |
+| 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 未開始 |
+| 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 未開始 |
+| 6 | 拆大檔 | | 未開始 |
+| 7 | 測試分資料夾、文件總整理 | | 未開始 |
+
+---
+
+### 第 1 批：CoreData 統一
+
+#### Task 1.1：每個 entity 改成三個檔，Model 不碰 CoreData
+
+**Files:**
+- Modify: `Tilli/Data/CoreData/Tilli.xcdatamodeld`（Codegen 全設 Manual/None）
+- Create/Modify: `Tilli/Data/CoreData/Entities/CD<Name>Entity+CoreDataClass.swift`、`+CoreDataProperties.swift`、`+Mapping.swift`（Event、Category、Product、Transaction、TransactionVoid、InventoryChange、QRCode、UserProfile、Ownership 等全部 entity）
+- Modify: `Tilli/Model/Domain/*.swift`（移除 `init(entity:)` 與 `import CoreData`；`Ownership` 的 CoreData extension 移到 `Data/CoreData/Entities/`）
+- Test: `TilliTests/EntityMappingRoundTripTests.swift`（新）
+
+**Interfaces:**
+- Produces（每個 entity 一致）：
+  - `func toModel() -> XxxModel`
+  - `func update(from model: XxxModel)` — 不收 `context` 參數、不碰關聯、不寫 `deletedAt`／`deletedWithEvent`／`purgedAt`／擁有者
+  - `static func make(from model: XxxModel, in context: NSManagedObjectContext) -> CDXxxEntity`（建立＋ `update(from:)`＋寫入 `id`、`createdAt`）
+
+- [ ] **Step 1: 寫 round-trip 測試**：每個 entity 一個 `test<Entity>RoundTripKeepsAllEditableFields`，用 `TestStore.makeInMemoryContainer()`，所有可編輯欄位給非預設值，`make(from:)` → `toModel()` 後 `XCTAssertEqual(model, original)`。
+- [ ] **Step 2: 跑測試確認失敗**（`make(from:)` 不存在）。
+- [ ] **Step 3: 實作三個檔**；optional 對齊：model 是非 optional 的欄位，CoreData 也設非 optional 並給預設值（例如 `ProductModel.createdAt` 不再 `?? Date()`）。
+- [ ] **Step 4: 把各 Repository、`BackupImporter.Writer.upsert`、`EventRepository.duplicateEvent`、`updateEvent` 的手寫欄位對應全改呼叫 `update(from:)`**（`ProductRepository.updateProduct` 的 `imageData` 只在非 nil 才寫的特例刪除：model 是唯一真相）。
+- [ ] **Step 5: 跑全部測試**，預期全過。
+- [ ] **Step 6: 跑 `python3 scripts/check_field_classification.py`**，預期 OK。
+
+#### Task 1.2：單一 JSON 欄位 codec
+
+**Files:**
+- Create: `Tilli/Data/CoreData/JSONFieldCodec.swift`
+- Modify: `EventRepository.swift`（L179、L510、L573 的 `try? JSONEncoder().encode`）、`TransactionModel` 的 items／discounts 解碼、各 `+Mapping.swift`
+- Delete: `Tilli/Extensions/JSONEncoder.swift`
+- Test: `TilliTests/JSONFieldCodecTests.swift`
+
+**Interfaces:**
+- Produces: `enum JSONFieldCodec { static func decode<T: Decodable>(_ type: T.Type, from data: Data?, field: String) -> T?; static func encode<T: Encodable>(_ value: T, field: String) -> Data? }`；`+Mapping` 寫入時 `if let data = JSONFieldCodec.encode(...) { entity.x = data }`（失敗不覆蓋）。
+
+- [ ] **Step 1: 測試** `testDecodeCorruptDataReturnsNil`、`testEncodeFailureKeepsExistingData`（用一個 `encode(to:)` 會 throw 的假型別，確認 entity 原本的 `discountsData` 不變）、`testTransactionWithCorruptItemsDecodesToEmptyAndLogs`。
+- [ ] **Step 2: 跑測試確認失敗。**
+- [ ] **Step 3: 實作**；失敗用 `Logger`（`os`）記錄欄位名，不 `print`。
+- [ ] **Step 4: 跑全部測試。**
+
+#### Task 1.3：拿掉所有 CoreData 關聯
+
+**Files:**
+- Modify: `Tilli.xcdatamodeld`（刪除 Event↔Category↔Product、Event↔Transaction 等所有 relationship；保留／補齊 `eventId`、`categoryId`、`productId`、`transactionId` 屬性並設 index）
+- Modify: `EventRepository.swift`（L54、L69 預取 `"transactions"` 刪除；`updateCategoriesForEvent` 不再 `addToProducts`）、`ProductRepository.swift`（L38 `categoryEntity.eventId ?? categoryEntity.event.id` → `eventId`）、`InventoryChangeRepository.swift`（L60、L77 `event.id` 述詞）、`TransactionRepository.swift`（L151）、`BackupExporter.swift`（L64、L80、L140）、`BackupImporter.swift`（L112–123、L337、L381、L399、L449、L462–463）、`Service/.../SoftDeleteOps`（L38–45、L63–72、L113、L117）、`Model/Domain/CategoryModel.swift`、`EventModel.swift`
+- Test: 既有 `SoftDeleteTests`、`BackupImporterTests` 改寫；新增 `TilliTests/EventIdQueryTests.swift`
+
+**Interfaces:**
+- Produces（`Data/Repositories/`，各 Repository 內）：`fetchCategories(forEventId: UUID, includeDeleted: Bool = false) -> [CDCategoryEntity]`、`fetchProductEntities(forEventId:includeDeleted:)`；`SoftDeleteOps` 改成收 `eventId: UUID, context:` 的函式。
+- `EventModel` 不再內嵌 `categories`；`EventDataSource` 自己用 `CategoryRepository`（或 `EventRepository.fetchCategories`）載入。`CategoryModel.products` 刪除。
+
+- [ ] **Step 1: 測試** `testSoftDeleteEventMarksChildrenByEventId`（場次刪除後，同 `eventId` 的類別、商品 `deletedAt` 有值且 `deletedWithEvent == true`）、`testFetchCategoriesForEventIgnoresOtherEvents`。
+- [ ] **Step 2: 跑測試確認失敗。**
+- [ ] **Step 3: 改 model 檔與所有述詞**；`grep -rn '\.event\b\|\.category\b\|addTo\|removeFrom' Tilli/` 必須沒有 CoreData 關聯用法。
+- [ ] **Step 4: 跑全部測試、`check_field_classification.py`。**
+- [ ] **Step 5: 更新 `ARCHITECTURE.md` §4（關聯列刪除、id 列寫「參照」）與 §5 關係圖、`docs/architecture/sequences/` 中提到關聯的步驟（刪除場次、進入工作區）。**
+
+#### Task 1.4：Repository 共用件與死碼
+
+**Files:**
+- Create: `Tilli/Data/Repositories/RepositorySupport.swift`
+- Modify: 5 個 Repository 的 `fetchEventEntity`／`transactionIndex`／`saveContext` 改用共用件；移除 `import SwiftUI`（改 `import Combine`）；`print` 改 `Logger`
+- Delete（§2 表中標第 1 批的全部）：連帶刪掉只測這些 API 的測試（`SoftDeleteTests` L330 一段、`TransactionVoidModelTests` L57–58）
+- Modify: `TransactionRepository.fetchTransactions(forEventId:dateRange:)` 的結束條件 `<=` 改成與 `TransactionIndex` 一致的半開區間 `<`（測試 `testDateRangeFetchExcludesEndInstant`）
+- Modify: `ProductRepository.eventProducts(forEventId:)` 只是轉呼叫，刪掉直接用 `fetchProducts(forEventId:)`
+- Modify: `QRCodeRepository`（刪未用的 `now` 參數）、`ProductRepository`（刪 L343 多餘 `@discardableResult`、`ProductDeletionResult.deleted` 的字串 payload）、`UserRepository`（存檔失敗 `rollback()` 並回傳 `Bool`）
+
+**Interfaces:**
+- Produces: `extension NSManagedObjectContext { func fetchOne<T: NSManagedObject>(_ type: T.Type, id: UUID) -> T?; func saveOrRollback(_ label: String) -> Bool }`。
+- Repository 寫入方法一律回傳結果（`Bool` 或 `Result`），不再 `Void` 只印 log：`EventRepository.addEvent/updateEvent/deleteEvent`、`QRCodeRepository.add/update/delete`、`ProductRepository.disableProduct/enableProduct`。呼叫端失敗時沿用該頁既有的錯誤提示（沒有既有提示的，回傳值先不處理，記到 §4）。
+
+- [ ] **Step 1: 測試** `testSaveOrRollbackDiscardsChangesOnFailure`（違反非 optional 欄位 → 回 false、`hasChanges == false`）。
+- [ ] **Step 2: 實作並替換。**
+- [ ] **Step 3: 全部測試；`grep -rn 'import SwiftUI' Tilli/Data` 應為空。**
+- [ ] **Step 4: 刪 App 重裝，手動走一遍：建場次→加商品→結帳→作廢→備份→還原。**
+- [ ] **Step 5: 更新 §3、§4，請使用者確認後 commit。**
+
+---
+
+### 第 2 批：套餐正式資料表
+
+#### Task 2.1：`CDBundleEntity` 與 `BundleRepository`
+
+**Files:**
+- Modify: `Tilli.xcdatamodeld`（新增 `CDBundleEntity`；刪 `CDEventEntity.bundlesData`）
+- Create: `Tilli/Data/CoreData/Entities/CDBundleEntity+CoreDataClass.swift`、`+CoreDataProperties.swift`、`+Mapping.swift`
+- Create: `Tilli/Data/Repositories/BundleRepository.swift`
+- Modify: `Tilli/Model/Domain/BundleModel.swift`（加 `imageData: Data?`、`isDisabled`、`deletedAt`、`createdAt`）
+- Test: `TilliTests/BundleRepositoryTests.swift`、`EntityMappingRoundTripTests` 加一項
+
+**欄位（全部進 `ARCHITECTURE.md` §4）：** `id`、`eventId`、`name`、`price`（Decimal）、`kind`（String：`fixed`／`chooseAny`）、`requiredCount`（Int16，fixed 時 0）、`productIdsData`（JSON `[UUID]`，fixed 可重複）、`isDisabled`、`sortOrder`、`createdAt`、`deletedAt`、`deletedWithEvent`、`imageData`（External Storage）、`imageUpdatedAt`。
+
+**Interfaces:**
+- Produces: `final class BundleRepository: ObservableObject { func fetchBundles(forEventId: UUID, includeDeleted: Bool = false) -> [BundleModel]; func save(_ bundles: [BundleModel], forEventId: UUID) -> Bool; func softDelete(_ id: UUID) -> Bool; func updateOrder(_ ids: [UUID]) -> Bool }`；以 `@EnvironmentObject` 注入，VM 在 `updateDataManagers()` 取得。
+
+- [ ] **Step 1: 測試** `testSaveThenFetchKeepsOrderAndImage`、`testSoftDeletedBundleHiddenByDefault`、`testFixedBundleKeepsDuplicateProductIds`。
+- [ ] **Step 2: 跑測試確認失敗。**
+- [ ] **Step 3: 實作。**
+- [ ] **Step 4: 跑測試。**
+
+#### Task 2.2：呼叫端改用 `BundleRepository`，刪 `BundleImageStore`
+
+**Files:**
+- Delete: `BundleImageStore`（含啟動清理、`BackupImporter` L70–74、L133–136、L209–216 的照片檔處理）
+- Modify: `EventRepository`（刪 `saveBundles`、`duplicateEvent` 改複製 `CDBundleEntity`，不再先複製照片檔）、`ProductRepository.fetchBundles` 移走、`EventDataSource`（套餐從 `BundleRepository` 載入）、`BundleFormViewModel`（照片直接存 `imageData`）、`InventoryViewModel.deleteBundle`、`InventoryReorderViewModel.saveBundles`、`View/.../BundleImageView`（改 `EntityImageView(imageData:)`，不在 body 讀磁碟）、`Debug/SampleDataSeeder.swift`（L168）
+- Test: 既有套餐、複製場次、30 天清理測試改寫
+
+- [ ] **Step 1: 改測試**：`testDuplicateEventCopiesBundlesWithNewIdsAndRemappedProductIds`、`testDeletingEventSoftDeletesBundles`（`deletedWithEvent == true`）、`testRestoringEventRestoresBundlesDeletedWithEvent`。
+- [ ] **Step 2: 實作；`grep -rn BundleImageStore` 應為空。**
+- [ ] **Step 3: 全部測試。**
+
+#### Task 2.3：最近刪除、軟刪除規則納入套餐
+
+**Files:** `Service/RecentlyDeleted.swift`（同時移到 `Service/SoftDelete/`）、`SoftDeleteOps`、`docs/features/oversold-stock.html`（若提到套餐儲存位置）
+
+- [ ] **Step 1: 測試** `testSoftDeleteEventMarksBundlesByEventId`、`testPurgeAfter30DaysClearsBundleImageData`。
+- [ ] **Step 2: 實作；`isListed = !isImageExpired` 改名為描述用途的 `isRestorable`。**
+- [ ] **Step 3: 全部測試。**
+
+#### Task 2.4：備份格式
+
+**Files:** `Service/Backup/BackupSnapshot.swift`（刪 `bundleImages`；`EventRecord.bundles` 改頂層 `bundles: [BundleRecord]`，`imageData` 以 base64 放在 record 內）、`BackupCodec.currentFormatVersion` +1、`BackupExporter`、`BackupImporter`（刪 L224–227 寫死的 `allEntityNames`，改從 model 取；刪 L346–352 用 `bundlesData` 重編碼排序）、`EventJSONRecords`（`activeBundles/activeDiscounts` 改名 `bundles/discounts`）、`docs/features/backup.html`
+
+**Interfaces:** `struct BundleRecord: Codable`，欄位同 `CDBundleEntity`。Exporter／Importer 用 `BundleModel` ↔ `BundleRecord`，不自己再寫一層 entity 對應（第 2 層、第 3 層對應刪除，只留 `+Mapping` 與 Record 轉換）。
+
+- [ ] **Step 1: 測試** `testBackupRoundTripKeepsBundlesAndImages`、`testImportRejectsPreviousFormatVersion`、`testMergeImportUnionsBundlesByOwnerRule`。
+- [ ] **Step 2: 實作。**
+- [ ] **Step 3: 全部測試、`check_field_classification.py`。**
+- [ ] **Step 4: 更新 `ARCHITECTURE.md` §4/§5、`backup.html`（格式、「最後更新」）、`sequences/`（商品存檔、刪除場次）；刪 App 重裝手動驗證套餐新增／照片／作廢／備份還原。**
+- [ ] **Step 5: 更新 §3、§4，請使用者確認後 commit。**
+
+---
+
+### 第 3 批：拆 `EventRepository`
+
+#### Task 3.1：流水帳寫入獨立
+
+**Files:**
+- Create: `Tilli/Data/Repositories/LedgerWriter.swift`（從 `EventRepository` L374–460 搬 `recordCheckout`、`recordVoid`、`insertLedgerChanges`、庫存重算）
+- Modify: `CashPaymentViewModel`、`EPaymentViewModel`、`VoidTransactionViewModel`、`VoidTransactionView`（不再 `@EnvironmentObject eventRepository` 傳進 `performVoid`；VM 在 `updateDataManagers()` 取得 `LedgerWriter`）、`SampleDataSeeder`（L225、L314）、`TilliApp`（注入）
+- Modify: `docs/architecture/sequences/`（結帳、作廢）、`docs/CONVENTIONS.md` 共用計算元件表（`InventoryLedger` 旁加 `LedgerWriter` 為唯一寫入點）
+
+**Interfaces:** `final class LedgerWriter: ObservableObject { func recordCheckout(_ record: CheckoutRecorder.Record, stockUpdates: [UUID: Int], deviceName: String) -> Bool; func recordVoid(_ record: VoidRecorder.Record, stockUpdates: [UUID: Int], deviceName: String) -> Bool }`（簽名與現有相同，只換擁有者）。
+
+- [ ] **Step 1: 把既有結帳／作廢測試的 `EventRepository` 改成 `LedgerWriter`，確認編譯失敗。**
+- [ ] **Step 2: 搬移。**
+- [ ] **Step 3: 全部測試。**
+
+#### Task 3.2：複製場次、場次驗證分出
+
+**Files:**
+- Create: `Tilli/Data/Repositories/EventDuplicator.swift`（`duplicateEvent`，L501–539）
+- Create: `Tilli/Service/Event/EventDateRules.swift`（合併 `EventRepository.validateEvent` L594–639、`DateValidationHelper`、`AddEventViewModel` 的 `sharedDatesViolation`／`validateDates`／rank 邏輯，三份變一份）
+- Modify: `EventRepository`（只剩場次 CRUD、最近刪除、類別存檔）、`AddEventViewModel`、`EventsViewModel`（複製流程）
+- Test: `TilliTests/EventDateRulesTests.swift`（把 `DateValidationHelper` 與 AddEvent 日期相關測試搬來）
+
+**Interfaces:** `enum EventDateRules { static func validate(_ draft: EventModel, transactionRange: ClosedRange<Date>?) -> EventDateViolation?; static func defaultEndDate(for type: EventDateType, start: Date) -> Date? }`；`enum EventDateViolation: Equatable` 只帶 case，文字由 View 以 xcstrings 顯示（取代 `EventValidationResult` 寫死的中文）。
+
+- [ ] **Step 1: 測試** 每個 violation 一個 case（結束早於開始、交易落在新期間外、永久場次無結束日…）與 `testDefaultEndDateForMultiDayIsStartPlusOne`（依現有 `EventsView` L441–463 的規則）。
+- [ ] **Step 2: 實作、刪除舊的三份。**
+- [ ] **Step 3: 全部測試；`grep -rn '"[^"]*[一-鿿]' Tilli/Data` 不應再有使用者可見中文。**
+- [ ] **Step 4: 更新 `CONVENTIONS.md` 的 Repository 規則（一個 Repository 一種資料；流水帳只經 `LedgerWriter`）、§3、§4，請使用者確認後 commit。**
+
+---
+
+### 第 4 批：分層歸位
+
+#### Task 4.1：Service 不存狀態
+
+**Files:**
+- `Service/Backup/AutoBackupPolicy.swift` 的開關讀寫 → `Data/Local/AutoBackupSettings.swift`；`ImportFlowViewModel.writePreRestoreBackup`（L254–282，寫 defaults key）與 `fetchIds`（L286–290，直接 `NSFetchRequest`）→ `Data/Backup/`
+- `ExportEventViewModel`、`BackupViewModel`、`ImportFlowViewModel` 不再持有 `NSManagedObjectContext`：改收 `BackupExporter`／`BackupImporter`（Data 層）
+- `XLSXWriter.write` 寫暫存檔 → 改回傳 `Data`；寫檔與清檔集中在 `Data/Local/ExportFileStore.swift`（`ReportsViewModel` L149 的刪檔移過去）
+- Test: `AutoBackupSettingsTests`、既有 XLSX 測試改比對 `Data`
+
+- [ ] **Step 1: 改測試。**
+- [ ] **Step 2: 搬移。**
+- [ ] **Step 3: `grep -rn 'UserDefaults\|FileManager\|NSManagedObjectContext' Tilli/Service Tilli/ViewModel` 只剩註明的例外。**
+- [ ] **Step 4: 全部測試。**
+
+#### Task 4.2：Model 不碰 UI、不讀時鐘
+
+**Files:**
+- `EventStatus` 顏色（`EventModel.swift` L130–143）→ `View/Components/EventStatus+Style.swift`
+- `TransactionHistoryViewModel` 的顏色、`SalesAnalyticsView.methodColor`（`.pink/.purple`）、`ReportPalette` 寫死色 → `DesignSystem.ChartColor`
+- `EventModel.status`、`ReportTimeRange` 用 `Date()` → 收 `now: Date` 參數（呼叫端傳入）；`dayCount` 的 `.day!` 與 `ReportTimeRange` 強制解包改安全寫法
+- `CategoryModel`、`TransactionModel`、`SummaryItemModel`、`Data/EventDataSource.swift` 的 `import SwiftUI` 改 `Foundation`／`Combine`
+- `AddEventViewModel.buildEventForSave`、`AddNewProductViewModel` 直接呼叫 `Date()` → 由 VM 的 `now: () -> Date`（預設 `Date.init`）提供，測試可固定時間
+- 新增 `EventModel.currencyValue: Currency`，取代約 16 處 `Currency(rawValue: event.currency) ?? .twd`
+- Test: `EventStatusTests`（傳入 now）、`testCurrencyValueFallsBackToTWD`
+
+- [ ] **Step 1–4：測試 → 失敗 → 實作 → 全部測試；`grep -rn 'Currency(rawValue:' Tilli` 只剩 `EventModel`。**
+
+#### Task 4.3：Helper 收斂
+
+**Files:**
+- `MoneyHelper`：`class` → `enum`；`toDouble`／`toUIDouble` 合成一個 `toChartDouble`；`round` 預設改與幣別一致的 `.plain`（先確認沒有呼叫端依賴 bankers，有的話記 §4）；`CashPaymentViewModel.roundedTotalAmount` 手寫 `NSDecimalNumberHandler` 改 `MoneyHelper.rounded`
+- `ReportWorkbooks.swift` L176 `Decimal(...) / 100` → `MoneyHelper.divide`
+- `CustomImagePicker` 的裁切／轉正 → 用 `ImageProcessor`
+- `ProductModel`／`QRCodeModel`／`UserProfileModel` 在 setter 裡壓縮 `UIImage` → 壓縮移到 VM 存檔前呼叫 `ImageProcessor`，Model 只存 `Data`
+- `[TransactionModel].summary/.total` extension 從 `EventDataSource.swift` 移到 `Model/Domain/TransactionModel+Summary.swift`
+- `MyView` L22–23 改用 `Bundle.appVersion`；`CheckoutSummaryView` L207 改 `UIApplication.endEditing()`
+- `EventsView` L427、`CalendarMonthYearPicker` L30 的 `NavigationView` → `NavigationStack`
+- `SuccessHUD` 圓角改 `DesignSystem.Radius`
+- Test: `MoneyHelperTests` 加 `testRoundUsesCurrencyRule`、`ImageProcessorTests` 涵蓋 picker 的裁切
+
+- [ ] **Step 1–4：測試 → 失敗 → 實作 → 全部測試。**
+- [ ] **Step 5: 更新 `folders.md`（新檔位置）、`CONVENTIONS.md`、§3、§4，請使用者確認後 commit。**
+
+---
+
+### 第 5 批：MVVM 小修
+
+#### Task 5.1：body 裡不准有副作用
+
+**Files:** `AddEventView`、`AddNewProductView`（`let _ = viewModel.updateDataManagers(...)` 移到 `.task`／`onAppear`，只跑一次）
+
+- [ ] **Step 1: 測試** `testUpdateDataManagersIsIdempotent`（呼叫兩次只 fetch 一次）。
+- [ ] **Step 2: 實作。**
+- [ ] **Step 3: 全部測試。**
+
+#### Task 5.2：AddEvent 不在每次重繪查資料庫
+
+**Files:** `AddEventViewModel`（`getTransactionDateRange` 在 `load()` 算一次存成 `transactionDateRange`；`validateDates()` 改讀它）、`AddEventView`（L146、L322 改讀 VM 的 `@Published dateViolation`）
+
+- [ ] **Step 1: 測試** `testValidateDatesDoesNotFetchTransactions`（mock 計數 = 1）、`testTransactionDateRangeReloadsOnLoad`。
+- [ ] **Step 2–3：實作、全部測試。**
+
+#### Task 5.3：View 內的計算與狀態移到 VM
+
+| View | 移出的東西 | 去處 |
+|------|-----------|------|
+| `AddEventView` | 直接設 `viewModel.alertMessage/showAlert`（L316–333、352、437、482）、類別名稱 Binding get/set（L457–464）、`dateType`／`eventDate` onChange 算結束日（L76–79、L95–98） | VM 方法；結束日用 `EventDateRules.defaultEndDate` |
+| `EventsView` | 依狀態分組（L38–52）、結束日計算（L441–463）、L199 直接傳 `qrCodeRepository.qrCodes`、`@AppStorage("selectedLanguage")` 若只為重繪則刪（驗證：刪掉後切換語言列表仍更新） | `EventsViewModel`；`EventDateRules` |
+| `RootTabView` | 未使用的 `selectedLanguage`（同上驗證） | 刪 |
+| `EventsCalendarView` | 排序（L146–159） | VM |
+| `AddNewProductView` | 類別名稱查找（L201） | VM |
+| `InventoryView` | 自己的 `timeRange`、`searchText` 鏡像與三個 onChange（L158–172）、區段標題查找（L209） | 直接綁 `viewModel.selectedTimeRange`／`searchText` |
+| `ReportsView` | `@State timeRange` 與三個 onChange（L65–77） | `ReportsViewModel.timeRange`（`@Published`，`didSet` 重新載入） |
+| `ReportTimeRangeSelector` | `startDateRange`／`endDateRange`（89 天、強制解包）、`selectedRangeLabel` | `ReportTimeRange.allowedStartRange(event:)`、`allowedEndRange(event:now:)`、`ReportTimeRangeType.displayName` |
+| `ProductPerformanceView` | `maxValue`、`barFraction` | VM 提供 `barFraction(for:)` |
+| `SalesAnalyticsView` | 時段補零（L378–380）、付款長條比例（L174–175）、每日最大值、`salesOpenDays` 與 `dailyList` 的過濾 | `SalesAnalyticsViewModel` |
+| `POSBundleSection` | 成員名稱查找（L54–57） | `POSViewModel.memberNames(of:)`（與 `InventoryViewModel` 的同名邏輯共用一個 helper） |
+| `CheckoutSummaryView` | `makePaymentSnapshot`（含 `Date()`） | 付款 VM |
+| `MyView` | `nameInitials`（與 `UserProfileModel.nameInitials` 重複）、通知開關（刪） | Model |
+| `DeviceNameEditView`／`DeviceNameRequiredSheet`／`DeviceNameSavedLabel` | 直接呼叫 `DeviceName` | `DeviceNameViewModel` |
+| `QRCodeListView`／`EPaymentView` | 讀 `repository.qrCodes`、`load()` | VM；`QRCodeEditVM`／`QRCodeListVM` 改在 `updateDataManagers()` 拿 repository，不再每次呼叫傳入 |
+| `EventWorkspaceView` | 把進場時的 `event` 快照傳給 `InventoryView`、`ReportsView`、`AddNewProductView`、`POSView`；L126 讀 `qrCodeRepository.qrCodes` | 一律傳 `dataSource.event` |
+
+- 另：`ImportFlowViewModel.deviceNameSaved`（L135）、`ReportsViewModel.loadAllData`（L82）的 `objectWillChange.send()` 改成 `@Published` 狀態；`ProfileEditViewModel` 預設 `UserRepository()` 刪除，`MyView` 與 `ProfileEditView` 共用一個 VM；`TransactionHistoryViewModel` 的 `groupTransactionsByDate` 與 `computeFilteredGroups` 合一、`DailyTransactionGroup.id` 改用日期、L326／L344 的 `reduce` 改 `.total`、刪 `paymentMethodColor`；`InventoryProductItem.isLowStock` 的 `< 3` 改具名常數 `InventoryRules.lowStockThreshold`。
+
+- [ ] **Step 1: 每個移到 VM 的計算寫一個測試**（例如 `testEventsGroupedByStatusInDisplayOrder`、`testHourRowsFillGapsWithZero`、`testAllowedEndRangeForPermanentIsCappedAt89Days`、`testWorkspaceChildrenSeeImportedEventChanges`）。
+- [ ] **Step 2: 逐列搬移，每搬完一個頁面跑該頁測試。**
+- [ ] **Step 3: 全部測試；手動檢查：切語言、匯入覆蓋後工作區各頁顯示新資料。**
+
+#### Task 5.4：結帳 VM 去重
+
+**Files:**
+- Create: `Tilli/ViewModel/POSPage/CheckoutSubmitter.swift`（`CashPaymentViewModel` 與 `EPaymentViewModel` 重複的 init、`validateTransactionDate`、`performCheckout` 庫存字典）
+- Modify: 兩個付款 VM、`CashPaymentView`／`EPaymentView`（刪未用的 `transactionDataManager` env）
+
+**Interfaces:** `struct CheckoutSubmitter { func submit(snapshot: PaymentSnapshot, method: PaymentMethod, qrCode: QRCodeModel?, now: Date) -> CheckoutOutcome }`；日期檢查用 `snapshot.occurredAt ?? now`。
+
+- [ ] **Step 1: 測試** `testBackdatedCheckoutValidatesOccurredDate`、`testCashAndEPaymentProduceSameStockUpdates`。
+- [ ] **Step 2–3：實作、全部測試。**
+- [ ] **Step 4: 更新 `CONVENTIONS.md` MVVM 段落（body 無副作用、View 不算資料）、`pages.md`（新 View）、§3、§4，請使用者確認後 commit。**
+
+---
+
+### 第 6 批：拆大檔
+
+目標：單檔 ≤ 400 行（不硬性，以「一個檔一件事」為準）。
+
+| 檔案（行數） | 拆法 |
+|------|------|
+| `AddEventViewModel`（856） | `CategoryEditor`、`DiscountEditor` 兩個值型別 struct，以 `@Published var categoryEditor` 持有（不用子 ObservableObject）；`createAlert`（L799–845）改成 View 端依 `AlertKind` enum 產生 `Alert` |
+| `EventRepository`（668） | 第 3 批已拆，這批只確認 |
+| `POSViewModel`（617） | 購物車操作 → `POSCart`（值型別）；折扣選取 → `POSDiscountSelection`；`createAlert` 同上 |
+| `InventoryViewModel`（532） | 套餐摘要 → `InventoryBundleSummary`；`createAlert`（L390–440）同上 |
+| `AddNewProductViewModel`（435） | 庫存異動輸入 → `StockChangeEditor`；`isInitialized`／`imageChanged` 旗標改由 `original != draft` 判斷 |
+| 改價提醒 | `AddEventVM`、`InventoryVM`、`AddNewProductVM`、`BundleFormVM` 四份 → `Service/Bundle/RepriceReminder.swift` |
+| `EventsView`（515） | 複製場次表單 → `DuplicateEventSheet` ＋ `DuplicateEventViewModel`（取出 `EventsViewModel` L35–41 的 8 個 `@Published` 與 start/confirm/cancel）；`EventsViewModel.deleteSelectedEvents` 改一次存檔；`load()` 的每場次 `effectiveSummary` 改一次查全部 |
+| `POSView`（516） | `POSProductCard`、`POSGridCard`（共用 `OutOfStockBadge`，目前 L333–347 與 L405–417 重複）、`POSCheckoutFooter` |
+| `AddEventView`（508） | 日期區、類別區、折扣區三個子 View |
+
+- [ ] **Step 1: 每拆一個 VM，先為抽出的值型別寫單元測試**（如 `testCategoryEditorRenameKeepsSortOrder`、`testPOSCartIncrementRespectsStock`、`testRepriceReminderListsBundlesUsingChangedProduct`）。
+- [ ] **Step 2: 拆分；既有該頁測試全部通過。**
+- [ ] **Step 3: 全部測試；`pages.md`、`folders.md` 更新；§3、§4；請使用者確認後 commit。**
+
+---
+
+### 第 7 批：測試分資料夾、文件總整理
+
+#### Task 7.1：TilliTests 分資料夾
+
+**Files:** `TilliTests/` 依 `Data/`、`Service/<領域>/`、`ViewModel/<Page>/`、`Model/` 分；`TilliSmokeTests` 用 `#filePath` 推算專案根目錄（不再寫死相對路徑）；`TestHelpers.swift` 留根目錄。
+
+- [ ] **Step 1: 搬檔（file-system-synchronized group，不改 pbxproj）。**
+- [ ] **Step 2: 全部測試，數量與搬前相同。**
+
+#### Task 7.2：文件總整理
+
+- [ ] `ARCHITECTURE.md`、`CONVENTIONS.md`（共用元件表、Repository 規則、MVVM 規則、檔案組織）與程式一致。
+- [ ] `docs/architecture/pages.md`、`folders.md`、`sequences/*` 逐一核對；`python3 scripts/build_docs.py --check` 通過。
+- [ ] `docs/features/backup.html`、`oversold-stock.html` 規則、檔名、測試數、「最後更新」。
+- [ ] `CLAUDE.md` 文件表與共用元件清單。
+- [ ] 確認 `Persistence` 的 DEBUG 種子資料開關（`seedSampleData`）預設值是使用者要的。
+- [ ] 本文件 §3 全部「完成」、§4 差異表補齊；請使用者確認後 commit。
+
+---
+
+## 4. 實作與計畫的差異
+
+| 批 | 計畫 | 實際 | 原因 |
+|----|------|------|------|
+| | | | |
+
+## 5. 版本記錄
+
+| 日期 | 內容 |
+|------|------|
+| 2026-12-04 | 建立：逐檔審查結果併入七批 |

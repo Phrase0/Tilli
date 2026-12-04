@@ -12,6 +12,7 @@ Tilli 是給台灣市集攤商用的 iOS POS App（SwiftUI + CoreData；Firebase
 |------|------|
 | `docs/ARCHITECTURE.md` | **資料結構唯一真相來源**。每個 CoreData 欄位都必須在 §4 分類表有一列 |
 | `docs/CONVENTIONS.md` | 開發規範：共用計算元件、MVVM、資料同步、測試、多語言、檔案放置 |
+| `docs/plans/REFACTOR_PLAN.md` | 重構計畫（七批：CoreData 統一、套餐正式資料表、拆 EventRepository、分層、MVVM、拆大檔、測試與文件）與**執行進度**（§3）、差異表（§4） |
 | `docs/plans/FEATURE_PLAN_V2.md` | 本輪功能規劃與**執行進度**（§3 各批次）。每批完成後要更新狀態與「實作與計畫的差異」表 |
 | `docs/plans/FEATURE_PLAN_V1.md` | 上一輪（已完成）的規劃、差異表與測試紀錄 |
 | `DESIGN.md` / `PRODUCT.md` | UI 設計系統 / 產品定位與使用者情境（留在根目錄：`.impeccable` 設計工具從根目錄讀） |
