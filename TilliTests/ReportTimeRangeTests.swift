@@ -22,20 +22,20 @@ final class ReportTimeRangeTests: XCTestCase {
 
     func testRecentRangeOfAnEventThatStartsInTheFutureDoesNotCrash() {
         let event = EventModel.mock(startDate: day(3), endDate: nil, dateType: .permanent)
-        let interval = ReportTimeRange(event: event, type: .recent30).dateInterval
+        let interval = ReportTimeRange(event: event, type: .recent30, now: Date()).dateInterval
 
         XCTAssertGreaterThanOrEqual(interval.end, interval.start)
     }
 
     func testEndIsStartOfNextDay() {
-        let range = ReportTimeRange(event: multiDayEvent(), type: .all)
+        let range = ReportTimeRange(event: multiDayEvent(), type: .all, now: Date())
 
         XCTAssertEqual(range.dateInterval.start, day(-10))
         XCTAssertEqual(range.dateInterval.end, day(-7))
     }
 
     func testLastSecondOfLastDayIsInsideAndNextMidnightIsOutside() {
-        let range = ReportTimeRange(event: multiDayEvent(), type: .all)
+        let range = ReportTimeRange(event: multiDayEvent(), type: .all, now: Date())
         let lastSecond = day(-7).addingTimeInterval(-0.5)
 
         XCTAssertTrue(range.dateInterval.containsHalfOpen(lastSecond))
@@ -46,13 +46,13 @@ final class ReportTimeRangeTests: XCTestCase {
     func testExceedsSixtyDaysOnlyAfterSixty() {
         let event = EventModel.mock(startDate: day(-300), endDate: nil, dateType: .permanent)
 
-        var sixty = ReportTimeRange(event: event, type: .custom)
+        var sixty = ReportTimeRange(event: event, type: .custom, now: Date())
         sixty.customStart = day(-59)
         sixty.customEnd = day(0)
         XCTAssertEqual(sixty.dayCount, 60)
         XCTAssertFalse(sixty.exceedsSixtyDays)
 
-        var sixtyOne = ReportTimeRange(event: event, type: .custom)
+        var sixtyOne = ReportTimeRange(event: event, type: .custom, now: Date())
         sixtyOne.customStart = day(-60)
         sixtyOne.customEnd = day(0)
         XCTAssertEqual(sixtyOne.dayCount, 61)

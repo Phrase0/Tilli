@@ -84,7 +84,7 @@ final class ReportWorkbooksTests: XCTestCase {
                             bundles: [setBundle, comboBundle, unsoldBundle],
                             transactions: [t1, t2, t3, t4, t5, t6, t7], voidIndex: TransactionVoidIndex(voids: voids),
                             qrCodes: [QRCodeModel(id: lineId, name: "LINE Pay", sortOrder: 0), QRCodeModel(id: jkoId, name: "街口支付", sortOrder: 1, deletedAt: at(2, 22))],
-                            range: ReportTimeRange(event: event, type: .all))
+                            range: ReportTimeRange(event: event, type: .all, now: Date()))
         context = WorkbookContext(event: event, range: input.range, exportedAt: at(2, 23))
     }
 
@@ -288,7 +288,7 @@ final class ReportWorkbooksTests: XCTestCase {
         permanent.endDate = nil
         let today = calendar.startOfDay(for: Date())
         permanent.startDate = calendar.date(byAdding: .day, value: -300, to: today)!
-        var range = ReportTimeRange(event: permanent, type: .custom)
+        var range = ReportTimeRange(event: permanent, type: .custom, now: Date())
         range.customStart = calendar.date(byAdding: .day, value: -60, to: today)!
         range.customEnd = today
         let longInput = ReportInput(event: permanent, products: input.products, categories: input.categories, bundles: input.bundles, transactions: input.transactions,
@@ -370,7 +370,7 @@ final class ReportWorkbooksTests: XCTestCase {
         for (code, places) in [("JPY", 0), ("USD", 2)] {
             var event = input.event
             event.currency = code
-            let range = ReportTimeRange(event: event, type: .all)
+            let range = ReportTimeRange(event: event, type: .all, now: Date())
             let exported = ReportWorkbooks.sales(
                 ReportInput(event: event, products: input.products, categories: input.categories, bundles: input.bundles, transactions: input.transactions,
                             voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: range),
@@ -390,7 +390,7 @@ final class ReportWorkbooksTests: XCTestCase {
         single.dateType = .single
         single.endDate = single.startDate
         single.title = "場次/一:二\\三"
-        let oneDay = ReportTimeRange(event: single, type: .all)
+        let oneDay = ReportTimeRange(event: single, type: .all, now: Date())
         let name = ReportWorkbooks.products(input, context: WorkbookContext(event: single, range: oneDay, exportedAt: at(2, 23))).fileName
 
         XCTAssertTrue(name.hasSuffix("_場次-一-二-三_\(compact(oneDay.actualStart)).xlsx"), name)

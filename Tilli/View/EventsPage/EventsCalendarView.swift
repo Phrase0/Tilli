@@ -224,7 +224,7 @@ struct CalendarDayCell: View {
                 HStack(spacing: 2) {
                     ForEach(events.prefix(3)) { event in
                         Circle()
-                            .fill(event.status == .ongoing
+                            .fill(event.status(now: Date()) == .ongoing
                                   ? DesignSystem.ColorToken.marketGreen
                                   : DesignSystem.ColorToken.muted)
                             .frame(width: 4, height: 4)

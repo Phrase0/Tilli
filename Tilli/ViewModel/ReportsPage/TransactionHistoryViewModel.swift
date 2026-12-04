@@ -299,15 +299,6 @@ class TransactionHistoryViewModel: ObservableObject {
         let currencyCode = currency ?? event.currency
         return MoneyHelper.format(amount, currencyCode: currencyCode)
     }
-
-    func paymentMethodColor(_ method: PaymentMethod) -> Color {
-        switch method {
-        case .cash:
-            return .pink
-        case .ePayment:
-            return .purple
-        }
-    }
 }
 
 // MARK: - 資料模型

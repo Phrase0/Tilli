@@ -20,7 +20,7 @@ struct ReportsView: View {
     init(event: EventModel, viewModel: ReportsViewModel, showingShareSheet: Binding<Bool>, selectedTransaction: Binding<TransactionModel?>) {
         self.event = event
         self.viewModel = viewModel
-        self._timeRange = State(initialValue: ReportTimeRange(event: event))
+        self._timeRange = State(initialValue: ReportTimeRange(event: event, now: Date()))
         self._showingShareSheet = showingShareSheet
         self._selectedTransaction = selectedTransaction
     }

@@ -20,7 +20,7 @@ struct WorkbookContext {
         self.event = event
         self.range = range
         self.exportedAt = exportedAt
-        self.currency = Currency(rawValue: event.currency) ?? .twd
+        self.currency = event.currencyValue
     }
 }
 

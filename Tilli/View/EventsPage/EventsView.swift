@@ -41,15 +41,15 @@ struct EventsView: View {
     }
 
     private var ongoingEvents: [EventModel] {
-        displayedEvents.filter { $0.status == .ongoing }
+        displayedEvents.filter { $0.status(now: eventsVM.now()) == .ongoing }
     }
 
     private var upcomingEvents: [EventModel] {
-        displayedEvents.filter { $0.status == .upcoming }
+        displayedEvents.filter { $0.status(now: eventsVM.now()) == .upcoming }
     }
 
     private var completedEvents: [EventModel] {
-        displayedEvents.filter { $0.status == .completed }
+        displayedEvents.filter { $0.status(now: eventsVM.now()) == .completed }
     }
 
     var body: some View {

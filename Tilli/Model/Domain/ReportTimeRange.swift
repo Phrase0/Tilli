@@ -13,6 +13,8 @@ struct ReportTimeRange: Equatable {
     var customStart: Date
     var customEnd: Date
     let event: EventModel
+    /// 「今天」的基準時間，由建立者傳入；今日、最近 N 天與無限期場次的結尾都以它計算
+    let now: Date
 
     enum RangeType {
         case all            // 全部（場次完整範圍）
@@ -23,8 +25,9 @@ struct ReportTimeRange: Equatable {
     }
 
     /// 初始化時設定合理的預設值
-    init(event: EventModel, type: RangeType? = nil) {
+    init(event: EventModel, type: RangeType? = nil, now: Date) {
         self.event = event
+        self.now = now
 
         // 根據場次類型設定預設 type
         if let type = type {
@@ -36,7 +39,13 @@ struct ReportTimeRange: Equatable {
 
         // 初始化自訂日期範圍
         self.customStart = event.startDate
-        self.customEnd = event.endDate ?? Date()
+        self.customEnd = event.endDate ?? now
+    }
+
+    /// 比較範圍設定；`now` 只是計算基準，不算範圍本身的差異（重新載入時不會因為時間前進而被當成換了範圍）
+    static func == (lhs: ReportTimeRange, rhs: ReportTimeRange) -> Bool {
+        lhs.type == rhs.type && lhs.customStart == rhs.customStart
+            && lhs.customEnd == rhs.customEnd && lhs.event == rhs.event
     }
 
     // MARK: - 計算屬性
@@ -50,18 +59,18 @@ struct ReportTimeRange: Equatable {
             return calendar.startOfDay(for: event.startDate)
 
         case .today:
-            return calendar.startOfDay(for: Date())
+            return calendar.startOfDay(for: now)
 
         case .recent7:
-            let today = calendar.startOfDay(for: Date())
-            let sevenDaysAgo = calendar.date(byAdding: .day, value: -6, to: today)!
+            let today = calendar.startOfDay(for: now)
+            let sevenDaysAgo = calendar.date(byAdding: .day, value: -6, to: today) ?? today
             // 確保不早於場次開始日期
             let eventStart = calendar.startOfDay(for: event.startDate)
             return max(sevenDaysAgo, eventStart)
 
         case .recent30:
-            let today = calendar.startOfDay(for: Date())
-            let thirtyDaysAgo = calendar.date(byAdding: .day, value: -29, to: today)!
+            let today = calendar.startOfDay(for: now)
+            let thirtyDaysAgo = calendar.date(byAdding: .day, value: -29, to: today) ?? today
             // 確保不早於場次開始日期
             let eventStart = calendar.startOfDay(for: event.startDate)
             return max(thirtyDaysAgo, eventStart)
@@ -74,7 +83,7 @@ struct ReportTimeRange: Equatable {
     /// 實際的結束日期
     var actualEnd: Date {
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
+        let today = calendar.startOfDay(for: now)
 
         switch type {
         case .all:
@@ -100,7 +109,7 @@ struct ReportTimeRange: Equatable {
 
             // 無限期場次限制自訂範圍最多90天
             if event.dateType == .permanent {
-                let maxEnd = calendar.date(byAdding: .day, value: 89, to: actualStart)!
+                let maxEnd = calendar.date(byAdding: .day, value: 89, to: actualStart) ?? actualStart
                 return min(customEndDay, maxEnd, today)
             }
 
@@ -129,7 +138,7 @@ struct ReportTimeRange: Equatable {
     /// 日期區間（用於查詢）。左閉右開：結尾是最後一天的下一天 0 點，要用 `containsHalfOpen` 判斷。
     var dateInterval: DateInterval {
         let calendar = Calendar.current
-        let nextDay = calendar.date(byAdding: .day, value: 1, to: actualEnd)!
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: actualEnd) ?? actualEnd
         // 場次開始日在未來時，結尾不早於開始（空區間）
         return DateInterval(start: actualStart, end: max(nextDay, actualStart))
     }
@@ -184,7 +193,7 @@ struct ReportTimeRange: Equatable {
 
         // 無限期場次：自訂範圍最多90天
         if event.dateType == .permanent {
-            let days = calendar.dateComponents([.day], from: start, to: end).day! + 1
+            let days = (calendar.dateComponents([.day], from: start, to: end).day ?? 0) + 1
             if days > 90 {
                 // 無限期場次的自訂範圍不可超過 90 天
                 return (false, String.localized("timeRangeErrorMaxDays"))

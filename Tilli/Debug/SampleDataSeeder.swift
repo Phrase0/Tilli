@@ -204,7 +204,7 @@ private struct Seeder {
                 let chosenDiscounts = chooseDiscounts(discounts, rng: &rng)
                 let pricing = CartPricing.price(cart: cart, products: productsById, bundles: bundlesById,
                                                 categories: categoryModels, selectedDiscounts: chosenDiscounts,
-                                                currency: Currency(rawValue: currency) ?? .twd)
+                                                currency: eventModel.currencyValue)
                 guard !pricing.bundleRows.isEmpty || !pricing.productRows.isEmpty else { continue }
                 let built = pricing.summaryItems(categoryName: { categoryNames[$0] ?? "" }, timestamp: occurred)
 

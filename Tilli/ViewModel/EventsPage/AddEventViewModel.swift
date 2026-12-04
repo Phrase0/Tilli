@@ -634,7 +634,7 @@ class AddEventViewModel: ObservableObject {
 
     /// `save()` 之後：場次共用中，且這次新增、修改或刪除了折扣。表單關閉後由場次列表負責顯示提醒。
     @Published var showsRepriceReminder = false
-    /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
+    /// 「共用中」紀錄所在的 UserDefaults 與「現在」（改價提醒、新場次預設日期都用它），測試時注入
     var sharedDefaults: UserDefaults = .standard
     var today: () -> Date = { Date() }
 
@@ -657,10 +657,10 @@ class AddEventViewModel: ObservableObject {
     private func buildEventForSave() -> EventModel {
         let baseEvent = editingEvent ?? EventModel(
             title: "",
-            startDate: Date(),
-            endDate: Date(),
+            startDate: today(),
+            endDate: today(),
             dateType: .single,
-            createdAt: Date()
+            createdAt: today()
         )
 
         // 根據場次類型設定 endDate

@@ -191,7 +191,7 @@ struct BundleResultCard: View {
 // MARK: - 類別
 
 enum ReportPalette {
-    static let colors: [Color] = [.blue, .cyan, .purple, .pink, .orange, .teal, .indigo, .mint, .brown, .gray]
+    static let colors: [Color] = DesignSystem.ChartColor.categoryPalette
 
     static func color(at index: Int) -> Color { colors[index % colors.count] }
 }

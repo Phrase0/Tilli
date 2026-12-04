@@ -4,7 +4,7 @@
 //
 //  Created by Peiyun on 2025/7/13.
 //
-import SwiftUI
+import Foundation
 import Foundation
 
 struct SummaryItemModel: Identifiable, Codable, Hashable {

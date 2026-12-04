@@ -76,7 +76,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testEachReportTabExportsItsOwnWorkbook() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
-        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
+        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all, now: Date()))
 
         let expected: [(ReportsTab, String, [String])] = [
             (.transactions, "xlFileTransactions", ["xlSheetSummary", "xlSheetTransactions", "xlSheetLines", "xlSheetNotes"]),
@@ -94,7 +94,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testExportIsNotSharedWhenTheSubTabChangesWhileItIsBeingMade() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
-        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
+        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all, now: Date()))
         vm.selectedTab = .transactions
 
         let export = Task { await vm.prepareExport() }
@@ -109,7 +109,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testPressingExportAgainWhileExportingDoesNothing() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
-        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
+        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all, now: Date()))
 
         let first = Task { await vm.prepareExport() }
         await Task.yield()
@@ -124,7 +124,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testExportUsesTheSelectedTimeRange() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
-        var range = ReportTimeRange(event: dataSource.event, type: .custom)
+        var range = ReportTimeRange(event: dataSource.event, type: .custom, now: Date())
         range.customStart = calendar.date(byAdding: .day, value: -1, to: today)!
         range.customEnd = calendar.date(byAdding: .day, value: -1, to: today)!
         vm.reloadAllData(timeRange: range)
@@ -139,7 +139,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testExportDisabledOnlyWhenTheTabHasNothingToExport() {
         let vm = ReportsViewModel(dataSource: dataSource)
-        var longAgo = ReportTimeRange(event: dataSource.event, type: .custom)
+        var longAgo = ReportTimeRange(event: dataSource.event, type: .custom, now: Date())
         longAgo.customStart = Date(timeIntervalSince1970: 0)
         longAgo.customEnd = Date(timeIntervalSince1970: 1)
         vm.reloadAllData(timeRange: longAgo)
@@ -148,7 +148,7 @@ final class ExportFlowTests: XCTestCase {
             vm.selectedTab = tab
             XCTAssertTrue(vm.isCurrentTabExportDisabled(), "\(tab)")
         }
-        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
+        vm.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all, now: Date()))
         for tab in ReportsTab.allCases {
             vm.selectedTab = tab
             XCTAssertFalse(vm.isCurrentTabExportDisabled(), "\(tab)")

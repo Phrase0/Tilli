@@ -501,6 +501,13 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 4.1 | 清檔集中在 `ExportFileStore` | 只把 `ReportsViewModel` 原本的刪檔（產生期間切換子頁時刪掉舊檔）改呼叫 `ExportFileStore.remove`；**分享完成後不刪檔**，維持原行為 | 原本分享後就沒有刪檔；加上會改行為（暫存檔，系統會自行清理），需要的話另外決定 |
 | 4.1 | Step 3 的 grep 只剩例外 | `Tilli/Service` 沒有任何命中。`Tilli/ViewModel` 剩下的命中都是 `defaults: UserDefaults` 注入參數，只轉交給 `Data/Local`／`Utilities/Identity` 的 helper（測試傳入獨立 suite），VM 內沒有任何 key 字串或 `defaults.set/string/bool/object`：`EventsViewModel`、`ExportEventViewModel`、`ImportFlowViewModel`、`BackupViewModel`、`POSViewModel`、`EPaymentViewModel`、`AddEventViewModel`／`AddNewProductViewModel`／`InventoryViewModel`／`BundleFormViewModel` 的 `sharedDefaults`；`FileManager`、`NSManagedObjectContext` 在 VM 已無命中 | 把注入用的 `UserDefaults` 再包一層型別沒有實際好處；規則寫進 `CONVENTIONS.md` MVVM 規則 6 |
 | 4.1 | — | `AutoBackupTests.testBackupStatusText` 刪除，改由 `AutoBackupSettingsTests.testStatusCombinesSettingsWithICloudAvailability` 涵蓋 | 被測的 `BackupStatus.make` 移到 `AutoBackupSettings` |
+| 4.2 | `EventModel.status` 改函式 | 計算屬性 `status` 改 `status(now: Date)`；`EventsViewModel` 新增 `var now: () -> Date = Date.init`（排序、預設分頁）、`EventsView` 篩選用 `eventsVM.now()`、行事曆圓點傳 `Date()` | Model 不讀時鐘；語意不變 |
+| 4.2 | `ReportTimeRange` 帶 `now` | init 必填 `now: Date` 並存成屬性（今日、最近 N 天、無限期結尾以它計算）；呼叫端（VM／View／測試）傳 `Date()`。因此畫面開著跨日時，範圍以建立當下的日期為準（原本每次計算都讀現在）。自訂 `==` 不比 `now`，重新載入時不會因時間前進被當成換了範圍 | Model 不讀時鐘；若要跨日即時更新，需在 View 另外重建範圍 |
+| 4.2 | `AddEventViewModel`／`AddNewProductViewModel` 不新增 `now` | 兩個 VM 本來就有可注入的 `today: () -> Date`，`buildEventForSave` 與庫存異動的 `Date()` 直接改用它，不另加 `now` | 避免兩個重複的時間注入點；既有測試與 init 呼叫不變 |
+| 4.2 | 顏色 | `EventStatus.color/textColor` 移到 `View/Components/EventStatus+Style.swift`；`ReportPalette` 與 `SalesAnalyticsView.methodColor` 的寫死色改引用 `DesignSystem.ChartColor`（`categoryPalette`、`cashMethod`、`ePaymentMethod`，色值不變）；`TransactionHistoryViewModel.paymentMethodColor`（無人呼叫）刪除 | Model／VM 不碰 SwiftUI Color |
+| 4.2 | `Currency(rawValue:)` 剩下的例外 | `EventModel.currencyValue` 之外，其餘命中輸入都不是 `EventModel`：`MoneyHelper`（幣別代碼字串）、`DiscountCalculator`、`RevenueAllocator`（參數 `currency: String`）、`PriceMismatchFinder`（場次不存在時退回交易的幣別字串）、`AddEventViewModel.currentCurrency`（表單選的代碼）。`SampleDataSeeder` 改用 `eventModel.currencyValue` | 這些位置沒有 `EventModel` 可呼叫 |
+| 4.2 | `import SwiftUI` 剩餘 | `ProductModel`、`UserProfileModel`、`QRCodeModel` 仍 import（持有 `UIImage`），留給 Task 4.3 | 與計畫一致 |
+| 4.2 | 未處理 | `ProductModel`／`QRCodeModel`／`BundleModel` 的 `createdAt: Date = Date()` 預設值仍在 Model；`ReportWorkbooks`／`BackupSnapshot` 的 `= Date()` 預設參數也維持 | 計畫只列 `status` 與 `ReportTimeRange`；改了要動許多 mock 與建立處 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

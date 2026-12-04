@@ -51,7 +51,7 @@ class AddNewProductViewModel: ObservableObject {
     // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）
     /// 存檔成功後：場次共用中，且這次改了既有商品的單價。表單關閉後由上一頁負責顯示提醒。
     @Published var showsRepriceReminder = false
-    /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
+    /// 「共用中」紀錄所在的 UserDefaults 與「現在」（改價提醒、庫存異動時間都用它），測試時注入
     var sharedDefaults: UserDefaults = .standard
     var today: () -> Date = { Date() }
 
@@ -79,13 +79,13 @@ class AddNewProductViewModel: ObservableObject {
     }
 
     var pricePlaceholder: String {
-        let currency = Currency(rawValue: event.currency) ?? .twd
+        let currency = event.currencyValue
         return "\(currency.symbol) 0"
     }
     
     /// 當前幣別
     var currentCurrency: Currency {
-        return Currency(rawValue: event.currency) ?? .twd
+        return event.currencyValue
     }
 
     /// 產品名稱字數上限
@@ -252,7 +252,7 @@ class AddNewProductViewModel: ObservableObject {
         if let product = editingProduct {
             self.name = product.name
             // 使用新的轉換方法，避免精度丟失
-            let currency = Currency(rawValue: event.currency) ?? .twd
+            let currency = event.currencyValue
             self.price = MoneyHelper.toEditableString(product.price, currency: currency)
             self.quantity = String(product.stock)
             self.selectedCategoryID = product.categoryId
@@ -383,7 +383,7 @@ class AddNewProductViewModel: ObservableObject {
                     change: stockDelta,
                     reason: stockChangeReason,
                     customReason: stockChangeReason == .adjustment ? customChangeReason : nil,
-                    timestamp: Date()
+                    timestamp: today()
                 )
                 : nil
             let updateResult = productRepository.updateProduct(
@@ -404,7 +404,7 @@ class AddNewProductViewModel: ObservableObject {
                     change: initialStock,
                     reason: .purchase,
                     customReason: nil,
-                    timestamp: Date()
+                    timestamp: today()
                 )
                 : nil
             guard productRepository.addProduct(

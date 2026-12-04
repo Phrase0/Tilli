@@ -86,7 +86,7 @@ struct SalesAnalyticsView: View {
     }
 
     private func methodColor(_ method: PaymentMethod) -> Color {
-        method == .cash ? .pink : .purple
+        method == .cash ? DesignSystem.ChartColor.cashMethod : DesignSystem.ChartColor.ePaymentMethod
     }
 
     // MARK: - ① 實收金額

@@ -561,7 +561,7 @@ class POSViewModel: ObservableObject {
             bundles: bundlesById,
             categories: categories,
             selectedDiscounts: selectedDiscounts,
-            currency: Currency(rawValue: event.currency) ?? .twd
+            currency: event.currencyValue
         )
     }
 
@@ -584,7 +584,7 @@ class POSViewModel: ObservableObject {
         let afterPercentage = DiscountCalculator.total(
             subtotal: pricing.discountBase,
             discounts: selectedDiscounts.filter { $0.type == .percentage },
-            currency: Currency(rawValue: event.currency) ?? .twd
+            currency: event.currencyValue
         )
         return DiscountCalculator.exceedsSubtotal(amountDiscount, subtotal: afterPercentage)
     }

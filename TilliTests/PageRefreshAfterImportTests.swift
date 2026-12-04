@@ -71,7 +71,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
 
     func testReportsPageShowsTransactionsMergedByImport() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
-        let range = ReportTimeRange(event: dataSource.event)
+        let range = ReportTimeRange(event: dataSource.event, now: Date())
         viewModel.reloadAllData(timeRange: range)
         XCTAssertTrue(viewModel.transactionViewModel.transactions.isEmpty)
 
@@ -99,7 +99,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
     /// 幫手的交易合併進來之後再進報表頁：不靠通知，存檔就算資料變了
     func testReportsPageReloadsWhenSomethingWasSavedSinceLastVisit() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
-        let range = ReportTimeRange(event: dataSource.event)
+        let range = ReportTimeRange(event: dataSource.event, now: Date())
         viewModel.reloadAllData(timeRange: range)
         XCTAssertTrue(viewModel.transactionViewModel.transactions.isEmpty)
 
@@ -112,7 +112,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
     /// 什麼都沒存、範圍也沒變：回到報表頁沿用上次的計算，不重算
     func testReportsPageDoesNotRecomputeWhenNothingChanged() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
-        let range = ReportTimeRange(event: dataSource.event)
+        let range = ReportTimeRange(event: dataSource.event, now: Date())
         try saveHelperTransaction()
         viewModel.reloadAllData(timeRange: range)
         XCTAssertEqual(viewModel.transactionViewModel.transactions.count, 1)
@@ -126,10 +126,10 @@ final class PageRefreshAfterImportTests: XCTestCase {
     func testReportsPageRecomputesWhenTheRangeChanges() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
         try saveHelperTransaction()
-        viewModel.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event))
+        viewModel.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, now: Date()))
         viewModel.transactionViewModel.transactions = []
 
-        viewModel.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .recent7))
+        viewModel.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .recent7, now: Date()))
 
         XCTAssertEqual(viewModel.transactionViewModel.transactions.count, 1)
     }
@@ -137,7 +137,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
     /// 停在別的分頁時匯入，切到該分頁才算，而且用的是匯入後的資料
     func testSwitchingTabAfterImportShowsTheImportedData() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
-        let range = ReportTimeRange(event: dataSource.event)
+        let range = ReportTimeRange(event: dataSource.event, now: Date())
         viewModel.reloadAllData(timeRange: range)
 
         try saveHelperTransaction()

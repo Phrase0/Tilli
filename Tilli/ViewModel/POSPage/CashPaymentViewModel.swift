@@ -29,7 +29,7 @@ class CashPaymentViewModel: ObservableObject {
 
     /// 根據幣別四捨五入後的總額（用於驗證和找零計算）
     private var roundedTotalAmount: Decimal {
-        let currency = Currency(rawValue: event.currency) ?? .twd
+        let currency = event.currencyValue
         let handler = NSDecimalNumberHandler(
             roundingMode: .plain,
             scale: Int16(currency.decimalPlaces),
@@ -55,13 +55,13 @@ class CashPaymentViewModel: ObservableObject {
     }
 
     var currencyPlaceholder: String {
-        let currency = Currency(rawValue: event.currency) ?? .twd
+        let currency = event.currencyValue
         return currency.symbol
     }
 
     /// 當前幣別
     var currentCurrency: Currency {
-        return Currency(rawValue: event.currency) ?? .twd
+        return event.currencyValue
     }
 
     /// 當前幣別是否支持小數點

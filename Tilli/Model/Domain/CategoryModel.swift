@@ -4,7 +4,7 @@
 //
 //  Created by Peiyun on 2025/8/3.
 //
-import SwiftUI
+import Foundation
 
 struct CategoryModel: Identifiable, Codable, Hashable {
     var id: UUID = UUID()

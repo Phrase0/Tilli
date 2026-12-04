@@ -4,7 +4,7 @@
 //
 //  Created by Peiyun on 2025/7/23.
 //
-import SwiftUI
+import Foundation
 
 struct TransactionModel: Identifiable, Codable, Hashable {
     var id = UUID()

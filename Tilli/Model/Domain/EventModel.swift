@@ -5,7 +5,7 @@
 //
 //  Created by Peiyun on 2025/4/23.
 //
-import SwiftUI
+import Foundation
 
 struct EventModel: Identifiable, Codable, Hashable {
     var id = UUID()
@@ -64,12 +64,17 @@ struct EventModel: Identifiable, Codable, Hashable {
     // 計算屬性：場次天數（僅多日場次有值）
     var dayCount: Int? {
         guard dateType == .multi, let end = endDate else { return nil }
-        return Calendar.current.dateComponents([.day], from: startDate, to: end).day! + 1
+        return (Calendar.current.dateComponents([.day], from: startDate, to: end).day ?? 0) + 1
     }
 
-    // 計算屬性：場次狀態
-    var status: EventStatus {
-        let today = Calendar.current.startOfDay(for: Date())
+    /// 場次幣別（`currency` 不是已知代碼時用台幣）
+    var currencyValue: Currency {
+        Currency(rawValue: currency) ?? .twd
+    }
+
+    /// 場次狀態；`now` 由呼叫端傳入（畫面與 ViewModel 傳 `Date()`）
+    func status(now: Date) -> EventStatus {
+        let today = Calendar.current.startOfDay(for: now)
         let start = Calendar.current.startOfDay(for: startDate)
 
         switch dateType {
@@ -114,22 +119,6 @@ enum EventStatus: String, Codable {
     case ongoing
     case completed
     case upcoming
-
-    var color: Color {
-        switch self {
-        case .ongoing: return DesignSystem.ColorToken.marketGreenLight
-        case .completed: return DesignSystem.ColorToken.quietFill
-        case .upcoming: return DesignSystem.ColorToken.quietFill
-        }
-    }
-
-    var textColor: Color {
-        switch self {
-        case .ongoing: return DesignSystem.ColorToken.marketGreen
-        case .completed: return DesignSystem.ColorToken.muted
-        case .upcoming: return DesignSystem.ColorToken.muted
-        }
-    }
 
     var localizedDescription: String {
         switch self {

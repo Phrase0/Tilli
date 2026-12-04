@@ -131,7 +131,7 @@ class InventoryViewModel: ObservableObject {
 
     init(dataSource: EventDataSource) {
         self.dataSource = dataSource
-        self.selectedTimeRange = ReportTimeRange(event: dataSource.event)
+        self.selectedTimeRange = ReportTimeRange(event: dataSource.event, now: Date())
         importObserver = dataSource.didReloadAfterImport.sink { [weak self] in
             self?.applySnapshot()
         }

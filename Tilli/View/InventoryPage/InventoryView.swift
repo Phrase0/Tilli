@@ -52,7 +52,7 @@ struct InventoryView: View {
         self.viewModel = viewModel
         self._showShareSheet = showShareSheet
         self._formTarget = formTarget
-        self._timeRange = State(initialValue: ReportTimeRange(event: event))
+        self._timeRange = State(initialValue: ReportTimeRange(event: event, now: Date()))
     }
 
     var body: some View {

@@ -200,7 +200,7 @@ final class ProductPerformanceViewModelTests: XCTestCase {
         XCTAssertTrue(vm.hasSalesInRange)
         XCTAssertFalse(vm.isExportDisabled)
 
-        var longAgo = ReportTimeRange(event: vm.event, type: .custom)
+        var longAgo = ReportTimeRange(event: vm.event, type: .custom, now: Date())
         longAgo.customStart = Date(timeIntervalSince1970: 0)
         longAgo.customEnd = Date(timeIntervalSince1970: 1)
         vm.loadData(timeRange: longAgo)

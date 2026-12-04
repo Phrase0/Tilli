@@ -105,7 +105,7 @@ final class ReportCalculatorTests: XCTestCase {
             voidIndex: TransactionVoidIndex(voids: voids),
             qrCodes: [QRCodeModel(id: lineId, name: "LINE Pay", sortOrder: 0),
                       QRCodeModel(id: jkoId, name: "街口支付", sortOrder: 1, deletedAt: at(2, 22))],
-            range: ReportTimeRange(event: event, type: .all)
+            range: ReportTimeRange(event: event, type: .all, now: Date())
         )
     }
 

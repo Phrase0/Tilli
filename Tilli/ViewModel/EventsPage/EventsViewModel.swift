@@ -45,6 +45,8 @@ class EventsViewModel: ObservableObject {
     private var transactionDataManager: TransactionRepository?
     private var productRepository: ProductRepository?
     private let defaults: UserDefaults
+    /// 場次狀態用的「現在」，測試時注入
+    var now: () -> Date = Date.init
 
     /// 匯入寫入後重新載入：匯入畫面蓋在場次頁上時不會觸發 onAppear（跟著這個物件釋放而取消）
     private var localDataObserver: AnyCancellable?
@@ -93,7 +95,7 @@ class EventsViewModel: ObservableObject {
             .map { !$0.fetchProducts(forEventId: event.id).isEmpty } ?? false
         guard hasProducts else { return .inventory }
 
-        switch event.status {
+        switch event.status(now: now()) {
         case .upcoming:  return .inventory
         case .ongoing:   return .pos
         case .completed: return .reports
@@ -111,8 +113,9 @@ class EventsViewModel: ObservableObject {
     func sortedFilteredEvents(by keyword: String, from events: [EventModel]) -> [EventModel] {
         let filtered = filteredEvents(by: keyword, from: events)
 
+        let now = now()
         return filtered.sorted {
-            switch ($0.status, $1.status) {
+            switch ($0.status(now: now), $1.status(now: now)) {
             case (.ongoing, _): return true
             case (_, .ongoing): return false
             case (.upcoming, .completed): return true

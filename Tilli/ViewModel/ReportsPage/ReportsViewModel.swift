@@ -116,7 +116,7 @@ class ReportsViewModel: ObservableObject {
         isExporting = true
         defer { isExporting = false }
 
-        let range = currentTimeRange ?? ReportTimeRange(event: dataSource.event, type: .all)
+        let range = currentTimeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: Date())
         let input = ReportInput(
             event: dataSource.event,
             products: dataSource.products,

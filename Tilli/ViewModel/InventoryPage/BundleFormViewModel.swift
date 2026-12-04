@@ -54,7 +54,7 @@ final class BundleFormViewModel: ObservableObject {
         self.bundleId = editing?.id ?? UUID()
         self.createdAt = editing?.createdAt ?? Date()
 
-        let currency = Currency(rawValue: event.currency) ?? .twd
+        let currency = event.currencyValue
         self.name = editing?.name ?? ""
         self.priceText = editing.map { MoneyHelper.toEditableString($0.price, currency: currency) } ?? ""
         if case .chooseAny(let n) = editing?.mode {
@@ -70,7 +70,7 @@ final class BundleFormViewModel: ObservableObject {
 
     // MARK: - 顯示
 
-    var currency: Currency { Currency(rawValue: event.currency) ?? .twd }
+    var currency: Currency { event.currencyValue }
 
     var supportsDecimal: Bool { currency.decimalPlaces > 0 }
 
