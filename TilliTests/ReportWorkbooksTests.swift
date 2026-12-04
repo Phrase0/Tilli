@@ -295,7 +295,7 @@ final class ReportWorkbooksTests: XCTestCase {
                                     voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: range)
         let exported = ReportWorkbooks.sales(longInput, context: WorkbookContext(event: permanent, range: range, exportedAt: at(2, 23)))
 
-        XCTAssertTrue(range.exceedsSixtyDays)
+        XCTAssertTrue(range.exceedsSixtyDays(now: Date()))
         XCTAssertEqual(exported.workbook.sheets.map(\.name).filter { $0 == String.localized("xlSheetMonthly") }.count, 1)
     }
 
@@ -393,7 +393,7 @@ final class ReportWorkbooksTests: XCTestCase {
         let oneDay = ReportTimeRange(event: single, type: .all, now: Date())
         let name = ReportWorkbooks.products(input, context: WorkbookContext(event: single, range: oneDay, exportedAt: at(2, 23))).fileName
 
-        XCTAssertTrue(name.hasSuffix("_場次-一-二-三_\(compact(oneDay.actualStart)).xlsx"), name)
+        XCTAssertTrue(name.hasSuffix("_場次-一-二-三_\(compact(oneDay.actualStart(now: Date()))).xlsx"), name)
         XCTAssertFalse(name.contains("/"))
     }
 

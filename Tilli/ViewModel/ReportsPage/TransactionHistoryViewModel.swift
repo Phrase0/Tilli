@@ -31,6 +31,8 @@ class TransactionHistoryViewModel: ObservableObject {
 
     /// 場次工作區的共用資料源
     private let dataSource: EventDataSource
+    /// 範圍的「今天」基準，測試時注入
+    var now: () -> Date = Date.init
 
     var event: EventModel { dataSource.event }
 
@@ -226,7 +228,7 @@ class TransactionHistoryViewModel: ObservableObject {
     /// 載入交易資料（支援時間範圍）
     func loadData(timeRange: ReportTimeRange? = nil) {
         // 共用資料源，切換 timeRange 只在記憶體篩選，不查 DB
-        transactions = dataSource.allTransactions(in: timeRange?.dateInterval)
+        transactions = dataSource.allTransactions(in: timeRange?.dateInterval(now: now()))
 
         // 按日分組交易
         groupTransactionsByDate()

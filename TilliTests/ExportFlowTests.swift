@@ -133,8 +133,8 @@ final class ExportFlowTests: XCTestCase {
         let file = try await exportedFile(of: vm)
         let summary = file.reader.cells(sheet: 0)
 
-        XCTAssertEqual(summary["B3"]?.text, DateFormatter.standardDate.string(from: range.actualStart), "選單日就只寫一個日期")
-        XCTAssertTrue(file.url.lastPathComponent.hasSuffix("_\(compact(range.actualStart)).xlsx"), file.url.lastPathComponent)
+        XCTAssertEqual(summary["B3"]?.text, DateFormatter.standardDate.string(from: range.actualStart(now: Date())), "選單日就只寫一個日期")
+        XCTAssertTrue(file.url.lastPathComponent.hasSuffix("_\(compact(range.actualStart(now: Date()))).xlsx"), file.url.lastPathComponent)
     }
 
     func testExportDisabledOnlyWhenTheTabHasNothingToExport() {

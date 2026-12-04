@@ -19,6 +19,8 @@ class ReportsViewModel: ObservableObject {
 
     /// 場次工作區的共用資料源
     private let dataSource: EventDataSource
+    /// 範圍的「今天」基準，測試時注入
+    var now: () -> Date = Date.init
     /// 目前選的時間範圍：匯入後停在報表頁時用它重算
     private var currentTimeRange: ReportTimeRange?
     /// 匯入後資料源重新載入時，停在報表頁也重算（跟著這個物件釋放而取消）
@@ -62,7 +64,7 @@ class ReportsViewModel: ObservableObject {
     func reloadAllData(timeRange: ReportTimeRange) {
         dataSource.reloadIfNeeded()
         // 比實際的起訖日而不是範圍設定：「今日」「最近 30 天」App 開著過夜後起訖日會變
-        if dataSource.dataVersion != loadedDataVersion || timeRange != currentTimeRange || timeRange.dateInterval != loadedInterval {
+        if dataSource.dataVersion != loadedDataVersion || timeRange != currentTimeRange || timeRange.dateInterval(now: now()) != loadedInterval {
             loadAllData(timeRange: timeRange)
         } else {
             loadSelectedTabIfNeeded()
@@ -76,7 +78,7 @@ class ReportsViewModel: ObservableObject {
     func loadAllData(timeRange: ReportTimeRange) {
         currentTimeRange = timeRange
         loadedDataVersion = dataSource.dataVersion
-        loadedInterval = timeRange.dateInterval
+        loadedInterval = timeRange.dateInterval(now: now())
         loadedTabs = []
         loadSelectedTabIfNeeded()
         objectWillChange.send()
@@ -116,18 +118,20 @@ class ReportsViewModel: ObservableObject {
         isExporting = true
         defer { isExporting = false }
 
-        let range = currentTimeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: Date())
+        let now = now()
+        let range = currentTimeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: now)
         let input = ReportInput(
             event: dataSource.event,
             products: dataSource.products,
             categories: dataSource.categories,
             bundles: dataSource.bundles,
-            transactions: dataSource.allTransactions(in: range.dateInterval),
+            transactions: dataSource.allTransactions(in: range.dateInterval(now: now)),
             voidIndex: dataSource.voidIndex,
             qrCodes: dataSource.qrCodes,
-            range: range
+            range: range,
+            now: now
         )
-        let context = WorkbookContext(event: dataSource.event, range: range)
+        let context = WorkbookContext(event: dataSource.event, range: range, exportedAt: now)
         let tab = selectedTab
         let url = try? await Task.detached(priority: .userInitiated) { () -> URL in
             let exported: ExportedWorkbook

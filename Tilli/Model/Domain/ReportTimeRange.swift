@@ -13,8 +13,6 @@ struct ReportTimeRange: Equatable {
     var customStart: Date
     var customEnd: Date
     let event: EventModel
-    /// 「今天」的基準時間，由建立者傳入；今日、最近 N 天與無限期場次的結尾都以它計算
-    let now: Date
 
     enum RangeType {
         case all            // 全部（場次完整範圍）
@@ -24,10 +22,9 @@ struct ReportTimeRange: Equatable {
         case custom         // 自訂
     }
 
-    /// 初始化時設定合理的預設值
+    /// 初始化時設定合理的預設值；`now` 只用來決定自訂範圍結束日的初始值（無限期場次沒有結束日時）
     init(event: EventModel, type: RangeType? = nil, now: Date) {
         self.event = event
-        self.now = now
 
         // 根據場次類型設定預設 type
         if let type = type {
@@ -42,16 +39,10 @@ struct ReportTimeRange: Equatable {
         self.customEnd = event.endDate ?? now
     }
 
-    /// 比較範圍設定；`now` 只是計算基準，不算範圍本身的差異（重新載入時不會因為時間前進而被當成換了範圍）
-    static func == (lhs: ReportTimeRange, rhs: ReportTimeRange) -> Bool {
-        lhs.type == rhs.type && lhs.customStart == rhs.customStart
-            && lhs.customEnd == rhs.customEnd && lhs.event == rhs.event
-    }
-
     // MARK: - 計算屬性
 
     /// 實際的開始日期
-    var actualStart: Date {
+    func actualStart(now: Date) -> Date {
         let calendar = Calendar.current
 
         switch type {
@@ -81,7 +72,7 @@ struct ReportTimeRange: Equatable {
     }
 
     /// 實際的結束日期
-    var actualEnd: Date {
+    func actualEnd(now: Date) -> Date {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
 
@@ -109,7 +100,7 @@ struct ReportTimeRange: Equatable {
 
             // 無限期場次限制自訂範圍最多90天
             if event.dateType == .permanent {
-                let maxEnd = calendar.date(byAdding: .day, value: 89, to: actualStart) ?? actualStart
+                let maxEnd = calendar.date(byAdding: .day, value: 89, to: actualStart(now: now)) ?? actualStart(now: now)
                 return min(customEndDay, maxEnd, today)
             }
 
@@ -124,35 +115,35 @@ struct ReportTimeRange: Equatable {
     }
 
     /// 天數（包含起始和結束日）
-    var dayCount: Int {
+    func dayCount(now: Date) -> Int {
         let calendar = Calendar.current
-        let days = calendar.dateComponents([.day], from: actualStart, to: actualEnd).day ?? 0
+        let days = calendar.dateComponents([.day], from: actualStart(now: now), to: actualEnd(now: now)).day ?? 0
         return days + 1
     }
 
     /// 範圍天數超過 60 天（約兩個月）：畫面的每日／每月切換與 Excel 的「每月彙總」分頁都用這個判斷
-    var exceedsSixtyDays: Bool {
-        dayCount > 60
+    func exceedsSixtyDays(now: Date) -> Bool {
+        dayCount(now: now) > 60
     }
 
     /// 日期區間（用於查詢）。左閉右開：結尾是最後一天的下一天 0 點，要用 `containsHalfOpen` 判斷。
-    var dateInterval: DateInterval {
+    func dateInterval(now: Date) -> DateInterval {
         let calendar = Calendar.current
-        let nextDay = calendar.date(byAdding: .day, value: 1, to: actualEnd) ?? actualEnd
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: actualEnd(now: now)) ?? actualEnd(now: now)
         // 場次開始日在未來時，結尾不早於開始（空區間）
-        return DateInterval(start: actualStart, end: max(nextDay, actualStart))
+        return DateInterval(start: actualStart(now: now), end: max(nextDay, actualStart(now: now)))
     }
 
     /// 顯示用的日期範圍文字
-    var displayText: String {
+    func displayText(now: Date) -> String {
         switch type {
         case .all:
             if event.dateType == .permanent {
                 // yyyy/MM/dd 至今
-                return String.localized("timeRangeDisplayPermanentAll \(DateFormatter.standardDate.string(from: actualStart))")
+                return String.localized("timeRangeDisplayPermanentAll \(DateFormatter.standardDate.string(from: actualStart(now: now)))")
             } else {
                 // yyyy/MM/dd - yyyy/MM/dd
-                return String.localized("timeRangeDisplayDateRange \(DateFormatter.standardDate.string(from: actualStart)) \(DateFormatter.standardDate.string(from: actualEnd))")
+                return String.localized("timeRangeDisplayDateRange \(DateFormatter.standardDate.string(from: actualStart(now: now))) \(DateFormatter.standardDate.string(from: actualEnd(now: now)))")
             }
 
         case .today:
@@ -169,7 +160,7 @@ struct ReportTimeRange: Equatable {
 
         case .custom:
             // yyyy/MM/dd - yyyy/MM/dd
-            return String.localized("timeRangeDisplayDateRange \(DateFormatter.standardDate.string(from: actualStart)) \(DateFormatter.standardDate.string(from: actualEnd))")
+            return String.localized("timeRangeDisplayDateRange \(DateFormatter.standardDate.string(from: actualStart(now: now))) \(DateFormatter.standardDate.string(from: actualEnd(now: now)))")
         }
     }
 

@@ -387,7 +387,7 @@ struct SalesAnalyticsView: View {
                         .font(DesignSystem.Typography.title2)
                     HStack(spacing: 0) {
                         Text("\(money(peak.amount))・\(String.localized("salesCountUnit \(peak.count)"))")
-                        if let days = viewModel.currentTimeRange?.dayCount, days > 1 {
+                        if let days = viewModel.currentTimeRange?.dayCount(now: viewModel.now()), days > 1 {
                             Text("salesPeakDaysTotal \(days)")
                         }
                     }

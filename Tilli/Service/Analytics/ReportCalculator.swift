@@ -31,7 +31,7 @@ enum ReportCalculator {
             voidAmount: sumAmount(voids),
             payments: paymentRows(valid, qrCodes: input.qrCodes),
             daily: daily,
-            dailySeries: dailySeries(valid, range: input.range),
+            dailySeries: dailySeries(valid, range: input.range, now: input.now),
             monthly: monthlyRows(daily),
             hourly: hourly,
             peakHour: peak(of: hourly),
@@ -112,11 +112,12 @@ enum ReportCalculator {
         }
     }
 
-    private static func dailySeries(_ valid: [TransactionModel], range: ReportTimeRange) -> [DayPoint] {
+    private static func dailySeries(_ valid: [TransactionModel], range: ReportTimeRange, now: Date) -> [DayPoint] {
         let byDay = Dictionary(grouping: valid) { calendar.startOfDay(for: $0.displayDate) }
         var points: [DayPoint] = []
-        var day = range.actualStart
-        while day <= range.actualEnd {
+        var day = range.actualStart(now: now)
+        let last = range.actualEnd(now: now)
+        while day <= last {
             let list = byDay[day] ?? []
             points.append(DayPoint(date: day, net: sumAmount(list), count: list.count))
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }

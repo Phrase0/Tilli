@@ -24,6 +24,8 @@ struct ReportInput {
     let voidIndex: TransactionVoidIndex
     let qrCodes: [QRCodeModel]
     let range: ReportTimeRange
+    /// 範圍的「今天」基準；VM 載入時傳入現在時間
+    var now: Date = Date()
 }
 
 // MARK: - 銷售分析

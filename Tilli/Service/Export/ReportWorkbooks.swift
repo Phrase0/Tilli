@@ -276,7 +276,7 @@ enum ReportWorkbooks {
                 amount("xlNetAmount", context), count("xlVoidCount"), amount("xlVoidAmount", context)
             ], rows: dailyRows)
         ]
-        if context.range.exceedsSixtyDays {
+        if context.range.exceedsSixtyDays(now: context.exportedAt) {
             sheets.append(XLSXSheet(name: t("xlSheetMonthly"), columns: [
                 text("xlMonth"), count("xlCount"), amount("xlCash", context), amount("xlEPayment", context),
                 amount("xlNetAmount", context), count("xlVoidCount"), amount("xlVoidAmount", context)
@@ -302,7 +302,7 @@ enum ReportWorkbooks {
                           context: WorkbookContext) -> ExportedWorkbook {
         let categoryNames = Dictionary(categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let categoryOrder = Dictionary(categories.map { ($0.id, $0.sortOrder) }, uniquingKeysWith: { first, _ in first })
-        let interval = context.range.dateInterval
+        let interval = context.range.dateInterval(now: context.exportedAt)
         let ordered = items.sorted { lhs, rhs in
             let l = categoryOrder[lhs.product.categoryId] ?? .max, r = categoryOrder[rhs.product.categoryId] ?? .max
             if l != r { return l < r }
@@ -413,7 +413,7 @@ enum ReportWorkbooks {
     private static func summarySheet(_ context: WorkbookContext, extra: [(String, XLSXCell)], decimals: Int) -> XLSXSheet {
         var rows: [XLSXRow] = [
             XLSXRow(cells: [.text(t("xlEvent")), .text(context.event.title)]),
-            XLSXRow(cells: [.text(t("xlRange")), .text(rangeText(context.range))]),
+            XLSXRow(cells: [.text(t("xlRange")), .text(rangeText(context.range, now: context.exportedAt))]),
             XLSXRow(cells: [.text(t("xlExportedAt")), .dateTime(context.exportedAt)]),
             XLSXRow(cells: [.text(t("xlCurrency")), .text(context.currency.rawValue)])
         ]
@@ -434,10 +434,10 @@ enum ReportWorkbooks {
 
     // MARK: 範圍與檔名
 
-    private static func rangeText(_ range: ReportTimeRange) -> String {
-        let start = DateFormatter.standardDate.string(from: range.actualStart)
-        let end = DateFormatter.standardDate.string(from: range.actualEnd)
-        return range.dayCount > 1 ? "\(start) - \(end)" : start
+    private static func rangeText(_ range: ReportTimeRange, now: Date) -> String {
+        let start = DateFormatter.standardDate.string(from: range.actualStart(now: now))
+        let end = DateFormatter.standardDate.string(from: range.actualEnd(now: now))
+        return range.dayCount(now: now) > 1 ? "\(start) - \(end)" : start
     }
 
     private static let compactDate: DateFormatter = {
@@ -449,9 +449,9 @@ enum ReportWorkbooks {
 
     /// `<標籤>_<場次>_<起>_<迄>.xlsx`；單日只寫一個日期
     private static func fileName(label: String, _ context: WorkbookContext) -> String {
-        let start = compactDate.string(from: context.range.actualStart)
-        let end = compactDate.string(from: context.range.actualEnd)
-        let dates = context.range.dayCount > 1 ? "\(start)_\(end)" : start
+        let start = compactDate.string(from: context.range.actualStart(now: context.exportedAt))
+        let end = compactDate.string(from: context.range.actualEnd(now: context.exportedAt))
+        let dates = context.range.dayCount(now: context.exportedAt) > 1 ? "\(start)_\(end)" : start
         return XLSXWriter.sanitizedFileName("\(label)_\(context.event.title)_\(dates).xlsx")
     }
 }

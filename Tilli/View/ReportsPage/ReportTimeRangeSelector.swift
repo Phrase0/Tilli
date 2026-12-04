@@ -29,14 +29,14 @@ struct ReportTimeRangeSelector: View {
                     .font(DesignSystem.Typography.caption)
 
                 // 統計範圍：
-                Text("timeRangeStatsLabel \(selectedRange.displayText)")
+                Text("timeRangeStatsLabel \(selectedRange.displayText(now: Date()))")
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
 
                 Spacer()
 
                 // 共 N 天
-                Text("timeRangeDayCount \(selectedRange.dayCount)")
+                Text("timeRangeDayCount \(selectedRange.dayCount(now: Date()))")
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
             }

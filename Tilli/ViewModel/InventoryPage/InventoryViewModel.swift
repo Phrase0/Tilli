@@ -180,7 +180,7 @@ class InventoryViewModel: ObservableObject {
 
     /// 篩選異動紀錄（根據時間範圍）
     func filteredChanges(for item: InventoryProductItem) -> [InventoryChangeModel] {
-        let dateInterval = selectedTimeRange.dateInterval
+        let dateInterval = selectedTimeRange.dateInterval(now: today())
         return item.changes.filter { change in
             dateInterval.containsHalfOpen(change.timestamp)
         }.sorted { $0.timestamp > $1.timestamp }
@@ -217,7 +217,7 @@ class InventoryViewModel: ObservableObject {
         let items = inventoryItems
         let categories = dataSource.categories
         let voidIndex = dataSource.voidIndex
-        let context = WorkbookContext(event: event, range: selectedTimeRange)
+        let context = WorkbookContext(event: event, range: selectedTimeRange, exportedAt: today())
         let url = try? await Task.detached(priority: .userInitiated) { () -> URL in
             let exported = ReportWorkbooks.inventory(items: items, categories: categories, voidIndex: voidIndex, context: context)
             return try ExportFileStore.writeTemporary(XLSXWriter.data(for: exported.workbook), fileName: exported.fileName)

@@ -20,6 +20,8 @@ final class ProductPerformanceViewModel: ObservableObject {
 
     /// 場次工作區的共用資料源
     private let dataSource: EventDataSource
+    /// 範圍的「今天」基準，測試時注入
+    var now: () -> Date = Date.init
     private(set) var currentTimeRange: ReportTimeRange?
 
     var event: EventModel { dataSource.event }
@@ -32,17 +34,19 @@ final class ProductPerformanceViewModel: ObservableObject {
 
     /// 重新計算。沒傳範圍時用「全部」。
     func loadData(timeRange: ReportTimeRange? = nil) {
-        let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: Date())
+        let now = now()
+        let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: now)
         currentTimeRange = range
         report = ReportCalculator.products(ReportInput(
             event: dataSource.event,
             products: dataSource.products,
             categories: dataSource.categories,
             bundles: dataSource.bundles,
-            transactions: dataSource.allTransactions(in: range.dateInterval),
+            transactions: dataSource.allTransactions(in: range.dateInterval(now: now)),
             voidIndex: dataSource.voidIndex,
             qrCodes: dataSource.qrCodes,
-            range: range
+            range: range,
+            now: now
         ))
     }
 

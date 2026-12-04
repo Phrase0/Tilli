@@ -35,6 +35,8 @@ final class SalesAnalyticsViewModel: ObservableObject {
     /// 場次工作區的共用資料源
     private let dataSource: EventDataSource
     private(set) var currentTimeRange: ReportTimeRange?
+    /// 範圍的「今天」基準，測試時注入
+    var now: () -> Date = Date.init
 
     var event: EventModel { dataSource.event }
 
@@ -46,7 +48,8 @@ final class SalesAnalyticsViewModel: ObservableObject {
 
     /// 重新計算。時間範圍和上次不同就清掉長條與日期的選取。沒傳範圍時用「全部」。
     func loadData(timeRange: ReportTimeRange? = nil) {
-        let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: Date())
+        let now = now()
+        let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: now)
         if range != currentTimeRange {
             selectedHour = nil
             selectedDay = nil
@@ -57,10 +60,11 @@ final class SalesAnalyticsViewModel: ObservableObject {
             products: dataSource.products,
             categories: dataSource.categories,
             bundles: dataSource.bundles,
-            transactions: dataSource.allTransactions(in: range.dateInterval),
+            transactions: dataSource.allTransactions(in: range.dateInterval(now: now)),
             voidIndex: dataSource.voidIndex,
             qrCodes: dataSource.qrCodes,
-            range: range
+            range: range,
+            now: now
         ))
     }
 
@@ -68,12 +72,12 @@ final class SalesAnalyticsViewModel: ObservableObject {
 
     /// 多日、永久場次且範圍超過一天才有每日營收
     var showsDailyRevenue: Bool {
-        event.dateType != .single && (currentTimeRange?.dayCount ?? 1) > 1
+        event.dateType != .single && (currentTimeRange?.dayCount(now: now()) ?? 1) > 1
     }
 
     /// 範圍超過 60 天才有每日／每月切換
     var showsMonthToggle: Bool {
-        currentTimeRange?.exceedsSixtyDays == true
+        currentTimeRange?.exceedsSixtyDays(now: now()) == true
     }
 
     var isMonthly: Bool {
