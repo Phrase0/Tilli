@@ -66,7 +66,7 @@ class AddNewProductViewModel: ObservableObject {
     
 
     /// 交易索引（建立一次，之後都是 Set.contains）
-    private var transactionIndex: TransactionIndex = .empty
+    @Published private(set) var transactionIndex: TransactionIndex = .empty
     
     // MARK: - 計算屬性
     var sortedCategories: [CategoryModel] {

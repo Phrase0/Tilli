@@ -49,10 +49,10 @@ class AddEventViewModel: ObservableObject {
     private var bundleRepository: BundleRepository?
 
     /// 交易索引（建立一次，之後都是 Set.contains）
-    private var transactionIndex: TransactionIndex = .empty
+    @Published private(set) var transactionIndex: TransactionIndex = .empty
 
     /// 底下還有賣過的商品（含已下架）的類別：只能停用、不能刪。表單開啟時算一次
-    private var categoriesWithSoldProducts: Set<UUID> = []
+    @Published private(set) var categoriesWithSoldProducts: Set<UUID> = []
 
     // 判斷是否有交易記錄（用於決定是否可編輯幣別）
     var isEditingWithTransaction: Bool {
@@ -149,7 +149,7 @@ class AddEventViewModel: ObservableObject {
     private(set) var loadCount = 0
 
     /// 場次已有交易的日期範圍（最早、最晚的 displayDate）；`load()` 算一次，驗證日期只讀它
-    private(set) var transactionDateRange: ClosedRange<Date>?
+    @Published private(set) var transactionDateRange: ClosedRange<Date>?
 
     /// 設定 Repository 並載入一次；已經載入過就不重做（View 的 `onAppear` 可能重複觸發）
     func updateDataManagers(transactionDataManager: TransactionRepository, productRepository: ProductRepository,
@@ -157,6 +157,7 @@ class AddEventViewModel: ObservableObject {
         self.transactionDataManager = transactionDataManager
         self.productRepository = productRepository
         self.bundleRepository = bundleRepository
+        // 已載入過：不重查；要重新讀取請呼叫 `load()`
         guard loadCount == 0 else { return }
         load()
     }

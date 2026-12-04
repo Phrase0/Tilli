@@ -117,4 +117,24 @@ final class AddFormLoadTests: XCTestCase {
         XCTAssertEqual(viewModel.transactionDateRange, later...later)
         XCTAssertNotNil(viewModel.dateViolation, "交易晚於場次日期：單日場次不能把日期改到交易之前")
     }
+
+    func testLoadPublishesChangesSoTheViewRedraws() {
+        let viewModel = AddEventViewModel(eventToEdit: event)
+        var fired = 0
+        let cancellable = viewModel.objectWillChange.sink { fired += 1 }
+
+        viewModel.updateDataManagers(transactionDataManager: TransactionRepository(container: container),
+                                     productRepository: ProductRepository(container: container),
+                                     bundleRepository: BundleRepository(container: container))
+
+        XCTAssertGreaterThan(fired, 0)
+        cancellable.cancel()
+
+        let productViewModel = AddNewProductViewModel(event: event, categories: [])
+        var productFired = 0
+        let productCancellable = productViewModel.objectWillChange.sink { productFired += 1 }
+        productViewModel.updateDataManagers(transactionDataManager: TransactionRepository(container: container))
+        XCTAssertGreaterThan(productFired, 0)
+        productCancellable.cancel()
+    }
 }
