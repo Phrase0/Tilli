@@ -43,6 +43,49 @@ enum InventorySectionID: Hashable {
     case category(UUID)
 }
 
+/// 管理商品頁的提醒視窗；`InventoryView` 依它產生 `Alert`
+enum InventoryAlertKind: Identifiable {
+    /// 確認重新上架商品
+    case confirmRestore(productId: UUID)
+    /// 確認下架商品
+    case confirmDisable(productId: UUID)
+    /// 確認刪除商品；`title` 為 nil 時用預設的「確認刪除」
+    case confirmDelete(productId: UUID, title: String?, message: String)
+    /// 一般提醒（按鈕動作的結果，例如儲存失敗）
+    case reminder(String)
+
+    var id: String {
+        switch self {
+        case .confirmRestore(let id): return "restore-\(id)"
+        case .confirmDisable(let id): return "disable-\(id)"
+        case .confirmDelete(let id, _, _): return "delete-\(id)"
+        case .reminder(let message): return "reminder-\(message)"
+        }
+    }
+
+    /// 確認視窗針對的商品；一般提醒為 nil
+    var productId: UUID? {
+        switch self {
+        case .confirmRestore(let id), .confirmDisable(let id), .confirmDelete(let id, _, _): return id
+        case .reminder: return nil
+        }
+    }
+
+    /// 刪除確認的自訂標題
+    var title: String? {
+        if case .confirmDelete(_, let title, _) = self { return title }
+        return nil
+    }
+
+    /// 刪除確認或一般提醒的內文
+    var message: String? {
+        switch self {
+        case .confirmDelete(_, _, let message), .reminder(let message): return message
+        case .confirmRestore, .confirmDisable: return nil
+        }
+    }
+}
+
 @MainActor
 class InventoryViewModel: ObservableObject {
     // MARK: - Published Properties
@@ -61,14 +104,12 @@ class InventoryViewModel: ObservableObject {
     @Published var currentShareItems: [Any] = []
 
     // MARK: - Product Management Properties
-    @Published var showAlert = false
-    @Published var alertMessage = ""
-    /// 刪除確認視窗的標題；nil 用預設的「確認刪除」
-    @Published var alertTitle: String?
+    /// 目前顯示的提醒視窗；關閉時 View 設回 nil
+    @Published var alert: InventoryAlertKind?
     /// 確認視窗按鈕動作產生的結果訊息，等確認視窗關閉（`alertDidDismiss`）後才顯示。
-    /// SwiftUI 關閉 alert 時會把 `showAlert` 設回 false，在按鈕動作裡直接設 true 會被蓋掉。
+    /// SwiftUI 關閉 alert 時會把 `alert` 設回 nil，在按鈕動作裡直接設定會被蓋掉。
     private(set) var pendingResultMessage: String?
-    // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）
+    // MARK: - 共用中場次的改價提醒（規則見 `RepriceReminder`）
     /// 工作區的「要重新傳給對方嗎」提醒是否顯示
     @Published var showsRepriceReminder = false
     /// 有改價但提醒還沒顯示：表單關閉、確認視窗關閉之後才顯示，避免被 SwiftUI 吞掉
@@ -76,10 +117,6 @@ class InventoryViewModel: ObservableObject {
     /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
     var sharedDefaults: UserDefaults = .standard
     var today: () -> Date = { Date() }
-
-    @Published var productPendingDeletion: UUID?
-    @Published var productPendingRestore: UUID?
-    @Published var isDisableAction = false
 
     // MARK: - Dependencies
     /// 場次工作區的共用資料源
@@ -268,7 +305,9 @@ class InventoryViewModel: ObservableObject {
 
     /// 場次共用中時，刪除套餐也會改變收款金額
     func noteBundleDeleted() {
-        if SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults) {
+        if RepriceReminder.isNeededAfterDeletingBundle(
+            eventIsShared: SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
+        ) {
             repriceReminderPending = true
         }
     }
@@ -289,9 +328,8 @@ class InventoryViewModel: ObservableObject {
             return
         }
         pendingResultMessage = nil
-        alertMessage = message
         DispatchQueue.main.async { [weak self] in
-            self?.showAlert = true
+            self?.alert = .reminder(message)
         }
     }
 
@@ -327,125 +365,46 @@ class InventoryViewModel: ObservableObject {
 
     /// 處理下架操作
     func handleDisableAction(for productId: UUID) {
-        alertTitle = nil
-        productPendingDeletion = productId
-        isDisableAction = true
-        showAlert = true
+        alert = .confirmDisable(productId: productId)
     }
 
     /// 處理刪除操作：被套餐／組合使用時，確認視窗先列出影響
     func handleDeleteAction(for productId: UUID) {
         let impact = deletionImpact(for: productId)
         if impact.isEmpty {
-            alertTitle = nil
             // 確定要刪除此產品嗎？
-            alertMessage = String.localized("productDetailConfirmDelete")
+            alert = .confirmDelete(productId: productId, title: nil,
+                                   message: String.localized("productDetailConfirmDelete"))
         } else {
             let name = dataSource.products.first { $0.id == productId }?.name ?? ""
-            // 刪除「%@」？
-            alertTitle = String.localized("productDeleteImpactTitle \(name)")
-            alertMessage = impact.confirmationMessage(for: .product)
+            alert = .confirmDelete(
+                productId: productId,
+                // 刪除「%@」？
+                title: String.localized("productDeleteImpactTitle \(name)"),
+                message: impact.confirmationMessage(for: .product)
+            )
         }
-        productPendingDeletion = productId
-        isDisableAction = false
-        showAlert = true
     }
 
     /// 處理復原操作
     func handleRestoreAction(for productId: UUID) {
-        productPendingRestore = productId
-        showAlert = true
+        alert = .confirmRestore(productId: productId)
     }
 
-    /// 確認刪除/下架操作
-    func confirmDeletionAction() {
-        guard let productId = productPendingDeletion else { return }
-
-        if isDisableAction {
-            disableProduct(byId: productId)
-        } else {
-            removeProduct(byId: productId)
+    /// 確認視窗按下確認：下架、刪除或重新上架那個商品後重新載入（一般提醒不做事）。
+    /// 失敗訊息留在 `pendingResultMessage`，視窗關閉後由 `alertDidDismiss` 顯示
+    func confirmAlert(_ kind: InventoryAlertKind) {
+        switch kind {
+        case .confirmRestore(let id):
+            restoreProduct(byId: id)
+        case .confirmDisable(let id):
+            disableProduct(byId: id)
+        case .confirmDelete(let id, _, _):
+            removeProduct(byId: id)
+        case .reminder:
+            return
         }
-
         loadData()
-        resetDeletionState()
-    }
-
-    /// 確認復原操作
-    func confirmRestoreAction() {
-        guard let productId = productPendingRestore else { return }
-        restoreProduct(byId: productId)
-        loadData()
-        productPendingRestore = nil
-    }
-
-    /// 取消刪除/下架操作
-    func cancelDeletionAction() {
-        resetDeletionState()
-    }
-
-    /// 取消復原操作
-    func cancelRestoreAction() {
-        productPendingRestore = nil
-    }
-
-    /// 重置刪除狀態
-    private func resetDeletionState() {
-        productPendingDeletion = nil
-        isDisableAction = false
-        alertTitle = nil
-    }
-
-    /// 建立商品管理相關的 Alert
-    func createAlert() -> Alert {
-        if productPendingRestore != nil {
-            // 復原操作的警告
-            // 確認上架 / 確定要重新上架此商品嗎？ / 確認 / 取消
-            return Alert(
-                title: Text("productDetailConfirmRestoreTitle"),
-                message: Text("productDetailConfirmRestoreMessage"),
-                primaryButton: .default(Text("commonConfirm")) { [weak self] in
-                    self?.confirmRestoreAction()
-                },
-                secondaryButton: .cancel(Text("commonCancel")) { [weak self] in
-                    self?.cancelRestoreAction()
-                }
-            )
-        } else if productPendingDeletion != nil {
-            if isDisableAction {
-                // 確認下架 / 確認 / 取消
-                return Alert(
-                    title: Text("productDetailConfirmDisableTitle"),
-                    message: nil,
-                    primaryButton: .default(Text("commonConfirm")) { [weak self] in
-                        self?.confirmDeletionAction()
-                    },
-                    secondaryButton: .cancel(Text("commonCancel")) { [weak self] in
-                        self?.cancelDeletionAction()
-                    }
-                )
-            } else {
-                // 刪除操作的警告
-                // 確認刪除 / 刪除 / 取消
-                return Alert(
-                    title: alertTitle.map { Text($0) } ?? Text("productDetailConfirmDeleteTitle"),
-                    message: Text(alertMessage),
-                    primaryButton: .destructive(Text("commonDelete")) { [weak self] in
-                        self?.confirmDeletionAction()
-                    },
-                    secondaryButton: .cancel(Text("commonCancel")) { [weak self] in
-                        self?.cancelDeletionAction()
-                    }
-                )
-            }
-        } else {
-            // 提醒 / 好
-            return Alert(
-                title: Text("commonReminder"),
-                message: Text(alertMessage),
-                dismissButton: .default(Text("commonOK"))
-            )
-        }
     }
 }
 
@@ -459,50 +418,21 @@ extension InventoryViewModel {
     /// 場次內沒有任何商品時，＋ 直接進新增商品
     var hasAnyProduct: Bool { !dataSource.products.isEmpty }
 
-    /// 套餐區（含已下架者），依建立時間排序；套用搜尋
-    var fixedBundles: [BundleModel] { bundles(of: .fixed) }
-
-    /// 組合區（含已下架者），依建立時間排序；套用搜尋
-    var comboBundles: [BundleModel] { bundles(of: .chooseAny) }
-
-    private func bundles(of kind: BundleKind) -> [BundleModel] {
-        dataSource.bundles
-            .filter { $0.kind == kind }
-            .filter { searchText.isEmpty || $0.name.localizedCaseInsensitiveContains(searchText) }
-            .sortedForDisplay()
+    /// 套餐／組合區：資料源目前的快照套用搜尋
+    var bundleList: InventoryBundleSummary {
+        InventoryBundleSummary(
+            bundles: dataSource.bundles,
+            products: dataSource.products,
+            categories: dataSource.categories,
+            searchText: searchText
+        )
     }
 
-    /// 列的副標：套餐 = 成員名稱；組合 = 「任選 N 個：候選名稱」
-    func bundleSummary(_ bundle: BundleModel) -> String {
-        let names = bundle.memberNames(in: dataSource.products)
-        switch bundle.mode {
-        case .fixed:
-            return names
-        case .chooseAny(let count):
-            // 任選 %lld 個：%@
-            return String.localized("bundleComboSummary \(count) \(names)")
-        }
-    }
+    /// 套餐區（含已下架者），依顯示順序；套用搜尋
+    var fixedBundles: [BundleModel] { bundleList.fixedBundles }
 
-    /// 警告（⚠️）；已下架的列以灰色與「已下架」標示，不重複顯示原因。
-    /// 套餐：任一成員不可賣或缺貨；組合：可賣候選的庫存湊不滿 N 個（下架候選只是不計入）
-    func bundleWarning(_ bundle: BundleModel) -> String? {
-        guard !bundle.isDisabled else { return nil }
-        let products = Dictionary(dataSource.products.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        switch bundle.kind {
-        case .fixed:
-            if case .failure(let reason) = BundleAvailability.check(
-                bundle, products: products, categories: dataSource.categories, cart: Cart()
-            ) {
-                return reason.displayText
-            }
-            return nil
-        case .chooseAny:
-            return BundleAvailability.comboWarning(
-                bundle, products: products, categories: dataSource.categories
-            )?.displayText
-        }
-    }
+    /// 組合區（含已下架者），依顯示順序；套用搜尋
+    var comboBundles: [BundleModel] { bundleList.comboBundles }
 
     /// 下架／上架
     func setBundleDisabled(_ id: UUID, _ disabled: Bool) {

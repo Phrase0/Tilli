@@ -19,8 +19,8 @@ final class AddEventDiscountTests: XCTestCase {
 
     @discardableResult
     private func add(_ vm: AddEventViewModel, _ type: DiscountType, _ value: String) -> String? {
-        if type == .percentage { vm.newPercentageValue = value } else { vm.newAmountValue = value }
-        return vm.tryAddDiscount(type: type)
+        if type == .percentage { vm.discountEditor.newPercentageValue = value } else { vm.discountEditor.newAmountValue = value }
+        return vm.discountEditor.tryAddDiscount(type: type)
     }
 
     // MARK: - 型別由「在哪一區輸入」決定
@@ -31,8 +31,8 @@ final class AddEventDiscountTests: XCTestCase {
         XCTAssertNil(add(vm, .percentage, "10"))
         XCTAssertNil(add(vm, .amount, "20"))
 
-        XCTAssertEqual(vm.percentageDiscounts.map(\.value), [10])
-        XCTAssertEqual(vm.amountDiscounts.map(\.value), [20])
+        XCTAssertEqual(vm.discountEditor.percentageDiscounts.map(\.value), [10])
+        XCTAssertEqual(vm.discountEditor.amountDiscounts.map(\.value), [20])
     }
 
     func testInputFieldIsClearedAfterAdding() {
@@ -40,8 +40,8 @@ final class AddEventDiscountTests: XCTestCase {
 
         add(vm, .percentage, "10")
 
-        XCTAssertEqual(vm.newPercentageValue, "")
-        XCTAssertEqual(vm.newAmountValue, "", "另一區的輸入不該被動到")
+        XCTAssertEqual(vm.discountEditor.newPercentageValue, "")
+        XCTAssertEqual(vm.discountEditor.newAmountValue, "", "另一區的輸入不該被動到")
     }
 
     // MARK: - ⭐ 新增時不排序（避免輸入時位置跳動）
@@ -53,7 +53,7 @@ final class AddEventDiscountTests: XCTestCase {
         add(vm, .percentage, "5")
         add(vm, .percentage, "10")
 
-        XCTAssertEqual(vm.percentageDiscounts.map(\.value), [20, 5, 10],
+        XCTAssertEqual(vm.discountEditor.percentageDiscounts.map(\.value), [20, 5, 10],
                        "編輯中維持輸入順序，新增的接在最後")
     }
 
@@ -63,9 +63,9 @@ final class AddEventDiscountTests: XCTestCase {
         add(vm, .amount, "50")
         add(vm, .amount, "10")
         add(vm, .amount, "30")
-        vm.deleteDiscount(vm.amountDiscounts[1])   // 刪掉 10
+        vm.discountEditor.deleteDiscount(vm.discountEditor.amountDiscounts[1])   // 刪掉 10
 
-        XCTAssertEqual(vm.amountDiscounts.map(\.value), [50, 30])
+        XCTAssertEqual(vm.discountEditor.amountDiscounts.map(\.value), [50, 30])
     }
 
     // MARK: - ⭐ 儲存時才升冪
@@ -114,12 +114,12 @@ final class AddEventDiscountTests: XCTestCase {
         XCTAssertNotNil(add(vm, .amount, "0"))
         XCTAssertNotNil(add(vm, .amount, "-5"))
         XCTAssertNotNil(add(vm, .amount, "abc"))
-        XCTAssertTrue(vm.discounts.isEmpty)
+        XCTAssertTrue(vm.discountEditor.discounts.isEmpty)
     }
 
     func testEmptyInputIsRejectedWithMessage() {
         let vm = makeViewModel()
-        XCTAssertNotNil(vm.tryAddDiscount(type: .percentage))
+        XCTAssertNotNil(vm.discountEditor.tryAddDiscount(type: .percentage))
     }
 
     // MARK: - 重複的折扣
@@ -128,45 +128,45 @@ final class AddEventDiscountTests: XCTestCase {
         let vm = makeViewModel()
         add(vm, .percentage, "10")
 
-        vm.newPercentageValue = "10"
-        XCTAssertFalse(vm.canAddDiscount(type: .percentage), "重複時 + 不能按")
-        XCTAssertEqual(vm.validateDiscountValue(for: .percentage), String.localized("addEventDiscountDuplicate"))
+        vm.discountEditor.newPercentageValue = "10"
+        XCTAssertFalse(vm.discountEditor.canAddDiscount(type: .percentage), "重複時 + 不能按")
+        XCTAssertEqual(vm.discountEditor.validateDiscountValue(for: .percentage), String.localized("addEventDiscountDuplicate"))
 
-        vm.newPercentageValue = "150"
-        XCTAssertFalse(vm.canAddDiscount(type: .percentage))
+        vm.discountEditor.newPercentageValue = "150"
+        XCTAssertFalse(vm.discountEditor.canAddDiscount(type: .percentage))
 
-        vm.newPercentageValue = ""
-        XCTAssertFalse(vm.canAddDiscount(type: .percentage), "沒輸入時 + 不能按")
+        vm.discountEditor.newPercentageValue = ""
+        XCTAssertFalse(vm.discountEditor.canAddDiscount(type: .percentage), "沒輸入時 + 不能按")
 
-        vm.newPercentageValue = "20"
-        XCTAssertTrue(vm.canAddDiscount(type: .percentage))
+        vm.discountEditor.newPercentageValue = "20"
+        XCTAssertTrue(vm.discountEditor.canAddDiscount(type: .percentage))
     }
 
     func testSavingWithDuplicatePendingDiscountClearsItAndSucceeds() {
         let vm = makeViewModel()
         vm.eventName = "市集"
-        vm.newCategory = "甜點"
-        XCTAssertNil(vm.tryAddCategory())
+        vm.categoryEditor.newCategory = "甜點"
+        XCTAssertNil(vm.categoryEditor.tryAddCategory())
         add(vm, .percentage, "10")
         add(vm, .amount, "25")
 
         // 輸入欄留著已存在的值就按儲存：該折扣本來就有，清掉輸入欄、照常儲存
-        vm.newPercentageValue = "10"
-        vm.newAmountValue = "25"
+        vm.discountEditor.newPercentageValue = "10"
+        vm.discountEditor.newAmountValue = "25"
         guard case .success = vm.validateSave() else {
             return XCTFail("重複的未送出折扣不應擋住儲存")
         }
-        XCTAssertEqual(vm.newPercentageValue, "")
-        XCTAssertEqual(vm.newAmountValue, "")
-        XCTAssertEqual(vm.discounts.count, 2)
+        XCTAssertEqual(vm.discountEditor.newPercentageValue, "")
+        XCTAssertEqual(vm.discountEditor.newAmountValue, "")
+        XCTAssertEqual(vm.discountEditor.discounts.count, 2)
     }
 
     func testSavingWithInvalidPendingDiscountStillFails() {
         let vm = makeViewModel()
         vm.eventName = "市集"
-        vm.newCategory = "甜點"
-        XCTAssertNil(vm.tryAddCategory())
-        vm.newPercentageValue = "150"
+        vm.categoryEditor.newCategory = "甜點"
+        XCTAssertNil(vm.categoryEditor.tryAddCategory())
+        vm.discountEditor.newPercentageValue = "150"
         guard case .failure = vm.validateSave() else {
             return XCTFail("超過 100% 仍要擋下")
         }
@@ -202,28 +202,28 @@ final class AddEventDiscountTests: XCTestCase {
 
     func testCannotAddEmptyOrDuplicateCategory() {
         let vm = makeViewModel()
-        XCTAssertFalse(vm.canAddCategory, "沒輸入時 + 不能按")
+        XCTAssertFalse(vm.categoryEditor.canAddCategory, "沒輸入時 + 不能按")
 
-        vm.newCategory = "甜點"
-        XCTAssertTrue(vm.canAddCategory)
-        XCTAssertNil(vm.tryAddCategory())
+        vm.categoryEditor.newCategory = "甜點"
+        XCTAssertTrue(vm.categoryEditor.canAddCategory)
+        XCTAssertNil(vm.categoryEditor.tryAddCategory())
 
-        vm.newCategory = " 甜點 "
-        XCTAssertFalse(vm.canAddCategory, "重複時 + 不能按")
-        XCTAssertEqual(vm.validateCategoryValue(), String.localized("addEventCategoryExists"))
+        vm.categoryEditor.newCategory = " 甜點 "
+        XCTAssertFalse(vm.categoryEditor.canAddCategory, "重複時 + 不能按")
+        XCTAssertEqual(vm.categoryEditor.validateCategoryValue(), String.localized("addEventCategoryExists"))
     }
 
     func testSavingWithDuplicatePendingCategoryClearsItAndSucceeds() {
         let vm = makeViewModel()
         vm.eventName = "市集"
-        vm.newCategory = "甜點"
-        XCTAssertNil(vm.tryAddCategory())
+        vm.categoryEditor.newCategory = "甜點"
+        XCTAssertNil(vm.categoryEditor.tryAddCategory())
 
-        vm.newCategory = "甜點"
+        vm.categoryEditor.newCategory = "甜點"
         guard case .success = vm.validateSave() else {
             return XCTFail("重複的未送出類別不應擋住儲存")
         }
-        XCTAssertEqual(vm.newCategory, "")
-        XCTAssertEqual(vm.categories.count, 1)
+        XCTAssertEqual(vm.categoryEditor.newCategory, "")
+        XCTAssertEqual(vm.categoryEditor.categories.count, 1)
     }
 }

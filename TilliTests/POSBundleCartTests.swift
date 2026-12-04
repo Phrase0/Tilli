@@ -159,7 +159,7 @@ final class POSBundleCartTests: XCTestCase {
         viewModel.addBundle(teaSet)
 
         XCTAssertEqual(viewModel.bundleQuantity(teaSetId), 0)
-        XCTAssertTrue(viewModel.showAlert)
+        XCTAssertNotNil(viewModel.alert)
         XCTAssertEqual(viewModel.availability(of: teaSet), .failure(.memberOutOfStock(productName: "大福")))
     }
 

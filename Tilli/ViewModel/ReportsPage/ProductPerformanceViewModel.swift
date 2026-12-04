@@ -10,7 +10,16 @@ import SwiftUI
 @MainActor
 final class ProductPerformanceViewModel: ObservableObject {
 
-    @Published private(set) var report: ProductReport?
+    @Published private(set) var report: ProductReport? {
+        didSet {
+            let rows = report?.products ?? []
+            maxNet = max(rows.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
+            maxQuantity = max(rows.map { Double($0.quantity) }.max() ?? 1, 1)
+        }
+    }
+    /// 排行長條的分母：報表載入時算一次（最大值至少當 1）
+    private var maxNet: Double = 1
+    private var maxQuantity: Double = 1
     /// 商品排行：金額或數量
     @Published var rankingMetric: ReportMetric = .amount
     /// 類別銷售：金額或數量
@@ -80,11 +89,10 @@ final class ProductPerformanceViewModel: ObservableObject {
 
     /// 排行長條的長度：這一列的值（依 `rankingMetric`）除以所有商品中最大的值（最大值至少當 1）
     func barFraction(for row: ProductRow) -> Double {
-        let value: (ProductRow) -> Double = { [rankingMetric] row in
-            rankingMetric == .amount ? MoneyHelper.toChartDouble(row.net) : Double(row.quantity)
+        switch rankingMetric {
+        case .amount: return MoneyHelper.toChartDouble(row.net) / maxNet
+        case .count: return Double(row.quantity) / maxQuantity
         }
-        let maxValue = max((report?.products ?? []).map(value).max() ?? 1, 1)
-        return value(row) / maxValue
     }
 
     // MARK: - 套餐／組合

@@ -39,8 +39,13 @@ struct POSView: View {
             }
         }
         .background(DesignSystem.ColorToken.paper)
-        .alert(isPresented: $viewModel.showAlert) {
-            viewModel.createAlert()
+        .alert(item: $viewModel.alert) { alert in
+            // 提醒 / 好
+            Alert(
+                title: Text("commonReminder"),
+                message: Text(alert.message),
+                dismissButton: .default(Text("commonOK"))
+            )
         }
         // 確定要清除所有已選數量嗎？
         .alert("posClearAlertTitle", isPresented: $showClearAlert) {

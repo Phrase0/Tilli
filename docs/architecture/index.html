@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">194 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">201 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -124,7 +124,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>AddEventViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDateRules</code> <code>ProductRepository</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDateRules</code> <code>ProductRepository</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -136,7 +136,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>匯出這個場次</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -204,8 +204,8 @@ a { color: var(--accent); }
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><code>InventoryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>InventoryRules</code> <code>ProductRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
+    <dt>ViewModel</dt><dd><code>InventoryBundleSummary</code> <code>InventoryViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>InventoryRules</code> <code>ProductRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -217,7 +217,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>AddNewProductViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>ProductRepository</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>ProductRepository</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -228,7 +228,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>BundleFormViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleRepository</code> <code>BundleValidator</code> <code>SharedEventRegistry</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleRepository</code> <code>BundleValidator</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code></dd>
     
   </dl>
 </article>
@@ -642,6 +642,8 @@ a { color: var(--accent); }
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
     AddEventViewModel[&quot;AddEventViewModel&quot;]
+    CategoryEditor[&quot;CategoryEditor&quot;]
+    DiscountEditor[&quot;DiscountEditor&quot;]
     EventsCalendarViewModel[&quot;EventsCalendarViewModel&quot;]
     EventsViewModel[&quot;EventsViewModel&quot;]
     ExportEventViewModel[&quot;ExportEventViewModel&quot;]
@@ -667,6 +669,7 @@ a { color: var(--accent); }
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
     ReportWorkbooks[&quot;ReportWorkbooks&quot;]
+    RepriceReminder[&quot;RepriceReminder&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     SharePercentage[&quot;SharePercentage&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
@@ -711,8 +714,11 @@ a { color: var(--accent); }
   AddEventView --&gt; TransactionRepository
   AddEventViewModel --&gt; BundleDeletionImpact
   AddEventViewModel --&gt; BundleRepository
+  AddEventViewModel --&gt; CategoryEditor
+  AddEventViewModel --&gt; DiscountEditor
   AddEventViewModel --&gt; EventDateRules
   AddEventViewModel --&gt; ProductRepository
+  AddEventViewModel --&gt; RepriceReminder
   AddEventViewModel --&gt; SharedEventRegistry
   AddEventViewModel --&gt; TransactionIndex
   AddEventViewModel --&gt; TransactionRepository
@@ -796,7 +802,6 @@ a { color: var(--accent); }
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
-  InventoryViewModel --&gt; BundleAvailability
   InventoryViewModel --&gt; BundleDeletionImpact
   InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
@@ -804,6 +809,7 @@ a { color: var(--accent); }
   InventoryViewModel --&gt; InventoryRules
   InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
+  InventoryViewModel --&gt; RepriceReminder
   InventoryViewModel --&gt; SharedEventRegistry
   InventoryViewModel --&gt; XLSXWriter
   POSViewModel --&gt; BundleAvailability
@@ -864,6 +870,8 @@ a { color: var(--accent); }
     CheckoutSubmitter[&quot;CheckoutSubmitter&quot;]
     CheckoutSummaryViewModel[&quot;CheckoutSummaryViewModel&quot;]
     EPaymentViewModel[&quot;EPaymentViewModel&quot;]
+    POSCart[&quot;POSCart&quot;]
+    POSDiscountSelection[&quot;POSDiscountSelection&quot;]
     POSViewModel[&quot;POSViewModel&quot;]
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
@@ -977,6 +985,7 @@ a { color: var(--accent); }
   LedgerWriter --&gt; StockRecalculator
   POSBundleSection --&gt; POSView
   POSBundleSection --&gt; POSViewModel
+  POSCart --&gt; BundleAvailability
   POSView --&gt; CheckoutFlowView
   POSView --&gt; DiscountCalculator
   POSView --&gt; POSBundleSection
@@ -986,6 +995,8 @@ a { color: var(--accent); }
   POSViewModel --&gt; ComboApplier
   POSViewModel --&gt; DiscountCalculator
   POSViewModel --&gt; EventDataSource
+  POSViewModel --&gt; POSCart
+  POSViewModel --&gt; POSDiscountSelection
   POSViewModel --&gt; POSLayoutPreference
   POSViewModel --&gt; TransactionBreakdown
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
@@ -1026,8 +1037,10 @@ a { color: var(--accent); }
     direction TB
     AddNewProductViewModel[&quot;AddNewProductViewModel&quot;]
     BundleFormViewModel[&quot;BundleFormViewModel&quot;]
+    InventoryBundleSummary[&quot;InventoryBundleSummary&quot;]
     InventoryReorderViewModel[&quot;InventoryReorderViewModel&quot;]
     InventoryViewModel[&quot;InventoryViewModel&quot;]
+    StockChangeEditor[&quot;StockChangeEditor&quot;]
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
@@ -1044,6 +1057,7 @@ a { color: var(--accent); }
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
     ReportWorkbooks[&quot;ReportWorkbooks&quot;]
+    RepriceReminder[&quot;RepriceReminder&quot;]
     SharePercentage[&quot;SharePercentage&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
     TransactionVoidIndex[&quot;TransactionVoidIndex&quot;]
@@ -1078,7 +1092,9 @@ a { color: var(--accent); }
   AddNewProductView --&gt; ProductRepository
   AddNewProductView --&gt; TransactionRepository
   AddNewProductViewModel --&gt; ProductRepository
+  AddNewProductViewModel --&gt; RepriceReminder
   AddNewProductViewModel --&gt; SharedEventRegistry
+  AddNewProductViewModel --&gt; StockChangeEditor
   AddNewProductViewModel --&gt; TransactionIndex
   AddNewProductViewModel --&gt; TransactionRepository
   BackupCodec --&gt; BackupSnapshot
@@ -1088,6 +1104,7 @@ a { color: var(--accent); }
   BundleFormViewModel --&gt; AddNewProductViewModel
   BundleFormViewModel --&gt; BundleRepository
   BundleFormViewModel --&gt; BundleValidator
+  BundleFormViewModel --&gt; RepriceReminder
   BundleFormViewModel --&gt; SharedEventRegistry
   BundleRepository --&gt; CDBundleEntity_CoreDataClass
   BundleRepository --&gt; CDEventEntity_CoreDataClass
@@ -1105,6 +1122,7 @@ a { color: var(--accent); }
   EventRepository --&gt; CDProductEntity_CoreDataClass
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  InventoryBundleSummary --&gt; BundleAvailability
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1118,17 +1136,19 @@ a { color: var(--accent); }
   InventoryReorderViewModel --&gt; ProductRepository
   InventoryView --&gt; BundleRepository
   InventoryView --&gt; InventoryBundleCard
+  InventoryView --&gt; InventoryBundleSummary
   InventoryView --&gt; InventoryProductCard
   InventoryView --&gt; InventoryViewModel
   InventoryView --&gt; ProductRepository
-  InventoryViewModel --&gt; BundleAvailability
   InventoryViewModel --&gt; BundleDeletionImpact
   InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
   InventoryViewModel --&gt; ExportFileStore
+  InventoryViewModel --&gt; InventoryBundleSummary
   InventoryViewModel --&gt; InventoryRules
   InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
+  InventoryViewModel --&gt; RepriceReminder
   InventoryViewModel --&gt; SharedEventRegistry
   InventoryViewModel --&gt; XLSXWriter
   PriceMismatchFinder --&gt; BackupSnapshot
@@ -1532,7 +1552,7 @@ a { color: var(--accent); }
 ├── Service/      共用計算
 │   ├── Event/         EventDateRules
 │   ├── Bundle/        BundleAvailability、BundleDeletionImpact、BundleServings
-│   │                  BundleValidator、ComboApplier
+│   │                  BundleValidator、ComboApplier、RepriceReminder
 │   ├── Checkout/      CartPricing、CheckoutRecorder、DiscountCalculator
 │   │                  RevenueAllocator
 │   ├── SoftDelete/    RecentlyDeleted
@@ -1561,9 +1581,9 @@ a { color: var(--accent); }
 │   └── MyPage/          10 個檔案
 └── ViewModel/    畫面狀態與流程
     ├── Root/            1 個檔案
-    ├── EventsPage/      4 個檔案
-    ├── POSPage/         5 個檔案
-    ├── InventoryPage/   4 個檔案
+    ├── EventsPage/      6 個檔案
+    ├── POSPage/         7 個檔案
+    ├── InventoryPage/   6 個檔案
     ├── ReportsPage/     6 個檔案
     └── MyPage/          7 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
 <article class="card">
@@ -1628,8 +1648,8 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>套餐與組合</h3><code class="type">Service/Bundle/</code></header>
-  <div class="desc"><p>能不能賣、剩幾份、價格與欄位驗證、組合自動套用、刪除商品時會影響哪些套餐。</p></div>
-  <div class="files"><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleServings</code> <code>BundleValidator</code> <code>ComboApplier</code></div>
+  <div class="desc"><p>能不能賣、剩幾份、價格與欄位驗證、組合自動套用、刪除商品時會影響哪些套餐，以及共用中場次的改價提醒規則（<code>RepriceReminder</code>）。</p></div>
+  <div class="files"><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleServings</code> <code>BundleValidator</code> <code>ComboApplier</code> <code>RepriceReminder</code></div>
 </article>
 <article class="card">
   <header><h3>結帳</h3><code class="type">Service/Checkout/</code></header>
@@ -1744,17 +1764,17 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>場次</h3><code class="type">ViewModel/EventsPage/</code></header>
   <div class="desc"><p>對應 <code>View/EventsPage</code>。</p></div>
-  <div class="files"><code>AddEventViewModel</code> <code>EventsCalendarViewModel</code> <code>EventsViewModel</code> <code>ExportEventViewModel</code></div>
+  <div class="files"><code>AddEventViewModel</code> <code>CategoryEditor</code> <code>DiscountEditor</code> <code>EventsCalendarViewModel</code> <code>EventsViewModel</code> <code>ExportEventViewModel</code></div>
 </article>
 <article class="card">
   <header><h3>收銀</h3><code class="type">ViewModel/POSPage/</code></header>
   <div class="desc"><p>對應 <code>View/POSPage</code>。</p></div>
-  <div class="files"><code>CashPaymentViewModel</code> <code>CheckoutSubmitter</code> <code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code> <code>POSViewModel</code></div>
+  <div class="files"><code>CashPaymentViewModel</code> <code>CheckoutSubmitter</code> <code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code> <code>POSCart</code> <code>POSDiscountSelection</code> <code>POSViewModel</code></div>
 </article>
 <article class="card">
   <header><h3>管理商品</h3><code class="type">ViewModel/InventoryPage/</code></header>
   <div class="desc"><p>對應 <code>View/InventoryPage</code>。</p></div>
-  <div class="files"><code>AddNewProductViewModel</code> <code>BundleFormViewModel</code> <code>InventoryReorderViewModel</code> <code>InventoryViewModel</code></div>
+  <div class="files"><code>AddNewProductViewModel</code> <code>BundleFormViewModel</code> <code>InventoryBundleSummary</code> <code>InventoryReorderViewModel</code> <code>InventoryViewModel</code> <code>StockChangeEditor</code></div>
 </article>
 <article class="card">
   <header><h3>報表</h3><code class="type">ViewModel/ReportsPage/</code></header>
@@ -1966,6 +1986,8 @@ a { color: var(--accent); }
     participant EventWorkspaceView
     participant AddNewProductView
     participant AddNewProductViewModel
+    participant StockChangeEditor
+    participant RepriceReminder
     participant ProductRepository
     participant DB as CoreData
     participant InventoryViewModel
@@ -1976,6 +1998,7 @@ a { color: var(--accent); }
     U-&gt;&gt;AddNewProductView: 填圖片、名稱、類別、價格、庫存，按儲存
     AddNewProductView-&gt;&gt;AddNewProductViewModel: save
     AddNewProductViewModel-&gt;&gt;AddNewProductViewModel: 驗證欄位（庫存要 ≥ 0，超賣原值沒動可照存）、同類別同名檢查
+    AddNewProductViewModel-&gt;&gt;StockChangeEditor: change（新增：初始庫存記進貨入庫；編輯：與原庫存的差額）
     alt 新增
         AddNewProductViewModel-&gt;&gt;ProductRepository: addProduct(商品, initialChange: 初始庫存異動)
     else 編輯
@@ -1986,6 +2009,7 @@ a { color: var(--accent); }
         ProductRepository--&gt;&gt;AddNewProductViewModel: 失敗
         AddNewProductViewModel--&gt;&gt;U: 「儲存失敗」，留在表單
     else 成功
+        AddNewProductViewModel-&gt;&gt;RepriceReminder: isNeeded（編輯且單價不同、場次共用中）
         AddNewProductView-&gt;&gt;EventWorkspaceView: 存檔成功回呼，返回管理商品頁
         EventWorkspaceView-&gt;&gt;InventoryViewModel: loadData（EventDataSource.reload）
         opt 場次共用中且改了既有商品單價

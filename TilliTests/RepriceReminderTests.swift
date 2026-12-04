@@ -93,7 +93,7 @@ final class RepriceReminderTests: XCTestCase {
         let eventVM = AddEventViewModel(eventToEdit: event)
         eventVM.sharedDefaults = defaults
         eventVM.today = { self.now }
-        eventVM.discounts = [.percentage(10)]
+        eventVM.discountEditor.discounts = [.percentage(10)]
         XCTAssertFalse(eventVM.repriceReminderNeeded(saved: eventVM.save()))
     }
 
@@ -155,17 +155,17 @@ final class RepriceReminderTests: XCTestCase {
         XCTAssertFalse(unchanged.showsRepriceReminder)
 
         let added = makeVM()
-        added.discounts.append(.amount(20))
+        added.discountEditor.discounts.append(.amount(20))
         _ = added.save()
         XCTAssertTrue(added.showsRepriceReminder)
 
         let deleted = makeVM()
-        deleted.deleteDiscount(drop)
+        deleted.discountEditor.deleteDiscount(drop)
         _ = deleted.save()
         XCTAssertTrue(deleted.showsRepriceReminder)
 
         let edited = makeVM()
-        edited.discounts[0].value = 15
+        edited.discountEditor.discounts[0].value = 15
         _ = edited.save()
         XCTAssertTrue(edited.showsRepriceReminder)
     }
@@ -203,5 +203,51 @@ final class RepriceReminderTests: XCTestCase {
         let unshared = inventoryVM(event: EventModel.mock(endDate: nil))
         unshared.noteBundleDeleted()
         XCTAssertFalse(unshared.repriceReminderPending)
+    }
+}
+
+/// 規則本身（`RepriceReminder`）：只看有沒有改到收款金額；共用中由呼叫端傳入，且只在有改價時才讀
+final class RepriceReminderRuleTests: XCTestCase {
+
+    func testProductAndBundleNeedReminderOnlyWhenEditedPriceChangesOnSharedEvent() {
+        let product = ProductModel.mock(price: 60)
+        var repriced = product
+        repriced.price = 55
+        var renamed = product
+        renamed.name = "改名"
+
+        XCTAssertTrue(RepriceReminder.isNeeded(original: product, saved: repriced, eventIsShared: true))
+        XCTAssertFalse(RepriceReminder.isNeeded(original: product, saved: repriced, eventIsShared: false))
+        XCTAssertFalse(RepriceReminder.isNeeded(original: product, saved: renamed, eventIsShared: true))
+        XCTAssertFalse(RepriceReminder.isNeeded(original: nil, saved: product, eventIsShared: true), "新增不算")
+
+        let bundle = BundleModel.fixedMock(price: 50)
+        var repricedBundle = bundle
+        repricedBundle.price = 45
+        XCTAssertTrue(RepriceReminder.isNeeded(original: bundle, saved: repricedBundle, eventIsShared: true))
+        XCTAssertFalse(RepriceReminder.isNeeded(original: nil, saved: bundle, eventIsShared: true))
+    }
+
+    func testEventDiscountChangeIgnoresOrderAndIds() {
+        let event = EventModel.mock(discounts: [.percentage(10), .amount(5)])
+        let reordered = EventModel.mock(id: event.id, discounts: [.amount(5), .percentage(10)])
+        let changed = EventModel.mock(id: event.id, discounts: [.percentage(15), .amount(5)])
+
+        XCTAssertFalse(RepriceReminder.isNeeded(original: event, saved: reordered, eventIsShared: true))
+        XCTAssertTrue(RepriceReminder.isNeeded(original: event, saved: changed, eventIsShared: true))
+        XCTAssertFalse(RepriceReminder.isNeeded(original: nil, saved: changed, eventIsShared: true), "新場次不算")
+    }
+
+    func testSharedStateIsOnlyReadWhenPriceChanged() {
+        let product = ProductModel.mock(price: 60)
+        var read = false
+        func shared() -> Bool { read = true; return true }
+        _ = RepriceReminder.isNeeded(original: product, saved: product, eventIsShared: shared())
+        XCTAssertFalse(read)
+    }
+
+    func testDeletingBundleNeedsReminderOnlyOnSharedEvent() {
+        XCTAssertTrue(RepriceReminder.isNeededAfterDeletingBundle(eventIsShared: true))
+        XCTAssertFalse(RepriceReminder.isNeededAfterDeletingBundle(eventIsShared: false))
     }
 }

@@ -178,7 +178,7 @@ struct AddEventView: View {
 
             // 類別
             Section(header: Text("addEventCategoryHeader")) {
-                ForEach(viewModel.activeSortedCategories, id: \.id) { category in
+                ForEach(viewModel.categoryEditor.activeSortedCategories, id: \.id) { category in
                     categoryRow(for: category)
                         .id(category.id)
                         .swipeActions(edge: .trailing) {
@@ -186,14 +186,14 @@ struct AddEventView: View {
                         }
                 }
                 .onMove { from, to in
-                    viewModel.moveCategory(from: from, to: to)
+                    viewModel.categoryEditor.moveCategory(from: from, to: to)
                 }
 
                 // 新增類別：與折扣輸入列同一套規則
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
                     HStack {
                         // 新增類別
-                        TextField("addEventNewCategoryPlaceholder", text: $viewModel.newCategory)
+                        TextField("addEventNewCategoryPlaceholder", text: $viewModel.categoryEditor.newCategory)
                             .focused($focusedField, equals: .newCategory)
                             .submitLabel(.done)
                             // 鍵盤的完成只收起鍵盤，文字留在這一行；要新增請按旁邊的 +（儲存時也會自動補送）
@@ -205,16 +205,16 @@ struct AddEventView: View {
                         } label: {
                             Image(systemName: "plus.circle.fill")
                                 .font(.title2)
-                                .foregroundColor(viewModel.canAddCategory
+                                .foregroundColor(viewModel.categoryEditor.canAddCategory
                                                  ? DesignSystem.ColorToken.ink
                                                  : DesignSystem.ColorToken.muted)
                         }
-                        .disabled(!viewModel.canAddCategory)
+                        .disabled(!viewModel.categoryEditor.canAddCategory)
                     }
                     .frame(height: 36)
 
                     // 名稱重複直接顯示在輸入欄下方，不跳提醒視窗
-                    if let error = viewModel.validateCategoryValue() {
+                    if let error = viewModel.categoryEditor.validateCategoryValue() {
                         Text(error)
                             .font(DesignSystem.Typography.caption)
                             .foregroundColor(DesignSystem.ColorToken.alertRed)
@@ -234,9 +234,9 @@ struct AddEventView: View {
             }
 
             // 已停用類別（接在類別下方；沒有停用類別時整個 Section 不顯示）
-            if !viewModel.disabledSortedCategories.isEmpty {
+            if !viewModel.categoryEditor.disabledSortedCategories.isEmpty {
                 Section(header: Text("addEventDisabledCategoryHeader")) {
-                    ForEach(viewModel.disabledSortedCategories, id: \.id) { category in
+                    ForEach(viewModel.categoryEditor.disabledSortedCategories, id: \.id) { category in
                         Text(category.name)
                             .foregroundColor(DesignSystem.ColorToken.muted)
                             .swipeActions(edge: .trailing) {
@@ -258,13 +258,13 @@ struct AddEventView: View {
 
             // 百分比折扣
             Section(header: Text("discountPercentageHeader")) {
-                discountRows(viewModel.percentageDiscounts)
+                discountRows(viewModel.discountEditor.percentageDiscounts)
                 discountInputRow(type: .percentage, focus: .newPercentageDiscount, unit: "%")
             }
 
             // 減額折扣
             Section(header: Text("discountAmountHeader")) {
-                discountRows(viewModel.amountDiscounts)
+                discountRows(viewModel.discountEditor.amountDiscounts)
                 discountInputRow(type: .amount, focus: .newAmountDiscount)
             }
         }
@@ -294,16 +294,14 @@ struct AddEventView: View {
                 // 儲存
                 Button("addEventSave") {
                     guard let event = viewModel.attemptSave() else { return }
-                    onSave(event, viewModel.categories)
+                    onSave(event, viewModel.categoryEditor.categories)
                     if viewModel.showsRepriceReminder { onRepriceReminder?(event) }
                     dismiss()
                 }
                 .disabled(viewModel.isSaveDisabled)
             }
         }
-        .alert(isPresented: $viewModel.showAlert) {
-            viewModel.createAlert()
-        }
+        .alert(item: $viewModel.alert) { alert(for: $0) }
         .onChange(of: focusedField) { oldValue, newValue in
             if oldValue == .editingCategory {
                 viewModel.endCategoryNameEditing()
@@ -321,6 +319,44 @@ struct AddEventView: View {
             if viewModel.editingEvent == nil {
                 focusedField = .eventName
             }
+        }
+    }
+
+    // MARK: - Alert
+
+    private func alert(for kind: AddEventAlertKind) -> Alert {
+        switch kind {
+        case .confirmRestore:
+            // 確認復原 / 確定要復原此類別嗎？ / 確認 / 取消
+            return Alert(
+                title: Text("addEventConfirmRestoreTitle"),
+                message: Text("addEventConfirmRestoreMessage"),
+                primaryButton: .default(Text("commonConfirm")) { viewModel.confirmAlert(kind) },
+                secondaryButton: .cancel(Text("commonCancel"))
+            )
+        case .confirmDisable:
+            // 確認停用 / 確認 / 取消
+            return Alert(
+                title: Text("addEventConfirmDisableTitle"),
+                message: nil,
+                primaryButton: .default(Text("commonConfirm")) { viewModel.confirmAlert(kind) },
+                secondaryButton: .cancel(Text("commonCancel"))
+            )
+        case .confirmDelete(_, let title, let message):
+            // 確認刪除 / 刪除 / 取消
+            return Alert(
+                title: title.map { Text($0) } ?? Text("addEventConfirmDeleteTitle"),
+                message: Text(message),
+                primaryButton: .destructive(Text("commonDelete")) { viewModel.confirmAlert(kind) },
+                secondaryButton: .cancel(Text("commonCancel"))
+            )
+        case .reminder(let message):
+            // 提醒 / 好
+            return Alert(
+                title: Text("commonReminder"),
+                message: Text(message),
+                dismissButton: .default(Text("commonOK"))
+            )
         }
     }
 
@@ -351,7 +387,7 @@ struct AddEventView: View {
             Text(discount.displayText(currency: viewModel.selectedCurrency))
         }
         .onDelete { indexSet in
-            indexSet.forEach { viewModel.deleteDiscount(discounts[$0]) }
+            indexSet.forEach { viewModel.discountEditor.deleteDiscount(discounts[$0]) }
         }
     }
 
@@ -364,14 +400,14 @@ struct AddEventView: View {
         focus: FocusField,
         unit: String? = nil
     ) -> some View {
-        let canAdd = viewModel.canAddDiscount(type: type)
+        let canAdd = viewModel.discountEditor.canAddDiscount(type: type)
 
         return VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
             HStack(spacing: DesignSystem.Spacing.sm) {
                 // 數值
                 TextField(
                     "addEventDiscountValuePlaceholder",
-                    text: type == .percentage ? $viewModel.newPercentageValue : $viewModel.newAmountValue
+                    text: type == .percentage ? $viewModel.discountEditor.newPercentageValue : $viewModel.discountEditor.newAmountValue
                 )
                 .keyboardType(.numberPad)
                 .frame(width: 80)
@@ -401,7 +437,7 @@ struct AddEventView: View {
             .frame(height: 36)
 
             // 輸入有誤（例如此折扣已存在）直接顯示在輸入欄下方，不跳提醒視窗
-            if let error = viewModel.validateDiscountValue(for: type) {
+            if let error = viewModel.discountEditor.validateDiscountValue(for: type) {
                 Text(error)
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.alertRed)
@@ -423,15 +459,15 @@ struct AddEventView: View {
     @ViewBuilder
     private func categoryRow(for category: CategoryModel) -> some View {
         let canEdit = viewModel.canEditCategoryName(for: category.id)
-        if viewModel.editingCategoryID == category.id && canEdit {
+        if viewModel.categoryEditor.editingCategoryID == category.id && canEdit {
             HStack {
                 Image(systemName: "line.3.horizontal")
                     .foregroundColor(DesignSystem.ColorToken.muted)
                 // 類別名稱
                 TextField("addEventCategoryNamePlaceholder", text: Binding(
-                    get: { viewModel.categoryName(id: category.id) },
+                    get: { viewModel.categoryEditor.categoryName(id: category.id) },
                     set: { newValue in
-                        viewModel.updateCategoryName(id: category.id, newName: newValue)
+                        viewModel.categoryEditor.updateCategoryName(id: category.id, newName: newValue)
                     }
                 ))
                 .focused($focusedField, equals: .editingCategory)

@@ -175,7 +175,7 @@ final class BundleMemberNamesTests: XCTestCase {
         let teaSet = try XCTUnwrap(pos.fixedBundles.first { $0.id == fixture.teaSetId })
 
         XCTAssertEqual(pos.memberNames(of: teaSet), ["大福", "抹茶"].joinedAsList())
-        XCTAssertEqual(inventory.bundleSummary(teaSet), pos.memberNames(of: teaSet))
+        XCTAssertEqual(inventory.bundleList.summary(teaSet), pos.memberNames(of: teaSet))
     }
 }
 
@@ -273,7 +273,7 @@ final class DeviceNameViewModelTests: XCTestCase {
 
         XCTAssertTrue(viewModel.save())
         XCTAssertEqual(viewModel.currentName, "iPhone")
-        XCTAssertNil(viewModel.savedName)
+        XCTAssertNil(DeviceNameViewModel.savedName(defaults: defaults, deviceModel: "iPhone"))
     }
 
     func testRequiredSheetCannotSaveBlankAndTrimsTheName() {
@@ -290,12 +290,11 @@ final class DeviceNameViewModelTests: XCTestCase {
     }
 
     func testSavedLabelShowsOnlyACustomName() {
-        let label = DeviceNameViewModel(mode: .display, defaults: defaults, deviceModel: "iPhone")
-        XCTAssertNil(label.savedName)
+        XCTAssertNil(DeviceNameViewModel.savedName(defaults: defaults, deviceModel: "iPhone"))
 
         DeviceName.set("櫃台", defaults: defaults)
-        XCTAssertEqual(label.savedName, "櫃台", "每次讀都是目前的設定")
-        XCTAssertFalse(label.save())
+        XCTAssertEqual(DeviceNameViewModel.savedName(defaults: defaults, deviceModel: "iPhone"), "櫃台",
+                       "每次讀都是目前的設定")
     }
 }
 

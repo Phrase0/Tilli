@@ -2,7 +2,7 @@
 //  DeviceNameViewModel.swift
 //  Tilli
 //
-//  收銀裝置名稱的編輯頁、匯入匯出前的必填視窗、「收銀裝置：<名稱>」標示共用。
+//  收銀裝置名稱的編輯頁、匯入匯出前的必填視窗共用；「收銀裝置：<名稱>」標示只讀 `savedName`。
 //  讀寫都經 `DeviceName`，這裡不碰 UserDefaults key。
 //
 
@@ -16,8 +16,6 @@ final class DeviceNameViewModel: ObservableObject {
         case edit
         /// 匯入、匯出前的必填視窗：從空白開始，沒填不能儲存
         case required
-        /// 只顯示「收銀裝置：<名稱>」，不編輯
-        case display
     }
 
     /// 輸入欄的文字
@@ -39,7 +37,7 @@ final class DeviceNameViewModel: ObservableObject {
             name = DeviceName.isCustomized(defaults: defaults)
                 ? DeviceName.current(defaults: defaults, model: deviceModel)
                 : ""
-        case .required, .display:
+        case .required:
             name = ""
         }
     }
@@ -49,9 +47,10 @@ final class DeviceNameViewModel: ObservableObject {
         DeviceName.current(defaults: defaults, model: deviceModel)
     }
 
-    /// 設定過的名稱；沒設定過為 nil（「收銀裝置：<名稱>」只在設定過時顯示）
-    var savedName: String? {
-        DeviceName.isCustomized(defaults: defaults) ? currentName : nil
+    /// 設定過的名稱；沒設定過為 nil（「收銀裝置：<名稱>」只在設定過時顯示，每次讀都是目前的設定）
+    static func savedName(defaults: UserDefaults = .standard, deviceModel: String? = nil) -> String? {
+        guard DeviceName.isCustomized(defaults: defaults) else { return nil }
+        return DeviceName.current(defaults: defaults, model: deviceModel ?? UIDevice.current.model)
     }
 
     /// 必填視窗的儲存按鈕：去掉頭尾空白後有字才能按
@@ -60,7 +59,7 @@ final class DeviceNameViewModel: ObservableObject {
     }
 
     /// 儲存。編輯頁：空白會移除設定（回到裝置型號），一律回傳 true；
-    /// 必填視窗：空白不儲存、回傳 false；只顯示時不儲存、回傳 false。
+    /// 必填視窗：空白不儲存、回傳 false。
     @discardableResult
     func save() -> Bool {
         switch mode {
@@ -71,8 +70,6 @@ final class DeviceNameViewModel: ObservableObject {
             guard canSave else { return false }
             DeviceName.set(name, defaults: defaults)
             return true
-        case .display:
-            return false
         }
     }
 }

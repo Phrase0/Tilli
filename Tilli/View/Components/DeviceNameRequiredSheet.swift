@@ -60,10 +60,8 @@ struct DeviceNameRequiredSheet: View {
 
 /// 「收銀裝置：<名稱>」：設定過名稱才顯示
 struct DeviceNameSavedLabel: View {
-    @StateObject private var viewModel = DeviceNameViewModel(mode: .display)
-
     var body: some View {
-        if let savedName = viewModel.savedName {
+        if let savedName = DeviceNameViewModel.savedName() {
             // 收銀裝置：%@
             Label {
                 Text("deviceNameSaved \(savedName)")

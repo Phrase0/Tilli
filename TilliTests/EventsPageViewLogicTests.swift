@@ -289,16 +289,16 @@ final class AddEventFormLogicTests: XCTestCase {
         let vm = AddEventViewModel(eventToEdit: nil)
         vm.eventName = "市集"
         XCTAssertNil(vm.attemptSave())
-        XCTAssertTrue(vm.showAlert)
-        XCTAssertEqual(vm.alertMessage, String.localized("addEventNeedCategory"))
+        XCTAssertTrue(vm.alert != nil)
+        XCTAssertEqual(vm.alert?.message, String.localized("addEventNeedCategory"))
     }
 
     func testSaveWithACategoryReturnsTheEventWithoutAReminder() {
         let vm = AddEventViewModel(eventToEdit: nil)
         vm.eventName = "市集"
-        vm.newCategory = "甜點"
+        vm.categoryEditor.newCategory = "甜點"
         XCTAssertEqual(vm.attemptSave()?.title, "市集")
-        XCTAssertFalse(vm.showAlert)
+        XCTAssertFalse(vm.alert != nil)
     }
 
     func testSaveIsDisabledForABlankNameOrBrokenDates() {
@@ -317,14 +317,14 @@ final class AddEventFormLogicTests: XCTestCase {
         let category = CategoryModel(id: UUID(), name: "甜點")
         let vm = AddEventViewModel(eventToEdit: .mock(), categories: [category])
         XCTAssertTrue(vm.tapCategory(id: category.id))
-        vm.updateCategoryName(id: category.id, newName: "")
-        XCTAssertEqual(vm.categoryName(id: category.id), "")
+        vm.categoryEditor.updateCategoryName(id: category.id, newName: "")
+        XCTAssertEqual(vm.categoryEditor.categoryName(id: category.id), "")
 
         vm.endCategoryNameEditing()
 
-        XCTAssertEqual(vm.categoryName(id: category.id), "甜點")
-        XCTAssertTrue(vm.showAlert)
-        XCTAssertEqual(vm.alertMessage, String.localized("addEventCategoryEmpty"))
+        XCTAssertEqual(vm.categoryEditor.categoryName(id: category.id), "甜點")
+        XCTAssertTrue(vm.alert != nil)
+        XCTAssertEqual(vm.alert?.message, String.localized("addEventCategoryEmpty"))
     }
 
     func testTappingAnEditableCategoryHidesTheLockedHint() {
@@ -333,7 +333,7 @@ final class AddEventFormLogicTests: XCTestCase {
         vm.showCategoryEditWarning = true
         XCTAssertTrue(vm.tapCategory(id: category.id))
         XCTAssertFalse(vm.showCategoryEditWarning)
-        XCTAssertEqual(vm.editingCategoryID, category.id)
+        XCTAssertEqual(vm.categoryEditor.editingCategoryID, category.id)
     }
 
     func testFocusingTheNewCategoryFieldHidesTheLockedHint() {
@@ -345,19 +345,19 @@ final class AddEventFormLogicTests: XCTestCase {
 
     func testAddingADuplicateDiscountShowsAReminder() {
         let vm = AddEventViewModel(eventToEdit: nil)
-        vm.newPercentageValue = "10"
+        vm.discountEditor.newPercentageValue = "10"
         XCTAssertTrue(vm.addDiscount(type: .percentage))
-        XCTAssertFalse(vm.showAlert)
-        vm.newPercentageValue = "10"
+        XCTAssertFalse(vm.alert != nil)
+        vm.discountEditor.newPercentageValue = "10"
         XCTAssertFalse(vm.addDiscount(type: .percentage))
-        XCTAssertTrue(vm.showAlert)
+        XCTAssertTrue(vm.alert != nil)
     }
 
     func testAddingACategoryClearsTheInput() {
         let vm = AddEventViewModel(eventToEdit: nil)
-        vm.newCategory = "甜點"
+        vm.categoryEditor.newCategory = "甜點"
         XCTAssertTrue(vm.addCategory())
-        XCTAssertEqual(vm.newCategory, "")
-        XCTAssertFalse(vm.showAlert)
+        XCTAssertEqual(vm.categoryEditor.newCategory, "")
+        XCTAssertFalse(vm.alert != nil)
     }
 }

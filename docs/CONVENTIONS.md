@@ -196,6 +196,7 @@ struct POSView: View {
 | `ExportFileStore`（`writeTemporary`／`remove`） | `Data/Local/ExportFileStore.swift` | （2026-12-04 重構 Task 4.1）Excel 匯出檔寫進暫存目錄（檔名經 `XLSXWriter.sanitizedFileName`）與刪除 | `XLSXWriter` 或 ViewModel 自己用 `FileManager` 寫檔、刪檔 |
 | `PreRestoreBackup.write(at:protecting:)` | `Data/Backup/PreRestoreBackup.swift` | （2026-12-04 重構 Task 4.1）匯入寫入前的還原前備份：只寫本機、留 7 份、不刪正在匯入的檔，寫好記下檔名 | 在 ViewModel 自己匯出快照、寫檔、記 UserDefaults |
 | `SharedEventRegistry`（`markShared`／`lastSharedAt`／`isShared`） | `Data/Local/SharedEventRegistry.swift` | （新）「共用中的場次」紀錄（spec §7.4）：場次 id → 最後一次匯出／匯入時間，只存 UserDefaults；共用中 = 有紀錄且今天 ≤ 結束日期（沒有結束日期 = 還沒結束） | 把共用紀錄寫進 CoreData／場次資料或放進備份；自己讀寫 UserDefaults 或自己判斷場次結束了沒 |
+| `RepriceReminder.isNeeded(original:saved:eventIsShared:)`（商品、套餐、場次折扣三個版本）／`isNeededAfterDeletingBundle` | `Service/Bundle/RepriceReminder.swift` | 共用中場次改價提醒的規則（2026-12-05 重構 Task 6a）：原本場次設定、商品表單、套餐表單、管理商品頁四個 VM 各寫一份「編輯既有項目且金額相關欄位不同、場次共用中」；共用中由 VM 經 `SharedEventRegistry.isShared` 讀好傳入（`@autoclosure`，只在有改價時才讀） | 在 VM 自己比對價格或折扣再呼叫 `SharedEventRegistry.isShared`；新增、改名、改圖、調庫存也提醒 |
 | `Ownership`／`OwnershipLocalState`／`DeviceIdentity` | `Utilities/Identity/Ownership.swift`、`Utilities/Identity/DeviceIdentity.swift` | （新，2026-11-25；2026-11-26 管理權固定）場次與收款碼的擁有者（spec §9.2）：`isOwnedByThisDevice` 判斷能不能改設定；這台的裝置 ID 存 UserDefaults（快速開始會帶過去），整個 App 還原時 `adopt` 備份裡的；自己排過順序的紀錄只存 UserDefaults | 在 VM／View 自己比裝置 ID 或名稱；在還原以外的地方改裝置 ID 或擁有者；不是擁有者時還能寫入場次設定 |
 | `AccountIdentity`／`RestoreCheck` | `Utilities/Identity/AccountIdentity.swift` | （新，2026-11-26）整個 App 的備份綁 Apple ID（spec §9.2）：帳號代碼是 iCloud 鍵值儲存裡的一組（同步時合併，只增不減），匯出整個 App 時沒有才產生；`RestoreCheck` 判斷能不能還原（這台自己匯出的，或認得帳號代碼） | 把帳號代碼存成單一值（新手機還沒同步就產生會蓋掉原本的）；還原前備份產生代碼；不經 `RestoreCheck` 就還原整個 App |
 | `SuccessHUD` | `View/Components/SuccessHUD.swift` | （新）畫面正中間的成功方塊（綠勾＋標題＋金額），目前用於 POS「付款完成」（2026-11-05） | 自己畫置中的成功提示；綠色勾勾只用於結帳完成（DESIGN.md 市集綠規則） |
@@ -436,7 +437,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
 | `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView、DeviceNameEditView | ProfileEditViewModel（MyView 建立、推入 ProfileEditView 時傳過去）、QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel |
-| `Components/` | DeviceNameRequiredSheet、DeviceNameSavedLabel | DeviceNameViewModel（`.required`／`.display`） |
+| `Components/` | DeviceNameRequiredSheet、DeviceNameSavedLabel | DeviceNameViewModel（必填視窗用 `.required`；標示只讀 `DeviceNameViewModel.savedName()`） |
 | | TilliProSheetView | 無 |
 | `Root/` | RootTabView | 無 |
 
@@ -526,6 +527,7 @@ Tilli/
 | 只有一個頁面用的 View | `View/<該頁>Page/` |
 | 兩個以上頁面用的 View | `View/Components/` |
 | ViewModel | `ViewModel/<對應頁>Page/` |
+| 只有一個 ViewModel 用的值型別（表單的子編輯器、頁面的區塊摘要，例如 `CategoryEditor`、`POSCart`、`StockChangeEditor`、`InventoryBundleSummary`） | 與該 ViewModel 同資料夾；VM 以 `@Published var` 持有（不另建子 `ObservableObject`），衍生的摘要用計算屬性建立 |
 
 ### 命名
 
@@ -599,3 +601,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-04 | 重構 Task 4.1：Service 不碰 UserDefaults／FileManager／NSManagedObjectContext（放置判斷補例子）；MVVM 規則新增第 6 條「ViewModel 不碰儲存細節」；「共用計算元件」表新增 `AutoBackupSettings`、`ExportFileStore`、`PreRestoreBackup`，`XLSXWriter` 只回傳位元組、`BackupImporter` 補實例版 |
 | 2026-12-04 | 重構 Task 4.3：「共用計算元件」表新增 `MoneyHelper`（`rounded`／`round` 預設 `.plain`／`toChartDouble`）、`ImageProcessor`（`cropToSquare`、VM 存檔前壓縮，Model 只存 `Data`）；`[TransactionModel].summary` 位置改為 `Model/Domain/TransactionModel+Summary.swift` |
 | 2026-12-05 | 重構第 5 批：MVVM 規則新增第 7 條「`body` 沒有副作用、View 不算資料」；「共用計算元件」表新增 `CheckoutSubmitter`／`CheckoutAlerts`（結帳送出的唯一路徑，日期檢查用補記帳日期） |
+| 2026-12-05 | 重構 Task 6a：「共用計算元件」表新增 `RepriceReminder`；放置判斷新增「只有一個 VM 用的值型別放在該 VM 旁、以 `@Published var` 持有」；`AddEventViewModel`／`POSViewModel`／`InventoryViewModel` 的提醒視窗改成 `@Published var alert: <頁>AlertKind?`，`Alert` 由 View 依它產生 |

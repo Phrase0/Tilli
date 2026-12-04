@@ -134,44 +134,45 @@ struct AddNewProductView: View {
 
             // MARK: - 庫存數量
             Section(header: Text("addProductSectionStock")) {
-                TextField("addProductStockPlaceholder", text: $viewModel.quantity)
+                TextField("addProductStockPlaceholder", text: $viewModel.stockEditor.quantity)
                     .keyboardType(.numberPad)
                     .focused($focusedField, equals: .quantity)
-                    .onChange(of: viewModel.quantity) {
-                        let validatedQuantity = viewModel.validateAndFormatQuantity(viewModel.quantity)
-                        if validatedQuantity != viewModel.quantity {
-                            viewModel.quantity = validatedQuantity
+                    .onChange(of: viewModel.stockEditor.quantity) {
+                        let validatedQuantity = viewModel.stockEditor.formatQuantity(viewModel.stockEditor.quantity)
+                        if validatedQuantity != viewModel.stockEditor.quantity {
+                            viewModel.stockEditor.quantity = validatedQuantity
                         }
-                        viewModel.updateDefaultReasonIfNeeded()
+                        viewModel.stockEditor.updateDefaultReasonIfNeeded()
                     }
 
-                if viewModel.shouldShowOversoldHint {
-                    Text("addProductOversoldStockHint \(-viewModel.originalStock)")
+                if viewModel.stockEditor.shouldShowOversoldHint {
+                    Text("addProductOversoldStockHint \(-viewModel.stockEditor.originalStock)")
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.alertRed)
                 }
 
-                if viewModel.shouldShowStockHint {
-                    Text(viewModel.stockHintText)
+                if viewModel.stockEditor.shouldShowStockHint {
+                    // 最多可輸入 9 位數
+                    Text("addProductStockHint")
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.alertRed)
                 }
 
-                if viewModel.shouldShowReasonPicker {
-                    Picker("addProductReasonLabel", selection: $viewModel.stockChangeReason) {
-                        ForEach(viewModel.availableReasons, id: \.self) { reason in
+                if viewModel.stockEditor.shouldShowReasonPicker {
+                    Picker("addProductReasonLabel", selection: $viewModel.stockEditor.reason) {
+                        ForEach(viewModel.stockEditor.availableReasons, id: \.self) { reason in
                             Text(reason.displayName).tag(reason)
                         }
                     }
 
-                    if viewModel.stockChangeReason == .adjustment {
-                        TextField("addProductCustomReasonPlaceholder", text: $viewModel.customChangeReason)
+                    if viewModel.stockEditor.reason == .adjustment {
+                        TextField("addProductCustomReasonPlaceholder", text: $viewModel.stockEditor.customReason)
                     }
 
                     HStack {
                         Image(systemName: "info.circle")
                             .foregroundColor(DesignSystem.ColorToken.muted)
-                        Text("addProductStockChangeInfo \(viewModel.originalStock) \(Int(viewModel.quantity) ?? 0) \(viewModel.stockDeltaText)")
+                        Text("addProductStockChangeInfo \(viewModel.stockEditor.originalStock) \(Int(viewModel.stockEditor.quantity) ?? 0) \(viewModel.stockEditor.stockDeltaText)")
                             .font(DesignSystem.Typography.caption)
                             .foregroundColor(DesignSystem.ColorToken.muted)
                     }

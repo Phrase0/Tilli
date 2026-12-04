@@ -9,6 +9,8 @@ sequenceDiagram
     participant EventWorkspaceView
     participant AddNewProductView
     participant AddNewProductViewModel
+    participant StockChangeEditor
+    participant RepriceReminder
     participant ProductRepository
     participant DB as CoreData
     participant InventoryViewModel
@@ -19,6 +21,7 @@ sequenceDiagram
     U->>AddNewProductView: 填圖片、名稱、類別、價格、庫存，按儲存
     AddNewProductView->>AddNewProductViewModel: save
     AddNewProductViewModel->>AddNewProductViewModel: 驗證欄位（庫存要 ≥ 0，超賣原值沒動可照存）、同類別同名檢查
+    AddNewProductViewModel->>StockChangeEditor: change（新增：初始庫存記進貨入庫；編輯：與原庫存的差額）
     alt 新增
         AddNewProductViewModel->>ProductRepository: addProduct(商品, initialChange: 初始庫存異動)
     else 編輯
@@ -29,6 +32,7 @@ sequenceDiagram
         ProductRepository-->>AddNewProductViewModel: 失敗
         AddNewProductViewModel-->>U: 「儲存失敗」，留在表單
     else 成功
+        AddNewProductViewModel->>RepriceReminder: isNeeded（編輯且單價不同、場次共用中）
         AddNewProductView->>EventWorkspaceView: 存檔成功回呼，返回管理商品頁
         EventWorkspaceView->>InventoryViewModel: loadData（EventDataSource.reload）
         opt 場次共用中且改了既有商品單價

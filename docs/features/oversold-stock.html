@@ -81,7 +81,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
 <div class="wrap">
   <h1>超賣庫存編輯規則</h1>
   <p class="lede">結帳可以賣超過庫存，庫存會變成負數，代表帳上欠了幾件。手動編輯庫存時填的是手上實際剩下的數量，不可能是負數，所以現在只能填 0 以上。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-01（依 commit 83059f5 的程式碼）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-05（重構 Task 6a：庫存輸入移到 <code>StockChangeEditor</code>，規則不變）</p>
 
   <div class="grid">
     <div class="col">
@@ -97,7 +97,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
         <h2>規則</h2>
         <ul class="rules">
           <li>超賣（庫存為負）只會由結帳產生。</li>
-          <li>手動存檔的庫存要 ≥ 0，或者跟原值一樣（沒動過）。存檔前用 <code>isManualStockAllowed</code> 檢查，不符合就不存，也不會自動改成別的值。</li>
+          <li>手動存檔的庫存要 ≥ 0，或者跟原值一樣（沒動過）。存檔前用 <code>StockChangeEditor.isManualStockAllowed</code> 檢查，不符合就不存，也不會自動改成別的值。</li>
           <li>超賣商品的庫存欄下方顯示紅字：「目前超賣 N 件，請輸入實際剩下的數量（不能是負數）」。</li>
           <li>只改名稱或價格、庫存沒動時，不產生異動。</li>
           <li>庫存一律等於流水帳加總（<code>InventoryLedger</code>），-1 改成 0 會記一筆 +1。</li>

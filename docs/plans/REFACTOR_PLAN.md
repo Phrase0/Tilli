@@ -89,7 +89,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 完成（2026-12-04） |
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 完成（2026-12-04） |
 | 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 完成（2026-12-05）：5.1–5.2 表單 body 無副作用、日期範圍快取；5.3a／5.3b View 內計算與狀態移到 VM；5.4 現金／電子支付共用 `CheckoutSubmitter` |
-| 6 | 拆大檔 | | 未開始 |
+| 6 | 拆大檔 | | 進行中：6a（2026-12-05）ViewModel 拆值型別（`CategoryEditor`、`DiscountEditor`、`POSCart`、`POSDiscountSelection`、`InventoryBundleSummary`、`StockChangeEditor`）、三頁提醒視窗改 `AlertKind`、改價提醒收斂成 `RepriceReminder`、`EventRepository` 確認已拆；6b（`EventsView`、`POSView`、`AddEventView` 拆子 View）未開始 |
 | 7 | 測試分資料夾、文件總整理 | | 未開始 |
 
 ---
@@ -550,6 +550,17 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 5.4 | `performCheckout` 參數 | `ProductRepository` 改在 `updateDataManagers` 注入（`CashPaymentViewModel.updateDataManagers(ledgerWriter:productRepository:)`、`EPaymentViewModel.updateDataManagers(ledgerWriter:productRepository:qrCodeRepository:)`），`performCheckout()`／`performCheckout(paymentQRCode:defaults:)` 不再收 Repository | MVVM 規則 2：Repository 一律經 `updateDataManagers` |
 | 5.4 | 測試 | 新增 `CheckoutSubmitterTests`（9 個：補記帳日期檢查、補記帳在期間內而現在已過仍可寫入、沒補記帳時用現在、兩種付款扣庫存相同、沒有寫入點拒絕且不寫、兩個付款 VM 沒有寫入點時顯示結帳失敗且不寫、付款 VM 成功寫入、日期不在期間顯示日期提示）；`VoidTransactionViewModelTests.testVoidWithoutLedgerWriterFailsAndWritesNothing`（3.1 審查留下的項目）；`testPaymentSnapshotCarriesTheBackdatedDate` | 控制者要求補上沒有寫入點時的拒絕測試 |
 | 5.4 | CONVENTIONS MVVM 段落 | MVVM 規則新增第 7 條「`body` 沒有副作用、View 不算資料」；「共用計算元件」表新增 `CheckoutSubmitter`／`CheckoutAlerts`。`pages.md` 沒有新增 View，只在現金付款、電子支付的說明補上送出時的日期提示 | 計畫 Step 4 |
+| 6a | `EventRepository`（668）這批只確認 | 第 3 批已拆成 `EventRepository`（288 行）／`LedgerWriter`／`EventDuplicator`，本批沒有改 | 已是目標狀態 |
+| 6a | 值型別以 `@Published var categoryEditor` 持有 | `AddEventViewModel` 持有 `categoryEditor`、`discountEditor`（`ViewModel/EventsPage/`），方法名沿用 VM 原本的（`tryAddCategory`、`validateDiscountValue`…），存檔前收進輸入欄的邏輯移成 `commitPendingInput()`／`commitPendingInputs()`；VM 只留需要交易索引或 Repository 的判斷（能否改名、能否刪、刪除影響）與畫面動作 | View 與測試改成 `viewModel.categoryEditor.xxx`，行為不變 |
+| 6a | `createAlert` 改成 View 端依 `AlertKind` 產生 `Alert` | `AddEventAlertKind`／`POSAlertKind`／`InventoryAlertKind`（與 VM 同檔），VM 只暴露 `@Published var alert`；原本的 `showAlert`、`alertMessage`、`alertTitle`、`categoryPendingDeletion`／`productPendingDeletion`、`…PendingRestore`、`isDisableAction`、`confirmDeletionAction`／`confirmRestoreAction`／`cancel…Action` 全部改成 `confirmAlert(_:)`（取消不需要動作）；enum 附 `title`／`message`／`categoryId`（`productId`）給測試與 View 讀。管理商品頁「確認視窗關閉後顯示結果」改看 `alert == nil` | 狀態只剩一個 optional，按鈕動作直接帶 id，不會有「待刪除 id 與視窗內容不一致」的組合；標題、內文、按鈕與動作照舊 |
+| 6a | 購物車操作 → `POSCart` | `POSCart` 包住既有的 `Cart`（`Model/Domain`），負責增減、庫存佔用檢查、套餐行快照、取消組合、移除失效行、空了清掉取消組合；「無庫存提醒」與套餐可用性判斷留在 VM（要讀商品、類別）。`POSViewModel.cart` 改成唯讀計算屬性 | `Cart` 是定價與可用性共用的資料結構，不改名；`POSCart` 只放操作 |
+| 6a | 套餐摘要 → `InventoryBundleSummary` | 是衍生資料，不是編輯狀態：VM 的 `bundleList` 依資料源快照與搜尋字即時建立（商品字典建一次），`fixedBundles`／`comboBundles` 轉給它；VM 的 `bundleSummary(_:)`／`bundleWarning(_:)` 刪除，`InventoryView` 每個區塊建一次 `bundleList` 傳給每一列 | 原本每列的警告各建一次商品字典 |
+| 6a | `isInitialized`／`imageChanged` 改由 `original != draft` 判斷 | 兩個旗標直接刪除，不另做比對 | 沒有任何程式讀 `imageChanged`（表單沒有「未儲存變更」提示，存檔一律重新壓縮目前的圖片），屬死碼 |
+| 6a | 庫存異動輸入 → `StockChangeEditor` | 一併搬入庫存輸入欄（`quantity`）、位數上限與提示門檻、`isManualStockAllowed`、超賣提示、存檔時要記的異動（`change(productId:timestamp:)`：新增記進貨入庫、編輯記差額）；`stockHintText` 刪除，View 直接用 `addProductStockHint` | 庫存輸入與異動是同一件事；新增與編輯的異動原本在 `save` 兩個分支各組一次 |
+| 6a | 改價提醒四份 → `RepriceReminder` | 四份比對後規則一致（編輯既有項目、金額相關欄位不同、場次共用中；場次以存檔後的結束日判斷；刪除套餐只看共用中），收成 `isNeeded(original:saved:eventIsShared:)` 三個多載＋`isNeededAfterDeletingBundle`；「共用中」由 VM 經 `SharedEventRegistry.isShared` 讀好以 `@autoclosure` 傳入（只在有改價時才讀）。提醒的顯示時機（`showsRepriceReminder`、`repriceReminderPending`）留在各 VM | Service 不碰 UserDefaults（CONVENTIONS 放置判斷） |
+| 6a | 測試 `testRepriceReminderListsBundlesUsingChangedProduct` | 沒寫這個測試；改寫規則測試（`RepriceReminderRuleTests`：商品／套餐改價、折扣不看順序、只有改價才讀共用狀態、刪除套餐） | 改價提醒不列出受影響的套餐，計畫的測試名描述的行為不存在 |
+| 6a | 拆完單檔 ≤ 400 行 | `AddEventViewModel` 483 行、`POSViewModel` 567 行、`InventoryViewModel` 463 行 | 依計畫的拆法拆完；剩下的是同一頁的區塊、驗證與日期規則，再拆就跨到 6b 的 View 拆分或要新增計畫外的型別 |
+| 6a | （5.3b 審查帶過來的小修） | `ProductPerformanceViewModel.barFraction(for:)`、`SalesAnalyticsViewModel.dailyBarFraction`／`monthlyBarFraction` 的最大值改在 `report` 設定時算一次（原本每列重算，O(n²)）；`DeviceNameViewModel` 刪掉 `.display` 模式，「收銀裝置：<名稱>」標示改呼叫 `DeviceNameViewModel.savedName()`（不再建一個帶輸入欄與儲存的 VM） | 行為不變 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄
@@ -557,3 +568,4 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 日期 | 內容 |
 |------|------|
 | 2026-12-04 | 建立：逐檔審查結果併入七批 |
+| 2026-12-05 | 第 6 批 6a：ViewModel 拆值型別、三頁提醒視窗改 `AlertKind`、`RepriceReminder`；§4 補 6a 差異 |

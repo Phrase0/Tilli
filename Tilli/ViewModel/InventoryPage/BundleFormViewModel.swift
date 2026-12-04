@@ -241,7 +241,7 @@ final class BundleFormViewModel: ObservableObject {
         return existingBundles.contains { $0.id == bundleId }
     }
 
-    // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）
+    // MARK: - 共用中場次的改價提醒（規則見 `RepriceReminder`）
 
     /// 存檔成功後：場次共用中，且這次改了既有套餐／組合的價格。表單關閉後由上一頁負責顯示提醒。
     @Published var showsRepriceReminder = false
@@ -251,8 +251,10 @@ final class BundleFormViewModel: ObservableObject {
 
     /// 編輯既有套餐／組合且價格與原本不同，並且這個場次共用中。新增、改名、改圖不算。
     func repriceReminderNeeded(for saved: BundleModel) -> Bool {
-        guard let editing, saved.price != editing.price else { return false }
-        return SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
+        RepriceReminder.isNeeded(
+            original: editing, saved: saved,
+            eventIsShared: SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
+        )
     }
 
     /// 寫入套餐／組合（照片一起存在 `imageData`）。失敗時不關閉表單並顯示提示。

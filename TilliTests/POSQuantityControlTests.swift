@@ -196,15 +196,15 @@ final class POSQuantityControlTests: XCTestCase {
         viewModel.increment(.product(daifukuId))
         viewModel.increment(.product(daifukuId))
         viewModel.showUnavailableAlert(for: teaSet)
-        XCTAssertFalse(viewModel.showAlert, "被購物車用完時點卡片不提醒")
+        XCTAssertNil(viewModel.alert, "被購物車用完時點卡片不提醒")
 
         viewModel.clearAllQuantities()
         try setStock(daifukuId, 0)
         viewModel.loadProducts()
         viewModel.showUnavailableAlert(for: teaSet)
-        XCTAssertTrue(viewModel.showAlert)
+        XCTAssertNotNil(viewModel.alert)
         // 與點缺貨商品的提醒相同（「大福」目前無庫存，無法加入訂單…）
-        XCTAssertEqual(viewModel.alertMessage, String.localized("productDetailNoStock \("大福")"))
+        XCTAssertEqual(viewModel.alert?.message, String.localized("productDetailNoStock \("大福")"))
     }
 
     // MARK: - 組合列

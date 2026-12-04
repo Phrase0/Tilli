@@ -13,12 +13,8 @@ class AddNewProductViewModel: ObservableObject {
     // MARK: - 輸入限制常數
     /// 價格最大整數位數
     static let priceMaxIntegerDigits = 10
-    /// 庫存數量最大位數
-    static let stockMaxDigits = 9
     /// 價格提示顯示門檻（整數位數）
     static let priceWarningThreshold = 10
-    /// 庫存提示顯示門檻（位數）
-    static let stockWarningThreshold = 9
 
     // MARK: - 輸入 Event
     let event: EventModel
@@ -28,19 +24,14 @@ class AddNewProductViewModel: ObservableObject {
     // MARK: - 編輯欄位狀態綁定
     @Published var name: String = ""
     @Published var price: String = ""
-    @Published var quantity: String = ""
     @Published var selectedCategoryID: UUID?
-    
+    /// 庫存輸入與異動原因
+    @Published var stockEditor: StockChangeEditor
+
     // MARK: - 圖片選擇
-    @Published var image: UIImage? {
-        didSet {
-            if isInitialized { imageChanged = true }
-        }
-    }
+    @Published var image: UIImage?
     @Published var showImagePicker = false
-    var imageChanged = false
-    private var isInitialized = false
-    
+
     // MARK: - UI 驗證狀態
     @Published var showValidationError = false
     @Published var showDuplicateNameAlert = false
@@ -48,22 +39,14 @@ class AddNewProductViewModel: ObservableObject {
     @Published var showSaveFailedAlert = false
     @Published var saveFailedMessage = ""
 
-    // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）
+    // MARK: - 共用中場次的改價提醒（規則見 `RepriceReminder`）
     /// 存檔成功後：場次共用中，且這次改了既有商品的單價。表單關閉後由上一頁負責顯示提醒。
     @Published var showsRepriceReminder = false
     /// 「共用中」紀錄所在的 UserDefaults 與「現在」（改價提醒、庫存異動時間都用它），測試時注入
     var sharedDefaults: UserDefaults = .standard
     var today: () -> Date = { Date() }
 
-    // MARK: - 庫存異動相關
-    @Published var stockChangeReason: InventoryChangeReason = .purchase
-    @Published var customChangeReason: String = ""
-
     var editingProduct: ProductModel?
-
-    /// 原始庫存（編輯模式用於計算變化量）
-    private(set) var originalStock: Int = 0
-    
 
     /// 交易索引（建立一次，之後都是 Set.contains）
     @Published private(set) var transactionIndex: TransactionIndex = .empty
@@ -153,54 +136,16 @@ class AddNewProductViewModel: ObservableObject {
         }
     }
 
-    // MARK: - 庫存輸入提示相關
-
-    /// 庫存位數
-    var stockDigits: Int {
-        return quantity.filter { $0.isNumber }.count
-    }
-
-    /// 是否顯示庫存輸入提示
-    var shouldShowStockHint: Bool {
-        return stockDigits >= Self.stockWarningThreshold
-    }
-
-    /// 庫存提示文字
-    var stockHintText: String {
-        return String.localized("addProductStockHint")
-    }
-    
     /// 驗證並格式化價格輸入（共用 MoneyHelper.sanitizeInput）
     func validateAndFormatPrice(_ input: String) -> String {
         MoneyHelper.sanitizeInput(input, currency: currentCurrency, maxIntegerDigits: Self.priceMaxIntegerDigits)
-    }
-
-    /// 驗證並格式化庫存數量輸入。
-    /// 手動填的是實際剩下的數量，不能是負數。超賣的商品（原本庫存為負）原值照樣顯示，一動就只剩數字。
-    func validateAndFormatQuantity(_ input: String) -> String {
-        if originalStock < 0, input == String(originalStock) {
-            return input
-        }
-        let digitsOnly = input.filter { $0.isNumber }
-        return String(digitsOnly.prefix(Self.stockMaxDigits))
-    }
-
-    /// 手動存檔的庫存要 ≥ 0；沒動過的超賣原值（負數）可以照原值存。
-    static func isManualStockAllowed(_ newStock: Int, originalStock: Int) -> Bool {
-        newStock >= 0 || newStock == originalStock
-    }
-
-    /// 編輯超賣的商品時顯示提示
-    var shouldShowOversoldHint: Bool {
-        editingProduct != nil && originalStock < 0
     }
 
     var isValid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         !price.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         Decimal(string: price) != nil &&
-        !quantity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        Int(quantity).map { Self.isManualStockAllowed($0, originalStock: originalStock) } == true &&
+        stockEditor.newStock != nil &&
         selectedCategory != nil // 直接使用 selectedCategory 而不是 selectedCategoryID
     }
     
@@ -208,37 +153,6 @@ class AddNewProductViewModel: ObservableObject {
     var isNameAndCategoryLocked: Bool {
         guard let product = editingProduct else { return false }
         return transactionIndex.hasTransaction(productId: product.id)
-    }
-
-    // MARK: - 庫存異動計算屬性
-
-    /// 庫存變化量
-    var stockDelta: Int {
-        let newStock = Int(quantity) ?? 0
-        return newStock - originalStock
-    }
-
-    var stockDeltaText: String {
-        stockDelta >= 0 ? "+\(stockDelta)" : "\(stockDelta)"
-    }
-
-    /// 是否顯示異動原因選擇器（編輯模式且庫存有變化）
-    var shouldShowReasonPicker: Bool {
-        editingProduct != nil && stockDelta != 0
-    }
-
-    /// 可選擇的異動原因（根據庫存增減方向篩選）
-    var availableReasons: [InventoryChangeReason] {
-        InventoryChangeReason.availableReasons(for: stockDelta)
-    }
-
-    /// 更新預設的異動原因（當庫存變化方向改變時）
-    func updateDefaultReasonIfNeeded() {
-        let reasons = availableReasons
-        // 如果當前選擇的原因不在可用列表中，自動切換到第一個可用原因
-        if !reasons.contains(stockChangeReason), let firstReason = reasons.first {
-            stockChangeReason = firstReason
-        }
     }
 
     // MARK: - 初始化
@@ -249,7 +163,8 @@ class AddNewProductViewModel: ObservableObject {
         self.event = event
         self.categories = categories
         self.editingProduct = productToEdit
-        
+        self.stockEditor = StockChangeEditor(editing: productToEdit)
+
         // 設置預設選中第一個啟用的類別
         self.selectedCategoryID = sortedCategories.first?.id
 
@@ -259,14 +174,10 @@ class AddNewProductViewModel: ObservableObject {
             // 使用新的轉換方法，避免精度丟失
             let currency = event.currencyValue
             self.price = MoneyHelper.toEditableString(product.price, currency: currency)
-            self.quantity = String(product.stock)
             self.selectedCategoryID = product.categoryId
             // optional 欄位
             self.image = product.imageData.flatMap(UIImage.init(data:))
-            // 記錄原始庫存（用於計算變化量）
-            self.originalStock = product.stock
         }
-        isInitialized = true
     }
 
     // MARK: - 更新 DataManager 引用
@@ -296,8 +207,7 @@ class AddNewProductViewModel: ObservableObject {
         
         guard let category = selectedCategory,
               let priceValue = Decimal(string: price),
-              let quantityValue = Int(quantity),
-              Self.isManualStockAllowed(quantityValue, originalStock: originalStock),
+              let quantityValue = stockEditor.newStock,
               !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return nil
         }
@@ -339,8 +249,10 @@ class AddNewProductViewModel: ObservableObject {
 
     /// 編輯既有商品且單價與原本不同，並且這個場次共用中。新增商品、改名、改圖、調庫存都不算。
     func repriceReminderNeeded(for saved: ProductModel) -> Bool {
-        guard let editing = editingProduct, saved.price != editing.price else { return false }
-        return SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
+        RepriceReminder.isNeeded(
+            original: editingProduct, saved: saved,
+            eventIsShared: SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
+        )
     }
 
     // MARK: - 檢查產品名稱重複
@@ -385,17 +297,9 @@ class AddNewProductViewModel: ObservableObject {
             return false
         }
 
+        // 編輯：庫存有變化就一起記錄異動；新增：初始庫存記為「進貨入庫」
+        let stockChange = stockEditor.change(productId: product.id, timestamp: today())
         if editingProduct != nil {
-            // 編輯模式 → 更新產品；庫存有變化就一起記錄異動
-            let stockChange = stockDelta != 0
-                ? InventoryChangeModel(
-                    productId: product.id,
-                    change: stockDelta,
-                    reason: stockChangeReason,
-                    customReason: stockChangeReason == .adjustment ? customChangeReason : nil,
-                    timestamp: today()
-                )
-                : nil
             let updateResult = productRepository.updateProduct(
                 product.id, productModel: product, stockChange: stockChange
             )
@@ -406,19 +310,8 @@ class AddNewProductViewModel: ObservableObject {
             }
             showsRepriceReminder = repriceReminderNeeded(for: product)
         } else {
-            // 新增模式 → 新增產品；初始庫存記為「進貨入庫」
-            let initialStock = Int(quantity) ?? 0
-            let initialChange = initialStock > 0
-                ? InventoryChangeModel(
-                    productId: product.id,
-                    change: initialStock,
-                    reason: .purchase,
-                    customReason: nil,
-                    timestamp: today()
-                )
-                : nil
             guard productRepository.addProduct(
-                to: product.categoryId, productModel: product, initialChange: initialChange
+                to: product.categoryId, productModel: product, initialChange: stockChange
             ) else {
                 // 儲存失敗，請再試一次
                 saveFailedMessage = String.localized("productSaveFailed")
@@ -444,6 +337,5 @@ class AddNewProductViewModel: ObservableObject {
             // 新增模式：清除圖片
             image = nil
         }
-        imageChanged = false
     }
 }

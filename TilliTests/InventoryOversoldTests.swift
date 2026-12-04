@@ -37,30 +37,30 @@ final class InventoryOversoldTests: XCTestCase {
     func testEditingNegativeStockComputesPositiveDelta() {
         let product = ProductModel.mock(stock: -2)
         let viewModel = AddNewProductViewModel(event: .mock(), productToEdit: product)
-        XCTAssertEqual(viewModel.quantity, "-2")
-        viewModel.quantity = "5"
-        XCTAssertEqual(viewModel.stockDelta, 7)
-        XCTAssertEqual(viewModel.availableReasons, [.purchase, .returnIn, .adjustment])
+        XCTAssertEqual(viewModel.stockEditor.quantity, "-2")
+        viewModel.stockEditor.quantity = "5"
+        XCTAssertEqual(viewModel.stockEditor.stockDelta, 7)
+        XCTAssertEqual(viewModel.stockEditor.availableReasons, [.purchase, .returnIn, .adjustment])
     }
 
     func testQuantityInputKeepsOnlyUntouchedOversoldValue() {
         let negative = AddNewProductViewModel(event: .mock(), productToEdit: .mock(stock: -2))
-        XCTAssertEqual(negative.validateAndFormatQuantity("-2"), "-2")
-        XCTAssertEqual(negative.validateAndFormatQuantity("-"), "")
-        XCTAssertEqual(negative.validateAndFormatQuantity("-3"), "3")
-        XCTAssertEqual(negative.validateAndFormatQuantity("-22"), "22")
-        XCTAssertEqual(negative.validateAndFormatQuantity("1-2"), "12")
+        XCTAssertEqual(negative.stockEditor.formatQuantity("-2"), "-2")
+        XCTAssertEqual(negative.stockEditor.formatQuantity("-"), "")
+        XCTAssertEqual(negative.stockEditor.formatQuantity("-3"), "3")
+        XCTAssertEqual(negative.stockEditor.formatQuantity("-22"), "22")
+        XCTAssertEqual(negative.stockEditor.formatQuantity("1-2"), "12")
 
         let normal = AddNewProductViewModel(event: .mock(), productToEdit: .mock(stock: 3))
-        XCTAssertEqual(normal.validateAndFormatQuantity("-2"), "2")
+        XCTAssertEqual(normal.stockEditor.formatQuantity("-2"), "2")
     }
 
     func testManualStockMustBeZeroOrMoreUnlessUnchanged() {
-        XCTAssertTrue(AddNewProductViewModel.isManualStockAllowed(0, originalStock: -1))
-        XCTAssertTrue(AddNewProductViewModel.isManualStockAllowed(5, originalStock: -1))
-        XCTAssertTrue(AddNewProductViewModel.isManualStockAllowed(-1, originalStock: -1))
-        XCTAssertFalse(AddNewProductViewModel.isManualStockAllowed(-2, originalStock: -1))
-        XCTAssertFalse(AddNewProductViewModel.isManualStockAllowed(-1, originalStock: 3))
+        XCTAssertTrue(StockChangeEditor.isManualStockAllowed(0, originalStock: -1))
+        XCTAssertTrue(StockChangeEditor.isManualStockAllowed(5, originalStock: -1))
+        XCTAssertTrue(StockChangeEditor.isManualStockAllowed(-1, originalStock: -1))
+        XCTAssertFalse(StockChangeEditor.isManualStockAllowed(-2, originalStock: -1))
+        XCTAssertFalse(StockChangeEditor.isManualStockAllowed(-1, originalStock: 3))
     }
 
     private func oversoldEditor() -> AddNewProductViewModel {
@@ -71,7 +71,7 @@ final class InventoryOversoldTests: XCTestCase {
 
     func testEditingOversoldProductCannotSaveMoreNegativeStock() {
         let viewModel = oversoldEditor()
-        viewModel.quantity = "-2"
+        viewModel.stockEditor.quantity = "-2"
         XCTAssertFalse(viewModel.isValid)
         XCTAssertNil(viewModel.createProductIfValid())
     }
@@ -80,22 +80,22 @@ final class InventoryOversoldTests: XCTestCase {
         let viewModel = oversoldEditor()
         XCTAssertTrue(viewModel.isValid)
         XCTAssertEqual(viewModel.createProductIfValid()?.stock, -1)
-        viewModel.quantity = "0"
+        viewModel.stockEditor.quantity = "0"
         XCTAssertTrue(viewModel.isValid)
         XCTAssertEqual(viewModel.createProductIfValid()?.stock, 0)
-        XCTAssertEqual(viewModel.stockDelta, 1)
+        XCTAssertEqual(viewModel.stockEditor.stockDelta, 1)
     }
 
     func testEditingOversoldProductWithoutTouchingStockKeepsValueAndNoChange() {
         let viewModel = AddNewProductViewModel(event: .mock(), productToEdit: .mock(stock: -1))
-        XCTAssertTrue(viewModel.shouldShowOversoldHint)
-        XCTAssertEqual(viewModel.stockDelta, 0)
-        XCTAssertFalse(viewModel.shouldShowReasonPicker)
+        XCTAssertTrue(viewModel.stockEditor.shouldShowOversoldHint)
+        XCTAssertEqual(viewModel.stockEditor.stockDelta, 0)
+        XCTAssertFalse(viewModel.stockEditor.shouldShowReasonPicker)
     }
 
     func testOversoldHintHiddenForNormalStock() {
         let viewModel = AddNewProductViewModel(event: .mock(), productToEdit: .mock(stock: 3))
-        XCTAssertFalse(viewModel.shouldShowOversoldHint)
+        XCTAssertFalse(viewModel.stockEditor.shouldShowOversoldHint)
     }
 
     func testDeviceNamesShownOnlyWhenMultipleDevices() {

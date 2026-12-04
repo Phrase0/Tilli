@@ -201,19 +201,21 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
     func testDeleteActionOnCategoryUsedByBundleListsImpactInConfirmation() throws {
         let fixture = try makeFixture()
         let viewModel = makeViewModel(for: fixture)
-        let category = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.dessert.id })
+        let category = try XCTUnwrap(viewModel.categoryEditor.categories.first { $0.id == fixture.dessert.id })
 
         viewModel.handleDeleteAction(for: category)
 
-        XCTAssertTrue(viewModel.showAlert)
-        XCTAssertEqual(viewModel.categoryPendingDeletion, category.id, "是刪除確認，不是拒絕")
-        XCTAssertTrue(viewModel.alertMessage.contains("雙拼套餐"), viewModel.alertMessage)
-        XCTAssertTrue(viewModel.alertMessage.contains("任選 2 件"), viewModel.alertMessage)
-        XCTAssertTrue(viewModel.alertTitle?.contains("甜點") == true, "\(String(describing: viewModel.alertTitle))")
+        let confirmation = try XCTUnwrap(viewModel.alert)
+        XCTAssertEqual(confirmation.categoryId, category.id, "是刪除確認，不是拒絕")
+        let message = confirmation.message ?? ""
+        XCTAssertTrue(message.contains("雙拼套餐"), message)
+        XCTAssertTrue(message.contains("任選 2 件"), message)
+        XCTAssertTrue(confirmation.title?.contains("甜點") == true, "\(String(describing: confirmation.title))")
 
-        viewModel.confirmDeletionAction()
-        XCTAssertFalse(viewModel.categories.contains { $0.id == category.id }, "確認後移除類別")
-        XCTAssertNil(viewModel.alertTitle)
+        viewModel.alert = nil
+        viewModel.confirmAlert(confirmation)
+        XCTAssertFalse(viewModel.categoryEditor.categories.contains { $0.id == category.id }, "確認後移除類別")
+        XCTAssertNil(viewModel.alert, "確認後不再顯示確認視窗")
     }
 
     func testDeleteActionCountsCategoriesAlreadyRemovedInThisForm() throws {
@@ -221,16 +223,19 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         // 再刪「甜點」時組合已不在，不該再列一次
         let fixture = try makeFixture()
         let viewModel = makeViewModel(for: fixture)
-        let drink = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.drink.id })
+        let drink = try XCTUnwrap(viewModel.categoryEditor.categories.first { $0.id == fixture.drink.id })
         viewModel.handleDeleteAction(for: drink)
-        XCTAssertTrue(viewModel.alertMessage.contains("任選 2 件"), viewModel.alertMessage)
-        viewModel.confirmDeletionAction()
+        let drinkConfirmation = try XCTUnwrap(viewModel.alert)
+        XCTAssertTrue(drinkConfirmation.message?.contains("任選 2 件") == true, drinkConfirmation.message ?? "")
+        viewModel.alert = nil
+        viewModel.confirmAlert(drinkConfirmation)
 
-        let dessert = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.dessert.id })
+        let dessert = try XCTUnwrap(viewModel.categoryEditor.categories.first { $0.id == fixture.dessert.id })
         viewModel.handleDeleteAction(for: dessert)
 
-        XCTAssertTrue(viewModel.alertMessage.contains("雙拼套餐"), viewModel.alertMessage)
-        XCTAssertFalse(viewModel.alertMessage.contains("任選 2 件"), viewModel.alertMessage)
+        let message = viewModel.alert?.message ?? ""
+        XCTAssertTrue(message.contains("雙拼套餐"), message)
+        XCTAssertFalse(message.contains("任選 2 件"), message)
     }
 
     func testCanDeleteCategoryOnlyWhenNoRemainingProductWasSold() throws {
@@ -252,12 +257,12 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         try fixture.event.removeAllBundles()
         try context.save()
         let viewModel = makeViewModel(for: fixture)
-        let category = try XCTUnwrap(viewModel.categories.first { $0.id == fixture.drink.id })
+        let category = try XCTUnwrap(viewModel.categoryEditor.categories.first { $0.id == fixture.drink.id })
 
         viewModel.handleDeleteAction(for: category)
 
-        XCTAssertEqual(viewModel.categoryPendingDeletion, category.id, "有商品 → 照舊跳刪除確認")
-        XCTAssertNil(viewModel.alertTitle, "沒有被引用時維持原本的標題")
-        XCTAssertEqual(viewModel.alertMessage, String.localized("addEventCategoryHasProducts"))
+        XCTAssertEqual(viewModel.alert?.categoryId, category.id, "有商品 → 照舊跳刪除確認")
+        XCTAssertNil(viewModel.alert?.title, "沒有被引用時維持原本的標題")
+        XCTAssertEqual(viewModel.alert?.message, String.localized("addEventCategoryHasProducts"))
     }
 }

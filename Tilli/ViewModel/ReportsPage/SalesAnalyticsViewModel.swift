@@ -26,7 +26,15 @@ final class SalesAnalyticsViewModel: ObservableObject {
         case monthly
     }
 
-    @Published private(set) var report: SalesReport?
+    @Published private(set) var report: SalesReport? {
+        didSet {
+            maxDailyNet = max(report?.daily.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
+            maxMonthlyNet = max(report?.monthly.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
+        }
+    }
+    /// 每日／每月長條的分母：報表載入時算一次（最高值至少當 1）
+    private var maxDailyNet: Double = 1
+    private var maxMonthlyNet: Double = 1
     @Published var paymentMetric: ReportMetric = .amount
     @Published var selectedHour: Int?
     @Published var selectedDay: Date?
@@ -124,14 +132,12 @@ final class SalesAnalyticsViewModel: ObservableObject {
 
     /// 每日長條的長度：該日實收除以範圍內最高的一天（最高值至少當 1）
     func dailyBarFraction(for row: DailyRow) -> Double {
-        let maxNet = max(report?.daily.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
-        return MoneyHelper.toChartDouble(row.net) / maxNet
+        MoneyHelper.toChartDouble(row.net) / maxDailyNet
     }
 
     /// 每月長條的長度：該月實收除以範圍內最高的一個月（最高值至少當 1）
     func monthlyBarFraction(for row: MonthlyRow) -> Double {
-        let maxNet = max(report?.monthly.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
-        return MoneyHelper.toChartDouble(row.net) / maxNet
+        MoneyHelper.toChartDouble(row.net) / maxMonthlyNet
     }
 
     /// 有交易的日子，新的在上（折線圖下方的清單）

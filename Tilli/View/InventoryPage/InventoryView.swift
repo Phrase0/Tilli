@@ -138,15 +138,51 @@ struct InventoryView: View {
             // 無法產生 Excel 檔案，請再試一次
             Text("exportFailedMessage")
         }
-        .alert(isPresented: $viewModel.showAlert) {
-            viewModel.createAlert()
-        }
+        .alert(item: $viewModel.alert) { alert(for: $0) }
         // 確認視窗關閉後才顯示按鈕動作的結果（例如刪除失敗）
-        .onChange(of: viewModel.showAlert) { _, isShown in
-            if !isShown { viewModel.alertDidDismiss() }
+        .onChange(of: viewModel.alert == nil) { _, isClosed in
+            if isClosed { viewModel.alertDidDismiss() }
         }
         .onAppear {
             viewModel.updateRepositories(productRepository: productRepository, bundleRepository: bundleRepository)
+        }
+    }
+
+    // MARK: - Alert
+
+    private func alert(for kind: InventoryAlertKind) -> Alert {
+        switch kind {
+        case .confirmRestore:
+            // 確認上架 / 確定要重新上架此商品嗎？ / 確認 / 取消
+            return Alert(
+                title: Text("productDetailConfirmRestoreTitle"),
+                message: Text("productDetailConfirmRestoreMessage"),
+                primaryButton: .default(Text("commonConfirm")) { viewModel.confirmAlert(kind) },
+                secondaryButton: .cancel(Text("commonCancel"))
+            )
+        case .confirmDisable:
+            // 確認下架 / 確認 / 取消
+            return Alert(
+                title: Text("productDetailConfirmDisableTitle"),
+                message: nil,
+                primaryButton: .default(Text("commonConfirm")) { viewModel.confirmAlert(kind) },
+                secondaryButton: .cancel(Text("commonCancel"))
+            )
+        case .confirmDelete(_, let title, let message):
+            // 確認刪除 / 刪除 / 取消
+            return Alert(
+                title: title.map { Text($0) } ?? Text("productDetailConfirmDeleteTitle"),
+                message: Text(message),
+                primaryButton: .destructive(Text("commonDelete")) { viewModel.confirmAlert(kind) },
+                secondaryButton: .cancel(Text("commonCancel"))
+            )
+        case .reminder(let message):
+            // 提醒 / 好
+            return Alert(
+                title: Text("commonReminder"),
+                message: Text(message),
+                dismissButton: .default(Text("commonOK"))
+            )
         }
     }
 
@@ -189,13 +225,14 @@ struct InventoryView: View {
 
     /// 一個區塊：標題（與收銀頁相同，跟內容一起捲動）＋卡片；已下架的商品留在原類別原位置
     private func sectionContent(_ section: InventorySectionID) -> some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+        let bundleList = viewModel.bundleList
+        return VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
             sectionTitle(sectionTitleText(section))
             switch section {
             case .comboBundles:
-                ForEach(viewModel.comboBundles) { bundleRow($0) }
+                ForEach(bundleList.comboBundles) { bundleRow($0, in: bundleList) }
             case .fixedBundles:
-                ForEach(viewModel.fixedBundles) { bundleRow($0) }
+                ForEach(bundleList.fixedBundles) { bundleRow($0, in: bundleList) }
             case .category(let categoryId):
                 ForEach(viewModel.getItemsForCategory(categoryId)) { item in
                     productRow(item)
@@ -236,11 +273,11 @@ struct InventoryView: View {
         }
     }
 
-    private func bundleRow(_ bundle: BundleModel) -> some View {
+    private func bundleRow(_ bundle: BundleModel, in bundleList: InventoryBundleSummary) -> some View {
         InventoryBundleCard(
             bundle: bundle,
-            summary: viewModel.bundleSummary(bundle),
-            warning: viewModel.bundleWarning(bundle),
+            summary: bundleList.summary(bundle),
+            warning: bundleList.warning(bundle),
             currency: viewModel.event.currency,
             onEdit: { formTarget = .editBundle(bundle) },
             onToggleDisabled: { viewModel.setBundleDisabled(bundle.id, !bundle.isDisabled) },

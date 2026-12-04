@@ -3,7 +3,7 @@
 //  TilliTests
 //
 //  管理商品頁的刪除／下架／上架流程：確認視窗先列出對套餐／組合的影響；
-//  確認後的結果提示等確認視窗關閉後才顯示（SwiftUI 關閉 alert 時會把 showAlert 設回 false）。
+//  確認後的結果提示等確認視窗關閉後才顯示（SwiftUI 關閉 alert 時會把 alert 設回 nil）。
 //
 
 import XCTest
@@ -97,9 +97,9 @@ final class InventoryDeletionFlowTests: XCTestCase {
         try context.save()
     }
 
-    /// SwiftUI 在 alert 按鈕動作前後把 showAlert 設回 false，接著 View 呼叫 `alertDidDismiss`
+    /// SwiftUI 在 alert 按鈕動作前後把 alert 設回 nil，接著 View 呼叫 `alertDidDismiss`
     private func dismissAlert(_ viewModel: InventoryViewModel) async {
-        viewModel.showAlert = false
+        viewModel.alert = nil
         viewModel.alertDidDismiss()
         let drained = expectation(description: "main queue drained")
         DispatchQueue.main.async { drained.fulfill() }
@@ -113,11 +113,12 @@ final class InventoryDeletionFlowTests: XCTestCase {
 
         viewModel.handleDeleteAction(for: products["大福"]!.id)
 
-        XCTAssertTrue(viewModel.showAlert)
-        XCTAssertEqual(viewModel.productPendingDeletion, products["大福"]!.id)
-        XCTAssertTrue(viewModel.alertTitle?.contains("大福") == true, "\(String(describing: viewModel.alertTitle))")
-        XCTAssertTrue(viewModel.alertMessage.contains("下午茶套餐"), viewModel.alertMessage)
-        XCTAssertTrue(viewModel.alertMessage.contains("任選兩件"), viewModel.alertMessage)
+        XCTAssertNotNil(viewModel.alert)
+        XCTAssertEqual(viewModel.alert?.productId, products["大福"]!.id)
+        XCTAssertTrue(viewModel.alert?.title?.contains("大福") == true, "\(String(describing: viewModel.alert?.title))")
+        let message = viewModel.alert?.message ?? ""
+        XCTAssertTrue(message.contains("下午茶套餐"), message)
+        XCTAssertTrue(message.contains("任選兩件"), message)
     }
 
     func testDeleteConfirmationWithoutImpactKeepsPlainText() throws {
@@ -129,22 +130,23 @@ final class InventoryDeletionFlowTests: XCTestCase {
         viewModel.loadData()
         viewModel.handleDeleteAction(for: products["紅豆"]!.id)
 
-        XCTAssertNil(viewModel.alertTitle)
-        XCTAssertEqual(viewModel.alertMessage, String.localized("productDetailConfirmDelete"))
+        XCTAssertNil(viewModel.alert?.title)
+        XCTAssertEqual(viewModel.alert?.message, String.localized("productDetailConfirmDelete"))
     }
 
     func testConfirmedDeleteCascadesAndReloads() async throws {
         let viewModel = try makeViewModel()
         viewModel.handleDeleteAction(for: products["大福"]!.id)
-        viewModel.showAlert = false
+        let confirmation = try XCTUnwrap(viewModel.alert)
+        viewModel.alert = nil
 
-        viewModel.confirmDeletionAction()
+        viewModel.confirmAlert(confirmation)
 
         XCTAssertNil(viewModel.pendingResultMessage)
         XCTAssertEqual(viewModel.fixedBundles.map(\.name), [], "套餐一併刪除")
         XCTAssertEqual(viewModel.comboBundles.first?.productIds.count, 2, "組合拿掉大福")
         await dismissAlert(viewModel)
-        XCTAssertFalse(viewModel.showAlert, "成功時不跳提示")
+        XCTAssertNil(viewModel.alert, "成功時不跳提示")
     }
 
     func testOnlyUnsoldProductsCanBeDeleted() throws {
@@ -162,19 +164,20 @@ final class InventoryDeletionFlowTests: XCTestCase {
         let daifuku = products["大福"]!
         viewModel.handleDeleteAction(for: daifuku.id)
         try sell(daifuku)   // 確認前在別處賣出 → repository 拒絕
-        viewModel.showAlert = false
+        let confirmation = try XCTUnwrap(viewModel.alert)
+        viewModel.alert = nil
 
-        viewModel.confirmDeletionAction()
+        viewModel.confirmAlert(confirmation)
 
-        XCTAssertFalse(viewModel.showAlert, "按鈕動作裡不設 showAlert（會被 SwiftUI 關閉 alert 時蓋掉）")
+        XCTAssertNil(viewModel.alert, "按鈕動作裡不設 alert（會被 SwiftUI 關閉 alert 時蓋掉）")
         let message = try XCTUnwrap(viewModel.pendingResultMessage)
 
         await dismissAlert(viewModel)
 
-        XCTAssertTrue(viewModel.showAlert, "確認視窗關閉後顯示結果")
-        XCTAssertEqual(viewModel.alertMessage, message)
+        XCTAssertNotNil(viewModel.alert, "確認視窗關閉後顯示結果")
+        XCTAssertEqual(viewModel.alert?.message, message)
         XCTAssertNil(viewModel.pendingResultMessage)
-        XCTAssertNil(viewModel.productPendingDeletion, "結果提示是一般提醒，不是確認視窗")
+        XCTAssertNil(viewModel.alert?.productId, "結果提示是一般提醒，不是確認視窗")
         XCTAssertNil(daifuku.deletedAt)
     }
 
@@ -189,28 +192,29 @@ final class InventoryDeletionFlowTests: XCTestCase {
         // 刪除失敗 → 看完結果提示
         viewModel.handleDeleteAction(for: daifuku.id)
         try sell(daifuku)
-        viewModel.showAlert = false
-        viewModel.confirmDeletionAction()
+        let deleteConfirmation = try XCTUnwrap(viewModel.alert)
+        viewModel.alert = nil
+        viewModel.confirmAlert(deleteConfirmation)
         await dismissAlert(viewModel)
-        XCTAssertTrue(viewModel.showAlert)
+        XCTAssertNotNil(viewModel.alert)
         await dismissAlert(viewModel)
-        XCTAssertFalse(viewModel.showAlert)
+        XCTAssertNil(viewModel.alert)
 
         // 上架
         viewModel.handleRestoreAction(for: redBean.id)
-        XCTAssertTrue(viewModel.showAlert, "上架確認可以出現")
-        XCTAssertEqual(viewModel.productPendingRestore, redBean.id)
-        viewModel.showAlert = false
-        viewModel.confirmRestoreAction()
+        let restoreConfirmation = try XCTUnwrap(viewModel.alert, "上架確認可以出現")
+        XCTAssertEqual(restoreConfirmation.productId, redBean.id)
+        viewModel.alert = nil
+        viewModel.confirmAlert(restoreConfirmation)
         XCTAssertFalse(redBean.isDisabled, "上架成功")
         await dismissAlert(viewModel)
-        XCTAssertFalse(viewModel.showAlert)
+        XCTAssertNil(viewModel.alert)
 
         // 下架（有交易只能下架）
         viewModel.handleDisableAction(for: daifuku.id)
-        XCTAssertTrue(viewModel.showAlert, "下架確認可以出現")
-        viewModel.showAlert = false
-        viewModel.confirmDeletionAction()
+        let disableConfirmation = try XCTUnwrap(viewModel.alert, "下架確認可以出現")
+        viewModel.alert = nil
+        viewModel.confirmAlert(disableConfirmation)
         XCTAssertTrue(daifuku.isDisabled, "下架成功")
     }
 
@@ -225,7 +229,7 @@ final class InventoryDeletionFlowTests: XCTestCase {
 
         viewModel.deleteBundle(teaSet.id)
 
-        XCTAssertFalse(viewModel.showAlert, "確認視窗按鈕動作裡不設 showAlert")
+        XCTAssertNil(viewModel.alert, "確認視窗按鈕動作裡不設 alert")
         XCTAssertEqual(viewModel.pendingResultMessage, String.localized("bundleSaveFailed"))
 
         // View：套餐刪除確認關閉 → alertDidDismiss
@@ -233,17 +237,17 @@ final class InventoryDeletionFlowTests: XCTestCase {
         let drained = expectation(description: "main queue drained")
         DispatchQueue.main.async { drained.fulfill() }
         await fulfillment(of: [drained], timeout: 1)
-        XCTAssertTrue(viewModel.showAlert, "視窗關閉後顯示失敗訊息")
-        XCTAssertEqual(viewModel.alertMessage, String.localized("bundleSaveFailed"))
+        XCTAssertNotNil(viewModel.alert, "視窗關閉後顯示失敗訊息")
+        XCTAssertEqual(viewModel.alert?.message, String.localized("bundleSaveFailed"))
         await dismissAlert(viewModel)
-        XCTAssertFalse(viewModel.showAlert)
+        XCTAssertNil(viewModel.alert)
 
         // 之後商品刪除確認仍可出現
         event.deletedAt = nil
         try context.save()
         viewModel.handleDeleteAction(for: products["紅豆"]!.id)
-        XCTAssertTrue(viewModel.showAlert)
-        XCTAssertEqual(viewModel.productPendingDeletion, products["紅豆"]!.id)
+        XCTAssertNotNil(viewModel.alert)
+        XCTAssertEqual(viewModel.alert?.productId, products["紅豆"]!.id)
     }
 
     func testFailedBundleDisableShowsMessageDirectly() async throws {
@@ -257,7 +261,7 @@ final class InventoryDeletionFlowTests: XCTestCase {
         DispatchQueue.main.async { drained.fulfill() }
         await fulfillment(of: [drained], timeout: 1)
 
-        XCTAssertTrue(viewModel.showAlert, "沒有開著的確認視窗，失敗訊息直接顯示")
+        XCTAssertNotNil(viewModel.alert, "沒有開著的確認視窗，失敗訊息直接顯示")
         XCTAssertNil(viewModel.pendingResultMessage)
     }
 }

@@ -107,7 +107,7 @@ final class InventoryReorderTests: XCTestCase {
         let unattached = InventoryReorderViewModel(dataSource: dataSource)
         XCTAssertFalse(unattached.save())
         XCTAssertTrue(unattached.saveFailed)
-        XCTAssertFalse(inventory.showAlert, "管理頁的提示不跳（被排序畫面蓋住）")
+        XCTAssertNil(inventory.alert, "管理頁的提示不跳（被排序畫面蓋住）")
     }
 
     func testComboApplyOrderUnaffectedBySortOrder() {
