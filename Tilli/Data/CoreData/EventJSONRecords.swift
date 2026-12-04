@@ -10,16 +10,15 @@ import Foundation
 
 enum EventJSONRecords {
 
-    /// 解碼；沒有資料或解碼失敗回傳空陣列
-    static func decode<T: Decodable>(_ type: T.Type, from data: Data?) -> [T] {
-        guard let data, let decoded = try? JSONDecoder().decode([T].self, from: data) else { return [] }
-        return decoded
+    /// 解碼；沒有資料或解碼失敗回傳空陣列（失敗時記錄 `field`）
+    static func decode<T: Decodable>(_ type: T.Type, from data: Data?, field: String) -> [T] {
+        JSONFieldCodec.decode([T].self, from: data, field: field) ?? []
     }
 }
 
 extension CDEventEntity {
     /// 場次的套餐與組合
-    var activeBundles: [BundleModel] { EventJSONRecords.decode(BundleModel.self, from: bundlesData) }
+    var activeBundles: [BundleModel] { EventJSONRecords.decode(BundleModel.self, from: bundlesData, field: "event.bundlesData") }
     /// 場次的折扣
-    var activeDiscounts: [DiscountModel] { EventJSONRecords.decode(DiscountModel.self, from: discountsData) }
+    var activeDiscounts: [DiscountModel] { EventJSONRecords.decode(DiscountModel.self, from: discountsData, field: "event.discountsData") }
 }

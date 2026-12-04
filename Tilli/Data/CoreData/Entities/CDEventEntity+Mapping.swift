@@ -47,7 +47,9 @@ extension CDEventEntity {
         endDate = model.endDate
         dateType = model.dateType.rawValue
         currency = model.currency
-        discountsData = try? JSONEncoder().encode(model.discounts)
+        if let data = JSONFieldCodec.encode(model.discounts, field: "event.discountsData") {
+            discountsData = data
+        }
     }
 
     static func make(from model: EventModel, in context: NSManagedObjectContext) -> CDEventEntity {
@@ -55,7 +57,9 @@ extension CDEventEntity {
         entity.id = model.id
         entity.createdAt = model.createdAt
         entity.update(from: model)
-        entity.bundlesData = try? JSONEncoder().encode(model.bundles)
+        if let data = JSONFieldCodec.encode(model.bundles, field: "event.bundlesData") {
+            entity.bundlesData = data
+        }
         return entity
     }
 }

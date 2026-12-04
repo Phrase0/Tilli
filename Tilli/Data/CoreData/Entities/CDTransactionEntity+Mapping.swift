@@ -14,22 +14,26 @@ extension CDTransactionEntity {
     /// 沒有資料或解碼失敗為空陣列
     var items: [SummaryItemModel] {
         get {
-            guard let data = itemsData else { return [] }
-            return (try? JSONDecoder().decode([SummaryItemModel].self, from: data)) ?? []
+            JSONFieldCodec.decode([SummaryItemModel].self, from: itemsData, field: "transaction.itemsData") ?? []
         }
         set {
-            itemsData = try? JSONEncoder().encode(newValue)
+            if let data = JSONFieldCodec.encode(newValue, field: "transaction.itemsData") {
+                itemsData = data
+            }
         }
     }
 
     /// 沒有資料或解碼失敗視為沒有折扣；空陣列存 nil
     var appliedDiscounts: [AppliedDiscount] {
         get {
-            guard let data = appliedDiscountsData else { return [] }
-            return (try? JSONDecoder().decode([AppliedDiscount].self, from: data)) ?? []
+            JSONFieldCodec.decode([AppliedDiscount].self, from: appliedDiscountsData, field: "transaction.appliedDiscountsData") ?? []
         }
         set {
-            appliedDiscountsData = newValue.isEmpty ? nil : (try? JSONEncoder().encode(newValue))
+            if newValue.isEmpty {
+                appliedDiscountsData = nil
+            } else if let data = JSONFieldCodec.encode(newValue, field: "transaction.appliedDiscountsData") {
+                appliedDiscountsData = data
+            }
         }
     }
 

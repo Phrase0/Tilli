@@ -99,7 +99,7 @@ enum SoftDeleteOps {
     static func applyBundleImpact(_ impact: BundleDeletionImpact, to event: CDEventEntity, now: Date) -> [UUID]? {
         guard !impact.isEmpty else { return [] }
         let active = impact.applied(to: event.activeBundles)
-        guard let data = try? JSONEncoder().encode(active) else { return nil }
+        guard let data = JSONFieldCodec.encode(active, field: "event.bundlesData") else { return nil }
         event.bundlesData = data
         return impact.deletedRecordIds
     }

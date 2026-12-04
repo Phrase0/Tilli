@@ -132,7 +132,7 @@ class EventRepository: ObservableObject {
             }
         }
         // 編碼失敗就不寫：寫入 nil 等於清空所有套餐，還會回報成功
-        guard let data = try? JSONEncoder().encode(active) else {
+        guard let data = JSONFieldCodec.encode(active, field: "event.bundlesData") else {
             print("saveBundles: encode failed")
             return false
         }
@@ -544,7 +544,9 @@ class EventRepository: ObservableObject {
                     BundleImageStore.copy(from: original.id, to: copy.id)
                     newBundles.append(copy)
                 }
-                newEventEntity.bundlesData = try? JSONEncoder().encode(newBundles)
+                if let data = JSONFieldCodec.encode(newBundles, field: "event.bundlesData") {
+                    newEventEntity.bundlesData = data
+                }
             }
 
             if saveContext() {
