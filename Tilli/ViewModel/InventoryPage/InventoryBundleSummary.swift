@@ -24,12 +24,13 @@ struct InventoryBundleSummary {
     }
 
     /// 套餐區（含已下架者），依顯示順序；套用搜尋
-    var fixedBundles: [BundleModel] { listed(.fixed) }
+    var fixedBundles: [BundleModel] { Self.listed(bundles, kind: .fixed, searchText: searchText) }
 
     /// 組合區（含已下架者），依顯示順序；套用搜尋
-    var comboBundles: [BundleModel] { listed(.chooseAny) }
+    var comboBundles: [BundleModel] { Self.listed(bundles, kind: .chooseAny, searchText: searchText) }
 
-    private func listed(_ kind: BundleKind) -> [BundleModel] {
+    /// 某一區的列表（含已下架者），依顯示順序；套用搜尋。只要列表不要副標、警告時直接用這個，不必建商品字典
+    static func listed(_ bundles: [BundleModel], kind: BundleKind, searchText: String) -> [BundleModel] {
         bundles
             .filter { $0.kind == kind }
             .filter { searchText.isEmpty || $0.name.localizedCaseInsensitiveContains(searchText) }

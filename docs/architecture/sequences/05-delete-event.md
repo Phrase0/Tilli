@@ -10,20 +10,27 @@ sequenceDiagram
     participant EventsView
     participant EventsViewModel
     participant EventRepository
+    participant TransactionRepository
     participant SoftDeleteOps
     participant DB as CoreData
 
     U->>EventsView: 刪除（單筆，或批次選取）並確認
-    EventsView->>EventsViewModel: deleteEvent／deleteSelectedEvents
-    loop 每個選取的場次
+    alt 單筆
+        EventsView->>EventsViewModel: deleteEvent
         EventsViewModel->>EventRepository: deleteEvent(id)
+    else 批次
+        EventsView->>EventsViewModel: deleteSelectedEvents
+        EventsViewModel->>EventRepository: deleteEvents(選取的 id)
+    end
+    loop 每個要刪的場次
         EventRepository->>SoftDeleteOps: deleteEvent(id, now)
         SoftDeleteOps->>DB: fetchCategories／fetchProductEntities／fetchBundleEntities(forEventId)：依 eventId 找未刪除的類別、商品、套餐
-        SoftDeleteOps->>DB: 場次、這些類別、商品與套餐標 deletedAt
+        SoftDeleteOps->>DB: 場次、這些類別、商品與套餐標 deletedAt（子項目另標 deletedWithEvent）
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
-        EventRepository->>DB: 存檔
     end
+    EventRepository->>DB: 存檔一次（任何一個刪不了或存檔失敗 → rollback，一個都不刪）
     EventsViewModel->>EventRepository: load()：fetchEvents 重新讀場次
-    EventsViewModel->>EventsViewModel: 算好各場次交易摘要，更新 events／summaries
+    EventsViewModel->>TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次
+    EventsViewModel->>EventsViewModel: 更新 events／summaries
     EventsViewModel-->>EventsView: @Published 更新列表（已刪除的不出現）
 ```

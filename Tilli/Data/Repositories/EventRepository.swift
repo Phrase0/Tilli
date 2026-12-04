@@ -188,6 +188,20 @@ class EventRepository: ObservableObject {
         return true
     }
 
+    /// 一次刪除多個場次（批次刪除），同一次存檔；每個場次的規則同 `deleteEvent`。
+    /// 任何一個刪不了（找不到、查詢失敗）或存檔失敗，就全部撤回並回傳 false。
+    func deleteEvents(_ eventIds: [UUID], now: Date = Date()) -> Bool {
+        for id in eventIds {
+            guard SoftDeleteOps.deleteEvent(id, now: now, in: context) else {
+                context.rollback()
+                return false
+            }
+        }
+        guard context.saveOrRollback("EventRepository.deleteEvents") else { return false }
+        fetchEvents()
+        return true
+    }
+
     // MARK: - 最近刪除（會員功能，目前還沒有權限檢查）
 
     /// 刪除未滿 30 天的場次，刪除時間新到舊

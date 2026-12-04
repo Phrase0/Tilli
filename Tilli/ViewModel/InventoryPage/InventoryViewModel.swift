@@ -429,10 +429,14 @@ extension InventoryViewModel {
     }
 
     /// 套餐區（含已下架者），依顯示順序；套用搜尋
-    var fixedBundles: [BundleModel] { bundleList.fixedBundles }
+    var fixedBundles: [BundleModel] {
+        InventoryBundleSummary.listed(dataSource.bundles, kind: .fixed, searchText: searchText)
+    }
 
     /// 組合區（含已下架者），依顯示順序；套用搜尋
-    var comboBundles: [BundleModel] { bundleList.comboBundles }
+    var comboBundles: [BundleModel] {
+        InventoryBundleSummary.listed(dataSource.bundles, kind: .chooseAny, searchText: searchText)
+    }
 
     /// 下架／上架
     func setBundleDisabled(_ id: UUID, _ disabled: Bool) {

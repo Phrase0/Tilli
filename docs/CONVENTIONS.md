@@ -184,7 +184,7 @@ struct POSView: View {
 | `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | 場次內折扣 JSON 的讀取（`CDEventEntity.discounts`）；刪除時直接從 JSON 拿掉（2026-11-25）。套餐改存 `CDBundleEntity`（2026-12-04） | 自己 decode `discountsData` |
 | `BundleRepository` | `Data/Repositories/BundleRepository.swift` | 套餐／組合的讀寫（2026-12-04 重構第 2 批）：依 `eventId` 查、`save` 以 id 新增或更新（不是擁有者時只能送全部未刪除的套餐、只改排序）、`softDelete` 標刪除並清照片、`updateOrder`。照片存 `imageData`。場次工作區讀 `EventDataSource.bundles` | 把套餐存回場次 JSON 或另存照片檔；VM 拿 View 組出的 model 覆蓋照片（`editing` 必須是從 Repository 讀出、帶著 `imageData` 的 model） |
 | `EventDateRules`（`validate`、`validateTransactionDate`、`defaultEndDate`）＋`EventDateViolation.message(for:)` | `Service/Event/EventDateRules.swift` | 場次日期規則三份實作（2026-12-04 重構 Task 3.2）：`EventRepository.validateEvent`（寫死中文）、`DateValidationHelper`（收銀交易日期）、`AddEventViewModel` 的 `sharedDatesViolation`／`validateDates`。多日 2～31 天、要包含已有交易、永久場次不早於第一筆交易、傳給過別台的只能延長；`EventRepository` 寫入守衛也問它（不檢查交易範圍）。切換到多日的預設結束日 = 開始日隔天 | 在 VM／View／Repository 自己比 `startOfDay`、自己判斷多日天數或交易範圍；`Calendar.date(byAdding: .day, value: 1…)` 自己算預設結束日；違規原因帶寫死文字（一律回傳 `EventDateViolation`，文字用 `message(for:)` 從 xcstrings 取） |
-| `EventDuplicator.duplicate` | `Data/Repositories/EventDuplicator.swift` | `EventRepository.duplicateEvent`（2026-12-04 重構 Task 3.2）：複製場次設定、未刪除的類別與商品（只帶正庫存並建進貨異動）、套餐與組合（新 id、成員換新商品 id、照片），一次存檔；`EventsViewModel` 在 `updateDataManagers` 取得 | 在 `EventRepository` 或 VM 另寫複製流程 |
+| `EventDuplicator.duplicate` | `Data/Repositories/EventDuplicator.swift` | `EventRepository.duplicateEvent`（2026-12-04 重構 Task 3.2）：複製場次設定、未刪除的類別與商品（只帶正庫存並建進貨異動）、套餐與組合（新 id、成員換新商品 id、照片），一次存檔；`DuplicateEventViewModel` 由 `updateDuplicator` 取得 | 在 `EventRepository` 或 VM 另寫複製流程 |
 | `JSONFieldCodec`（`decode`／`encode`） | `Data/CoreData/JSONFieldCodec.swift` | （2026-12-04 重構第 1 批）CoreData JSON 欄位的唯一編解碼：解碼失敗用 `Logger` 記欄位名並回傳 nil（呼叫端用空值）；編碼失敗回傳 nil，寫入端 `if let data = … { entity.x = data }`，不覆蓋原值 | 對 CoreData 的 `xxxData` 欄位直接 `try? JSONEncoder().encode`／`try? JSONDecoder().decode` |
 | `RecentlyDeleted` | `Service/SoftDelete/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則（場次、商品、套餐共用）：`isRestorable`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `BackupMerger`（`adoptsIncoming`／`appendingNewQRCodes`） | `Service/Backup/BackupMerger.swift` | 單一場次合併的純規則（2026-11-25 擁有者制，2026-11-26 管理權固定，spec §9.3）：場次設定與收款碼要不要採用檔案的版本只看擁有者；這台是擁有者不採用，不是擁有者只採用同一個擁有者本人匯出的；新收款碼排在這台的後面 | 在 Importer／VM 自己判斷要採用哪一邊；逐欄比較兩邊的設定 |
@@ -430,9 +430,12 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | 頁面資料夾 | View | ViewModel |
 |-----------|------|-----------|
 | `EventsPage/` | EventsView、AddEventView、EventsCalendarView | EventsViewModel、AddEventViewModel、EventsCalendarViewModel |
+| | DuplicateEventSheet | DuplicateEventViewModel（`EventsView` 持有、傳給視窗） |
+| | AddEventDateSection、AddEventCategorySection、AddEventDiscountSection | 無（子區塊，收 binding、值與 closure） |
 | | EventWorkspaceView | 無（純導覽容器） |
 | `POSPage/` | POSView、CashPaymentView、EPaymentView、CheckoutSummaryView | POSViewModel、CashPaymentViewModel、EPaymentViewModel、CheckoutSummaryViewModel |
 | | CheckoutFlowView | 無（純流程容器） |
+| | POSProductCard、POSGridCard、OutOfStockBadge、POSCheckoutFooter | 無（子元件，收值與 closure；增減元件由 POSView 傳入） |
 | `InventoryPage/` | InventoryView、AddNewProductView | InventoryViewModel、AddNewProductViewModel |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
@@ -524,7 +527,7 @@ Tilli/
 | 裝置、帳號、擁有權 | `Utilities/Identity/` |
 | 報表的輸入／輸出結構 | `Model/Analytics/` |
 | 純函式工具（金額、文字、圖片、日期） | `Utilities/Helpers/` |
-| 只有一個頁面用的 View | `View/<該頁>Page/` |
+| 只有一個頁面用的 View | `View/<該頁>Page/`（拆出的子區塊、卡片也放這裡，只收 `@Binding`、值與 closure，不另建 VM） |
 | 兩個以上頁面用的 View | `View/Components/` |
 | ViewModel | `ViewModel/<對應頁>Page/` |
 | 只有一個 ViewModel 用的值型別（表單的子編輯器、頁面的區塊摘要，例如 `CategoryEditor`、`POSCart`、`StockChangeEditor`、`InventoryBundleSummary`） | 與該 ViewModel 同資料夾；VM 以 `@Published var` 持有（不另建子 `ObservableObject`），衍生的摘要用計算屬性建立 |
@@ -602,3 +605,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-04 | 重構 Task 4.3：「共用計算元件」表新增 `MoneyHelper`（`rounded`／`round` 預設 `.plain`／`toChartDouble`）、`ImageProcessor`（`cropToSquare`、VM 存檔前壓縮，Model 只存 `Data`）；`[TransactionModel].summary` 位置改為 `Model/Domain/TransactionModel+Summary.swift` |
 | 2026-12-05 | 重構第 5 批：MVVM 規則新增第 7 條「`body` 沒有副作用、View 不算資料」；「共用計算元件」表新增 `CheckoutSubmitter`／`CheckoutAlerts`（結帳送出的唯一路徑，日期檢查用補記帳日期） |
 | 2026-12-05 | 重構 Task 6a：「共用計算元件」表新增 `RepriceReminder`；放置判斷新增「只有一個 VM 用的值型別放在該 VM 旁、以 `@Published var` 持有」；`AddEventViewModel`／`POSViewModel`／`InventoryViewModel` 的提醒視窗改成 `@Published var alert: <頁>AlertKind?`，`Alert` 由 View 依它產生 |
+| 2026-12-05 | 重構 Task 6b：ViewModel 對應表加 `DuplicateEventSheet`↔`DuplicateEventViewModel` 與場次設定、收銀頁拆出的子 View；放置判斷註明子區塊只收 binding／值／closure |

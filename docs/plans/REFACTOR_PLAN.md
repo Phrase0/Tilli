@@ -89,7 +89,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 完成（2026-12-04） |
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 完成（2026-12-04） |
 | 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 完成（2026-12-05）：5.1–5.2 表單 body 無副作用、日期範圍快取；5.3a／5.3b View 內計算與狀態移到 VM；5.4 現金／電子支付共用 `CheckoutSubmitter` |
-| 6 | 拆大檔 | | 進行中：6a（2026-12-05）ViewModel 拆值型別（`CategoryEditor`、`DiscountEditor`、`POSCart`、`POSDiscountSelection`、`InventoryBundleSummary`、`StockChangeEditor`）、三頁提醒視窗改 `AlertKind`、改價提醒收斂成 `RepriceReminder`、`EventRepository` 確認已拆；6b（`EventsView`、`POSView`、`AddEventView` 拆子 View）未開始 |
+| 6 | 拆大檔 | | 完成（2026-12-05）：6a ViewModel 拆值型別（`CategoryEditor`、`DiscountEditor`、`POSCart`、`POSDiscountSelection`、`InventoryBundleSummary`、`StockChangeEditor`）、三頁提醒視窗改 `AlertKind`、改價提醒收斂成 `RepriceReminder`、`EventRepository` 確認已拆；6b 複製場次拆成 `DuplicateEventSheet`＋`DuplicateEventViewModel`、批次刪除一次存檔（`EventRepository.deleteEvents`）、場次列表交易摘要一次查完（`TransactionRepository.effectiveSummaries`）、`POSView` 拆 `POSProductCard`／`POSGridCard`／`OutOfStockBadge`／`POSCheckoutFooter`、`AddEventView` 拆日期／類別／折扣三區 |
 | 7 | 測試分資料夾、文件總整理 | | 未開始 |
 
 ---
@@ -378,9 +378,9 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | `POSView`（516） | `POSProductCard`、`POSGridCard`（共用 `OutOfStockBadge`，目前 L333–347 與 L405–417 重複）、`POSCheckoutFooter` |
 | `AddEventView`（508） | 日期區、類別區、折扣區三個子 View |
 
-- [ ] **Step 1: 每拆一個 VM，先為抽出的值型別寫單元測試**（如 `testCategoryEditorRenameKeepsSortOrder`、`testPOSCartIncrementRespectsStock`、`testRepriceReminderListsBundlesUsingChangedProduct`）。
-- [ ] **Step 2: 拆分；既有該頁測試全部通過。**
-- [ ] **Step 3: 全部測試；`pages.md`、`folders.md` 更新；§3、§4；請使用者確認後 commit。**
+- [x] **Step 1: 每拆一個 VM，先為抽出的值型別寫單元測試**（如 `testCategoryEditorRenameKeepsSortOrder`、`testPOSCartIncrementRespectsStock`、`testRepriceReminderListsBundlesUsingChangedProduct`）。
+- [x] **Step 2: 拆分；既有該頁測試全部通過。**
+- [x] **Step 3: 全部測試；`pages.md`、`folders.md` 更新；§3、§4；請使用者確認後 commit。**
 
 ---
 
@@ -561,6 +561,13 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 6a | 測試 `testRepriceReminderListsBundlesUsingChangedProduct` | 沒寫這個測試；改寫規則測試（`RepriceReminderRuleTests`：商品／套餐改價、折扣不看順序、只有改價才讀共用狀態、刪除套餐） | 改價提醒不列出受影響的套餐，計畫的測試名描述的行為不存在 |
 | 6a | 拆完單檔 ≤ 400 行 | `AddEventViewModel` 483 行、`POSViewModel` 567 行、`InventoryViewModel` 463 行 | 依計畫的拆法拆完；剩下的是同一頁的區塊、驗證與日期規則，再拆就跨到 6b 的 View 拆分或要新增計畫外的型別 |
 | 6a | （5.3b 審查帶過來的小修） | `ProductPerformanceViewModel.barFraction(for:)`、`SalesAnalyticsViewModel.dailyBarFraction`／`monthlyBarFraction` 的最大值改在 `report` 設定時算一次（原本每列重算，O(n²)）；`DeviceNameViewModel` 刪掉 `.display` 模式，「收銀裝置：<名稱>」標示改呼叫 `DeviceNameViewModel.savedName()`（不再建一個帶輸入欄與儲存的 VM） | 行為不變 |
+| 6b | 複製場次 → `DuplicateEventSheet`＋`DuplicateEventViewModel` | `DuplicateEventViewModel`（`ViewModel/EventsPage/`）由 `EventsView` 以 `@StateObject` 持有並傳給視窗；屬性改名去掉 `duplicate` 前綴（`name`、`startDate`、`endDate`、`dateType`、`endDateRange`、`isConfirmDisabled`，方法 `start`／`nameChanged`／`confirm`／`cancel`），`didSet` 連動與 31 天上限原樣搬過去。`confirm()` 呼叫 `EventDuplicator`，回傳 true 時 `EventsView` 重新載入列表（原本是 `EventsViewModel.duplicateEvent` 內 `load()`）。`EventsViewModel` 不再持有 `EventDuplicator`（`updateDataManagers` 少一個參數），`duplicateEvent(_:…)` 刪除 | 視窗名稱照計畫用 `Sheet` 結尾（同 `DeviceNameRequiredSheet`），所以 `pages.md` 不加一段，改寫在 `EventsView` 那段；原 `DuplicateEventDateTests` 改名 `DuplicateEventViewModelTests` 並補送出／取消／空白名稱測試 |
+| 6b | `deleteSelectedEvents` 改一次存檔 | 新增 `EventRepository.deleteEvents(_:now:)`：每個場次照 `SoftDeleteOps.deleteEvent`（類別、商品、套餐標 `deletedWithEvent`），最後存檔一次；任何一個刪不了（找不到、查詢失敗）或存檔失敗就 `rollback`、一個都不刪 | 原本逐筆存檔，中途失敗會留下刪一半的狀態；原本畫面沒有顯示刪除失敗的訊息，現在也沒有（沒有新增文案）。「其中一個找不到就全部不刪」同 `restoreEvents` |
+| 6b | `load()` 每場次 `effectiveSummary` 改一次查全部 | 新增 `TransactionRepository.effectiveSummaries(forEventIds:)`：交易與作廢紀錄各一次 `eventId IN` 查詢，依場次分組後各自建 `TransactionVoidIndex`、依 displayDate 排序加總，結果與單場次版本相同（測試逐場次比對） | 原本 N 個場次 2N 次查詢 |
+| 6b | `POSProductCard`、`POSGridCard`、`OutOfStockBadge`、`POSCheckoutFooter` | 各一個檔（`View/POSPage/`）。卡片只收商品、幣別、是否缺貨、點擊 closure，增減元件由 `POSView` 以 `@ViewBuilder` 傳入（卡片不碰 VM）；`OutOfStockBadge` 含「無庫存」紅標與「庫存: N」兩種狀態（原本兩張卡片重複的就是這整段）；`POSCheckoutFooter` 收折扣清單、選取判斷、提醒、小計、`CartPricing` 與清除／結帳 closure，折扣 chip 區一併搬入 | 畫面不變；`POSView` 521 → 333 行 |
+| 6b | `AddEventView` 日期區、類別區、折扣區三個子 View | `AddEventDateSection`、`AddEventCategorySection`、`AddEventDiscountSection`（`View/EventsPage/`）。日期區含類型選擇；類別區含已停用類別；子 View 收 `@Binding`（`CategoryEditor`／`DiscountEditor`／日期欄位）、`FocusState` binding、值與 closure，不持有 VM；新增後游標移回輸入欄的動作隨區塊搬入 | 名稱用 `Section` 結尾（不是 `View`），不算畫面，`pages.md` 不加段落；`AddEventView` 509 → 216 行 |
+| 6b | （6a 審查帶過來的小修） | `InventoryViewModel.fixedBundles`／`comboBundles` 改呼叫 `InventoryBundleSummary.listed(_:kind:searchText:)`（static），不再每次存取都建整個摘要與商品字典；`bundleList` 只在 `InventoryView` 畫區塊時建一次 | 輸出相同 |
+| 6b | 拆完單檔 ≤ 400 行 | `EventsView` 494 → 416 行 | 剩下的是列表、選取列、各種 sheet／alert 的接線，再拆要新增計畫外的子 View |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄
@@ -569,3 +576,4 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 |------|------|
 | 2026-12-04 | 建立：逐檔審查結果併入七批 |
 | 2026-12-05 | 第 6 批 6a：ViewModel 拆值型別、三頁提醒視窗改 `AlertKind`、`RepriceReminder`；§4 補 6a 差異 |
+| 2026-12-05 | 第 6 批 6b：複製場次視窗與 VM、批次刪除一次存檔、場次摘要一次查完、收銀與場次設定拆子 View；第 6 批完成；§4 補 6b 差異 |

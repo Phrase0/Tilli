@@ -21,6 +21,7 @@ struct EventsView: View {
     @EnvironmentObject var qrCodeRepository: QRCodeRepository
     @StateObject private var eventsVM = EventsViewModel()
     @StateObject private var calendarVM = EventsCalendarViewModel()
+    @StateObject private var duplicateVM = DuplicateEventViewModel()
     // 重繪觸發：畫面裡 `String.localized` 的文字（標題、搜尋提示、空狀態）讀 UserDefaults 的語言，
     // 不跟 `\.locale` 環境值走；切換語言時靠這個讓 body 重算
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
@@ -54,7 +55,7 @@ struct EventsView: View {
                             selectedEvent = event
                         },
                         onDuplicate: { event in
-                            eventsVM.startDuplicateEvent(event)
+                            duplicateVM.start(event)
                         },
                         onEdit: { event in
                             editingEvent = event
@@ -116,11 +117,11 @@ struct EventsView: View {
             isSearchFocused = false
             eventsVM.updateDataManagers(
                 eventRepository: eventDataManager,
-                eventDuplicator: eventDuplicator,
                 transactionDataManager: transactionDataManager,
                 productRepository: productRepository,
                 qrCodeRepository: qrCodeRepository
             )
+            duplicateVM.updateDuplicator(eventDuplicator)
             eventsVM.load()
         }
         .sheet(isPresented: $showAddEventSheet) {
@@ -166,8 +167,8 @@ struct EventsView: View {
         } message: {
             Text("eventsDeleteBatchMessage")
         }
-        .sheet(isPresented: $eventsVM.showDuplicateEventDialog) {
-            duplicateEventView
+        .sheet(isPresented: $duplicateVM.isPresented) {
+            DuplicateEventSheet(viewModel: duplicateVM, onDuplicated: { eventsVM.load() })
         }
         // 這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？
         .alert(
@@ -387,7 +388,7 @@ struct EventsView: View {
                 transactionTotal: summary.total,
                 onDuplicate: {
                     isSearchFocused = false
-                    eventsVM.startDuplicateEvent(event)
+                    duplicateVM.start(event)
                 },
                 onEdit: {
                     isSearchFocused = false
@@ -411,84 +412,5 @@ struct EventsView: View {
                 transactionTotal: summary.total
             )
         }
-    }
-
-    // MARK: - Duplicate Event Sheet
-
-    @ViewBuilder
-    private var duplicateEventView: some View {
-        NavigationStack {
-            Form {
-                TextField("eventsDuplicateNameLabel", text: $eventsVM.duplicateEventName)
-                    .onChange(of: eventsVM.duplicateEventName) {
-                        eventsVM.onEventNameChanged()
-                    }
-
-                Section {
-                    Picker("eventsDuplicateTypeLabel", selection: $eventsVM.duplicateEventDateType) {
-                        Text("eventsDateTypeSingle").tag(EventDateType.single)
-                        Text("eventsDateTypeMulti").tag(EventDateType.multi)
-                        Text("eventsDateTypePermanent").tag(EventDateType.permanent)
-                    }
-                    .pickerStyle(.segmented)
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-
-                Section {
-                    switch eventsVM.duplicateEventDateType {
-                    case .single:
-                        DatePicker("eventsDuplicateDate", selection: $eventsVM.duplicateEventDate, displayedComponents: .date)
-
-                    case .multi:
-                        DatePicker("eventsDuplicateStartDate", selection: $eventsVM.duplicateEventDate, displayedComponents: .date)
-
-                        DatePicker(
-                            "eventsDuplicateEndDate",
-                            selection: $eventsVM.duplicateEventEndDate,
-                            in: eventsVM.duplicateEndDateRange,
-                            displayedComponents: .date
-                        )
-
-                        HStack {
-                            Image(systemName: "info.circle")
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                                .font(DesignSystem.Typography.caption)
-                            Text("eventsDuplicateMultiDayLimit")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                        }
-
-                    case .permanent:
-                        DatePicker("eventsDuplicateStartDate", selection: $eventsVM.duplicateEventDate, displayedComponents: .date)
-
-                        HStack {
-                            Image(systemName: "infinity")
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                            Text("eventsDuplicatePermanentHint")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("eventsDuplicateTitle")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("commonCancel") {
-                        eventsVM.cancelDuplicateEvent()
-                    }
-                }
-
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("commonConfirm") {
-                        eventsVM.confirmDuplicateEvent()
-                    }
-                    .disabled(eventsVM.isDuplicateButtonDisabled)
-                }
-            }
-        }
-        .presentationDetents([.fraction(0.55)])
     }
 }

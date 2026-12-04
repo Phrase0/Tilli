@@ -32,7 +32,6 @@ final class EventsListSectionTests: XCTestCase {
         vm.now = { [day] in day(0).addingTimeInterval(12 * 3600) }
         vm.updateDataManagers(
             eventRepository: EventRepository(container: container),
-            eventDuplicator: EventDuplicator(container: container),
             transactionDataManager: TransactionRepository(container: container),
             productRepository: ProductRepository(container: container),
             qrCodeRepository: QRCodeRepository(container: container)
@@ -69,72 +68,148 @@ final class EventsListSectionTests: XCTestCase {
     }
 }
 
-final class DuplicateEventDateTests: XCTestCase {
+final class DuplicateEventViewModelTests: XCTestCase {
 
     private let calendar = Calendar.current
 
     func testDuplicateEndDateRangeIsNextDayToThe31stDay() {
-        let vm = EventsViewModel(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let vm = DuplicateEventViewModel()
         let start = Date(timeIntervalSince1970: 1_700_000_000)
-        vm.duplicateEventDate = start
-        XCTAssertEqual(vm.duplicateEndDateRange.lowerBound, calendar.date(byAdding: .day, value: 1, to: start))
-        XCTAssertEqual(vm.duplicateEndDateRange.upperBound, EventDateRules.maxEndDate(start: start))
-        XCTAssertEqual(vm.duplicateEndDateRange.upperBound, calendar.date(byAdding: .day, value: 30, to: start))
+        vm.startDate = start
+        XCTAssertEqual(vm.endDateRange.lowerBound, calendar.date(byAdding: .day, value: 1, to: start))
+        XCTAssertEqual(vm.endDateRange.upperBound, EventDateRules.maxEndDate(start: start))
+        XCTAssertEqual(vm.endDateRange.upperBound, calendar.date(byAdding: .day, value: 30, to: start))
     }
 
     func testSwitchingDuplicateToMultiSetsEndDateToNextDay() {
-        let vm = EventsViewModel(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let vm = DuplicateEventViewModel()
         let start = Date(timeIntervalSince1970: 1_700_000_000)
-        vm.duplicateEventDate = start
-        vm.duplicateEventEndDate = start.addingTimeInterval(-86400 * 5)
-        vm.duplicateEventDateType = .multi
-        XCTAssertEqual(vm.duplicateEventEndDate, EventDateRules.defaultEndDate(for: .multi, start: start))
+        vm.startDate = start
+        vm.endDate = start.addingTimeInterval(-86400 * 5)
+        vm.dateType = .multi
+        XCTAssertEqual(vm.endDate, EventDateRules.defaultEndDate(for: .multi, start: start))
     }
 
     func testMovingDuplicateStartOntoTheEndDateResetsTheEndDate() {
-        let vm = EventsViewModel(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let vm = DuplicateEventViewModel()
         let start = Date(timeIntervalSince1970: 1_700_000_000)
-        vm.duplicateEventDate = start
-        vm.duplicateEventDateType = .multi
+        vm.startDate = start
+        vm.dateType = .multi
         let end = calendar.date(byAdding: .day, value: 3, to: start)!
-        vm.duplicateEventEndDate = end
+        vm.endDate = end
 
         // 開始日還在結束日之前：結束日不動
-        vm.duplicateEventDate = calendar.date(byAdding: .day, value: 1, to: start)!
-        XCTAssertEqual(vm.duplicateEventEndDate, end)
+        vm.startDate = calendar.date(byAdding: .day, value: 1, to: start)!
+        XCTAssertEqual(vm.endDate, end)
 
         // 開始日移到結束日之後：結束日改成新開始日隔天
         let later = calendar.date(byAdding: .day, value: 5, to: start)!
-        vm.duplicateEventDate = later
-        XCTAssertEqual(vm.duplicateEventEndDate, EventDateRules.defaultEndDate(for: .multi, start: later))
+        vm.startDate = later
+        XCTAssertEqual(vm.endDate, EventDateRules.defaultEndDate(for: .multi, start: later))
     }
 
     func testMovingDuplicateStartOfASingleDayEventLeavesTheEndDate() {
-        let vm = EventsViewModel(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let vm = DuplicateEventViewModel()
         let start = Date(timeIntervalSince1970: 1_700_000_000)
-        vm.duplicateEventEndDate = start
-        vm.duplicateEventDate = start.addingTimeInterval(86400 * 3)
-        XCTAssertEqual(vm.duplicateEventEndDate, start)
+        vm.endDate = start
+        vm.startDate = start.addingTimeInterval(86400 * 3)
+        XCTAssertEqual(vm.endDate, start)
     }
 
     func testDuplicateKeepsTheOriginalLengthWithinTheDayLimit() {
-        let vm = EventsViewModel(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let vm = DuplicateEventViewModel()
         let originalStart = Date(timeIntervalSince1970: 1_600_000_000)
         let original = EventModel.mock(startDate: originalStart,
                                        endDate: calendar.date(byAdding: .day, value: 4, to: originalStart),
                                        dateType: .multi)
-        vm.startDuplicateEvent(original)
-        XCTAssertEqual(calendar.dateComponents([.day], from: vm.duplicateEventDate, to: vm.duplicateEventEndDate).day, 4)
+        vm.start(original)
+        XCTAssertEqual(calendar.dateComponents([.day], from: vm.startDate, to: vm.endDate).day, 4)
     }
 
     func testDuplicateOfAnOverlongEventIsCappedAtTheDayLimit() {
-        let vm = EventsViewModel(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let vm = DuplicateEventViewModel()
         let originalStart = Date(timeIntervalSince1970: 1_600_000_000)
         let original = EventModel.mock(startDate: originalStart,
                                        endDate: calendar.date(byAdding: .day, value: 45, to: originalStart),
                                        dateType: .multi)
-        vm.startDuplicateEvent(original)
-        XCTAssertEqual(vm.duplicateEventEndDate, EventDateRules.maxEndDate(start: vm.duplicateEventDate))
+        vm.start(original)
+        XCTAssertEqual(vm.endDate, EventDateRules.maxEndDate(start: vm.startDate))
+    }
+
+    // MARK: - 送出
+
+    /// 記憶體容器裡的一個場次（給 `EventDuplicator` 複製）
+    private func makeStoredEvent(in container: NSPersistentContainer, title: String = "原場次") throws -> EventModel {
+        let event = EventModel.mock(title: title, startDate: Date(timeIntervalSince1970: 1_600_000_000),
+                                    endDate: Date(timeIntervalSince1970: 1_600_000_000))
+        _ = CDEventEntity.make(from: event, in: container.viewContext)
+        try container.viewContext.save()
+        return event
+    }
+
+    private func storedTitles(in container: NSPersistentContainer) -> [String] {
+        let repository = EventRepository(container: container)
+        repository.fetchEvents()
+        return repository.events.map(\.title).sorted()
+    }
+
+    func testStartPrefillsTheOriginalTitleAndOpens() {
+        let vm = DuplicateEventViewModel()
+        vm.start(.mock(title: "週末市集"))
+        XCTAssertTrue(vm.isPresented)
+        XCTAssertEqual(vm.name, "週末市集")
+        XCTAssertFalse(vm.isConfirmDisabled, "沒改過名稱時不擋")
+    }
+
+    func testBlankEditedNameDisablesConfirm() {
+        let vm = DuplicateEventViewModel()
+        vm.start(.mock(title: "週末市集"))
+        vm.name = "   "
+        vm.nameChanged()
+        XCTAssertTrue(vm.isConfirmDisabled)
+    }
+
+    func testConfirmDuplicatesWithTrimmedNameAndCloses() throws {
+        let container = TestStore.makeInMemoryContainer()
+        let original = try makeStoredEvent(in: container)
+        let vm = DuplicateEventViewModel()
+        vm.updateDuplicator(EventDuplicator(container: container))
+        vm.start(original)
+        vm.name = "  新場次 "
+
+        XCTAssertTrue(vm.confirm())
+
+        XCTAssertEqual(storedTitles(in: container), ["原場次", "新場次"])
+        XCTAssertFalse(vm.isPresented)
+        XCTAssertEqual(vm.name, "")
+        XCTAssertEqual(vm.dateType, .single)
+    }
+
+    func testConfirmWithBlankNameDoesNothing() throws {
+        let container = TestStore.makeInMemoryContainer()
+        let original = try makeStoredEvent(in: container)
+        let vm = DuplicateEventViewModel()
+        vm.updateDuplicator(EventDuplicator(container: container))
+        vm.start(original)
+        vm.name = " "
+
+        XCTAssertFalse(vm.confirm())
+
+        XCTAssertEqual(storedTitles(in: container), ["原場次"])
+        XCTAssertTrue(vm.isPresented, "視窗留著")
+    }
+
+    func testCancelClosesWithoutDuplicating() throws {
+        let container = TestStore.makeInMemoryContainer()
+        let original = try makeStoredEvent(in: container)
+        let vm = DuplicateEventViewModel()
+        vm.updateDuplicator(EventDuplicator(container: container))
+        vm.start(original)
+
+        vm.cancel()
+
+        XCTAssertFalse(vm.isPresented)
+        XCTAssertEqual(storedTitles(in: container), ["原場次"])
     }
 }
 
@@ -176,7 +251,6 @@ final class ExportQRCodeSourceTests: XCTestCase {
         let vm = EventsViewModel(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         vm.updateDataManagers(
             eventRepository: EventRepository(container: container),
-            eventDuplicator: EventDuplicator(container: container),
             transactionDataManager: TransactionRepository(container: container),
             productRepository: ProductRepository(container: container),
             qrCodeRepository: repository

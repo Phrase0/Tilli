@@ -59,6 +59,36 @@ class TransactionRepository: ObservableObject {
         return voidIndex.effective(fetchTransactions(forEventId: eventId)).summary
     }
 
+    /// 多個場次的有效交易摘要：交易與作廢紀錄各查一次，再依場次分組，
+    /// 每個場次的結果與 `effectiveSummary(forEventId:)` 相同。沒有交易的場次是 (0, 0)；查詢失敗記錄後當成沒有交易。
+    func effectiveSummaries(forEventIds eventIds: [UUID]) -> [UUID: (count: Int, total: Decimal)] {
+        guard !eventIds.isEmpty else { return [:] }
+        let transactionRequest: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
+        transactionRequest.predicate = NSPredicate(format: "eventId IN %@", eventIds)
+        let voidRequest: NSFetchRequest<CDTransactionVoidEntity> = CDTransactionVoidEntity.fetchRequest()
+        voidRequest.predicate = NSPredicate(format: "eventId IN %@", eventIds)
+
+        var transactions: [TransactionModel] = []
+        var voids: [TransactionVoidModel] = []
+        do {
+            transactions = try context.fetch(transactionRequest).compactMap { $0.toModel() }
+            voids = try context.fetch(voidRequest).map { $0.toModel() }
+        } catch {
+            logger.error("fetch summaries for events failed: \(String(describing: error), privacy: .public)")
+            transactions = []
+            voids = []
+        }
+
+        let transactionsByEvent = Dictionary(grouping: transactions, by: \.eventId)
+        let voidsByEvent = Dictionary(grouping: voids, by: \.eventId)
+        return Dictionary(eventIds.map { eventId in
+            // 與單一場次版本相同：同場次的作廢紀錄建索引，交易依 displayDate 新到舊加總
+            let voidIndex = TransactionVoidIndex(voids: voidsByEvent[eventId] ?? [])
+            let sorted = (transactionsByEvent[eventId] ?? []).sorted { $0.displayDate > $1.displayDate }
+            return (eventId, voidIndex.effective(sorted).summary)
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// 根據場次和日期範圍查詢交易記錄（用於多日場次報表）
     /// 使用 displayDate（優先 occurredAt，否則 timestamp）進行日期篩選
     func fetchTransactions(forEventId eventId: UUID, dateRange: DateInterval?) -> [TransactionModel] {
