@@ -328,7 +328,7 @@ const FILES = [
     "大檔不在主執行緒解碼，避免冷啟動被系統關掉"] },
   { f: "BackupExporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
     "CoreData → <code>BackupSnapshot</code>",
-    "<code>.full</code>：所有 entity（含已刪除）、所有收款碼、個人資料、套餐照片；manifest 帶帳號代碼",
+    "<code>.full</code>：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、個人資料、套餐照片；manifest 帶帳號代碼",
     "套餐從 <code>CDBundleEntity</code> 讀，跟著場次寫進 <code>EventRecord.bundles</code>（未刪除的，加上跟著場次一起刪除的；單獨刪除的不帶），照片取 <code>imageData</code> 放 <code>bundleImages</code>",
     "<code>.event(id)</code>：該場次與類別、商品、全部流水帳，加上勾選的收款碼",
     "manifest 帶這台裝置 ID；這台擁有的寫上目前的收銀裝置名稱"] },
@@ -390,7 +390,7 @@ const FILES = [
     "只存 UserDefaults，不進備份；擁有者改單價、套餐、折扣後提醒重新匯出"] },
 ];
 const TESTS = [
-  ["ImportFlowViewModelTests", 22], ["BackupImporterTests", 20], ["HelperRoundTripTests", 14], ["BackupStoreTests", 13],
+  ["ImportFlowViewModelTests", 22], ["BackupImporterTests", 24], ["HelperRoundTripTests", 14], ["BackupStoreTests", 13],
   ["BackupViewModelTests", 13], ["OwnershipTests", 13], ["AutoBackupTests", 11], ["BackupCodecTests", 11],
   ["BackupMergerTests", 11], ["BackupExporterTests", 7], ["ExportEventViewModelTests", 6], ["PageRefreshAfterImportTests", 3],
   ["SharedEventRegistryTests", 2],

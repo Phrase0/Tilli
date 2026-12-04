@@ -319,6 +319,73 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertEqual(try event(e.id)?.title, "南港")
     }
 
+    // MARK: - 合併：套餐
+
+    /// 幫手收到擁有者的檔：檔案沒有的套餐拿掉；檔案沒帶照片的套餐保留這台的照片
+    func testAdoptedMergeRemovesMissingBundlesAndKeepsLocalPhotoWhenFileHasNone() throws {
+        let ownerDevice = UUID()
+        let e = makeEvent(context, title: "南港")
+        e.ownership = Ownership(deviceId: ownerDevice, deviceName: "老闆", since: t0)
+        let kept = BundleModel.fixedMock(name: "留下的套餐")
+        let gone = BundleModel.fixedMock(name: "擁有者刪掉的套餐")
+        e.insertBundles([kept, gone])
+        saveImage([1], for: kept.id)
+        try context.save()
+        var incoming = fromOwner(try export(context, .event(e.id)), device: ownerDevice)
+        incoming.events[0].bundles.removeAll { $0.id == gone.id }
+        incoming.bundleImages = [:]
+
+        _ = try merge(incoming, eventId: e.id)
+
+        let stored = try XCTUnwrap(event(e.id)).storedBundles(includeDeleted: true)
+        XCTAssertEqual(stored.map(\.id), [kept.id], "檔案沒有的套餐拿掉")
+        XCTAssertEqual(stored.first?.imageData, Data([1]), "檔案沒帶照片時保留這台的")
+        XCTAssertFalse(context.hasChanges)
+    }
+
+    /// 幫手自己排過的套餐順序，合併擁有者的新版後保留
+    func testLocalBundleOrderSurvivesAdoptedMerge() throws {
+        let ownerDevice = UUID()
+        let e = makeEvent(context, title: "南港")
+        e.ownership = Ownership(deviceId: ownerDevice, deviceName: "老闆", since: t0)
+        var first = BundleModel.fixedMock(name: "一")
+        first.sortOrder = 0
+        var second = BundleModel.fixedMock(name: "二")
+        second.sortOrder = 1
+        let entities = e.insertBundles([first, second])
+        try context.save()
+        let incoming = fromOwner(try export(context, .event(e.id)), device: ownerDevice)
+
+        // 這台排成「二、一」
+        entities[0].sortOrder = 1
+        entities[1].sortOrder = 0
+        try context.save()
+        OwnershipLocalState.markLocallyOrdered(e.id, defaults: defaults)
+
+        _ = try merge(incoming, eventId: e.id)
+
+        XCTAssertEqual(try XCTUnwrap(event(e.id)).storedBundles().map(\.name), ["二", "一"])
+    }
+
+    /// 這台是擁有者，幫手的檔改了套餐：這台的套餐（含照片）不動
+    func testNonAdoptedMergeLeavesLocalBundlesAlone() throws {
+        let e = makeEvent(context, title: "南港")
+        let a = BundleModel.fixedMock(name: "甲")
+        let b = BundleModel.fixedMock(name: "乙")
+        e.insertBundles([a, b])
+        saveImage([5], for: a.id)
+        try context.save()
+        let before = try e.storedBundles()
+        var incoming = try export(context, .event(e.id))
+        incoming.manifest.deviceId = UUID()
+        incoming.events[0].bundles = [BundleModel.fixedMock(name: "幫手亂加")]
+        incoming.bundleImages = [:]
+
+        _ = try merge(incoming, eventId: e.id)
+
+        XCTAssertEqual(try XCTUnwrap(event(e.id)).storedBundles(includeDeleted: true), before)
+    }
+
     func testMergeRecomputesStockAndReportsOversold() throws {
         let e = makeEvent(context, title: "南港")
         let c = makeCategory(context, event: e)
@@ -406,7 +473,8 @@ final class BackupImporterTests: XCTestCase {
         )
         let dataSource = EventDataSource(event: try XCTUnwrap(repositories.0.fetchEvent(by: e.id)))
         dataSource.attach(eventRepository: repositories.0, productRepository: repositories.1, transactionRepository: repositories.2,
-                          inventoryChangeRepository: repositories.3, qrCodeRepository: repositories.4)
+                          inventoryChangeRepository: repositories.3, bundleRepository: BundleRepository(container: container),
+                          qrCodeRepository: repositories.4)
         let viewModel = ReportsViewModel(dataSource: dataSource)
         viewModel.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all))
         let sales = try XCTUnwrap(viewModel.salesAnalyticsViewModel.report ?? { viewModel.selectedTab = .analytics; return viewModel.salesAnalyticsViewModel.report }())

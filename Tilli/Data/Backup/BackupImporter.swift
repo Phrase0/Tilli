@@ -165,7 +165,7 @@ enum BackupImporter {
 
             if adopted {
                 let keepOrder = local != nil && OwnershipLocalState.isLocallyOrdered(eventId, defaults: defaults)
-                let order = keepOrder ? writer.sortOrders(eventId: eventId) : nil
+                let order = keepOrder ? try writer.sortOrders(eventId: eventId) : nil
                 let keptOwner = local?.ownership
                 try writer.write(scoped)
                 // 管理權固定：這台已有的場次，擁有者維持這台記的
@@ -312,11 +312,12 @@ private final class Writer {
         }
     }
 
-    func sortOrders(eventId: UUID) -> SortOrders {
+    /// 套餐查詢失敗時 throw（整次匯入撤回），不當成這台沒排過
+    func sortOrders(eventId: UUID) throws -> SortOrders {
         var order = SortOrders()
         for c in categories.values where c.eventId == eventId { order.categories[c.id] = c.sortOrder }
         for p in products.values where p.eventId == eventId { order.products[p.id] = p.sortOrder }
-        for b in (try? bundleEntities(eventId: eventId)) ?? [] where b.deletedAt == nil {
+        for b in try bundleEntities(eventId: eventId) where b.deletedAt == nil {
             order.bundles[b.id] = Int(b.sortOrder)
         }
         return order

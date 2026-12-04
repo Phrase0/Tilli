@@ -257,8 +257,9 @@ final class BundleFormViewModel: ObservableObject {
 
     /// 寫入套餐／組合（照片一起存在 `imageData`）。失敗時不關閉表單並顯示提示。
     func save(using bundleRepository: BundleRepository, now: Date = Date()) -> Bool {
+        // 驗證不過或編輯中的套餐已被刪除：不存、不顯示失敗提示（同按鈕變灰）
         guard canWrite else { return false }
-        guard let saved = draftForSave(now: now),
+        guard let saved = bundleToSave(now: now),
               bundleRepository.save([saved], forEventId: event.id) else {
             showSaveFailedAlert = true
             return false

@@ -291,7 +291,7 @@ final class ReportWorkbooksTests: XCTestCase {
         var range = ReportTimeRange(event: permanent, type: .custom)
         range.customStart = calendar.date(byAdding: .day, value: -60, to: today)!
         range.customEnd = today
-        let longInput = ReportInput(event: permanent, products: input.products, categories: input.categories, transactions: input.transactions,
+        let longInput = ReportInput(event: permanent, products: input.products, categories: input.categories, bundles: input.bundles, transactions: input.transactions,
                                     voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: range)
         let exported = ReportWorkbooks.sales(longInput, context: WorkbookContext(event: permanent, range: range, exportedAt: at(2, 23)))
 
@@ -372,7 +372,7 @@ final class ReportWorkbooksTests: XCTestCase {
             event.currency = code
             let range = ReportTimeRange(event: event, type: .all)
             let exported = ReportWorkbooks.sales(
-                ReportInput(event: event, products: input.products, categories: input.categories, transactions: input.transactions,
+                ReportInput(event: event, products: input.products, categories: input.categories, bundles: input.bundles, transactions: input.transactions,
                             voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: range),
                 context: WorkbookContext(event: event, range: range, exportedAt: at(2, 23)))
             let daily = sheet(exported, "xlSheetDaily")

@@ -140,7 +140,7 @@ final class ReportRevenueConsistencyTests: XCTestCase {
     private var reportInput: ReportInput {
         ReportInput(
             event: dataSource.event, products: dataSource.products, categories: dataSource.categories,
-            transactions: dataSource.allTransactions, voidIndex: dataSource.voidIndex, qrCodes: dataSource.qrCodes,
+            bundles: dataSource.bundles, transactions: dataSource.allTransactions, voidIndex: dataSource.voidIndex, qrCodes: dataSource.qrCodes,
             range: ReportTimeRange(event: dataSource.event, type: .all)
         )
     }

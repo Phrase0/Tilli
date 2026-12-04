@@ -95,7 +95,7 @@ final class EventDataSource: ObservableObject {
         productRepository: ProductRepository,
         transactionRepository: TransactionRepository,
         inventoryChangeRepository: InventoryChangeRepository,
-        bundleRepository: BundleRepository? = nil,
+        bundleRepository: BundleRepository,
         qrCodeRepository: QRCodeRepository? = nil
     ) {
         self.eventRepository = eventRepository
@@ -122,7 +122,8 @@ final class EventDataSource: ObservableObject {
     /// ⭐ `event`、`categories`、`products`、`bundles` 一定一起更新：
     /// 不可以只重載商品而讓類別留在舊的快照上。
     func reload() {
-        guard let productRepository, let transactionRepository, let inventoryChangeRepository else { return }
+        guard let productRepository, let transactionRepository, let inventoryChangeRepository,
+              let bundleRepository else { return }
         staleFlag.clear()   // 先清再讀：讀的途中又有存檔，下次還會重新讀
 
         if let eventRepository {
@@ -135,7 +136,7 @@ final class EventDataSource: ObservableObject {
         }
         categories = eventRepository?.fetchCategories(forEventId: event.id) ?? categories
         products = productRepository.fetchProducts(forEventId: event.id)
-        bundles = bundleRepository?.fetchBundles(forEventId: event.id) ?? []
+        bundles = bundleRepository.fetchBundles(forEventId: event.id)
         allTransactions = transactionRepository.fetchTransactions(forEventId: event.id)
         voidIndex = TransactionVoidIndex(voids: transactionRepository.fetchVoids(forEventId: event.id))
         transactions = voidIndex.effective(allTransactions)

@@ -151,7 +151,7 @@ final class ReportCalculatorTests: XCTestCase {
         let orphanId = UUID()
         var extra = input!
         extra = ReportInput(
-            event: extra.event, products: extra.products, categories: extra.categories,
+            event: extra.event, products: extra.products, categories: extra.categories, bundles: extra.bundles,
             transactions: extra.transactions + [
                 tx(at(2, 12), [item(tea, quantity: 1)], total: 70, method: .ePayment, qr: (orphanId, "舊收款碼")),
                 tx(at(2, 13), [item(tea, quantity: 1)], total: 70, method: .ePayment, qr: nil)
@@ -178,7 +178,7 @@ final class ReportCalculatorTests: XCTestCase {
         XCTAssertEqual(sales.dailySeries.count, 3)
 
         var quiet = input!
-        quiet = ReportInput(event: quiet.event, products: quiet.products, categories: quiet.categories,
+        quiet = ReportInput(event: quiet.event, products: quiet.products, categories: quiet.categories, bundles: quiet.bundles,
                             transactions: quiet.transactions.filter { $0.displayDate < at(1, 0) || $0.displayDate >= at(2, 0) },
                             voidIndex: quiet.voidIndex, qrCodes: quiet.qrCodes, range: quiet.range)
         let report = ReportCalculator.sales(quiet)
@@ -199,7 +199,7 @@ final class ReportCalculatorTests: XCTestCase {
 
     func testPeakAndBestDayTieBreakToTheEarlierOne() {
         var tied = input!
-        tied = ReportInput(event: tied.event, products: tied.products, categories: tied.categories,
+        tied = ReportInput(event: tied.event, products: tied.products, categories: tied.categories, bundles: tied.bundles,
                            transactions: [tx(at(0, 15), [item(tea, quantity: 1)], total: 100),
                                           tx(at(1, 10), [item(tea, quantity: 1)], total: 100)],
                            voidIndex: .empty, qrCodes: [], range: tied.range)
@@ -212,7 +212,7 @@ final class ReportCalculatorTests: XCTestCase {
     func testMonthlyGroupsByCalendarMonth() {
         var spanning = input!
         let nextMonth = calendar.date(byAdding: .month, value: 1, to: at(0, 12))!
-        spanning = ReportInput(event: spanning.event, products: spanning.products, categories: spanning.categories,
+        spanning = ReportInput(event: spanning.event, products: spanning.products, categories: spanning.categories, bundles: spanning.bundles,
                                transactions: spanning.transactions + [tx(nextMonth, [item(tea, quantity: 1)], total: 70)],
                                voidIndex: spanning.voidIndex, qrCodes: spanning.qrCodes, range: spanning.range)
         let sales = ReportCalculator.sales(spanning)
@@ -315,7 +315,7 @@ final class ReportCalculatorTests: XCTestCase {
     }
 
     func testOnlyVoidedTransactionsLeaveZeroNetButKeepVoidCount() {
-        let onlyVoid = ReportInput(event: input.event, products: input.products, categories: input.categories,
+        let onlyVoid = ReportInput(event: input.event, products: input.products, categories: input.categories, bundles: input.bundles,
                                    transactions: [t5], voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: input.range)
         let sales = ReportCalculator.sales(onlyVoid)
 
@@ -327,7 +327,7 @@ final class ReportCalculatorTests: XCTestCase {
     func testZeroDecimalCurrencyAmountsStayIntegers() {
         var jpyEvent = input.event
         jpyEvent.currency = "JPY"
-        let jpy = ReportInput(event: jpyEvent, products: input.products, categories: input.categories,
+        let jpy = ReportInput(event: jpyEvent, products: input.products, categories: input.categories, bundles: input.bundles,
                               transactions: input.transactions, voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: input.range)
 
         XCTAssertEqual(ReportCalculator.sales(jpy).net, 790)
