@@ -48,11 +48,11 @@ final class EventDataSourceQRCodeTests: XCTestCase {
         return dataSource
     }
 
-    func testQRCodesIncludeSoftDeletedOnesSoNamesStillResolve() {
+    func testQRCodesIncludeSoftDeletedOnesSoNamesStillResolve() throws {
         let repository = QRCodeRepository(container: container)
-        let kept = repository.add(name: "LINE Pay", imageData: Data([1]))
-        let removed = repository.add(name: "街口支付", imageData: Data([2]))
-        repository.delete(removed.id)
+        let kept = try XCTUnwrap(repository.add(name: "LINE Pay", imageData: Data([1])))
+        let removed = try XCTUnwrap(repository.add(name: "街口支付", imageData: Data([2])))
+        XCTAssertTrue(repository.delete(removed.id))
 
         let dataSource = makeDataSource(qrCodeRepository: repository)
 

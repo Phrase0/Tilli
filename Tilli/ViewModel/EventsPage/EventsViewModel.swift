@@ -131,12 +131,12 @@ class EventsViewModel: ObservableObject {
     }
 
     func addEvent(_ newEvent: EventModel, categories: [CategoryModel]) {
-        eventRepository?.addEvent(newEvent, categories: categories)
+        _ = eventRepository?.addEvent(newEvent, categories: categories)
         load()
     }
 
     func updateEvent(_ updatedEvent: EventModel, categories: [CategoryModel]) {
-        eventRepository?.updateEvent(updatedEvent, categories: categories)
+        _ = eventRepository?.updateEvent(updatedEvent, categories: categories)
         load()
     }
 
@@ -146,7 +146,7 @@ class EventsViewModel: ObservableObject {
     }
 
     func deleteEvent(_ event: EventModel) {
-        eventRepository?.deleteEvent(event.id)
+        _ = eventRepository?.deleteEvent(event.id)
         load()
     }
 
@@ -300,7 +300,7 @@ class EventsViewModel: ObservableObject {
 
     func deleteSelectedEvents() {
         for eventId in selectedEventIds {
-            eventRepository?.deleteEvent(eventId)
+            _ = eventRepository?.deleteEvent(eventId)
         }
         exitSelectionMode()
         load()

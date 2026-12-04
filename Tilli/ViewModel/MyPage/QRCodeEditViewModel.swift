@@ -38,10 +38,10 @@ class QRCodeEditViewModel: ObservableObject {
         var model = code ?? QRCodeModel()
         if let selectedImage { model.image = selectedImage }
         if code == nil {
-            repository.add(name: trimmedName, imageData: model.imageData)
+            _ = repository.add(name: trimmedName, imageData: model.imageData)
         } else {
             model.name = trimmedName
-            repository.update(model)
+            _ = repository.update(model)
         }
         return true
     }

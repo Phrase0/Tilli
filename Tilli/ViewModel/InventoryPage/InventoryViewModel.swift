@@ -249,8 +249,7 @@ class InventoryViewModel: ObservableObject {
         let result = productRepo.deleteProduct(productId)
 
         switch result {
-        case .deleted(let message):
-            print(message)
+        case .deleted:
             loadData()
         case .failed(let message):
             pendingResultMessage = message
@@ -300,14 +299,20 @@ class InventoryViewModel: ObservableObject {
         )
     }
 
+    /// 下架；失敗時 alert 關閉後顯示「儲存失敗，請再試一次」
     func disableProduct(byId productId: UUID) {
         guard let productRepo = productRepository else { return }
-        productRepo.disableProduct(productId)
+        if !productRepo.disableProduct(productId) {
+            pendingResultMessage = String.localized("productSaveFailed")
+        }
     }
 
+    /// 重新上架；失敗時 alert 關閉後顯示「儲存失敗，請再試一次」
     func restoreProduct(byId productId: UUID) {
         guard let productRepo = productRepository else { return }
-        productRepo.enableProduct(productId)
+        if !productRepo.enableProduct(productId) {
+            pendingResultMessage = String.localized("productSaveFailed")
+        }
     }
 
     /// 賣過的商品只能下架、不能刪（與 `ProductRepository.deleteProduct` 的守衛同一份判斷）

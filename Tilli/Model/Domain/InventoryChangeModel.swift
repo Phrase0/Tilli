@@ -50,16 +50,6 @@ enum InventoryChangeReason: String, Codable, CaseIterable {
 
     // MARK: - 靜態方法：根據庫存變化方向取得可用原因
 
-    /// 增加庫存時可選的原因
-    static var increaseReasons: [InventoryChangeReason] {
-        [.purchase, .returnIn, .adjustment]
-    }
-
-    /// 減少庫存時可選的原因
-    static var decreaseReasons: [InventoryChangeReason] {
-        [.salesOut, .inventoryLoss, .damaged, .expired, .internalUse, .adjustment]
-    }
-
     /// 根據庫存變化量取得可用原因（不包含 salesOut、voidRestock，因為那是自動記錄的）
     static func availableReasons(for stockDelta: Int) -> [InventoryChangeReason] {
         if stockDelta > 0 {

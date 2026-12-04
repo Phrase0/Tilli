@@ -53,8 +53,6 @@ final class TransactionVoidModelTests: XCTestCase {
 
     func testVoidRestockIsIncreaseButNotManuallySelectable() {
         XCTAssertTrue(InventoryChangeReason.voidRestock.isIncrease)
-        XCTAssertFalse(InventoryChangeReason.increaseReasons.contains(.voidRestock))
-        XCTAssertFalse(InventoryChangeReason.decreaseReasons.contains(.voidRestock))
         XCTAssertFalse(InventoryChangeReason.availableReasons(for: 5).contains(.voidRestock))
         XCTAssertFalse(InventoryChangeReason.availableReasons(for: -5).contains(.voidRestock))
         XCTAssertEqual(InventoryChangeReason.voidRestock.displayName, String.localized("inventoryReasonVoidRestock"))

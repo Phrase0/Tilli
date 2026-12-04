@@ -20,7 +20,7 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Data/Repositories｜單一資料的增刪查改
 
-一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。
+一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。寫入方法一律回傳結果；依 id 取一筆、存檔失敗撤回這些共用操作在 `RepositorySupport.swift`。
 
 ## Data/Local｜CoreData 以外的本機紀錄
 

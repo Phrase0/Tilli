@@ -15,12 +15,12 @@ class QRCodeListViewModel: ObservableObject {
     func move(from source: IndexSet, to destination: Int, repository: QRCodeRepository) {
         var ids = repository.qrCodes.map(\.id)
         ids.move(fromOffsets: source, toOffset: destination)
-        repository.reorder(ids)
+        _ = repository.reorder(ids)
     }
 
     func confirmDelete(repository: QRCodeRepository) {
         guard let code = pendingDelete else { return }
-        repository.delete(code.id)
+        _ = repository.delete(code.id)
         pendingDelete = nil
     }
 }

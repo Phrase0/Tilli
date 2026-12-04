@@ -243,7 +243,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
         try context.save()
-        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
+        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
@@ -262,7 +262,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let earlier = now.addingTimeInterval(-50 * day)
         gone.deletedAt = earlier
         try context.save()
-        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
+        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
@@ -279,7 +279,7 @@ final class RecentlyDeletedTests: XCTestCase {
         sold.deletedAt = earlier
         category.deletedAt = earlier
         try context.save()
-        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
+        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
@@ -295,7 +295,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let disabled = makeProduct(in: category, event: event, name: "下架", disabled: true)
         let enabled = makeProduct(in: category, event: event, name: "上架", disabled: false)
         try context.save()
-        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
+        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
@@ -320,7 +320,7 @@ final class RecentlyDeletedTests: XCTestCase {
             change.productId = product.id
         }
         try context.save()
-        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
+        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
@@ -341,7 +341,7 @@ final class RecentlyDeletedTests: XCTestCase {
         try context.save()
         let repository = TransactionRepository(container: container)
         let before = repository.effectiveSummary(forEventId: event.id)
-        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
+        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
 
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
@@ -363,7 +363,7 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertTrue(BundleImageStore.save(solidImage(), for: bundle.id))
         XCTAssertTrue(BundleImageStore.save(solidImage(), for: deleted.id))
         try context.save()
-        eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-TimeInterval(daysAgo) * day))
+        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-TimeInterval(daysAgo) * day))
         return (product, bundle.id)
     }
 

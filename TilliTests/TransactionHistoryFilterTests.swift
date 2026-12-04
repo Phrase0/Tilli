@@ -137,7 +137,7 @@ final class TransactionHistoryFilterTests: XCTestCase {
     }
 
     func testFilterByQRCodeMergesRenamedCodes() throws {
-        let jko = qrRepository.add(name: "街口支付", imageData: Data([1]))
+        let jko = try XCTUnwrap(qrRepository.add(name: "街口支付", imageData: Data([1])))
         try add(100, method: .ePayment, qr: (jko.id, "街口"))
         try add(70, method: .ePayment, qr: (jko.id, "街口支付"))
         try add(50)
@@ -151,7 +151,7 @@ final class TransactionHistoryFilterTests: XCTestCase {
     }
 
     func testFilterOptionsListOnlyQRCodesUsedInEvent() throws {
-        let line = qrRepository.add(name: "LINE Pay", imageData: Data([1]))
+        let line = try XCTUnwrap(qrRepository.add(name: "LINE Pay", imageData: Data([1])))
         _ = qrRepository.add(name: "街口支付", imageData: Data([1]))
         _ = qrRepository.add(name: "悠遊付", imageData: Data([1]))
         try add(100, method: .ePayment, qr: (line.id, "LINE Pay"))
@@ -200,7 +200,7 @@ final class TransactionHistoryFilterTests: XCTestCase {
     }
 
     func testCardPaymentLabelUsesQRCodeNameSnapshot() throws {
-        let line = qrRepository.add(name: "LINE Pay", imageData: Data([1]))
+        let line = try XCTUnwrap(qrRepository.add(name: "LINE Pay", imageData: Data([1])))
         let cashId = try add(100)
         let lineId = try add(100, method: .ePayment, qr: (line.id, "LINE Pay 舊名"))
         let bareId = try add(100, method: .ePayment)

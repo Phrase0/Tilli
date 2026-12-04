@@ -17,6 +17,9 @@
 
 import Foundation
 import CoreData
+import os
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "BackupImporter")
 
 extension Notification.Name {
     /// 匯入（覆蓋或合併）存檔成功後發送；`EventDataSource`、場次列表收到就重新載入
@@ -244,7 +247,7 @@ enum BackupImporter {
             try context.save()
         } catch {
             context.rollback()
-            print("BackupImporter 寫入失敗: \(error)")
+            logger.error("write failed: \(String(describing: error), privacy: .public)")
             throw BackupError.writeFailed
         }
     }

@@ -68,16 +68,6 @@ struct EventModel: Identifiable, Codable, Hashable {
         return Calendar.current.dateComponents([.day], from: startDate, to: end).day! + 1
     }
 
-    // 計算屬性：場次是否在進行中
-    var isActive: Bool {
-        let today = Date()
-        if let end = endDate {
-            return today >= startDate && today <= end
-        } else {
-            return today >= startDate  // 無限期永遠 active（只要已開始）
-        }
-    }
-
     // 計算屬性：場次狀態
     var status: EventStatus {
         let today = Calendar.current.startOfDay(for: Date())

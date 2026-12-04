@@ -179,7 +179,7 @@ final class BundleImageLifecycleTests: XCTestCase {
         _ = try makeEvent(bundles: [otherEventBundle])
         try context.save()
 
-        EventRepository(container: container).deleteEvent(eventId)
+        _ = EventRepository(container: container).deleteEvent(eventId)
 
         XCTAssertNotNil(BundleImageStore.data(for: withPhoto.id), "跟著場次刪除的套餐照片保留 30 天")
         XCTAssertNotNil(BundleImageStore.data(for: otherEventBundle.id), "別的場次的照片不能被刪")

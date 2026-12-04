@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">180 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">181 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -742,7 +742,6 @@ a { color: var(--accent); }
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
-  EventRepository --&gt; TransactionRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
   EventWorkspaceView --&gt; ExportEventView
@@ -799,7 +798,6 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
   ProductRepository --&gt; CDEventEntity_CoreDataClass
   ProductRepository --&gt; CDProductEntity_CoreDataClass
-  ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
   ProductRepository --&gt; SoftDelete
@@ -824,7 +822,6 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionBreakdown --&gt; BundleServings
-  TransactionRepository --&gt; CDEventEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -938,7 +935,6 @@ a { color: var(--accent); }
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
-  EventRepository --&gt; TransactionRepository
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -958,7 +954,6 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
   ProductRepository --&gt; CDEventEntity_CoreDataClass
   ProductRepository --&gt; CDProductEntity_CoreDataClass
-  ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
   ProductRepository --&gt; SoftDelete
@@ -974,7 +969,6 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionBreakdown --&gt; BundleServings
-  TransactionRepository --&gt; CDEventEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -1082,7 +1076,6 @@ a { color: var(--accent); }
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
-  EventRepository --&gt; TransactionRepository
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1113,7 +1106,6 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
   ProductRepository --&gt; CDEventEntity_CoreDataClass
   ProductRepository --&gt; CDProductEntity_CoreDataClass
-  ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
   ProductRepository --&gt; SoftDelete
@@ -1134,7 +1126,6 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
-  TransactionRepository --&gt; CDEventEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -1233,7 +1224,6 @@ a { color: var(--accent); }
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
-  EventRepository --&gt; TransactionRepository
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1248,7 +1238,6 @@ a { color: var(--accent); }
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
   ProductRepository --&gt; CDEventEntity_CoreDataClass
   ProductRepository --&gt; CDProductEntity_CoreDataClass
-  ProductRepository --&gt; CDTransactionEntity_CoreDataClass
   ProductRepository --&gt; InventoryChangeRepository
   ProductRepository --&gt; Persistence
   ProductRepository --&gt; SoftDelete
@@ -1294,7 +1283,6 @@ a { color: var(--accent); }
   TransactionHistoryView --&gt; TransactionHistoryViewModel
   TransactionHistoryViewModel --&gt; EventDataSource
   TransactionHistoryViewModel --&gt; TransactionBreakdown
-  TransactionRepository --&gt; CDEventEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -1348,7 +1336,6 @@ a { color: var(--accent); }
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
-    TransactionIndex[&quot;TransactionIndex&quot;]
     TransactionVoidIndex[&quot;TransactionVoidIndex&quot;]
     VoidRecorder[&quot;VoidRecorder&quot;]
   end
@@ -1377,7 +1364,6 @@ a { color: var(--accent); }
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
-    TransactionRepository[&quot;TransactionRepository&quot;]
     UserRepository[&quot;UserRepository&quot;]
   end
   AutoBackupPolicy --&gt; AutoBackupScheduler
@@ -1435,7 +1421,6 @@ a { color: var(--accent); }
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
-  EventRepository --&gt; TransactionRepository
   ImportFlowSteps --&gt; ImportFlowViewModel
   ImportFlowView --&gt; BackupFileIO
   ImportFlowView --&gt; ImportFlowSteps
@@ -1490,10 +1475,6 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionBreakdown --&gt; BundleServings
-  TransactionRepository --&gt; CDEventEntity_CoreDataClass
-  TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
-  TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
-  TransactionRepository --&gt; Persistence
   UserRepository --&gt; CDUserProfileEntity_CoreDataClass
   UserRepository --&gt; Persistence
   VoidRecorder --&gt; CheckoutRecorder
@@ -1512,7 +1493,8 @@ a { color: var(--accent); }
 │   │   ├── StockRecalculator
 │   │   └── Entities/           24 個檔案
 │   ├── Repositories/     EventRepository、InventoryChangeRepository、ProductRepository
-│   │                     QRCodeRepository、TransactionRepository、UserRepository
+│   │                     QRCodeRepository、RepositorySupport、TransactionRepository
+│   │                     UserRepository
 │   ├── Local/            BundleImageStore、PaymentQRCodePreference、SharedEventRegistry
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore
@@ -1582,8 +1564,8 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>單一資料的增刪查改</h3><code class="type">Data/Repositories/</code></header>
-  <div class="desc"><p>一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。</p></div>
-  <div class="files"><code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
+  <div class="desc"><p>一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。寫入方法一律回傳結果；依 id 取一筆、存檔失敗撤回這些共用操作在 <code>RepositorySupport.swift</code>。</p></div>
+  <div class="files"><code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RepositorySupport</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
 </article>
 <article class="card">
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>

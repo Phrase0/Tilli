@@ -34,13 +34,13 @@ final class PaymentQRCodeTests: XCTestCase {
     }
 
     private func addThree() -> [QRCodeModel] {
-        ["A", "B", "C"].map { repository.add(name: $0, imageData: Data([1]), now: now) }
+        ["A", "B", "C"].compactMap { repository.add(name: $0, imageData: Data([1]), now: now) }
     }
 
     func testAddReorderAndListOrder() {
         let codes = addThree()
         XCTAssertEqual(repository.qrCodes.map(\.name), ["A", "B", "C"])
-        repository.reorder([codes[1].id, codes[0].id, codes[2].id])
+        XCTAssertTrue(repository.reorder([codes[1].id, codes[0].id, codes[2].id]))
         XCTAssertEqual(repository.qrCodes.map(\.name), ["B", "A", "C"])
         repository.load()
         XCTAssertEqual(repository.qrCodes.map(\.name), ["B", "A", "C"])
@@ -48,7 +48,7 @@ final class PaymentQRCodeTests: XCTestCase {
 
     func testDeleteSoftDeletesAndClearsImage() throws {
         let codes = addThree()
-        repository.delete(codes[0].id, now: now)
+        XCTAssertTrue(repository.delete(codes[0].id, now: now))
         XCTAssertEqual(repository.qrCodes.map(\.name), ["B", "C"])
         let all = try container.viewContext.fetch(CDQRCodeEntity.fetchRequest() as NSFetchRequest<CDQRCodeEntity>)
         let deleted = try XCTUnwrap(all.first { $0.id == codes[0].id })
@@ -56,11 +56,11 @@ final class PaymentQRCodeTests: XCTestCase {
         XCTAssertNil(deleted.imageData)
     }
 
-    func testUpdateChangesNameAndImage() {
-        var code = repository.add(name: "A", imageData: Data([1]), now: now)
+    func testUpdateChangesNameAndImage() throws {
+        var code = try XCTUnwrap(repository.add(name: "A", imageData: Data([1]), now: now))
         code.name = "街口"
         code.imageData = Data([2])
-        repository.update(code, now: now.addingTimeInterval(5))
+        XCTAssertTrue(repository.update(code))
         XCTAssertEqual(repository.qrCodes.first?.name, "街口")
         XCTAssertEqual(repository.qrCodes.first?.imageData, Data([2]))
     }
@@ -106,25 +106,25 @@ final class PaymentQRCodeTests: XCTestCase {
         )
     }
 
-    func testEPaymentCheckoutSnapshotsQRCode() {
-        let a = repository.add(name: "街口", imageData: nil, now: now)
+    func testEPaymentCheckoutSnapshotsQRCode() throws {
+        let a = try XCTUnwrap(repository.add(name: "街口", imageData: nil, now: now))
         let result = record(method: .ePayment, qr: a)
         XCTAssertEqual(result.transaction.paymentQRCodeId, a.id)
         XCTAssertEqual(result.transaction.paymentQRCodeName, "街口")
     }
 
-    func testCashCheckoutHasNoQRCodeSnapshot() {
-        let a = repository.add(name: "街口", imageData: nil, now: now)
+    func testCashCheckoutHasNoQRCodeSnapshot() throws {
+        let a = try XCTUnwrap(repository.add(name: "街口", imageData: nil, now: now))
         let result = record(method: .cash, qr: a)
         XCTAssertNil(result.transaction.paymentQRCodeId)
         XCTAssertNil(result.transaction.paymentQRCodeName)
     }
 
-    func testRenamingQRCodeKeepsOldTransactionName() {
-        var a = repository.add(name: "街口", imageData: nil, now: now)
+    func testRenamingQRCodeKeepsOldTransactionName() throws {
+        var a = try XCTUnwrap(repository.add(name: "街口", imageData: nil, now: now))
         let result = record(method: .ePayment, qr: a)
         a.name = "Line Pay"
-        repository.update(a, now: now)
+        XCTAssertTrue(repository.update(a))
         XCTAssertEqual(result.transaction.paymentQRCodeName, "街口")
     }
 
@@ -185,8 +185,8 @@ final class PaymentQRCodeTests: XCTestCase {
         XCTAssertNotNil(repository.qrCodes.first?.imageData)
     }
 
-    func testEditSaveUpdatesExistingCodeWithoutNewImage() {
-        let existing = repository.add(name: "A", imageData: Data([1]), now: now)
+    func testEditSaveUpdatesExistingCodeWithoutNewImage() throws {
+        let existing = try XCTUnwrap(repository.add(name: "A", imageData: Data([1]), now: now))
         let vm = QRCodeEditViewModel(code: existing)
         XCTAssertTrue(vm.canSave)             // 沿用原圖
         vm.name = "Line Pay"

@@ -15,7 +15,6 @@ struct TilliApp: App {
     @StateObject private var productRepository = ProductRepository()
     @StateObject private var inventoryChangeRepository = InventoryChangeRepository()
     @StateObject private var qRCodeDataManager = QRCodeRepository()
-    let persistenceController = PersistenceController.shared
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -45,7 +44,6 @@ struct TilliApp: App {
         WindowGroup {
             RootTabView()
                 .environment(\.locale, Locale(identifier: selectedLanguage))
-                .environment(\.managedObjectContext, persistenceController.container.viewContext)
                 .environmentObject(eventDataManager)
                 .environmentObject(transactionDataManager)
                 .environmentObject(productRepository)

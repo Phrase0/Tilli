@@ -110,17 +110,17 @@ private struct Seeder {
 
     func makeQRCodes() -> QRSet {
         QRSet(
-            linePay: qrCodes.add(name: "LINE Pay", imageData: nil),
-            jkoPay: qrCodes.add(name: "街口", imageData: nil),
-            easyWallet: qrCodes.add(name: "悠遊付", imageData: nil)
+            linePay: qrCodes.add(name: "LINE Pay", imageData: nil)!,
+            jkoPay: qrCodes.add(name: "街口", imageData: nil)!,
+            easyWallet: qrCodes.add(name: "悠遊付", imageData: nil)!
         )
     }
 
     func finishQRCodes(_ qr: QRSet) {
         var renamed = qr.jkoPay
         renamed.name = "街口支付"
-        qrCodes.update(renamed)
-        qrCodes.delete(qr.easyWallet.id)
+        _ = qrCodes.update(renamed)
+        _ = qrCodes.delete(qr.easyWallet.id)
     }
 
     // MARK: 場次
@@ -146,7 +146,7 @@ private struct Seeder {
             currency: currency,
             discounts: discounts
         )
-        events.addEvent(eventModel, categories: categoryModels)
+        _ = events.addEvent(eventModel, categories: categoryModels)
 
         // 商品（初始庫存記成進貨入庫，和 App 新增商品一樣）
         var productModels: [ProductModel] = []
@@ -339,7 +339,7 @@ private struct Seeder {
                 copy.price = newPrice
                 products.updateProduct(product.id, productModel: copy)
             }
-            if spec.disableAfterSales { products.disableProduct(product.id) }
+            if spec.disableAfterSales { _ = products.disableProduct(product.id) }
         }
     }
 

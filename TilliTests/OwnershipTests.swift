@@ -85,12 +85,12 @@ final class OwnershipTests: XCTestCase {
         let repository = EventRepository(container: container)
         let event = EventModel(title: "新場次", startDate: t0, endDate: nil, dateType: .single,
                                createdAt: t0)
-        repository.addEvent(event)
+        XCTAssertTrue(repository.addEvent(event))
         let stored = try XCTUnwrap(try context.fetch(CDEventEntity.fetchRequest()).first)
         XCTAssertEqual(stored.ownerDeviceId, me)
         XCTAssertNotNil(stored.ownerSince)
 
-        let qr = QRCodeRepository(container: container).add(name: "LINE Pay", imageData: Data([1]))
+        let qr = try XCTUnwrap(QRCodeRepository(container: container).add(name: "LINE Pay", imageData: Data([1])))
         XCTAssertEqual(qr.ownership.deviceId, me)
     }
 
@@ -115,7 +115,7 @@ final class OwnershipTests: XCTestCase {
                        .failed(String.localized("ownershipReadOnlyFailure")))
         XCTAssertEqual(product.price.decimalValue, 70)
         if case .deleted = products.deleteProduct(product.id) { XCTFail("不是擁有者不能刪商品") }
-        products.disableProduct(product.id)
+        XCTAssertFalse(products.disableProduct(product.id))
         XCTAssertFalse(product.isDisabled)
         XCTAssertFalse(products.addProduct(to: product.categoryId,
                                            productModel: ProductModel.mock(categoryId: product.categoryId)))
@@ -126,7 +126,7 @@ final class OwnershipTests: XCTestCase {
         XCTAssertFalse(events.saveBundles([renamed], forEventId: event.id))
         var model = event.toModel()
         model.title = "亂改"
-        events.updateEvent(model, categories: events.fetchCategories(forEventId: event.id))
+        XCTAssertFalse(events.updateEvent(model, categories: events.fetchCategories(forEventId: event.id)))
         XCTAssertEqual(event.title, "南港")
     }
 
@@ -156,13 +156,13 @@ final class OwnershipTests: XCTestCase {
 
     func testOtherDevicesQRCodeCannotBeEdited() throws {
         let repository = QRCodeRepository(container: container)
-        var code = repository.add(name: "老闆的碼", imageData: Data([1]))
+        var code = try XCTUnwrap(repository.add(name: "老闆的碼", imageData: Data([1])))
         let entity = try XCTUnwrap(try context.fetch(CDQRCodeEntity.fetchRequest()).first)
         entity.ownership = Ownership(deviceId: other, deviceName: "老闆", since: t0)
         try context.save()
 
         code.name = "亂改"
-        repository.update(code)
+        XCTAssertFalse(repository.update(code))
         XCTAssertEqual(entity.name, "老闆的碼")
         XCTAssertFalse(QRCodeEditViewModel(code: entity.toModel()).isEditable)
     }

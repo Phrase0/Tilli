@@ -6,7 +6,8 @@
 //
 
 import CoreData
-import SwiftUI
+import Combine
+import os
 
 /// 場次驗證結果
 enum EventValidationResult {
@@ -29,18 +30,15 @@ enum EventValidationResult {
 }
 
 class EventRepository: ObservableObject {
-    private let container: NSPersistentContainer
     private let context: NSManagedObjectContext
+    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "EventRepository")
 
     @Published var events: [EventModel] = []
 
     init(container: NSPersistentContainer = PersistenceController.shared.container) {
-        self.container = container
         self.context = container.viewContext
         fetchEvents()
-
     }
-
 
     // MARK: - Event CRUD Operations
     
@@ -55,7 +53,7 @@ class EventRepository: ObservableObject {
             let newEvents = result.map { $0.toModel() }
             self.events = newEvents
         } catch {
-            print("Fetch events failed:", error)
+            logger.error("fetch events failed: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -69,7 +67,7 @@ class EventRepository: ObservableObject {
                 return entity.toModel()
             }
         } catch {
-            print("Fetch event by ID failed:", error)
+            logger.error("fetch event by id failed: \(String(describing: error), privacy: .public)")
         }
         return nil
     }
@@ -80,13 +78,13 @@ class EventRepository: ObservableObject {
         ((try? context.fetchCategories(forEventId: eventId, includeDeleted: includeDeleted)) ?? []).map { $0.toModel() }
     }
 
-    /// 新增 Event 與它的類別（類別的 `eventId` 一律設成這個場次）
-    func addEvent(_ model: EventModel, categories: [CategoryModel] = []) {
+    /// 新增 Event 與它的類別（類別的 `eventId` 一律設成這個場次）。驗證不過或存檔失敗回傳 false（不留）
+    func addEvent(_ model: EventModel, categories: [CategoryModel] = []) -> Bool {
         // 驗證場次資料
         let validationResult = validateEvent(model)
         guard validationResult.isValid else {
-            print("❌ 場次驗證失敗: \(validationResult.errorMessage ?? "未知錯誤")")
-            return
+            logger.error("addEvent validation failed: \(validationResult.errorMessage ?? "", privacy: .public)")
+            return false
         }
 
         let entity = CDEventEntity.make(from: model, in: context)
@@ -97,9 +95,9 @@ class EventRepository: ObservableObject {
             categoryEntity.eventId = entity.id
         }
 
-        if saveContext() {
-            fetchEvents()
-        }
+        guard context.saveOrRollback("EventRepository.addEvent") else { return false }
+        fetchEvents()
+        return true
     }
 
     /// 儲存場次的組合與套餐。`updateEvent` 不從 model 寫 `bundlesData`（避免設定頁的舊快照覆蓋），
@@ -109,7 +107,7 @@ class EventRepository: ObservableObject {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", eventId as CVarArg))
         guard let entity = try? context.fetch(request).first else {
-            print("saveBundles: event not found")
+            logger.error("saveBundles: event not found")
             return false
         }
         // 不是擁有者時只能改排序，內容有變就拒絕；只改排序時記為這台排過
@@ -123,29 +121,29 @@ class EventRepository: ObservableObject {
                 }, uniquingKeysWith: { a, _ in a })
             }
             guard ignoringOrder(active) == ignoringOrder(entity.activeBundles) else {
-                print("saveBundles: 不是擁有者，不能改套餐內容")
+                logger.error("saveBundles: not owner, bundle content change rejected")
                 return false
             }
         }
         // 編碼失敗就不寫：寫入 nil 等於清空所有套餐，還會回報成功
         guard let data = JSONFieldCodec.encode(active, field: "event.bundlesData") else {
-            print("saveBundles: encode failed")
             return false
         }
         entity.bundlesData = data
-        guard saveContext() else { return false }
+        guard context.saveOrRollback("EventRepository.saveBundles") else { return false }
         if !ownedHere { OwnershipLocalState.markLocallyOrdered(eventId) }
         fetchEvents()
         return true
     }
 
-    /// 更新 Event 與它的類別：`categories` 是編輯後的完整類別清單（不在清單內的類別會被刪除）
-    func updateEvent(_ model: EventModel, categories: [CategoryModel], now: Date = Date()) {
+    /// 更新 Event 與它的類別：`categories` 是編輯後的完整類別清單（不在清單內的類別會被刪除）。
+    /// 驗證不過、找不到場次、不是擁有者、查詢或存檔失敗回傳 false，整次修改撤回。
+    func updateEvent(_ model: EventModel, categories: [CategoryModel], now: Date = Date()) -> Bool {
         // 驗證場次資料
         let validationResult = validateEvent(model)
         guard validationResult.isValid else {
-            print("❌ 場次驗證失敗: \(validationResult.errorMessage ?? "未知錯誤")")
-            return
+            logger.error("updateEvent validation failed: \(validationResult.errorMessage ?? "", privacy: .public)")
+            return false
         }
 
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
@@ -153,13 +151,13 @@ class EventRepository: ObservableObject {
 
         do {
             guard let entity = try context.fetch(request).first else {
-                print("Event not found for update")
-                return
+                logger.error("updateEvent: event not found")
+                return false
             }
             // 不是擁有者不能改場次設定：只拒絕
             guard entity.ownership.isOwnedByThisDevice else {
-                print("updateEvent: 不是擁有者，不能改場次設定")
-                return
+                logger.error("updateEvent: not owner, rejected")
+                return false
             }
 
             // 更新 Event 基本屬性（套餐不從 model 寫，見 `saveBundles`）
@@ -168,13 +166,14 @@ class EventRepository: ObservableObject {
             // 處理 Categories 的變更（移除類別會連帶處理套餐／組合）；查詢失敗整次不存
             let deletedBundleIds = try updateCategoriesForEvent(entity: entity, newCategories: categories, now: now)
 
-            if saveContext() {
-                deletedBundleIds.forEach { BundleImageStore.delete(for: $0) }
-                fetchEvents()
-            }
+            guard context.saveOrRollback("EventRepository.updateEvent") else { return false }
+            deletedBundleIds.forEach { BundleImageStore.delete(for: $0) }
+            fetchEvents()
+            return true
         } catch {
-            print("Update event failed:", error)
+            logger.error("updateEvent failed: \(String(describing: error), privacy: .public)")
             context.rollback()
+            return false
         }
     }
     
@@ -205,11 +204,11 @@ class EventRepository: ObservableObject {
         //
         // 刪除類別會一併刪除（軟刪除）底下商品；這些商品被套餐／組合使用時，同一次存檔連帶處理
         // （規則見 `BundleDeletionImpact`，設定頁的確認視窗已先列出同一份影響）。
-        let index = transactionIndex(forEventId: entity.id)
+        let index = context.transactionIndex(forEventId: entity.id)
         let removable = try categoriesToDelete.filter { categoryEntity in
             let productIds = try context.fetchProductEntities(forCategoryId: categoryEntity.id).map(\.id)
             guard let index, !index.hasTransaction(anyOf: productIds) else {
-                print("🔴 類別「\(categoryEntity.name)」底下有賣過的商品（或索引建立失敗），不予刪除")
+                logger.notice("category with sold products (or index unavailable) kept: \(categoryEntity.id, privacy: .public)")
                 return false
             }
             return true
@@ -228,7 +227,7 @@ class EventRepository: ObservableObject {
                     try SoftDeleteOps.deleteCategory(categoryEntity, now: now, in: context)
                 }
             } else {
-                print("🔴 套餐資料編碼失敗，類別不予刪除")
+                logger.error("bundle impact encode failed, categories kept")
             }
         }
 
@@ -251,11 +250,12 @@ class EventRepository: ObservableObject {
     ///
     /// 場次、底下尚未刪除的類別與商品標上 `deletedAt`（類別、商品另標 `deletedWithEvent`）。
     /// 交易、作廢紀錄、庫存異動、商品圖片與套餐照片檔都保留（照片檔由啟動時的清理依 30 天規則處理）。
-    func deleteEvent(_ eventId: UUID, now: Date = Date()) {
-        guard SoftDeleteOps.deleteEvent(eventId, now: now, in: context) else { return }
-        if saveContext() {
-            fetchEvents()
-        }
+    /// 找不到場次、查詢或存檔失敗回傳 false，什麼都不改。
+    func deleteEvent(_ eventId: UUID, now: Date = Date()) -> Bool {
+        guard SoftDeleteOps.deleteEvent(eventId, now: now, in: context) else { return false }
+        guard context.saveOrRollback("EventRepository.deleteEvent") else { return false }
+        fetchEvents()
+        return true
     }
 
     // MARK: - 最近刪除（會員功能，目前還沒有權限檢查）
@@ -274,7 +274,7 @@ class EventRepository: ObservableObject {
     /// 復原已刪除的場次（規則見 `SoftDeleteOps.restoreEvent`）。存檔失敗回傳 false 並撤回。
     func restoreEvent(_ eventId: UUID) -> Bool {
         guard SoftDeleteOps.restoreEvent(eventId, in: context) else { return false }
-        guard saveContext() else { return false }
+        guard context.saveOrRollback("EventRepository.restoreEvent") else { return false }
         fetchEvents()
         return true
     }
@@ -288,7 +288,7 @@ class EventRepository: ObservableObject {
                 return false
             }
         }
-        guard saveContext() else { return false }
+        guard context.saveOrRollback("EventRepository.restoreEvents") else { return false }
         fetchEvents()
         return true
     }
@@ -306,7 +306,7 @@ class EventRepository: ObservableObject {
             event.purgedAt = now
         }
         let bundleIds = clearImages(of: events)
-        guard saveContext() else { return false }
+        guard context.saveOrRollback("EventRepository.permanentlyDeleteEvents") else { return false }
         bundleIds.forEach { BundleImageStore.delete(for: $0) }
         return true
     }
@@ -321,7 +321,7 @@ class EventRepository: ObservableObject {
         guard !expired.isEmpty else { return }
 
         let bundleIds = clearImages(of: expired)
-        if context.hasChanges { saveContext() }
+        if context.hasChanges { _ = context.saveOrRollback("EventRepository.purgeExpiredDeletedImages") }
         bundleIds.forEach { BundleImageStore.delete(for: $0) }
     }
 
@@ -349,8 +349,8 @@ class EventRepository: ObservableObject {
         stockUpdates: [UUID: Int],
         deviceName: String = DeviceName.current()
     ) -> Bool {
-        guard let eventEntity = fetchEventEntity(by: record.transaction.eventId) else {
-            print("找不到對應 event，無法寫入結帳")
+        guard let eventEntity = context.fetchOne(CDEventEntity.self, id: record.transaction.eventId) else {
+            logger.error("recordCheckout: event not found")
             return false
         }
         let now = Date()
@@ -361,9 +361,7 @@ class EventRepository: ObservableObject {
         insertLedgerChanges(record.inventoryChanges, stockUpdates: stockUpdates,
                             eventId: eventEntity.id, deviceName: deviceName, at: now)
 
-        guard saveContext() else { return false }
-        TransactionRepository.shared.notifyTransactionsChanged()
-        return true
+        return context.saveOrRollback("EventRepository.recordCheckout")
     }
 
     /// 作廢寫入：作廢紀錄、（回流時）作廢回流異動、商品庫存在**同一次存檔**完成。
@@ -378,14 +376,14 @@ class EventRepository: ObservableObject {
         existing.predicate = NSPredicate(format: "transactionId == %@", record.void.transactionId as CVarArg)
         existing.fetchLimit = 1
         guard (try? context.count(for: existing)) == 0 else {
-            print("交易已作廢或無法確認，不重複寫入")
+            logger.error("recordVoid: transaction already voided or check failed")
             return false
         }
         let now = Date()
 
         if !record.inventoryChanges.isEmpty {
-            guard let eventEntity = fetchEventEntity(by: record.void.eventId) else {
-                print("找不到對應 event，無法寫入作廢回流")
+            guard let eventEntity = context.fetchOne(CDEventEntity.self, id: record.void.eventId) else {
+                logger.error("recordVoid: event not found for restock")
                 return false
             }
             insertLedgerChanges(record.inventoryChanges, stockUpdates: stockUpdates,
@@ -395,9 +393,7 @@ class EventRepository: ObservableObject {
         let void = CDTransactionVoidEntity.make(from: record.void, in: context)
         void.deviceName = deviceName
 
-        guard saveContext() else { return false }
-        TransactionRepository.shared.notifyTransactionsChanged()
-        return true
+        return context.saveOrRollback("EventRepository.recordVoid")
     }
 
     /// 建立異動 entity 並套用庫存，不存檔（給 recordCheckout／recordVoid 共用）
@@ -425,14 +421,7 @@ class EventRepository: ObservableObject {
     /// 依庫存異動重算指定商品的 `stock` 並存檔（推導規則在 `InventoryLedger`）。存檔失敗回傳 false 並撤回。
     func recomputeStock(productIds: Set<UUID>) -> Bool {
         StockRecalculator.recompute(productIds: productIds, in: context)
-        return saveContext()
-    }
-
-    private func fetchEventEntity(by eventId: UUID) -> CDEventEntity? {
-        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
-        request.fetchLimit = 1
-        return try? context.fetch(request).first
+        return context.saveOrRollback("EventRepository.recomputeStock")
     }
 
     private func fetchProductEntities(by productIds: Set<UUID>) -> [UUID: CDProductEntity] {
@@ -456,7 +445,7 @@ class EventRepository: ObservableObject {
 
         do {
             guard let originalEntity = try context.fetch(request).first else {
-                print("找不到要複製的場次")
+                logger.error("duplicateEvent: event not found")
                 return nil
             }
 
@@ -518,7 +507,7 @@ class EventRepository: ObservableObject {
                 for original in originalBundles {
                     guard let copy = original.remapped(productIdMap: productIdMap) else {
                         // duplicateEvent 會複製全部商品，正常不會發生
-                        print("複製場次：套餐「\(original.name)」有成員不在商品對照表，已略過")
+                        logger.error("duplicateEvent: bundle member missing from product id map, bundle skipped: \(original.id, privacy: .public)")
                         assertionFailure("bundle member missing from product id map")
                         continue
                     }
@@ -530,15 +519,11 @@ class EventRepository: ObservableObject {
                 }
             }
 
-            if saveContext() {
-                fetchEvents()
-                // 返回新建立的 EventModel
-                return newEventEntity.toModel()
-            } else {
-                return nil
-            }
+            guard context.saveOrRollback("EventRepository.duplicateEvent") else { return nil }
+            fetchEvents()
+            return newEventEntity.toModel()
         } catch {
-            print("複製場次失敗:", error)
+            logger.error("duplicateEvent failed: \(String(describing: error), privacy: .public)")
             context.rollback()
             return nil
         }
@@ -593,34 +578,6 @@ class EventRepository: ObservableObject {
             }
 
             return .success
-        }
-    }
-
-    // MARK: - Helper Methods
-
-    /// 建立該場次的交易索引（刪除守衛用）。查詢失敗回傳 nil，呼叫端保守處理。
-    private func transactionIndex(forEventId eventId: UUID) -> TransactionIndex? {
-        let request: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
-        do {
-            return TransactionIndex(transactions: try context.fetch(request).map { $0.toModel() })
-        } catch {
-            print("🔴 建立交易索引失敗:", error)
-            return nil
-        }
-    }
-
-    // MARK: - Save Context
-    @discardableResult
-    private func saveContext() -> Bool {
-        do {
-            try context.save()
-            print("✅ Event data saved to CoreData")
-            return true
-        } catch {
-            print("Core Data save failed:", error)
-            context.rollback()
-            return false
         }
     }
 }

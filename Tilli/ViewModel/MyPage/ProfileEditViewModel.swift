@@ -64,7 +64,7 @@ class ProfileEditViewModel: ObservableObject {
         if let selectedImage {
             updated.image = selectedImage
         }
-        repository.saveProfile(updated)
+        _ = repository.saveProfile(updated)
         profile = updated
 
         isSaving = false

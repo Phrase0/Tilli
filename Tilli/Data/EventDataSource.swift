@@ -7,7 +7,7 @@
 //  一個場次的完整資料快照，由場次工作區建立一次，三個分頁（POS／庫存／報表）共用。
 //
 
-import SwiftUI
+import Foundation
 import Combine
 
 /// 場次工作區的唯一資料源。

@@ -84,7 +84,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 | 批 | 內容 | 需重裝 App | 狀態 |
 |----|------|:---:|------|
-| 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 進行中（1.1–1.3 完成） |
+| 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 完成（2026-12-04） |
 | 2 | 套餐正式資料表、備份格式 | ✅ | 未開始 |
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 未開始 |
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 未開始 |
@@ -164,11 +164,11 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - Produces: `extension NSManagedObjectContext { func fetchOne<T: NSManagedObject>(_ type: T.Type, id: UUID) -> T?; func saveOrRollback(_ label: String) -> Bool }`。
 - Repository 寫入方法一律回傳結果（`Bool` 或 `Result`），不再 `Void` 只印 log：`EventRepository.addEvent/updateEvent/deleteEvent`、`QRCodeRepository.add/update/delete`、`ProductRepository.disableProduct/enableProduct`。呼叫端失敗時沿用該頁既有的錯誤提示（沒有既有提示的，回傳值先不處理，記到 §4）。
 
-- [ ] **Step 1: 測試** `testSaveOrRollbackDiscardsChangesOnFailure`（違反非 optional 欄位 → 回 false、`hasChanges == false`）。
-- [ ] **Step 2: 實作並替換。**
-- [ ] **Step 3: 全部測試；`grep -rn 'import SwiftUI' Tilli/Data` 應為空。**
+- [x] **Step 1: 測試** `testSaveOrRollbackDiscardsChangesOnFailure`（違反非 optional 欄位 → 回 false、`hasChanges == false`）。
+- [x] **Step 2: 實作並替換。**
+- [x] **Step 3: 全部測試；`grep -rn 'import SwiftUI' Tilli/Data` 應為空。**
 - [ ] **Step 4: 刪 App 重裝，手動走一遍：建場次→加商品→結帳→作廢→備份→還原。**
-- [ ] **Step 5: 更新 §3、§4，請使用者確認後 commit。**
+- [x] **Step 5: 更新 §3、§4，請使用者確認後 commit。**
 
 ---
 
@@ -437,6 +437,19 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 1.3 | 跑全部測試 | 在新建的模擬器（`Tilli-Test-1.3`）上跑；原本的 iPhone 17 模擬器裝著舊資料庫，測試宿主 App 啟動即閃退 | 見上方必填 `eventId` 那列；使用者的模擬器需刪 App 重裝 |
 | 1.3 | — | 在編輯頁換過類別的商品：刪除舊類別（`SoftDeleteOps.deleteCategory`）、類別「賣過」守衛（`updateCategoriesForEvent`）、複製場次都改依 `categoryId`（使用者看到的類別）。原本編輯頁只改 `categoryId`、關聯沒跟著改，所以這三處跟著**舊**類別：刪舊類別會連商品一起刪、舊類別被新類別的賣過商品擋住、複製時商品放在舊類別的副本下 | 原本是關聯沒同步的 bug；改成與畫面一致（回歸測試 `SoftDeleteTests.testProductMovedToAnotherCategoryFollowsNewCategory`） |
 | 1.3 | — | `EventScopedFetch` 的查詢失敗時用 `Logger` 記錄並 throw（不回傳空陣列）：`SoftDeleteOps.deleteEvent`／`restoreEvent` 回傳 false 不動任何資料；`updateEvent` 的類別處理與 `duplicateEvent` 撤回整次修改；`deleteProduct` 回報失敗；只有讀取顯示用的 `EventRepository.fetchCategories` 失敗時回傳空陣列 | 守衛只准拒絕：查詢失敗不能當成「沒有商品」放行刪除 |
+| 1.4 | 共用件只有 `fetchOne`、`saveOrRollback` | 另加 `NSManagedObjectContext.transactionIndex(forEventId:)`（`EventRepository`、`ProductRepository` 原本各一份）；三者都在 `Data/Repositories/RepositorySupport.swift` | 計畫的 Files 列也要求 `transactionIndex` 改用共用件 |
+| 1.4 | `fetchEventEntity` 改用 `fetchOne` | `fetchOne` 不排除已軟刪除的，只取代原本就不排除的單筆查詢（`fetchEventEntity`、`fetchBundles`、`isEditable`）；`fetchEvent(by:)`、`saveBundles`、`updateEvent`、商品的單筆查詢維持 `SoftDelete.and` 述詞 | 改用 `fetchOne` 會讓已刪除的資料也查得到，屬於行為改變 |
+| 1.4 | 5 個 Repository 改用共用件 | 6 個（含 `UserRepository`）；`InventoryChangeRepository` 原本的 `saveContext` 沒有呼叫者，直接刪除 | — |
+| 1.4 | `print` 改 `Logger` | Repository 以外的 `BundleImageStore`、`BackupImporter` 也改；「已存檔」的成功訊息刪除；`saveBundles` 的編碼失敗不再另印（`JSONFieldCodec` 已記錄欄位名）；類別守衛的訊息記類別 id 不記名稱 | 依控制端指示整個 `Tilli/Data` 不留 `print`（`Debug/SampleDataSeeder` 不動） |
+| 1.4 | 移除 `import SwiftUI`（改 `import Combine`） | `EventDataSource.swift` 也改成 `Foundation`＋`Combine`，編譯通過 | `Tilli/Data` 全部不再 import SwiftUI |
+| 1.4 | 寫入方法回傳結果 | `QRCodeRepository.add` 回傳 `QRCodeModel?`（存檔失敗為 nil）、`update`／`delete`／`reorder` 回傳 `Bool`（`reorder` 不在清單內，一併改）；`update`、`reorder` 刪掉沒用到的 `now`（`add`、`delete` 有用到，保留）；`EventRepository.addEvent`／`updateEvent`／`deleteEvent`、`ProductRepository.disableProduct`／`enableProduct`（共用 private `setDisabled`）、`UserRepository.saveProfile` 回傳 `Bool`；驗證不過、找不到、不是擁有者也回 false。新的回傳值不加 `@discardableResult`，不處理的呼叫端明寫 `_ =` | 「守衛只准拒絕」：拒絕也要讓呼叫端知道 |
+| 1.4 | 呼叫端失敗時沿用既有錯誤提示 | 只有 `InventoryViewModel.disableProduct`／`restoreProduct` 有既有提示：失敗時放進 `pendingResultMessage`＝`productSaveFailed`（「儲存失敗，請再試一次」），確認視窗關閉後顯示（原本靜默）。**沒有既有提示、回傳值先丟掉**：`EventsViewModel.addEvent`／`updateEvent`／`deleteEvent`／`deleteSelectedEvents`；`QRCodeEditViewModel.save`（新增／改名失敗仍回 true、表單照樣關閉）；`QRCodeListViewModel.move`／`confirmDelete`；`ProfileEditViewModel.saveProfile`（畫面有 `errorMessage` 文字但沒有對應的失敗字串，不新增字串）；`EventRepository.purgeExpiredDeletedImages`（啟動時的清理，失敗已撤回並記錄）；`Debug/SampleDataSeeder` | 不新增 alert 或字串 |
+| 1.4 | 刪 `SoftDeleteTests` L330 一段 | 刪掉整個 `testCrossEventTransactionQueriesExcludeDeletedEvents`（只測 `fetchTransactions(for:)`／`fetchTransactionsGroupedByEvent(for:)`）與 `testDeletedItemsHiddenFromReads` 裡 `fetchProducts(forCategoryId:)` 那行；`TransactionRepository` 的 private `deletedEventIds()` 跟著刪（只有 `fetchTransactions(for:)` 用）。上方 1.3 那列「`fetchTransactions(for:)` 排除已刪除場次」因此不再存在 | 兩個 API 都沒有正式呼叫者 |
+| 1.4 | 刪 `TilliApp` 注入的 `managedObjectContext` 環境值 | 一併刪掉只給它用的 `TilliApp.persistenceController` 屬性 | 沒有任何畫面讀 `managedObjectContext`／`@FetchRequest` |
+| 1.4 | §2 表第 1 批死碼 | `CategoryModel.products`、`Extensions/JSONEncoder.swift`、`updateStockWithBusinessLogic`、`nameChanged` 空 `if` 在 1.1–1.3 已刪除；`ProductRepository` 的多餘 `@discardableResult` 在原本的 `fetchEventEntity` 上，跟著該函式刪除 | — |
+| 1.4 | — | `ProductDeletionResult.deleted` 拿掉字串 payload 後，`InventoryViewModel.removeProduct` 原本 `print` 該字串的那行一併刪除 | payload 只用來 `print` |
+| 1.4 | 新增 `testSaveOrRollbackDiscardsChangesOnFailure`、`testDateRangeFetchExcludesEndInstant` | 放在新檔 `RepositorySupportTests`，另加 `testSaveOrRollbackReturnsTrueOnSuccess`、`testFetchOneFindsEntityById`；範圍測試的情境是「記錄時間在範圍內、實際發生時間正好等於 end」（只有這種情況會被原本的 `<=` 誤收） | 述詞已是半開區間，`<=` 只在 displayDate 篩選這一步出錯 |
+| 1.4 | 刪 App 重裝、手動走查（建場次→加商品→結帳→作廢→備份→還原） | 未執行 | 實作子代理無法操作實機；請使用者自行確認 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

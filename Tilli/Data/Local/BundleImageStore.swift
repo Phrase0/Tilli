@@ -7,8 +7,11 @@
 //
 
 import UIKit
+import os
 
 enum BundleImageStore {
+
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "BundleImageStore")
 
     /// 讀過的圖留在記憶體，收銀頁每次重繪不必再讀檔；寫入／刪除時一併更新
     private static let cache = NSCache<NSUUID, UIImage>()
@@ -21,7 +24,7 @@ enum BundleImageStore {
         do {
             try data.write(to: url, options: .atomic)
         } catch {
-            print("BundleImageStore.save failed: \(error)")
+            logger.error("save failed: \(String(describing: error), privacy: .public)")
             return false
         }
         if let stored = UIImage(data: data) {
@@ -56,7 +59,7 @@ enum BundleImageStore {
         do {
             try data.write(to: url, options: .atomic)
         } catch {
-            print("BundleImageStore.restore failed: \(error)")
+            logger.error("restore failed: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -86,7 +89,7 @@ enum BundleImageStore {
         do {
             try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
         } catch {
-            print("BundleImageStore.copy failed: \(error)")
+            logger.error("copy failed: \(String(describing: error), privacy: .public)")
         }
     }
 
