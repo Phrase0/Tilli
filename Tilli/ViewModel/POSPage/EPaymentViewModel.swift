@@ -42,6 +42,13 @@ class EPaymentViewModel: ObservableObject {
         codes.first { $0.id == selectedQRCodeId } ?? codes.first
     }
 
+    private var ledgerWriter: LedgerWriter?
+
+    /// 由 View 的 onAppear 注入結帳寫入點
+    func updateDataManagers(ledgerWriter: LedgerWriter) {
+        self.ledgerWriter = ledgerWriter
+    }
+
     /// 驗證交易日期是否在場次範圍內
     func validateTransactionDate() -> Bool {
         let validation = DateValidationHelper.validateTransactionDate(for: event)
@@ -54,10 +61,9 @@ class EPaymentViewModel: ObservableObject {
         return true
     }
 
-    /// 結帳寫入：交易、銷售扣庫存異動、商品庫存一次存檔（`EventRepository.recordCheckout`）。
+    /// 結帳寫入：交易、銷售扣庫存異動、商品庫存一次存檔（`LedgerWriter.recordCheckout`）。
     /// 失敗時什麼都沒寫入，設定 `showCheckoutFailed` 並回傳 false，畫面留在付款頁讓使用者重試。
     func performCheckout(
-        eventDataManager: EventRepository,
         productRepository: ProductRepository,
         paymentQRCode: QRCodeModel?,
         defaults: UserDefaults = .standard
@@ -80,7 +86,7 @@ class EPaymentViewModel: ObservableObject {
             now: Date()
         )
 
-        guard eventDataManager.recordCheckout(record, stockUpdates: stockUpdates) else {
+        guard let ledgerWriter, ledgerWriter.recordCheckout(record, stockUpdates: stockUpdates) else {
             showCheckoutFailed = true
             return false
         }

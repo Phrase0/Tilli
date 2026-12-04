@@ -476,7 +476,7 @@ function sell(dk, pid) {
   ev.txns.push(t);
   ev.changes.push({ id: nid("C"), pid, qty: -1, reason: "銷售出庫", tid: t.id });
   d.result = null;
-  log(`${d.name} 結帳`, `${ev.products[pid].name} × 1，單價 ${t.price}。EventRepository.recordCheckout：交易＋銷售出庫異動＋庫存，一次存檔。`);
+  log(`${d.name} 結帳`, `${ev.products[pid].name} × 1，單價 ${t.price}。LedgerWriter.recordCheckout：交易＋銷售出庫異動＋庫存，一次存檔。`);
   render();
 }
 function reprice(dk) {

@@ -21,6 +21,7 @@ enum SampleDataSeeder {
 
     static func seedIfNeeded(
         eventRepository: EventRepository,
+        ledgerWriter: LedgerWriter,
         productRepository: ProductRepository,
         bundleRepository: BundleRepository,
         qrCodeRepository: QRCodeRepository
@@ -28,7 +29,7 @@ enum SampleDataSeeder {
         guard !eventRepository.events.contains(where: { $0.title.hasPrefix(titlePrefix) }) else { return }
 
         var rng = SeededGenerator(seed: 20261203)
-        let seeder = Seeder(events: eventRepository, products: productRepository, bundles: bundleRepository,
+        let seeder = Seeder(events: eventRepository, ledger: ledgerWriter, products: productRepository, bundles: bundleRepository,
                             qrCodes: qrCodeRepository)
 
         let qr = seeder.makeQRCodes()
@@ -99,6 +100,7 @@ private struct QRSet {
 @MainActor
 private struct Seeder {
     let events: EventRepository
+    let ledger: LedgerWriter
     let products: ProductRepository
     let bundles: BundleRepository
     let qrCodes: QRCodeRepository
@@ -219,7 +221,7 @@ private struct Seeder {
                 )
                 let updates = CheckoutRecorder.stockUpdates(for: built.items, currentStock: stock)
                 let device = devices[Int.random(in: 0..<devices.count, using: &rng)]
-                guard events.recordCheckout(record, stockUpdates: updates, deviceName: device) else { continue }
+                guard ledger.recordCheckout(record, stockUpdates: updates, deviceName: device) else { continue }
                 stock.merge(updates) { _, new in new }
 
                 if Double.random(in: 0..<1, using: &rng) < spec.voidRate {
@@ -308,7 +310,7 @@ private struct Seeder {
         guard case .success(let voidRecord) = result else { return }
         let updates = VoidRecorder.stockUpdates(for: voidRecord.inventoryChanges, currentStock: stock)
         let device = devices[Int.random(in: 0..<devices.count, using: &rng)]
-        if events.recordVoid(voidRecord, stockUpdates: updates, deviceName: device) {
+        if ledger.recordVoid(voidRecord, stockUpdates: updates, deviceName: device) {
             stock.merge(updates) { _, new in new }
         }
     }

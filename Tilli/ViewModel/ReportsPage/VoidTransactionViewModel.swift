@@ -23,6 +23,7 @@ final class VoidTransactionViewModel: ObservableObject {
 
     let transaction: TransactionModel
     private let dataSource: EventDataSource
+    private var ledgerWriter: LedgerWriter?
 
     @Published var selectedReason: VoidReason?
     @Published var note: String = ""
@@ -32,6 +33,11 @@ final class VoidTransactionViewModel: ObservableObject {
     init(transaction: TransactionModel, dataSource: EventDataSource) {
         self.transaction = transaction
         self.dataSource = dataSource
+    }
+
+    /// 由 View 的 onAppear 注入作廢寫入點
+    func updateDataManagers(ledgerWriter: LedgerWriter) {
+        self.ledgerWriter = ledgerWriter
     }
 
     var transactionNumber: String { transaction.displayNumber }
@@ -60,8 +66,8 @@ final class VoidTransactionViewModel: ObservableObject {
         return String.localized("voidConfirmMessage") + "\n" + restockLine
     }
 
-    /// 作廢紀錄、（回流時）作廢回流異動、商品庫存一次存檔（`EventRepository.recordVoid`），失敗時都不留。
-    func performVoid(eventRepository: EventRepository, now: Date = Date()) -> VoidOutcome {
+    /// 作廢紀錄、（回流時）作廢回流異動、商品庫存一次存檔（`LedgerWriter.recordVoid`），失敗時都不留。
+    func performVoid(now: Date = Date()) -> VoidOutcome {
         // 先重新載入，作廢判斷與目前庫存都用最新資料
         dataSource.reload()
 
@@ -78,7 +84,7 @@ final class VoidTransactionViewModel: ObservableObject {
 
         let currentStock = Dictionary(uniqueKeysWithValues: dataSource.products.map { ($0.id, $0.stock) })
         let stockUpdates = VoidRecorder.stockUpdates(for: record.inventoryChanges, currentStock: currentStock)
-        guard eventRepository.recordVoid(record, stockUpdates: stockUpdates) else { return .voidFailed }
+        guard let ledgerWriter, ledgerWriter.recordVoid(record, stockUpdates: stockUpdates) else { return .voidFailed }
 
         dataSource.reload()
         return .done

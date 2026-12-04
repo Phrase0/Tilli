@@ -11,7 +11,7 @@ import Foundation
 struct CashPaymentView: View {
 
     @EnvironmentObject var transactionDataManager: TransactionRepository
-    @EnvironmentObject var eventDataManager: EventRepository
+    @EnvironmentObject var ledgerWriter: LedgerWriter
     @EnvironmentObject var productRepository: ProductRepository
 
     let event: EventModel
@@ -50,6 +50,7 @@ struct CashPaymentView: View {
             }
         }
         .checkoutFailedAlert(isPresented: $viewModel.showCheckoutFailed)
+        .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter) }
     }
 
     // MARK: - 完整計算機模式（自訂數字鍵盤，不使用系統鍵盤，不需要處理彈出/收起的避讓）
@@ -204,7 +205,6 @@ struct CashPaymentView: View {
     /// 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」，留在付款頁
     private func finishCheckout() {
         let saved = viewModel.performCheckout(
-            eventDataManager: eventDataManager,
             productRepository: productRepository
         )
         guard saved else { return }

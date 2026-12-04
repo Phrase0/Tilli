@@ -107,13 +107,13 @@ final class AtomicLedgerWriteTests: XCTestCase {
         let record = checkoutRecord(quantity: 3)
         let updates = CheckoutRecorder.stockUpdates(for: record.transaction.items, currentStock: [productId: 1])
 
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         XCTAssertTrue(repository.recordCheckout(record, stockUpdates: updates))
         XCTAssertEqual(stock(), -2)
     }
 
     func testRecomputeStockDerivesFromChangesAndEffectiveVoidOnly() {
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         let checkout = checkoutRecord(quantity: 2)
         XCTAssertTrue(repository.recordCheckout(checkout, stockUpdates: [productId: 8]))
         // 初始庫存 10 不在異動裡：補一筆進貨 +10
@@ -146,7 +146,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         let product = try! context.fetch(CDProductEntity.fetchRequest() as NSFetchRequest<CDProductEntity>).first!
         try! context.save()
 
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         let checkout = checkoutRecord(quantity: 2)
         XCTAssertTrue(repository.recordCheckout(checkout, stockUpdates: [productId: 8]))
         XCTAssertEqual(stock(), 8)
@@ -168,7 +168,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
     // MARK: - 收銀裝置名稱
 
     func testCheckoutRecordsDeviceNameOnTransactionAndChanges() {
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         XCTAssertTrue(repository.recordCheckout(checkoutRecord(), stockUpdates: [productId: 8], deviceName: "主機"))
 
         context.refreshAllObjects()
@@ -180,7 +180,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
     }
 
     func testVoidRecordsDeviceNameOnVoidAndRestockChanges() {
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         let checkout = checkoutRecord()
         XCTAssertTrue(repository.recordCheckout(checkout, stockUpdates: [productId: 8], deviceName: "主機"))
         XCTAssertTrue(repository.recordVoid(voidRecord(for: checkout, restock: true),
@@ -201,7 +201,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: name) }
         DeviceName.set("舊名", defaults: defaults)
 
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         XCTAssertTrue(repository.recordCheckout(checkoutRecord(), stockUpdates: [productId: 8],
                                                 deviceName: DeviceName.current(defaults: defaults)))
         DeviceName.set("新名", defaults: defaults)
@@ -216,7 +216,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
 
     func testRecordCheckoutSavesTransactionChangesAndStockTogether() {
         let record = checkoutRecord()
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         let (saved, saves) = saveCount { repository.recordCheckout(record, stockUpdates: [productId: 8]) }
 
         XCTAssertTrue(saved)
@@ -227,7 +227,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
     }
 
     func testRecordCheckoutLeavesNothingWhenSaveFails() {
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         poisonContext()
         let saved = repository.recordCheckout(checkoutRecord(), stockUpdates: [productId: 8])
 
@@ -243,7 +243,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
             transaction: { var t = record.transaction; t.eventId = UUID(); return t }(),
             inventoryChanges: record.inventoryChanges
         )
-        let saved = EventRepository(container: container)
+        let saved = LedgerWriter(container: container)
             .recordCheckout(record, stockUpdates: [productId: 8])
 
         XCTAssertFalse(saved)
@@ -257,7 +257,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
     /// 先結帳一筆賣 2 個（庫存 10 → 8），回傳交易與它的銷售異動
     private func checkedOut() -> CheckoutRecorder.Record {
         let record = checkoutRecord()
-        XCTAssertTrue(EventRepository(container: container)
+        XCTAssertTrue(LedgerWriter(container: container)
             .recordCheckout(record, stockUpdates: [productId: 8]))
         return record
     }
@@ -278,7 +278,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
 
     func testRecordVoidSavesVoidRestockChangesAndStockTogether() {
         let checkout = checkedOut()
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         let record = voidRecord(for: checkout, restock: true)
         let (saved, saves) = saveCount { repository.recordVoid(record, stockUpdates: [productId: 10]) }
 
@@ -291,7 +291,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
 
     func testRecordVoidLeavesNothingWhenSaveFails() {
         let checkout = checkedOut()
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         poisonContext()
         let saved = repository.recordVoid(voidRecord(for: checkout, restock: true), stockUpdates: [productId: 10])
 
@@ -303,7 +303,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
 
     func testRecordVoidRejectsAlreadyVoidedTransaction() {
         let checkout = checkedOut()
-        let repository = EventRepository(container: container)
+        let repository = LedgerWriter(container: container)
         XCTAssertTrue(repository.recordVoid(voidRecord(for: checkout, restock: false), stockUpdates: [:]))
 
         let saved = repository.recordVoid(voidRecord(for: checkout, restock: true), stockUpdates: [productId: 10])

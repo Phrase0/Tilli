@@ -481,6 +481,9 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2.4 | — | 匯出的 `bundles` 依 `eventId`、`sortOrder`、`createdAt`、`id` 排序（只為了檔案內容固定，自動備份的內容雜湊才穩定；顯示順序仍由 `sortedForDisplay`） | — |
 | 2.4 | — | 新增測試：`BackupCodecTests.testBundleRecordCarriesImageAsBase64AtTopLevel`、`BackupExporterTests.testIndividuallyDeletedBundleIsNotExported`、`AutoBackupTests.testContentHashChangesWhenBundleOrPhotoChanges`；`testEveryCoreDataAttributeIsCoveredByBackup` 拿掉 `CDBundleEntity` 的略過（`productIdsData` 對 `productIds`） | 控制端要求：套餐或照片改了，自動備份的雜湊要變 |
 | 2.4 | 刪 App 重裝手動驗證套餐新增／照片／作廢／備份還原 | 未執行 | 實作子代理無法操作實機；請使用者自行確認 |
+| 3.1 | 只搬 `recordCheckout`、`recordVoid`、`insertLedgerChanges` | 庫存重算 `recomputeStock` 與私有的 `fetchProductEntities(by:)` 一併搬到 `LedgerWriter`（簽名不變；只有測試呼叫） | 流水帳寫入集中在同一個擁有者 |
+| 3.1 | VM 在 `updateDataManagers()` 取得 `LedgerWriter` | `CashPaymentViewModel`、`EPaymentViewModel`、`VoidTransactionViewModel` 新增 `updateDataManagers(ledgerWriter:)`（View 的 onAppear 呼叫），`performCheckout`／`performVoid` 不再收 `EventRepository` 參數；尚未注入時視為失敗（`showCheckoutFailed`／`.voidFailed`） | 守衛只准拒絕；付款頁與作廢視窗的 `@EnvironmentObject` 改為 `LedgerWriter` |
+| 3.1 | `SampleDataSeeder`、`TilliApp` 注入 | `seedIfNeeded` 新增 `ledgerWriter` 參數；`TilliApp` 建 `LedgerWriter` 並 `.environmentObject` | Debug 種子資料走同一個寫入點 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

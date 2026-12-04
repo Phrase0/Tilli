@@ -11,6 +11,7 @@ import FirebaseCore
 @main
 struct TilliApp: App {
     @StateObject private var eventDataManager = EventRepository()
+    @StateObject private var ledgerWriter = LedgerWriter()
     @StateObject private var transactionDataManager = TransactionRepository()
     @StateObject private var productRepository = ProductRepository()
     @StateObject private var bundleRepository = BundleRepository()
@@ -47,6 +48,7 @@ struct TilliApp: App {
                 .environment(\.locale, Locale(identifier: selectedLanguage))
                 .environmentObject(eventDataManager)
                 .environmentObject(transactionDataManager)
+                .environmentObject(ledgerWriter)
                 .environmentObject(productRepository)
                 .environmentObject(bundleRepository)
                 .environmentObject(inventoryChangeRepository)
@@ -58,6 +60,7 @@ struct TilliApp: App {
                     if Self.seedSampleData, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
                         await SampleDataSeeder.seedIfNeeded(
                             eventRepository: eventDataManager,
+                            ledgerWriter: ledgerWriter,
                             productRepository: productRepository,
                             bundleRepository: bundleRepository,
                             qrCodeRepository: qRCodeDataManager

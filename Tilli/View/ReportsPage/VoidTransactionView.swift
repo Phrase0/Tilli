@@ -9,7 +9,7 @@
 import SwiftUI
 
 struct VoidTransactionView: View {
-    @EnvironmentObject private var eventRepository: EventRepository
+    @EnvironmentObject private var ledgerWriter: LedgerWriter
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: VoidTransactionViewModel
 
@@ -31,6 +31,7 @@ struct VoidTransactionView: View {
             // 作廢交易
             .navigationTitle("voidSheetTitle")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter) }
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     // 取消
@@ -153,7 +154,7 @@ struct VoidTransactionView: View {
     // MARK: - 寫入
 
     private func submit() {
-        let outcome = viewModel.performVoid(eventRepository: eventRepository)
+        let outcome = viewModel.performVoid()
         switch outcome {
         case .done, .rejected:
             // 已作廢等被拒絕的情況也關閉，明細頁關閉後會重新讀取

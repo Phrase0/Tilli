@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">183 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">184 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -182,7 +182,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>CashPaymentViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>EventRepository</code> <code>ProductRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -193,7 +193,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>EPaymentViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>EventRepository</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>LedgerWriter</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>管理商品 <span class="muted">InventoryPage</span></h2><div class="cards">
@@ -305,7 +305,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>交易明細</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>VoidTransactionViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>EventRepository</code> <code>VoidRecorder</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>LedgerWriter</code> <code>VoidRecorder</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>我的 <span class="muted">MyPage</span></h2><div class="cards">
@@ -655,7 +655,6 @@ a { color: var(--accent); }
     BundleServings[&quot;BundleServings&quot;]
     BundleValidator[&quot;BundleValidator&quot;]
     CartPricing[&quot;CartPricing&quot;]
-    CheckoutRecorder[&quot;CheckoutRecorder&quot;]
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
@@ -668,7 +667,6 @@ a { color: var(--accent); }
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
     TransactionVoidIndex[&quot;TransactionVoidIndex&quot;]
-    VoidRecorder[&quot;VoidRecorder&quot;]
     XLSXWriter[&quot;XLSXWriter&quot;]
     ZipStoreWriter[&quot;ZipStoreWriter&quot;]
   end
@@ -729,9 +727,6 @@ a { color: var(--accent); }
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
-  CheckoutRecorder --&gt; CartPricing
-  CheckoutRecorder --&gt; DiscountCalculator
-  CheckoutRecorder --&gt; RevenueAllocator
   EventDataSource --&gt; BundleRepository
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
@@ -742,12 +737,9 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
-  EventRepository --&gt; StockRecalculator
   EventWorkspaceView --&gt; BundleRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
@@ -831,8 +823,6 @@ a { color: var(--accent); }
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
-  VoidRecorder --&gt; CheckoutRecorder
-  VoidRecorder --&gt; TransactionVoidIndex
   XLSXWriter --&gt; PriceMismatchFinder
   XLSXWriter --&gt; ZipStoreWriter
   classDef ext stroke-dasharray: 4 3</pre></div><h2>收銀 <span class="muted">POSPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
@@ -885,6 +875,7 @@ a { color: var(--accent); }
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
+    LedgerWriter[&quot;LedgerWriter&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
@@ -901,12 +892,12 @@ a { color: var(--accent); }
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
   CashPaymentView --&gt; CashPaymentViewModel
-  CashPaymentView --&gt; EventRepository
+  CashPaymentView --&gt; LedgerWriter
   CashPaymentView --&gt; ProductRepository
   CashPaymentView --&gt; RevenueAllocator
   CashPaymentView --&gt; TransactionRepository
   CashPaymentViewModel --&gt; CheckoutRecorder
-  CashPaymentViewModel --&gt; EventRepository
+  CashPaymentViewModel --&gt; LedgerWriter
   CashPaymentViewModel --&gt; ProductRepository
   CashPaymentViewModel --&gt; RevenueAllocator
   CheckoutFlowView --&gt; CheckoutSummaryView
@@ -920,13 +911,13 @@ a { color: var(--accent); }
   CheckoutSummaryView --&gt; POSViewModel
   CheckoutSummaryView --&gt; RevenueAllocator
   EPaymentView --&gt; EPaymentViewModel
-  EPaymentView --&gt; EventRepository
+  EPaymentView --&gt; LedgerWriter
   EPaymentView --&gt; ProductRepository
   EPaymentView --&gt; QRCodeRepository
   EPaymentView --&gt; RevenueAllocator
   EPaymentView --&gt; TransactionRepository
   EPaymentViewModel --&gt; CheckoutRecorder
-  EPaymentViewModel --&gt; EventRepository
+  EPaymentViewModel --&gt; LedgerWriter
   EPaymentViewModel --&gt; PaymentQRCodePreference
   EPaymentViewModel --&gt; ProductRepository
   EPaymentViewModel --&gt; RevenueAllocator
@@ -940,15 +931,19 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
-  EventRepository --&gt; StockRecalculator
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
+  LedgerWriter --&gt; CDEventEntity_CoreDataClass
+  LedgerWriter --&gt; CDProductEntity_CoreDataClass
+  LedgerWriter --&gt; CDTransactionEntity_CoreDataClass
+  LedgerWriter --&gt; CDTransactionVoidEntity_CoreDataClass
+  LedgerWriter --&gt; InventoryChangeRepository
+  LedgerWriter --&gt; Persistence
+  LedgerWriter --&gt; StockRecalculator
   POSBundleSection --&gt; POSView
   POSBundleSection --&gt; POSViewModel
   POSView --&gt; CheckoutFlowView
@@ -1010,20 +1005,14 @@ a { color: var(--accent); }
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleServings[&quot;BundleServings&quot;]
     BundleValidator[&quot;BundleValidator&quot;]
-    CartPricing[&quot;CartPricing&quot;]
-    CheckoutRecorder[&quot;CheckoutRecorder&quot;]
-    ComboApplier[&quot;ComboApplier&quot;]
-    DiscountCalculator[&quot;DiscountCalculator&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
     ReportWorkbooks[&quot;ReportWorkbooks&quot;]
-    RevenueAllocator[&quot;RevenueAllocator&quot;]
     SharePercentage[&quot;SharePercentage&quot;]
     TransactionIndex[&quot;TransactionIndex&quot;]
     TransactionVoidIndex[&quot;TransactionVoidIndex&quot;]
-    VoidRecorder[&quot;VoidRecorder&quot;]
     XLSXWriter[&quot;XLSXWriter&quot;]
     ZipStoreWriter[&quot;ZipStoreWriter&quot;]
   end
@@ -1069,12 +1058,6 @@ a { color: var(--accent); }
   BundleRepository --&gt; CDEventEntity_CoreDataClass
   BundleRepository --&gt; Persistence
   BundleRepository --&gt; SoftDelete
-  CartPricing --&gt; ComboApplier
-  CartPricing --&gt; DiscountCalculator
-  CartPricing --&gt; RevenueAllocator
-  CheckoutRecorder --&gt; CartPricing
-  CheckoutRecorder --&gt; DiscountCalculator
-  CheckoutRecorder --&gt; RevenueAllocator
   EventDataSource --&gt; BundleRepository
   EventDataSource --&gt; EventRepository
   EventDataSource --&gt; InventoryChangeRepository
@@ -1085,12 +1068,9 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
-  EventRepository --&gt; StockRecalculator
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1143,8 +1123,6 @@ a { color: var(--accent); }
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
-  VoidRecorder --&gt; CheckoutRecorder
-  VoidRecorder --&gt; TransactionVoidIndex
   XLSXWriter --&gt; PriceMismatchFinder
   XLSXWriter --&gt; ZipStoreWriter
   classDef ext stroke-dasharray: 4 3</pre></div><h2>報表 <span class="muted">ReportsPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
@@ -1208,6 +1186,7 @@ a { color: var(--accent); }
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
+    LedgerWriter[&quot;LedgerWriter&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
@@ -1237,15 +1216,19 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
-  EventRepository --&gt; StockRecalculator
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
+  LedgerWriter --&gt; CDEventEntity_CoreDataClass
+  LedgerWriter --&gt; CDProductEntity_CoreDataClass
+  LedgerWriter --&gt; CDTransactionEntity_CoreDataClass
+  LedgerWriter --&gt; CDTransactionVoidEntity_CoreDataClass
+  LedgerWriter --&gt; InventoryChangeRepository
+  LedgerWriter --&gt; Persistence
+  LedgerWriter --&gt; StockRecalculator
   PriceMismatchFinder --&gt; BackupSnapshot
   ProductPerformanceView --&gt; ProductPerformanceComponents
   ProductPerformanceView --&gt; ProductPerformanceViewModel
@@ -1308,10 +1291,10 @@ a { color: var(--accent); }
   VoidRecorder --&gt; CheckoutRecorder
   VoidRecorder --&gt; TransactionVoidIndex
   VoidTransactionView --&gt; EventDataSource
-  VoidTransactionView --&gt; EventRepository
+  VoidTransactionView --&gt; LedgerWriter
   VoidTransactionView --&gt; VoidTransactionViewModel
   VoidTransactionViewModel --&gt; EventDataSource
-  VoidTransactionViewModel --&gt; EventRepository
+  VoidTransactionViewModel --&gt; LedgerWriter
   VoidTransactionViewModel --&gt; VoidRecorder
   XLSXWriter --&gt; PriceMismatchFinder
   XLSXWriter --&gt; ZipStoreWriter
@@ -1346,17 +1329,11 @@ a { color: var(--accent); }
     BackupSnapshot[&quot;BackupSnapshot&quot;]
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleServings[&quot;BundleServings&quot;]
-    CartPricing[&quot;CartPricing&quot;]
-    CheckoutRecorder[&quot;CheckoutRecorder&quot;]
-    ComboApplier[&quot;ComboApplier&quot;]
-    DiscountCalculator[&quot;DiscountCalculator&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
-    RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
     TransactionVoidIndex[&quot;TransactionVoidIndex&quot;]
-    VoidRecorder[&quot;VoidRecorder&quot;]
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
@@ -1423,22 +1400,13 @@ a { color: var(--accent); }
   BackupViewModel --&gt; BackupFileIO
   BackupViewModel --&gt; BackupStore
   BackupViewModel --&gt; Persistence
-  CartPricing --&gt; ComboApplier
-  CartPricing --&gt; DiscountCalculator
-  CartPricing --&gt; RevenueAllocator
-  CheckoutRecorder --&gt; CartPricing
-  CheckoutRecorder --&gt; DiscountCalculator
-  CheckoutRecorder --&gt; RevenueAllocator
   EventRepository --&gt; CDBundleEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionEntity_CoreDataClass
-  EventRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
-  EventRepository --&gt; StockRecalculator
   ImportFlowSteps --&gt; ImportFlowViewModel
   ImportFlowView --&gt; BackupFileIO
   ImportFlowView --&gt; ImportFlowSteps
@@ -1496,8 +1464,6 @@ a { color: var(--accent); }
   TransactionBreakdown --&gt; BundleServings
   UserRepository --&gt; CDUserProfileEntity_CoreDataClass
   UserRepository --&gt; Persistence
-  VoidRecorder --&gt; CheckoutRecorder
-  VoidRecorder --&gt; TransactionVoidIndex
   classDef ext stroke-dasharray: 4 3</pre></div></section>
   <section class="tab" id="tab-folders"><h2>資料夾結構</h2><p>一個動作的走向：<strong>View</strong>（畫面）→ <strong>ViewModel</strong>（畫面狀態與流程）→ <strong>Service</strong>（計算）與 <strong>Data</strong>（讀寫）。<strong>Model</strong> 是各層之間傳遞的資料，<strong>Utilities</strong>、<strong>Extensions</strong> 是每層都能用的工具。</p><div class="diagram"><pre class="tree">Tilli/
 ├── TilliApp
@@ -1512,8 +1478,8 @@ a { color: var(--accent); }
 │   │   ├── StockRecalculator
 │   │   └── Entities/           27 個檔案
 │   ├── Repositories/     BundleRepository、EventRepository、InventoryChangeRepository
-│   │                     ProductRepository、QRCodeRepository、RepositorySupport
-│   │                     TransactionRepository、UserRepository
+│   │                     LedgerWriter、ProductRepository、QRCodeRepository
+│   │                     RepositorySupport、TransactionRepository、UserRepository
 │   ├── Local/            PaymentQRCodePreference、SharedEventRegistry
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore
@@ -1584,7 +1550,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>單一資料的增刪查改</h3><code class="type">Data/Repositories/</code></header>
   <div class="desc"><p>一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。寫入方法一律回傳結果；依 id 取一筆、存檔失敗撤回這些共用操作在 <code>RepositorySupport.swift</code>。</p></div>
-  <div class="files"><code>BundleRepository</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RepositorySupport</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
+  <div class="files"><code>BundleRepository</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RepositorySupport</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
 </article>
 <article class="card">
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
@@ -1890,7 +1856,7 @@ a { color: var(--accent); }
     participant CashPaymentView
     participant CashPaymentViewModel
     participant CheckoutRecorder
-    participant EventRepository
+    participant LedgerWriter
     participant DB as CoreData
 
     U-&gt;&gt;POSView: 點商品／套餐加入購物車
@@ -1903,13 +1869,13 @@ a { color: var(--accent); }
     CashPaymentView-&gt;&gt;CashPaymentViewModel: performCheckout
     CashPaymentViewModel-&gt;&gt;CheckoutRecorder: stockUpdates（算出結帳後各商品庫存）
     CashPaymentViewModel-&gt;&gt;CheckoutRecorder: makeRecord（RevenueAllocator 攤提折扣）
-    CashPaymentViewModel-&gt;&gt;EventRepository: recordCheckout(交易, 庫存)
-    EventRepository-&gt;&gt;DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()；庫存不夾 0，可為負數）
+    CashPaymentViewModel-&gt;&gt;LedgerWriter: recordCheckout(交易, 庫存)
+    LedgerWriter-&gt;&gt;DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()；庫存不夾 0，可為負數）
     alt 存檔失敗
-        EventRepository--&gt;&gt;CashPaymentViewModel: false
+        LedgerWriter--&gt;&gt;CashPaymentViewModel: false
         CashPaymentViewModel--&gt;&gt;U: 「結帳失敗」，留在付款頁
     else 成功
-        EventRepository--&gt;&gt;CashPaymentViewModel: true
+        LedgerWriter--&gt;&gt;CashPaymentViewModel: true
         CashPaymentView-&gt;&gt;POSView: 回報金額並關閉結帳視窗
         POSView-&gt;&gt;POSViewModel: loadProducts（EventDataSource.reload）
         POSView--&gt;&gt;U: 視窗關閉後顯示「付款完成」方塊
@@ -1920,7 +1886,7 @@ a { color: var(--accent); }
     participant VoidTransactionView
     participant VoidTransactionViewModel
     participant VoidRecorder
-    participant EventRepository
+    participant LedgerWriter
     participant DB as CoreData
 
     U-&gt;&gt;TransactionDetailView: 按「作廢交易」
@@ -1929,10 +1895,10 @@ a { color: var(--accent); }
     VoidTransactionView-&gt;&gt;VoidTransactionViewModel: performVoid
     VoidTransactionViewModel-&gt;&gt;VoidRecorder: makeRecord（已作廢、沒選原因或回流 → 拒絕）
     VoidTransactionViewModel-&gt;&gt;VoidRecorder: stockUpdates（回流後各商品庫存）
-    VoidTransactionViewModel-&gt;&gt;EventRepository: recordVoid(作廢紀錄, 庫存)
-    EventRepository-&gt;&gt;DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()；回流異動帶 voidId）
+    VoidTransactionViewModel-&gt;&gt;LedgerWriter: recordVoid(作廢紀錄, 庫存)
+    LedgerWriter-&gt;&gt;DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()；回流異動帶 voidId）
     alt 存檔失敗
-        EventRepository--&gt;&gt;VoidTransactionViewModel: false
+        LedgerWriter--&gt;&gt;VoidTransactionViewModel: false
         VoidTransactionViewModel--&gt;&gt;U: 「作廢失敗」，留在視窗
     else 成功（或已被作廢而拒絕）
         VoidTransactionViewModel-&gt;&gt;VoidTransactionViewModel: EventDataSource.reload

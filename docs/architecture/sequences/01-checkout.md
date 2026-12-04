@@ -12,7 +12,7 @@ sequenceDiagram
     participant CashPaymentView
     participant CashPaymentViewModel
     participant CheckoutRecorder
-    participant EventRepository
+    participant LedgerWriter
     participant DB as CoreData
 
     U->>POSView: 點商品／套餐加入購物車
@@ -25,13 +25,13 @@ sequenceDiagram
     CashPaymentView->>CashPaymentViewModel: performCheckout
     CashPaymentViewModel->>CheckoutRecorder: stockUpdates（算出結帳後各商品庫存）
     CashPaymentViewModel->>CheckoutRecorder: makeRecord（RevenueAllocator 攤提折扣）
-    CashPaymentViewModel->>EventRepository: recordCheckout(交易, 庫存)
-    EventRepository->>DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()；庫存不夾 0，可為負數）
+    CashPaymentViewModel->>LedgerWriter: recordCheckout(交易, 庫存)
+    LedgerWriter->>DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()；庫存不夾 0，可為負數）
     alt 存檔失敗
-        EventRepository-->>CashPaymentViewModel: false
+        LedgerWriter-->>CashPaymentViewModel: false
         CashPaymentViewModel-->>U: 「結帳失敗」，留在付款頁
     else 成功
-        EventRepository-->>CashPaymentViewModel: true
+        LedgerWriter-->>CashPaymentViewModel: true
         CashPaymentView->>POSView: 回報金額並關閉結帳視窗
         POSView->>POSViewModel: loadProducts（EventDataSource.reload）
         POSView-->>U: 視窗關閉後顯示「付款完成」方塊

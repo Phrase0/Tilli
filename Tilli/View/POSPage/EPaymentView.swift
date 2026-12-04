@@ -11,7 +11,7 @@ import Foundation
 struct EPaymentView: View {
 
     @EnvironmentObject var transactionDataManager: TransactionRepository
-    @EnvironmentObject var eventDataManager: EventRepository
+    @EnvironmentObject var ledgerWriter: LedgerWriter
     @EnvironmentObject var productRepository: ProductRepository
     @EnvironmentObject var qrCodeDataManager: QRCodeRepository
 
@@ -131,6 +131,7 @@ struct EPaymentView: View {
         .navigationTitle("")
         .checkoutFailedAlert(isPresented: $viewModel.showCheckoutFailed)
         .onAppear {
+            viewModel.updateDataManagers(ledgerWriter: ledgerWriter)
             qrCodeDataManager.load()
             viewModel.selectInitialQRCode(from: qrCodeDataManager.qrCodes)
         }
@@ -170,7 +171,6 @@ struct EPaymentView: View {
 
         // 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」，留在付款頁
         let saved = viewModel.performCheckout(
-            eventDataManager: eventDataManager,
             productRepository: productRepository,
             paymentQRCode: code
         )
