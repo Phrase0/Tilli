@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">184 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">185 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -90,7 +90,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>根畫面</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯場次</code> <code>場次工作區</code> <code>場次日曆</code> <code>匯出這個場次</code> <code>我的</code></dd>
     <dt>ViewModel</dt><dd><code>EventsCalendarViewModel</code> <code>EventsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>SharedEventRegistry</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDateRules</code> <code>EventDuplicator</code> <code>EventRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>SharedEventRegistry</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -101,7 +101,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>EventsCalendarViewModel</code> <code>EventsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>ProductRepository</code> <code>SharedEventRegistry</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDateRules</code> <code>EventDuplicator</code> <code>EventRepository</code> <code>ProductRepository</code> <code>SharedEventRegistry</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -124,7 +124,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>AddEventViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>ProductRepository</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDateRules</code> <code>ProductRepository</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -171,7 +171,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>結帳視窗</code></dd>
     <dt>會打開</dt><dd><code>現金付款</code> <code>電子支付</code></dd>
     <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>POSViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -182,7 +182,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>CashPaymentViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article>
@@ -193,7 +193,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>EPaymentViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>LedgerWriter</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>CheckoutRecorder</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code> <code>TransactionRepository</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>管理商品 <span class="muted">InventoryPage</span></h2><div class="cards">
@@ -512,6 +512,7 @@ a { color: var(--accent); }
     Service_Backup[&quot;Backup&quot;]
     Service_Bundle[&quot;Bundle&quot;]
     Service_Checkout[&quot;Checkout&quot;]
+    Service_Event[&quot;Event&quot;]
     Service_Export[&quot;Export&quot;]
     Service_Inventory[&quot;Inventory&quot;]
     Service_SoftDelete[&quot;SoftDelete&quot;]
@@ -541,6 +542,7 @@ a { color: var(--accent); }
   Service_Transaction --&gt; Service_Checkout
   View_EventsPage --&gt; Data
   View_EventsPage --&gt; Data_Repositories
+  View_EventsPage --&gt; Service_Event
   View_EventsPage --&gt; View_InventoryPage
   View_EventsPage --&gt; View_MyPage
   View_EventsPage --&gt; View_POSPage
@@ -573,6 +575,7 @@ a { color: var(--accent); }
   ViewModel_EventsPage --&gt; Data_Repositories
   ViewModel_EventsPage --&gt; Service_Backup
   ViewModel_EventsPage --&gt; Service_Bundle
+  ViewModel_EventsPage --&gt; Service_Event
   ViewModel_EventsPage --&gt; Service_Transaction
   ViewModel_InventoryPage --&gt; Data
   ViewModel_InventoryPage --&gt; Data_Local
@@ -592,6 +595,7 @@ a { color: var(--accent); }
   ViewModel_POSPage --&gt; Data_Repositories
   ViewModel_POSPage --&gt; Service_Bundle
   ViewModel_POSPage --&gt; Service_Checkout
+  ViewModel_POSPage --&gt; Service_Event
   ViewModel_POSPage --&gt; Service_Transaction
   ViewModel_ReportsPage --&gt; Data
   ViewModel_ReportsPage --&gt; Data_Repositories
@@ -657,6 +661,7 @@ a { color: var(--accent); }
     CartPricing[&quot;CartPricing&quot;]
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
+    EventDateRules[&quot;EventDateRules&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
@@ -686,6 +691,7 @@ a { color: var(--accent); }
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
+    EventDuplicator[&quot;EventDuplicator&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
@@ -699,10 +705,12 @@ a { color: var(--accent); }
   end
   AddEventView --&gt; AddEventViewModel
   AddEventView --&gt; BundleRepository
+  AddEventView --&gt; EventDateRules
   AddEventView --&gt; ProductRepository
   AddEventView --&gt; TransactionRepository
   AddEventViewModel --&gt; BundleDeletionImpact
   AddEventViewModel --&gt; BundleRepository
+  AddEventViewModel --&gt; EventDateRules
   AddEventViewModel --&gt; ProductRepository
   AddEventViewModel --&gt; SharedEventRegistry
   AddEventViewModel --&gt; TransactionIndex
@@ -733,11 +741,17 @@ a { color: var(--accent); }
   EventDataSource --&gt; ProductRepository
   EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionRepository
+  EventDuplicator --&gt; CDBundleEntity_CoreDataClass
+  EventDuplicator --&gt; CDCategoryEntity_CoreDataClass
+  EventDuplicator --&gt; CDEventEntity_CoreDataClass
+  EventDuplicator --&gt; CDProductEntity_CoreDataClass
+  EventDuplicator --&gt; InventoryChangeRepository
+  EventDuplicator --&gt; Persistence
+  EventDuplicator --&gt; SoftDelete
   EventRepository --&gt; CDBundleEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventWorkspaceView --&gt; BundleRepository
@@ -755,6 +769,8 @@ a { color: var(--accent); }
   EventsCalendarView --&gt; EventsCalendarViewModel
   EventsCalendarView --&gt; EventsViewModel
   EventsView --&gt; AddEventView
+  EventsView --&gt; EventDateRules
+  EventsView --&gt; EventDuplicator
   EventsView --&gt; EventRepository
   EventsView --&gt; EventWorkspaceView
   EventsView --&gt; EventsCalendarView
@@ -764,6 +780,8 @@ a { color: var(--accent); }
   EventsView --&gt; ProductRepository
   EventsView --&gt; QRCodeRepository
   EventsView --&gt; TransactionRepository
+  EventsViewModel --&gt; EventDateRules
+  EventsViewModel --&gt; EventDuplicator
   EventsViewModel --&gt; EventRepository
   EventsViewModel --&gt; ProductRepository
   EventsViewModel --&gt; SharedEventRegistry
@@ -852,6 +870,7 @@ a { color: var(--accent); }
     CheckoutRecorder[&quot;CheckoutRecorder&quot;]
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
+    EventDateRules[&quot;EventDateRules&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
@@ -897,6 +916,7 @@ a { color: var(--accent); }
   CashPaymentView --&gt; RevenueAllocator
   CashPaymentView --&gt; TransactionRepository
   CashPaymentViewModel --&gt; CheckoutRecorder
+  CashPaymentViewModel --&gt; EventDateRules
   CashPaymentViewModel --&gt; LedgerWriter
   CashPaymentViewModel --&gt; ProductRepository
   CashPaymentViewModel --&gt; RevenueAllocator
@@ -910,6 +930,7 @@ a { color: var(--accent); }
   CheckoutSummaryView --&gt; EPaymentView
   CheckoutSummaryView --&gt; POSViewModel
   CheckoutSummaryView --&gt; RevenueAllocator
+  CheckoutSummaryViewModel --&gt; EventDateRules
   EPaymentView --&gt; EPaymentViewModel
   EPaymentView --&gt; LedgerWriter
   EPaymentView --&gt; ProductRepository
@@ -917,6 +938,7 @@ a { color: var(--accent); }
   EPaymentView --&gt; RevenueAllocator
   EPaymentView --&gt; TransactionRepository
   EPaymentViewModel --&gt; CheckoutRecorder
+  EPaymentViewModel --&gt; EventDateRules
   EPaymentViewModel --&gt; LedgerWriter
   EPaymentViewModel --&gt; PaymentQRCodePreference
   EPaymentViewModel --&gt; ProductRepository
@@ -931,7 +953,6 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1005,6 +1026,7 @@ a { color: var(--accent); }
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleServings[&quot;BundleServings&quot;]
     BundleValidator[&quot;BundleValidator&quot;]
+    EventDateRules[&quot;EventDateRules&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
@@ -1068,7 +1090,6 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1157,6 +1178,7 @@ a { color: var(--accent); }
     CheckoutRecorder[&quot;CheckoutRecorder&quot;]
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
+    EventDateRules[&quot;EventDateRules&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
@@ -1216,7 +1238,6 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1329,6 +1350,7 @@ a { color: var(--accent); }
     BackupSnapshot[&quot;BackupSnapshot&quot;]
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleServings[&quot;BundleServings&quot;]
+    EventDateRules[&quot;EventDateRules&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
@@ -1352,7 +1374,6 @@ a { color: var(--accent); }
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
     EventRepository[&quot;EventRepository&quot;]
-    InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -1404,7 +1425,6 @@ a { color: var(--accent); }
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
   EventRepository --&gt; CDProductEntity_CoreDataClass
-  EventRepository --&gt; InventoryChangeRepository
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   ImportFlowSteps --&gt; ImportFlowViewModel
@@ -1423,8 +1443,6 @@ a { color: var(--accent); }
   ImportFlowViewModel --&gt; CDTransactionEntity_CoreDataClass
   ImportFlowViewModel --&gt; Persistence
   ImportFlowViewModel --&gt; PriceMismatchFinder
-  InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
-  InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   MyView --&gt; BackupView
   MyView --&gt; DeviceNameEditView
@@ -1477,9 +1495,10 @@ a { color: var(--accent); }
 │   │   ├── SoftDelete
 │   │   ├── StockRecalculator
 │   │   └── Entities/           27 個檔案
-│   ├── Repositories/     BundleRepository、EventRepository、InventoryChangeRepository
-│   │                     LedgerWriter、ProductRepository、QRCodeRepository
-│   │                     RepositorySupport、TransactionRepository、UserRepository
+│   ├── Repositories/     BundleRepository、EventDuplicator、EventRepository
+│   │                     InventoryChangeRepository、LedgerWriter、ProductRepository
+│   │                     QRCodeRepository、RepositorySupport、TransactionRepository
+│   │                     UserRepository
 │   ├── Local/            PaymentQRCodePreference、SharedEventRegistry
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore
@@ -1491,6 +1510,7 @@ a { color: var(--accent); }
 │   │                UserProfileModel
 │   └── Analytics/   ReportModels
 ├── Service/      共用計算
+│   ├── Event/         EventDateRules
 │   ├── Bundle/        BundleAvailability、BundleDeletionImpact、BundleServings
 │   │                  BundleValidator、ComboApplier
 │   ├── Checkout/      CartPricing、CheckoutRecorder、DiscountCalculator
@@ -1507,8 +1527,7 @@ a { color: var(--accent); }
 │   ├── DesignSystem
 │   ├── Identity/      AccountIdentity、DeviceIdentity、DeviceName
 │   │                  Ownership
-│   └── Helpers/       DateValidationHelper、ImageProcessor、MoneyHelper
-│                      TextHelper
+│   └── Helpers/       ImageProcessor、MoneyHelper、TextHelper
 ├── Extensions/   Bundle+AppLocalized、Bundle+AppVersion、DateFormatter
 │                 Sequence+LocalizedJoin、Task+NextFrame、UIApplication
 ├── Debug/        SampleDataSeeder
@@ -1549,8 +1568,8 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>單一資料的增刪查改</h3><code class="type">Data/Repositories/</code></header>
-  <div class="desc"><p>一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。寫入方法一律回傳結果；依 id 取一筆、存檔失敗撤回這些共用操作在 <code>RepositorySupport.swift</code>。</p></div>
-  <div class="files"><code>BundleRepository</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RepositorySupport</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
+  <div class="desc"><p>一個 Repository 管一種資料，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。跨多種資料、一次存檔的寫入流程也放這裡，各有一個擁有者：結帳、作廢、庫存重算只經 <code>LedgerWriter</code>，複製場次經 <code>EventDuplicator</code>。寫入方法一律回傳結果；依 id 取一筆、存檔失敗撤回這些共用操作在 <code>RepositorySupport.swift</code>。</p></div>
+  <div class="files"><code>BundleRepository</code> <code>EventDuplicator</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RepositorySupport</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
 </article>
 <article class="card">
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
@@ -1581,6 +1600,11 @@ a { color: var(--accent); }
   <header><h3>共用計算</h3><code class="type">Service/</code></header>
   <div class="desc"><p><strong>不存狀態、不碰資料庫</strong>的計算規則。同一件事只在這裡實作一次，畫面和 ViewModel 不各自再算。依領域分資料夾；不屬於任何領域的放根目錄。</p></div>
   
+</article>
+<article class="card">
+  <header><h3>場次日期規則</h3><code class="type">Service/Event/</code></header>
+  <div class="desc"><p>場次日期的唯一規則（<code>EventDateRules</code>）：場次設定頁的檢查、Repository 寫入守衛、收銀時交易日期是否落在場次期間、切換場次類型時的預設結束日期。</p></div>
+  <div class="files"><code>EventDateRules</code></div>
 </article>
 <article class="card">
   <header><h3>套餐與組合</h3><code class="type">Service/Bundle/</code></header>
@@ -1634,8 +1658,8 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>小工具</h3><code class="type">Utilities/Helpers/</code></header>
-  <div class="desc"><p>金額運算、文字處理、日期檢查、圖片壓縮。金額一律走 <code>MoneyHelper</code>。</p></div>
-  <div class="files"><code>DateValidationHelper</code> <code>ImageProcessor</code> <code>MoneyHelper</code> <code>TextHelper</code></div>
+  <div class="desc"><p>金額運算、文字處理、圖片壓縮。金額一律走 <code>MoneyHelper</code>。</p></div>
+  <div class="files"><code>ImageProcessor</code> <code>MoneyHelper</code> <code>TextHelper</code></div>
 </article>
 <article class="card">
   <header><h3>系統型別擴充</h3><code class="type">Extensions/</code></header>

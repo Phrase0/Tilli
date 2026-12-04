@@ -4,6 +4,7 @@
 //
 //  匯出或匯入過的場次（`SharedEventRegistry.lastSharedAt` 有紀錄）：日期只能延長、不能縮短，
 //  不論場次是否已結束。幫手的日期範圍因此一定在主機範圍內。
+//  這裡測場次設定頁有沒有接上這條規則；各種延長／縮短的情況在 `EventDateRulesTests`。
 //
 
 import XCTest
@@ -51,45 +52,6 @@ final class AddEventSharedDatesTests: XCTestCase {
         XCTAssertTrue(vm.datesOnlyExtend)
     }
 
-    func testExtendingTheEndDateIsAllowed() {
-        let vm = viewModel(multiEvent())
-        vm.endDate = day(5)
-
-        XCTAssertTrue(vm.validateDates().isValid)
-    }
-
-    func testStartDateMayMoveEarlierButNotLater() {
-        let earlier = viewModel(multiEvent())
-        earlier.eventDate = day(-1)
-        XCTAssertTrue(earlier.validateDates().isValid)
-
-        let later = viewModel(multiEvent())
-        later.eventDate = day(1)
-        XCTAssertFalse(later.validateDates().isValid)
-    }
-
-    func testMultiDayCannotBecomeSingleDayButSingleDayCanBecomeMultiDay() {
-        let toSingle = viewModel(multiEvent())
-        toSingle.dateType = .single
-        XCTAssertFalse(toSingle.validateDates().isValid)
-
-        let single = viewModel(.mock(startDate: day(0), endDate: day(0), dateType: .single))
-        single.dateType = .multi
-        single.endDate = day(1)
-        XCTAssertTrue(single.validateDates().isValid)
-    }
-
-    func testPermanentCannotBecomeMultiDayButMultiDayCanBecomePermanent() {
-        let permanent = viewModel(.mock(startDate: day(0), endDate: nil, dateType: .permanent))
-        permanent.dateType = .multi
-        permanent.endDate = day(30)
-        XCTAssertFalse(permanent.validateDates().isValid)
-
-        let multi = viewModel(multiEvent())
-        multi.dateType = .permanent
-        XCTAssertTrue(multi.validateDates().isValid)
-    }
-
     func testEventNeverSharedKeepsTheOrdinaryRules() {
         let vm = viewModel(multiEvent(), shared: false)
         vm.endDate = day(1)
@@ -104,9 +66,5 @@ final class AddEventSharedDatesTests: XCTestCase {
         vm.endDate = day(-399)
 
         XCTAssertFalse(vm.validateDates().isValid)
-    }
-
-    func testUnchangedDatesOfASharedEventAreValid() {
-        XCTAssertTrue(viewModel(multiEvent()).validateDates().isValid)
     }
 }

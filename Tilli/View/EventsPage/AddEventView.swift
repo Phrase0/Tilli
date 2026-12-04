@@ -79,7 +79,7 @@ struct AddEventView: View {
                 .pickerStyle(.segmented)
                 .onChange(of: viewModel.dateType) { _, newType in
                     if newType == .multi {
-                        viewModel.endDate = Calendar.current.date(byAdding: .day, value: 1, to: viewModel.eventDate) ?? viewModel.eventDate
+                        viewModel.endDate = EventDateRules.defaultEndDate(for: .multi, start: viewModel.eventDate) ?? viewModel.eventDate
                     }
                 }
             }
@@ -98,7 +98,7 @@ struct AddEventView: View {
                     DatePicker("eventsDuplicateStartDate", selection: $viewModel.eventDate, displayedComponents: .date)
                         .onChange(of: viewModel.eventDate) { _, newStartDate in
                             if viewModel.endDate <= newStartDate {
-                                viewModel.endDate = Calendar.current.date(byAdding: .day, value: 1, to: newStartDate) ?? newStartDate
+                                viewModel.endDate = EventDateRules.defaultEndDate(for: .multi, start: newStartDate) ?? newStartDate
                             }
                         }
 

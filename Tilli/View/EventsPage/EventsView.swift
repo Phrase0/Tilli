@@ -15,6 +15,7 @@ enum EventsDisplayMode: String, CaseIterable {
 struct EventsView: View {
 
     @EnvironmentObject var eventDataManager: EventRepository
+    @EnvironmentObject var eventDuplicator: EventDuplicator
     @EnvironmentObject var transactionDataManager: TransactionRepository
     @EnvironmentObject var productRepository: ProductRepository
     @EnvironmentObject var qrCodeRepository: QRCodeRepository
@@ -130,6 +131,7 @@ struct EventsView: View {
             isSearchFocused = false
             eventsVM.updateDataManagers(
                 eventRepository: eventDataManager,
+                eventDuplicator: eventDuplicator,
                 transactionDataManager: transactionDataManager,
                 productRepository: productRepository
             )
@@ -440,8 +442,8 @@ struct EventsView: View {
                     .pickerStyle(.segmented)
                     .onChange(of: eventsVM.duplicateEventDateType) { _, newType in
                         if newType == .multi {
-                            eventsVM.duplicateEventEndDate = Calendar.current.date(
-                                byAdding: .day, value: 1, to: eventsVM.duplicateEventDate
+                            eventsVM.duplicateEventEndDate = EventDateRules.defaultEndDate(
+                                for: .multi, start: eventsVM.duplicateEventDate
                             ) ?? eventsVM.duplicateEventDate
                         }
                     }
@@ -458,8 +460,8 @@ struct EventsView: View {
                         DatePicker("eventsDuplicateStartDate", selection: $eventsVM.duplicateEventDate, displayedComponents: .date)
                             .onChange(of: eventsVM.duplicateEventDate) { _, newStartDate in
                                 if eventsVM.duplicateEventEndDate <= newStartDate {
-                                    eventsVM.duplicateEventEndDate = Calendar.current.date(
-                                        byAdding: .day, value: 1, to: newStartDate
+                                    eventsVM.duplicateEventEndDate = EventDateRules.defaultEndDate(
+                                        for: .multi, start: newStartDate
                                     ) ?? newStartDate
                                 }
                             }

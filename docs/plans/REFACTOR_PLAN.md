@@ -86,7 +86,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 |----|------|:---:|------|
 | 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 完成（2026-12-04） |
 | 2 | 套餐正式資料表、備份格式 | ✅ | 完成（2026-12-04） |
-| 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 未開始 |
+| 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 完成（2026-12-04） |
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 未開始 |
 | 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 未開始 |
 | 6 | 拆大檔 | | 未開始 |
@@ -484,6 +484,14 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 3.1 | 只搬 `recordCheckout`、`recordVoid`、`insertLedgerChanges` | 庫存重算 `recomputeStock` 與私有的 `fetchProductEntities(by:)` 一併搬到 `LedgerWriter`（簽名不變；只有測試呼叫） | 流水帳寫入集中在同一個擁有者 |
 | 3.1 | VM 在 `updateDataManagers()` 取得 `LedgerWriter` | `CashPaymentViewModel`、`EPaymentViewModel`、`VoidTransactionViewModel` 新增 `updateDataManagers(ledgerWriter:)`（View 的 onAppear 呼叫），`performCheckout`／`performVoid` 不再收 `EventRepository` 參數；尚未注入時視為失敗（`showCheckoutFailed`／`.voidFailed`） | 守衛只准拒絕；付款頁與作廢視窗的 `@EnvironmentObject` 改為 `LedgerWriter` |
 | 3.1 | `SampleDataSeeder`、`TilliApp` 注入 | `seedIfNeeded` 新增 `ledgerWriter` 參數；`TilliApp` 建 `LedgerWriter` 並 `.environmentObject` | Debug 種子資料走同一個寫入點 |
+| 3.2 | `EventDuplicator` 的注入方式 | 與 `LedgerWriter` 相同：`ObservableObject`，`TilliApp` 建立並 `.environmentObject`，`EventsView` 在 onAppear 傳給 `EventsViewModel.updateDataManagers(eventDuplicator:)`；`duplicate` 簽名與回傳同原本 `duplicateEvent`，但不再呼叫 `fetchEvents()`（`EventsViewModel.duplicateEvent` 之後本來就 `load()`） | 複製場次不是場次 CRUD，`EventRepository` 只剩場次 CRUD、最近刪除、類別存檔 |
+| 3.2 | 介面只有 `validate(_:transactionRange:)`、`defaultEndDate` | `validate` 多一個 `onlyExtending original: EventModel? = nil`（傳給過別台的場次只能延長，最先檢查）；另加 `validateTransactionDate(_:in:)` 取代 `DateValidationHelper`（收銀與兩個付款 VM 呼叫） | 三份規則都要收進來；「是否傳給過別台」仍由 VM 的 `datesOnlyExtend` 判斷（讀 UserDefaults，不放進 Service） |
+| 3.2 | 文字由 View 以 xcstrings 顯示 | 文字由 `EventDateViolation.message(for:)`（在 `EventDateRules.swift`）用 `String.localized` 取 xcstrings，VM 呼叫；收銀的訊息依場次類型與期間顯示，所以要帶場次 | 同 `BundleUnavailableReason.displayText`、`BundleDeletionImpact.confirmationMessage` 的既有寫法；`AddEventViewModel.validateDates()` 仍回傳 `(isValid, errorMessage)`，`AddEventView` 不改（alert 整理是第 6 批） |
+| 3.2 | 三份規則的聯集 | 以設定頁（`AddEventViewModel`）為準；Repository 原本的「多日沒有結束日」「永久有結束日」併入（設定頁存的 draft 不會碰到）。`EventRepository` 寫入守衛改呼叫 `EventDateRules.validate(model, transactionRange: nil)`，因此**多了「多日最多 31 天」**（原本只有設定頁擋；設定頁與複製場次的日期選擇器本來就限制在 31 天內，使用者碰不到）；名稱不可空白留在 Repository 守衛（不是日期規則） | 三份不一致時以使用者實際會碰到的設定頁為準 |
+| 3.2 | — | 刪掉設定頁的「多日至少 2 天」檢查與 xcstrings `addEventMinDays`：前一行「結束日晚於開始日」已保證至少 2 天，永遠走不到。收銀的 `checkoutDateWarningDefault`、`paymentDateOutOfRange` 只是 `DateValidationHelper` 一定有訊息時的備用字串，一併刪除 | 不留不可能觸發的分支與沒人用的字串 |
+| 3.2 | `EventRepository` 的中文改 xcstrings | `validateEvent` 的中文訊息只寫進 log、從未顯示給使用者，改成 log 違規 case（`String(describing:)`），不新增 xcstrings key | 使用者看不到；`grep -rn '"[^"]*[一-鿿]' Tilli/Data` 剩下的都不是使用者可見文字（`Logger` 訊息、`Persistence` 的 `fatalError`、`BackupStore` 的文件註解） |
+| 3.2 | 把 AddEvent 日期測試搬到 `EventDateRulesTests` | 規則案例（延長、開始日前後移、類型放寬／縮小、未改動）搬到 `EventDateRulesTests`；`AddEventSharedDatesTests` 留 3 個接線測試（訊息、未共用不限制、已結束仍限制）。`DateValidationHelper` 原本沒有測試，改在 `EventDateRulesTests` 補收銀案例；新增 `EventRepositoryDateGuardTests`（寫入守衛只拒絕） | 「設定頁有沒有接上共用限制」仍需 VM 測試 |
+| 3.2 | `EventsView` 的預設結束日 | `AddEventView`、`EventsView` 切到多日與改開始日時、`AddEventViewModel.init`、`EventsViewModel.startDuplicateEvent` 都改用 `EventDateRules.defaultEndDate(for: .multi, start:)`；單日回傳開始日、永久回傳 nil | 預設結束日只算一份 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

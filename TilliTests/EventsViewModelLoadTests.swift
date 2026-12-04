@@ -100,6 +100,7 @@ final class EventsViewModelLoadTests: XCTestCase {
         let viewModel = EventsViewModel()
         viewModel.updateDataManagers(
             eventRepository: EventRepository(container: container),
+            eventDuplicator: EventDuplicator(container: container),
             transactionDataManager: TransactionRepository(container: container),
             productRepository: ProductRepository(container: container)
         )

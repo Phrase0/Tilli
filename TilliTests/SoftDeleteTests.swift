@@ -160,7 +160,7 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertEqual(oldCategory.deletedAt, now, "舊類別刪除")
         XCTAssertNil(product.deletedAt, "商品已移到新類別，不跟著舊類別刪除")
 
-        let copy = try XCTUnwrap(eventRepository.duplicateEvent(
+        let copy = try XCTUnwrap(EventDuplicator(container: container).duplicate(
             originalEventId: event.id, newTitle: "複製", newStartDate: Date(),
             newEndDate: nil, newDateType: .single
         ))
@@ -392,7 +392,7 @@ final class SoftDeleteTests: XCTestCase {
         for p in try context.fetchProductEntities(forCategoryId: deletedCategory.id) { p.deletedAt = now }
         try context.save()
 
-        let copy = try XCTUnwrap(eventRepository.duplicateEvent(
+        let copy = try XCTUnwrap(EventDuplicator(container: container).duplicate(
             originalEventId: event.id, newTitle: "複製", newStartDate: Date(),
             newEndDate: nil, newDateType: .single
         ))
@@ -417,7 +417,7 @@ final class SoftDeleteTests: XCTestCase {
         try context.save()
         XCTAssertTrue(BundleRepository(container: container).softDelete(removed.id, now: now))
 
-        let copy = try XCTUnwrap(eventRepository.duplicateEvent(
+        let copy = try XCTUnwrap(EventDuplicator(container: container).duplicate(
             originalEventId: event.id, newTitle: "複製", newStartDate: Date(),
             newEndDate: nil, newDateType: .single
         ))

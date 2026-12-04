@@ -9,26 +9,6 @@ import CoreData
 import Combine
 import os
 
-/// 場次驗證結果
-enum EventValidationResult {
-    case success
-    case failure(String)  // 失敗時包含錯誤訊息
-
-    var isValid: Bool {
-        if case .success = self {
-            return true
-        }
-        return false
-    }
-
-    var errorMessage: String? {
-        if case .failure(let message) = self {
-            return message
-        }
-        return nil
-    }
-}
-
 class EventRepository: ObservableObject {
     private let context: NSManagedObjectContext
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "EventRepository")
@@ -80,12 +60,7 @@ class EventRepository: ObservableObject {
 
     /// 新增 Event 與它的類別（類別的 `eventId` 一律設成這個場次）。驗證不過或存檔失敗回傳 false（不留）
     func addEvent(_ model: EventModel, categories: [CategoryModel] = []) -> Bool {
-        // 驗證場次資料
-        let validationResult = validateEvent(model)
-        guard validationResult.isValid else {
-            logger.error("addEvent validation failed: \(validationResult.errorMessage ?? "", privacy: .public)")
-            return false
-        }
+        guard isWritable(model, operation: "addEvent") else { return false }
 
         let entity = CDEventEntity.make(from: model, in: context)
         entity.ownership = .thisDevice(since: Date(), deviceName: DeviceName.current())
@@ -103,12 +78,7 @@ class EventRepository: ObservableObject {
     /// 更新 Event 與它的類別：`categories` 是編輯後的完整類別清單（不在清單內的類別會被刪除）。
     /// 驗證不過、找不到場次、不是擁有者、查詢或存檔失敗回傳 false，整次修改撤回。
     func updateEvent(_ model: EventModel, categories: [CategoryModel], now: Date = Date()) -> Bool {
-        // 驗證場次資料
-        let validationResult = validateEvent(model)
-        guard validationResult.isValid else {
-            logger.error("updateEvent validation failed: \(validationResult.errorMessage ?? "", privacy: .public)")
-            return false
-        }
+        guard isWritable(model, operation: "updateEvent") else { return false }
 
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", model.id as CVarArg))
@@ -301,144 +271,18 @@ class EventRepository: ObservableObject {
         }
     }
 
-    /// 複製場次（包含所有類別和產品，但不包含交易記錄）
-    func duplicateEvent(
-        originalEventId: UUID,
-        newTitle: String,
-        newStartDate: Date,
-        newEndDate: Date?,
-        newDateType: EventDateType
-    ) -> EventModel? {
-        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", originalEventId as CVarArg))
+    // MARK: - 寫入守衛
 
-        do {
-            guard let originalEntity = try context.fetch(request).first else {
-                logger.error("duplicateEvent: event not found")
-                return nil
-            }
-
-            // 創建新的 Event 實體（套餐在商品建好後另外建立）
-            let newEventEntity = CDEventEntity.make(from: EventModel(
-                title: newTitle,
-                startDate: newStartDate,
-                endDate: newEndDate,
-                dateType: newDateType,
-                createdAt: Date(),
-                currency: originalEntity.currency,
-                discounts: originalEntity.discounts
-            ), in: context)
-            newEventEntity.ownership = .thisDevice(since: Date(), deviceName: DeviceName.current())
-
-            // 複製所有 Categories 和 Products（按 sortOrder 排序以保持順序）
-            var productIdMap: [UUID: UUID] = [:]   // 舊商品 id → 新商品 id（套餐成員重對應用）
-
-            for originalCategory in try context.fetchCategories(forEventId: originalEntity.id) {
-                var categoryModel = originalCategory.toModel()
-                categoryModel.id = UUID()
-                categoryModel.eventId = newEventEntity.id
-                let newCategoryEntity = CDCategoryEntity.make(from: categoryModel, in: context)
-
-                // 複製該 Category 下的所有 Products
-                for originalProduct in try context.fetchProductEntities(forCategoryId: originalCategory.id) {
-                    var productModel = originalProduct.toModel()
-                    productModel.id = UUID()
-                    productModel.eventId = newEventEntity.id
-                    productModel.categoryId = newCategoryEntity.id
-                    productModel.createdAt = Date()
-                    // 只帶入正庫存（超賣的負數不帶進新場次），與下面建立的進貨異動一致
-                    productModel.stock = max(productModel.stock, 0)
-                    let newProductEntity = CDProductEntity.make(from: productModel, in: context)
-                    productIdMap[originalProduct.id] = newProductEntity.id
-
-                    // 若有庫存，建立「進貨入庫」記錄
-                    if originalProduct.stock > 0 {
-                        let now = Date()
-                        InventoryChangeRepository.insertChange(
-                            InventoryChangeModel(
-                                productId: newProductEntity.id,
-                                change: Int(originalProduct.stock),
-                                reason: .purchase,
-                                customReason: nil,
-                                timestamp: now,
-                                eventId: newEventEntity.id
-                            ),
-                            eventId: newEventEntity.id, at: now, in: context
-                        )
-                    }
-                }
-            }
-
-            // 複製未刪除的套餐與組合：換新 id、成員換成新商品 id，照片一起帶過去
-            for original in try context.fetchBundleEntities(forEventId: originalEntity.id) {
-                guard let copy = original.toModel().remapped(productIdMap: productIdMap) else {
-                    // duplicateEvent 會複製全部商品，正常不會發生
-                    logger.error("duplicateEvent: bundle member missing from product id map, bundle skipped: \(original.id, privacy: .public)")
-                    assertionFailure("bundle member missing from product id map")
-                    continue
-                }
-                _ = CDBundleEntity.make(from: copy, eventId: newEventEntity.id, in: context)
-            }
-
-            guard context.saveOrRollback("EventRepository.duplicateEvent") else { return nil }
-            fetchEvents()
-            return newEventEntity.toModel()
-        } catch {
-            logger.error("duplicateEvent failed: \(String(describing: error), privacy: .public)")
-            context.rollback()
-            return nil
+    /// 場次能不能寫入：名稱不可空白，日期符合 `EventDateRules`（不檢查交易範圍，那由場次設定頁負責）。只拒絕、不修改
+    private func isWritable(_ model: EventModel, operation: String) -> Bool {
+        if model.title.trimmingCharacters(in: .whitespaces).isEmpty {
+            logger.error("\(operation, privacy: .public) rejected: empty title")
+            return false
         }
-    }
-
-    // MARK: - Validation Methods
-
-    /// 驗證場次資料的合法性
-    /// - Parameter model: 要驗證的場次模型
-    /// - Returns: 驗證結果（成功或失敗及錯誤訊息）
-    func validateEvent(_ model: EventModel) -> EventValidationResult {
-        // 1. 驗證場次名稱
-        let trimmedTitle = model.title.trimmingCharacters(in: .whitespaces)
-        if trimmedTitle.isEmpty {
-            return .failure("場次名稱不可為空")
+        if let violation = EventDateRules.validate(model, transactionRange: nil) {
+            logger.error("\(operation, privacy: .public) rejected: \(String(describing: violation), privacy: .public)")
+            return false
         }
-
-        // 2. 根據場次類型驗證日期
-        switch model.dateType {
-        case .single:
-            // 單日場次：endDate 應該等於 startDate 或為 nil
-            // 不需要特別驗證
-            return .success
-
-        case .multi:
-            // 多日場次：必須有 endDate 且晚於 startDate
-            guard let endDate = model.endDate else {
-                return .failure("多日場次必須設定結束日期")
-            }
-
-            // 確保結束日期晚於開始日期
-            let calendar = Calendar.current
-            let startDay = calendar.startOfDay(for: model.startDate)
-            let endDay = calendar.startOfDay(for: endDate)
-
-            guard endDay > startDay else {
-                return .failure("結束日期必須晚於開始日期")
-            }
-
-            // 檢查至少需要 2 天
-            let daysDifference = calendar.dateComponents([.day], from: startDay, to: endDay).day ?? 0
-            guard daysDifference >= 1 else {
-                return .failure("多日場次至少需要 2 天")
-            }
-
-            return .success
-
-        case .permanent:
-            // 無限期場次：不可有 endDate
-            guard model.endDate == nil else {
-                return .failure("無限期場次不可設定結束日期")
-            }
-
-            return .success
-        }
+        return true
     }
 }

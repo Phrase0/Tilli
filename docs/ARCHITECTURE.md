@@ -102,7 +102,7 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 > **沒有 CoreData relationship**（2026-12-04 重構第 1 批拿掉）。entity 之間只用 id 欄位參照（分類 R、說明寫「參照」），
 > 這些欄位都設 fetch index；查場次底下的類別、商品一律經 `NSManagedObjectContext.fetchCategories(forEventId:)`、
 > `fetchProductEntities(forEventId:)`／`(forCategoryId:)`（`Data/CoreData/EventScopedFetch.swift`）。
-> 每個寫入路徑（Repository、`BackupImporter`、`duplicateEvent`、`SampleDataSeeder`）都要寫好參照欄位；
+> 每個寫入路徑（Repository、`LedgerWriter`、`EventDuplicator`、`BackupImporter`、`SampleDataSeeder`）都要寫好參照欄位；
 > 匯入時參照指到檔案與這台都沒有的場次／類別，整份不寫。
 >
 > `狀態` 欄：`現有` = 已存在　`新增` = 計畫加入　`刪除` = 計畫移除

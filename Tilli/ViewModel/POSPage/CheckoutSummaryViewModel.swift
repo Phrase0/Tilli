@@ -57,10 +57,8 @@ class CheckoutSummaryViewModel: ObservableObject {
     /// 驗證交易日期是否落在場次範圍內，通過才設定導頁旗標
     func attemptCheckout(for event: EventModel, destination: PaymentDestination) {
         let dateToValidate = isBackdatedMode ? backdatedDate : Date()
-        let validation = DateValidationHelper.validateTransactionDate(for: event, transactionDate: dateToValidate)
-
-        guard validation.isValid else {
-            dateWarningMessage = validation.errorMessage ?? String.localized("checkoutDateWarningDefault")
+        if let violation = EventDateRules.validateTransactionDate(dateToValidate, in: event) {
+            dateWarningMessage = violation.message(for: event)
             showDateWarning = true
             return
         }

@@ -141,7 +141,7 @@ class AddEventViewModel: ObservableObject {
             self.endDate = existingEndDate
         } else {
             let startDate = eventToEdit?.startDate ?? Date()
-            self.endDate = Calendar.current.date(byAdding: .day, value: 1, to: startDate) ?? startDate
+            self.endDate = EventDateRules.defaultEndDate(for: .multi, start: startDate) ?? startDate
         }
     }
     
@@ -604,124 +604,15 @@ class AddEventViewModel: ObservableObject {
         return SharedEventRegistry.lastSharedAt(original.id, defaults: sharedDefaults) != nil
     }
 
-    /// 傳給過別台的場次把日期縮短時的訊息；沒有縮短回傳 nil。
-    /// 縮短 = 開始日期往後、結束日期往前，或改成範圍更小的類型（永久 → 多日 → 單日）。
-    private func sharedDatesViolation() -> String? {
-        guard datesOnlyExtend, let original = editingEvent else { return nil }
-        let calendar = Calendar.current
-        func rank(_ type: EventDateType) -> Int {
-            switch type {
-            case .single: return 0
-            case .multi: return 1
-            case .permanent: return 2
-            }
-        }
-        let message = String.localized("addEventSharedDatesOnlyExtend")
-
-        let oldStart = calendar.startOfDay(for: original.startDate)
-        let newStart = calendar.startOfDay(for: eventDate)
-        if newStart > oldStart { return message }
-        if rank(dateType) < rank(original.dateType) { return message }
-
-        // 結束日：單日 = 開始日；多日 = 結束日期；永久沒有結束日（不會縮短）
-        func lastDay(type: EventDateType, start: Date, end: Date?) -> Date? {
-            switch type {
-            case .single: return start
-            case .multi: return end.map { calendar.startOfDay(for: $0) }
-            case .permanent: return nil
-            }
-        }
-        let oldEnd = lastDay(type: original.dateType, start: oldStart, end: original.endDate)
-        let newEnd = lastDay(type: dateType, start: newStart, end: endDate)
-        if let oldEnd, let newEnd, newEnd < oldEnd { return message }
-        return nil
-    }
-
-    /// 驗證日期設定
+    /// 驗證日期設定（規則見 `EventDateRules.validate`；傳給過別台的場次日期只能延長）
     func validateDates() -> (isValid: Bool, errorMessage: String?) {
-        if let message = sharedDatesViolation() { return (false, message) }
-        let calendar = Calendar.current
-
-        switch dateType {
-        case .single:
-            // 單日場次：檢查是否包含所有交易日期
-            if let eventId = editingEvent?.id {
-                let transactionDateRange = getTransactionDateRange(for: eventId)
-                if let (minDate, maxDate) = transactionDateRange {
-                    let eventDay = calendar.startOfDay(for: eventDate)
-                    let minDay = calendar.startOfDay(for: minDate)
-                    let maxDay = calendar.startOfDay(for: maxDate)
-
-                    // 單日場次：所有交易必須在同一天
-                    if minDay != eventDay || maxDay != eventDay {
-                        let minDateStr = DateFormatter.standardDate.string(from: minDate)
-                        let maxDateStr = DateFormatter.standardDate.string(from: maxDate)
-                        // 場次日期必須包含所有交易日期（日期 - 日期）
-                        return (false, String.localized("addEventDateMustCoverTransactions \(minDateStr) \(maxDateStr)"))
-                    }
-                }
-            }
-            return (true, nil)
-
-        case .multi:
-            // 多日場次：結束日期必須晚於開始日期
-            let startDay = calendar.startOfDay(for: eventDate)
-            let endDay = calendar.startOfDay(for: endDate)
-
-            guard endDay > startDay else {
-                // 結束日期必須晚於開始日期
-                return (false, String.localized("addEventEndBeforeStart"))
-            }
-
-            // 檢查至少需要 2 天
-            let daysDifference = calendar.dateComponents([.day], from: startDay, to: endDay).day ?? 0
-            guard daysDifference >= 1 else {
-                // 多日場次至少需要 2 天
-                return (false, String.localized("addEventMinDays"))
-            }
-
-            // 檢查最多 31 天
-            let totalDays = daysDifference + 1  // 包含起始和結束日
-            guard totalDays <= 31 else {
-                // 多日場次最多 31 天
-                return (false, String.localized("addEventMaxDays"))
-            }
-
-            // 檢查是否包含所有交易日期
-            if let eventId = editingEvent?.id {
-                let transactionDateRange = getTransactionDateRange(for: eventId)
-                if let (minDate, maxDate) = transactionDateRange {
-                    let minDay = calendar.startOfDay(for: minDate)
-                    let maxDay = calendar.startOfDay(for: maxDate)
-
-                    if startDay > minDay || endDay < maxDay {
-                        let minDateStr = DateFormatter.standardDate.string(from: minDate)
-                        let maxDateStr = DateFormatter.standardDate.string(from: maxDate)
-                        // 場次日期必須包含所有交易日期（日期 - 日期）
-                        return (false, String.localized("addEventDateMustCoverTransactions \(minDateStr) \(maxDateStr)"))
-                    }
-                }
-            }
-
-            return (true, nil)
-
-        case .permanent:
-            // 無限期場次：檢查開始日期是否早於最早的交易
-            if let eventId = editingEvent?.id {
-                let transactionDateRange = getTransactionDateRange(for: eventId)
-                if let (minDate, _) = transactionDateRange {
-                    let startDay = calendar.startOfDay(for: eventDate)
-                    let minDay = calendar.startOfDay(for: minDate)
-
-                    if startDay > minDay {
-                        let minDateStr = DateFormatter.standardDate.string(from: minDate)
-                        // 場次開始日期必須早於或等於最早的交易日期（日期）
-                        return (false, String.localized("addEventStartDateTooLate \(minDateStr)"))
-                    }
-                }
-            }
+        let draft = buildEventForSave()
+        let range = editingEvent.flatMap { getTransactionDateRange(for: $0.id) }.map { $0.min...$0.max }
+        let original = datesOnlyExtend ? editingEvent : nil
+        guard let violation = EventDateRules.validate(draft, transactionRange: range, onlyExtending: original) else {
             return (true, nil)
         }
+        return (false, violation.message(for: draft))
     }
 
     /// 取得場次的交易日期範圍（最早和最晚的交易日期）

@@ -289,6 +289,7 @@ final class OwnershipTests: XCTestCase {
                                           now: t0, defaults: defaults)
         let vm = EventsViewModel(defaults: defaults)
         vm.updateDataManagers(eventRepository: EventRepository(container: container),
+                              eventDuplicator: EventDuplicator(container: container),
                               transactionDataManager: TransactionRepository(container: container),
                               productRepository: ProductRepository(container: container))
         vm.load()
@@ -317,6 +318,7 @@ final class OwnershipTests: XCTestCase {
 
         let vm = EventsViewModel(defaults: defaults)
         vm.updateDataManagers(eventRepository: EventRepository(container: container),
+                              eventDuplicator: EventDuplicator(container: container),
                               transactionDataManager: TransactionRepository(container: container),
                               productRepository: ProductRepository(container: container))
         vm.load()

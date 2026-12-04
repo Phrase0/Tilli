@@ -51,10 +51,8 @@ class EPaymentViewModel: ObservableObject {
 
     /// 驗證交易日期是否在場次範圍內
     func validateTransactionDate() -> Bool {
-        let validation = DateValidationHelper.validateTransactionDate(for: event)
-        if !validation.isValid {
-            // 交易日期不在場次範圍內
-            dateWarningMessage = validation.errorMessage ?? String.localized("paymentDateOutOfRange")
+        if let violation = EventDateRules.validateTransactionDate(Date(), in: event) {
+            dateWarningMessage = violation.message(for: event)
             showDateWarning = true
             return false
         }

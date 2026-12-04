@@ -522,22 +522,6 @@
         }
       }
     },
-    "addEventMinDays" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Multi-day events require at least 2 days"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "多日場次至少需要 2 天"
-          }
-        }
-      }
-    },
     "addEventNameHeader" : {
       "localizations" : {
         "en" : {
@@ -2539,22 +2523,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成付款"
-          }
-        }
-      }
-    },
-    "checkoutDateWarningDefault" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transaction date is outside the event range"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交易日期不在場次範圍內"
           }
         }
       }
@@ -5295,22 +5263,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有 %1$lld 筆交易還沒傳回 %2$@。"
-          }
-        }
-      }
-    },
-    "paymentDateOutOfRange" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transaction date is outside the event's date range"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交易日期不在場次範圍內"
           }
         }
       }

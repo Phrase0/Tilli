@@ -394,9 +394,8 @@ extension AtomicLedgerWriteTests {
         oversold.categoryId = category.id
         try! context.save()
 
-        let repository = EventRepository(container: container)
-        let copy = repository.duplicateEvent(originalEventId: eventId, newTitle: "複本", newStartDate: Date(),
-                                             newEndDate: nil, newDateType: .single)
+        let copy = EventDuplicator(container: container).duplicate(
+            originalEventId: eventId, newTitle: "複本", newStartDate: Date(), newEndDate: nil, newDateType: .single)
         let newEventId = try! XCTUnwrap(copy).id
 
         context.refreshAllObjects()

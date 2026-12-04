@@ -20,7 +20,7 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Data/Repositories｜單一資料的增刪查改
 
-一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。寫入方法一律回傳結果；依 id 取一筆、存檔失敗撤回這些共用操作在 `RepositorySupport.swift`。
+一個 Repository 管一種資料，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。跨多種資料、一次存檔的寫入流程也放這裡，各有一個擁有者：結帳、作廢、庫存重算只經 `LedgerWriter`，複製場次經 `EventDuplicator`。寫入方法一律回傳結果；依 id 取一筆、存檔失敗撤回這些共用操作在 `RepositorySupport.swift`。
 
 ## Data/Local｜CoreData 以外的本機紀錄
 
@@ -45,6 +45,10 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 ## Service｜共用計算
 
 **不存狀態、不碰資料庫**的計算規則。同一件事只在這裡實作一次，畫面和 ViewModel 不各自再算。依領域分資料夾；不屬於任何領域的放根目錄。
+
+## Service/Event｜場次日期規則
+
+場次日期的唯一規則（`EventDateRules`）：場次設定頁的檢查、Repository 寫入守衛、收銀時交易日期是否落在場次期間、切換場次類型時的預設結束日期。
 
 ## Service/Bundle｜套餐與組合
 
@@ -88,7 +92,7 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Utilities/Helpers｜小工具
 
-金額運算、文字處理、日期檢查、圖片壓縮。金額一律走 `MoneyHelper`。
+金額運算、文字處理、圖片壓縮。金額一律走 `MoneyHelper`。
 
 ## Extensions｜系統型別擴充
 

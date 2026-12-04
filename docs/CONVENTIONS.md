@@ -80,7 +80,7 @@ struct POSView: View {
 
 #### 規則 3：Repository 層用 `@EnvironmentObject` 注入，ViewModel 在 `updateDataManagers()` 接收
 
-Repository（`EventRepository`、`ProductRepository`、`TransactionRepository`、`InventoryChangeRepository`）在 `TilliApp.swift` 建立，透過 `.environmentObject()` 注入。
+Repository（`EventRepository`、`ProductRepository`、`BundleRepository`、`TransactionRepository`、`InventoryChangeRepository`…）與跨資料的寫入者（`LedgerWriter`、`EventDuplicator`）在 `TilliApp.swift` 建立，透過 `.environmentObject()` 注入。
 
 View 層在 `onAppear` 呼叫 `viewModel.updateDataManagers(...)` 把 Repository 傳給 ViewModel。
 
@@ -175,6 +175,8 @@ struct POSView: View {
 | `NSManagedObjectContext.fetchOne(_:id:)`／`saveOrRollback(_:)`／`transactionIndex(forEventId:)` | `Data/Repositories/RepositorySupport.swift` | （2026-12-04 重構第 1 批）各 Repository 各自的 `fetchEventEntity`、`saveContext`、`transactionIndex`：依 id 取一筆（不排除已刪除）；存檔失敗用 `Logger` 記錄、`rollback()` 並回傳 false；刪除守衛用的交易索引，查詢失敗回傳 nil。Repository 寫入方法一律回傳結果（`Bool`／`Result`／enum），不回傳 `Void` | 在 Repository 自己寫 `do { try context.save() } catch { … }`、自己 fetch 單筆 entity、自己建交易索引；寫入失敗只 `print` 不回報；在 `Data/` 用 `print`（一律 `os.Logger`，subsystem 為 bundle id、category 為型別名） |
 | `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | 場次內折扣 JSON 的讀取（`CDEventEntity.discounts`）；刪除時直接從 JSON 拿掉（2026-11-25）。套餐改存 `CDBundleEntity`（2026-12-04） | 自己 decode `discountsData` |
 | `BundleRepository` | `Data/Repositories/BundleRepository.swift` | 套餐／組合的讀寫（2026-12-04 重構第 2 批）：依 `eventId` 查、`save` 以 id 新增或更新（不是擁有者時只能送全部未刪除的套餐、只改排序）、`softDelete` 標刪除並清照片、`updateOrder`。照片存 `imageData`。場次工作區讀 `EventDataSource.bundles` | 把套餐存回場次 JSON 或另存照片檔；VM 拿 View 組出的 model 覆蓋照片（`editing` 必須是從 Repository 讀出、帶著 `imageData` 的 model） |
+| `EventDateRules`（`validate`、`validateTransactionDate`、`defaultEndDate`）＋`EventDateViolation.message(for:)` | `Service/Event/EventDateRules.swift` | 場次日期規則三份實作（2026-12-04 重構 Task 3.2）：`EventRepository.validateEvent`（寫死中文）、`DateValidationHelper`（收銀交易日期）、`AddEventViewModel` 的 `sharedDatesViolation`／`validateDates`。多日 2～31 天、要包含已有交易、永久場次不早於第一筆交易、傳給過別台的只能延長；`EventRepository` 寫入守衛也問它（不檢查交易範圍）。切換到多日的預設結束日 = 開始日隔天 | 在 VM／View／Repository 自己比 `startOfDay`、自己判斷多日天數或交易範圍；`Calendar.date(byAdding: .day, value: 1…)` 自己算預設結束日；違規原因帶寫死文字（一律回傳 `EventDateViolation`，文字用 `message(for:)` 從 xcstrings 取） |
+| `EventDuplicator.duplicate` | `Data/Repositories/EventDuplicator.swift` | `EventRepository.duplicateEvent`（2026-12-04 重構 Task 3.2）：複製場次設定、未刪除的類別與商品（只帶正庫存並建進貨異動）、套餐與組合（新 id、成員換新商品 id、照片），一次存檔；`EventsViewModel` 在 `updateDataManagers` 取得 | 在 `EventRepository` 或 VM 另寫複製流程 |
 | `JSONFieldCodec`（`decode`／`encode`） | `Data/CoreData/JSONFieldCodec.swift` | （2026-12-04 重構第 1 批）CoreData JSON 欄位的唯一編解碼：解碼失敗用 `Logger` 記欄位名並回傳 nil（呼叫端用空值）；編碼失敗回傳 nil，寫入端 `if let data = … { entity.x = data }`，不覆蓋原值 | 對 CoreData 的 `xxxData` 欄位直接 `try? JSONEncoder().encode`／`try? JSONDecoder().decode` |
 | `RecentlyDeleted` | `Service/SoftDelete/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則（場次、商品、套餐共用）：`isRestorable`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `BackupMerger`（`adoptsIncoming`／`appendingNewQRCodes`） | `Service/Backup/BackupMerger.swift` | 單一場次合併的純規則（2026-11-25 擁有者制，2026-11-26 管理權固定，spec §9.3）：場次設定與收款碼要不要採用檔案的版本只看擁有者；這台是擁有者不採用，不是擁有者只採用同一個擁有者本人匯出的；新收款碼排在這台的後面 | 在 Importer／VM 自己判斷要採用哪一邊；逐欄比較兩邊的設定 |
@@ -467,6 +469,7 @@ Tilli/
 │   └── Analytics/              報表的【輸出】結構（ReportModels）
 │
 ├── Service/                    無狀態的計算單元，依領域分資料夾
+│   ├── Event/                  場次日期規則
 │   ├── Bundle/                 套餐／組合
 │   ├── Checkout/               定價、折扣、攤提、結帳紀錄
 │   ├── Transaction/            交易索引、明細、作廢
@@ -478,7 +481,7 @@ Tilli/
 │
 ├── Utilities/
 │   ├── Identity/               DeviceIdentity、DeviceName、AccountIdentity、Ownership
-│   ├── Helpers/                MoneyHelper、TextHelper、DateValidationHelper、ImageProcessor
+│   ├── Helpers/                MoneyHelper、TextHelper、ImageProcessor
 │   └── DesignSystem.swift
 │
 ├── Extensions/                 型別擴充
@@ -511,7 +514,9 @@ Tilli/
 
 ### 命名
 
-- Repository 管單一 entity，命名 `XxxRepository`；跨 entity 或非 CRUD 的用 `XxxManager`，且**不要放在 `Repositories/`**
+- **一個 Repository 一種資料**，命名 `XxxRepository`（`EventRepository` 只管場次 CRUD、最近刪除、類別存檔）。
+- 跨多種資料、一次存檔的寫入流程各有一個擁有者，放 `Data/Repositories/`、用動作命名：**流水帳（交易、作廢、銷售／作廢回流異動、庫存重算）只經 `LedgerWriter`**；複製場次只經 `EventDuplicator`。不要把這類流程塞回某個 Repository。
+- 其他跨 entity 或非 CRUD 的協調者用 `XxxManager`，且**不要放在 `Repositories/`**
 - View ↔ ViewModel 同名：`XxxView` ↔ `XxxViewModel`
 - ⚠️ **不要用實作細節當名字。** 例：原 `SyncableImageView` 在同步層移除後名稱就失效了，已改名 `EntityImageView`
 
@@ -575,3 +580,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-03 | 資料夾整理（只搬檔、不改邏輯）：`Service/` 依領域分 `Bundle/`、`Checkout/`、`Transaction/`、`Inventory/`；`EventDataSource` 移到 `Data/`；`BundleImageStore`、`PaymentQRCodePreference`、`SharedEventRegistry` 移到 `Data/Local/`；身分與擁有權移到 `Utilities/Identity/`；檔案組織規範同步改寫 |
 | 2026-12-04 | 重構第 2 批 Task 2.2：「共用計算元件」表新增 `BundleRepository`；`EventJSONRecords` 只剩折扣；`BundleImageStore`（套餐照片檔）刪除，照片改存 `CDBundleEntity.imageData` |
 | 2026-12-04 | 架構地圖新增「資料夾結構」分頁：結構樹由程式碼產生，各資料夾說明在 `docs/architecture/folders.md`，缺說明或多出不存在的資料夾會擋 commit |
+| 2026-12-04 | 重構 Task 3.2：檔案組織「命名」改成一個 Repository 一種資料、流水帳只經 `LedgerWriter`、複製場次只經 `EventDuplicator`；「共用計算元件」表新增 `EventDateRules`、`EventDuplicator`；規則 3 注入清單補上 `BundleRepository`、`LedgerWriter`、`EventDuplicator`；`DateValidationHelper` 刪除 |

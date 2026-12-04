@@ -12,6 +12,7 @@ import FirebaseCore
 struct TilliApp: App {
     @StateObject private var eventDataManager = EventRepository()
     @StateObject private var ledgerWriter = LedgerWriter()
+    @StateObject private var eventDuplicator = EventDuplicator()
     @StateObject private var transactionDataManager = TransactionRepository()
     @StateObject private var productRepository = ProductRepository()
     @StateObject private var bundleRepository = BundleRepository()
@@ -49,6 +50,7 @@ struct TilliApp: App {
                 .environmentObject(eventDataManager)
                 .environmentObject(transactionDataManager)
                 .environmentObject(ledgerWriter)
+                .environmentObject(eventDuplicator)
                 .environmentObject(productRepository)
                 .environmentObject(bundleRepository)
                 .environmentObject(inventoryChangeRepository)

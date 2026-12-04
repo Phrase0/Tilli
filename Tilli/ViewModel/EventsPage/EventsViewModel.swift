@@ -41,6 +41,7 @@ class EventsViewModel: ObservableObject {
     @Published var hasEditedEventName = false
 
     private var eventRepository: EventRepository?
+    private var eventDuplicator: EventDuplicator?
     private var transactionDataManager: TransactionRepository?
     private var productRepository: ProductRepository?
     private let defaults: UserDefaults
@@ -57,10 +58,12 @@ class EventsViewModel: ObservableObject {
 
     func updateDataManagers(
         eventRepository: EventRepository,
+        eventDuplicator: EventDuplicator,
         transactionDataManager: TransactionRepository,
         productRepository: ProductRepository
     ) {
         self.eventRepository = eventRepository
+        self.eventDuplicator = eventDuplicator
         self.transactionDataManager = transactionDataManager
         self.productRepository = productRepository
     }
@@ -176,7 +179,7 @@ class EventsViewModel: ObservableObject {
         newEndDate: Date?,
         newDateType: EventDateType
     ) -> EventModel? {
-        let duplicatedEvent = eventRepository?.duplicateEvent(
+        let duplicatedEvent = eventDuplicator?.duplicate(
             originalEventId: originalEvent.id,
             newTitle: newTitle,
             newStartDate: newStartDate,
@@ -206,7 +209,7 @@ class EventsViewModel: ObservableObject {
             let daysDifference = calendar.dateComponents([.day], from: event.startDate, to: endDate).day ?? 1
             duplicateEventEndDate = calendar.date(byAdding: .day, value: daysDifference, to: duplicateEventDate) ?? duplicateEventDate
         } else {
-            duplicateEventEndDate = Calendar.current.date(byAdding: .day, value: 1, to: duplicateEventDate) ?? duplicateEventDate
+            duplicateEventEndDate = EventDateRules.defaultEndDate(for: .multi, start: duplicateEventDate) ?? duplicateEventDate
         }
         hasEditedEventName = false
         showDuplicateEventDialog = true
