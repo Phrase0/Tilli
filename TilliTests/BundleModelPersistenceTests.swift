@@ -2,7 +2,7 @@
 //  BundleModelPersistenceTests.swift
 //  TilliTests
 //
-//  套餐／組合的 JSON 往返（備份檔用）與更新場次不動套餐。
+//  套餐／組合的備份 record（`BundleRecord`）JSON 往返與更新場次不動套餐。
 //
 
 import XCTest
@@ -47,8 +47,9 @@ final class BundleModelPersistenceTests: XCTestCase {
             BundleModel.fixedMock(name: "套餐"),
             BundleModel.comboMock(name: "任選", count: 2)
         ]
-        let data = try JSONEncoder().encode(bundles)
-        let decoded = try JSONDecoder().decode([BundleModel].self, from: data)
+        let eventId = UUID()
+        let data = try JSONEncoder().encode(bundles.map { BundleRecord($0, eventId: eventId) })
+        let decoded = try JSONDecoder().decode([BundleRecord].self, from: data).map { $0.toModel() }
         XCTAssertEqual(decoded, bundles)
         XCTAssertEqual(decoded[0].kind, .fixed)
         XCTAssertEqual(decoded[1].kind, .chooseAny)
@@ -60,9 +61,12 @@ final class BundleModelPersistenceTests: XCTestCase {
         let id = UUID()
         let pid = UUID()
         let json = """
-        {"id":"\(id.uuidString)","name":"套餐","price":100,"mode":{"fixed":{}},"productIds":["\(pid.uuidString)"]}
+        {"id":"\(id.uuidString)","name":"套餐","price":100,"kind":"fixed","productIds":["\(pid.uuidString)"]}
         """
-        let bundle = try JSONDecoder().decode(BundleModel.self, from: Data(json.utf8))
+        let bundle = try JSONDecoder().decode(BundleRecord.self, from: Data(json.utf8)).toModel()
+        XCTAssertEqual(bundle.mode, .fixed)
+        XCTAssertNil(bundle.imageUpdatedAt)
+        XCTAssertNil(bundle.imageData)
         XCTAssertFalse(bundle.isDisabled)
         XCTAssertEqual(bundle.createdAt, Date(timeIntervalSince1970: 0))
         XCTAssertEqual(bundle.productIds, [pid])
@@ -93,16 +97,6 @@ final class BundleModelPersistenceTests: XCTestCase {
 
         XCTAssertEqual(event.title, "改名後", "updateEvent 必須真的執行過，否則這個測試沒意義")
         XCTAssertEqual(try event.storedBundles(), [original])
-    }
-
-    func testDecodingOldBundleJSONWithoutNewFields() throws {
-        let id = UUID()
-        let p1 = UUID(), p2 = UUID()
-        let json = """
-        [{"id":"\(id.uuidString)","name":"舊套餐","price":100,"mode":{"fixed":{}},"productIds":["\(p1.uuidString)","\(p2.uuidString)"]}]
-        """
-        let decoded = try JSONDecoder().decode([BundleModel].self, from: Data(json.utf8))
-        XCTAssertNil(decoded.first?.imageUpdatedAt)
     }
 
     func testDecodingOldDiscountJSONWithoutNewFields() throws {

@@ -29,7 +29,8 @@ final class BundleOrderTests: XCTestCase {
 
     func testSortOrderSurvivesEncodeDecode() throws {
         let b = bundle("A", created: 1, order: 5)
-        let decoded = try JSONDecoder().decode(BundleModel.self, from: JSONEncoder().encode(b))
+        let record = BundleRecord(b, eventId: UUID())
+        let decoded = try JSONDecoder().decode(BundleRecord.self, from: JSONEncoder().encode(record)).toModel()
         XCTAssertEqual(decoded.sortOrder, 5)
     }
 

@@ -40,9 +40,10 @@ final class BackupExporterTests: XCTestCase {
     /// 每個 entity 的每個欄位（含 optional）都填值
     @discardableResult
     private func makeEventWithLedger(title: String, imageBytes: [UInt8] = [1, 2, 3]) -> Fixture {
-        let bundle = BundleModel(name: "套餐", price: 100, mode: .fixed, productIds: [],
-                                 imageUpdatedAt: now)
-        let deletedBundle = BundleModel(name: "第二個套餐", price: 50, mode: .chooseAny(count: 1), productIds: [])
+        let bundle = BundleModel(name: "套餐", price: 100, mode: .fixed, productIds: [UUID()],
+                                 createdAt: now, imageUpdatedAt: now)
+        let deletedBundle = BundleModel(name: "第二個套餐", price: 50, mode: .chooseAny(count: 1), productIds: [UUID()],
+                                        createdAt: now, imageUpdatedAt: now)
         let deletedDiscount = DiscountModel(type: .amount, value: 5)
 
         let event = CDEventEntity(context: context)
@@ -171,7 +172,7 @@ final class BackupExporterTests: XCTestCase {
         let s = try snapshot(.full)
 
         XCTAssertEqual(Set(s.events.map(\.id)), [a.event.id, b.event.id])
-        XCTAssertEqual(s.events.first { $0.id == a.event.id }?.bundles.count, 2, "含已刪除的套餐")
+        XCTAssertEqual(s.bundles.filter { $0.eventId == a.event.id }.count, 2, "含跟著場次刪除的套餐")
         XCTAssertEqual(s.events.first { $0.id == a.event.id }?.discounts.count, 2, "含已刪除的折扣")
         XCTAssertEqual(s.events.first { $0.id == a.event.id }?.purgedAt, now)
         XCTAssertEqual(s.categories.count, 2)
@@ -183,8 +184,8 @@ final class BackupExporterTests: XCTestCase {
         XCTAssertEqual(s.qrCodes.map(\.name), ["活", "刪"])
         XCTAssertNotNil(s.qrCodes.last?.deletedAt)
         XCTAssertEqual(s.profile?.name, "我")
-        XCTAssertEqual(s.bundleImages.count, 4, "兩個場次各兩張（含已刪除套餐）")
-        XCTAssertEqual(s.bundleImages[a.bundleId], Data([1, 2, 3]))
+        XCTAssertEqual(s.bundles.compactMap(\.imageData).count, 4, "兩個場次各兩張（含已刪除套餐）")
+        XCTAssertEqual(s.bundles.first { $0.id == a.bundleId }?.imageData, Data([1, 2, 3]))
     }
 
     func testEventSnapshotContainsOnlyThatEventAndItsLedger() throws {
@@ -200,9 +201,30 @@ final class BackupExporterTests: XCTestCase {
         XCTAssertEqual(s.transactions.map(\.id), [a.transaction.id])
         XCTAssertEqual(s.voids.map(\.id), [a.void.id])
         XCTAssertEqual(s.inventoryChanges.map(\.id), [a.change.id])
-        XCTAssertEqual(s.bundleImages.count, 2)
-        XCTAssertNil(s.bundleImages[b.bundleId])
+        XCTAssertEqual(s.bundles.map(\.eventId), [a.event.id, a.event.id])
+        XCTAssertNil(s.bundles.first { $0.id == b.bundleId })
         XCTAssertNil(s.profile)
+    }
+
+    /// 單獨刪除的套餐不備份；未刪除的與跟著場次刪除的都帶（照片在 record 內）
+    func testIndividuallyDeletedBundleIsNotExported() throws {
+        let event = CDEventEntity(context: context)
+        event.id = UUID()
+        event.title = "南港"
+        event.startDate = now
+        event.createdAt = now
+        event.currency = "TWD"
+        event.dateType = EventDateType.single.rawValue
+        let kept = BundleModel(name: "留著", price: 100, mode: .fixed, productIds: [], imageData: Data([1]))
+        let removed = BundleModel(name: "單獨刪除", price: 50, mode: .fixed, productIds: [])
+        let entities = event.insertBundles([kept, removed])
+        entities[1].deletedAt = now
+
+        let s = try snapshot(.event(event.id))
+
+        XCTAssertEqual(s.bundles.map(\.id), [kept.id])
+        XCTAssertEqual(s.bundles.first?.imageData, Data([1]))
+        XCTAssertEqual(s.bundles.first?.eventId, event.id)
     }
 
     func testEventSnapshotIncludesSelectedQRCodesInOrder() throws {
@@ -235,7 +257,7 @@ final class BackupExporterTests: XCTestCase {
         XCTAssertEqual(single.manifest.scope, .event(a.event.id))
         XCTAssertEqual(full.manifest.deviceName, "我的 iPhone")
         XCTAssertEqual(full.manifest.appVersion, "1.0")
-        XCTAssertEqual(full.manifest.formatVersion, 1)
+        XCTAssertEqual(full.manifest.formatVersion, BackupCodec.currentFormatVersion)
         XCTAssertEqual(full.manifest.createdAt, now)
     }
 
@@ -249,7 +271,7 @@ final class BackupExporterTests: XCTestCase {
 
         XCTAssertEqual(decoded.events.map(\.id), s.events.map(\.id))
         XCTAssertEqual(decoded.transactions.map(\.id), s.transactions.map(\.id))
-        XCTAssertEqual(decoded.bundleImages, s.bundleImages)
+        XCTAssertEqual(decoded.bundles, s.bundles)
     }
 
     /// 走真正的 managedObjectModel：每個 entity 的每個 attribute 都要在對應 record 的 JSON 裡有同名 key。
@@ -267,6 +289,7 @@ final class BackupExporterTests: XCTestCase {
                                          "ownerDeviceId": "owner", "ownerDeviceName": "owner", "ownerSince": "owner"]),
             "CDCategoryEntity": ("categories", [:]),
             "CDProductEntity": ("products", [:]),
+            "CDBundleEntity": ("bundles", ["productIdsData": "productIds"]),
             "CDTransactionEntity": ("transactions", ["itemsData": "items", "appliedDiscountsData": "appliedDiscounts"]),
             "CDTransactionVoidEntity": ("voids", [:]),
             "CDInventoryChangeEntity": ("inventoryChanges", [:]),
@@ -275,13 +298,11 @@ final class BackupExporterTests: XCTestCase {
             "CDUserProfileEntity": ("profile", [:]),
         ]
         let derived: Set<String> = []
-        // 套餐目前隨場次的 `bundles`（照片另放 `bundleImages`）匯出，`CDBundleEntity` 還沒有自己的備份區塊
-        let notYetBackedUp: Set<String> = ["CDBundleEntity"]
 
         let model = container.managedObjectModel
         var missing: [String] = []
         for entity in model.entities {
-            guard let name = entity.name, !notYetBackedUp.contains(name) else { continue }
+            guard let name = entity.name else { continue }
             guard let map = mapping[name] else {
                 missing.append("\(name)（entity 沒有對照）")
                 continue

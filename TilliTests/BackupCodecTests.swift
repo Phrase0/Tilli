@@ -25,14 +25,16 @@ final class BackupCodecTests: XCTestCase {
             occurredAt: ms(1_800_000_100.456),
             appliedDiscounts: [AppliedDiscount(discountId: UUID(), type: .percentage, value: 5, amount: Decimal(string: "6.55")!)],
             deviceName: "iPhone", paymentQRCodeId: UUID(), paymentQRCodeName: "LINE Pay")
-        let bundle = BundleModel(name: "組合", price: Decimal(string: "99.9")!, mode: .chooseAny(count: 2),
-                                 productIds: [prodId], createdAt: t, sortOrder: 3, imageUpdatedAt: t)
+        let bundle = BundleRecord(id: bundleId, eventId: eventId, name: "組合", price: Decimal(string: "99.9")!,
+                                  kind: .chooseAny, requiredCount: 2, productIds: [prodId, prodId], isDisabled: true,
+                                  sortOrder: 3, imageData: Data([4, 5, 6]), imageUpdatedAt: t, createdAt: t,
+                                  deletedAt: t, deletedWithEvent: true)
         let discount = DiscountModel(type: .amount, value: Decimal(string: "10.5")!)
         let owner = Ownership(deviceId: UUID(), deviceName: "老闆的 iPhone", since: t)
         let event = EventRecord(id: eventId, title: "夜市", currency: "TWD", dateType: "single",
                                 startDate: t, endDate: ms(1_800_086_400.001), createdAt: t,
                                 deletedAt: ms(1_800_000_300.789), purgedAt: ms(1_800_000_400.321),
-                                bundles: [bundle], discounts: [discount], owner: owner)
+                                discounts: [discount], owner: owner)
         let cat = CategoryRecord(id: catId, name: "炸物", eventId: eventId, isDisabled: true,
                                  sortOrder: 2, deletedAt: t, deletedWithEvent: true)
         let prod = ProductRecord(id: prodId, name: "雞排", categoryId: catId, eventId: eventId,
@@ -45,11 +47,11 @@ final class BackupCodecTests: XCTestCase {
                                           deviceName: "iPhone", voidId: void.id)
         let qr = QRCodeModel(name: "LINE Pay", imageData: Data([9, 8]), sortOrder: 1, createdAt: t, ownership: owner, deletedAt: t)
         let profile = UserProfileModel(id: UUID(), name: "攤主", imageData: Data([7]))
-        let manifest = BackupManifest(formatVersion: 1, appVersion: "1.0", createdAt: t, deviceName: "iPhone",
+        let manifest = BackupManifest(formatVersion: BackupCodec.currentFormatVersion, appVersion: "1.0", createdAt: t, deviceName: "iPhone",
                                       scope: .event(eventId), deviceId: UUID(), accountCode: UUID())
         return BackupSnapshot(manifest: manifest, events: [event], categories: [cat], products: [prod],
-                              transactions: [tx], voids: [void], inventoryChanges: [change], qrCodes: [qr],
-                              profile: profile, bundleImages: [bundleId: Data([4, 5, 6]), UUID(): Data([0])])
+                              bundles: [bundle], transactions: [tx], voids: [void], inventoryChanges: [change],
+                              qrCodes: [qr], profile: profile)
     }
 
     func testRoundTripPreservesEverything() throws {
@@ -65,7 +67,7 @@ final class BackupCodecTests: XCTestCase {
 
     func testUnknownFieldsAreIgnored() throws {
         let json = """
-        {"futureField":1,"manifest":{"formatVersion":1,"futureField":"x"},
+        {"futureField":1,"manifest":{"formatVersion":\(BackupCodec.currentFormatVersion),"futureField":"x"},
          "products":[{"id":"\(UUID().uuidString)","updatedAt":"2026-01-01T00:00:00.000Z","futureField":true}]}
         """
         let s = try BackupCodec.decode(Data(json.utf8))
@@ -75,7 +77,7 @@ final class BackupCodecTests: XCTestCase {
     func testMissingOptionalFieldsUseDefaults() throws {
         let id = UUID()
         let json = """
-        {"manifest":{"formatVersion":1},
+        {"manifest":{"formatVersion":\(BackupCodec.currentFormatVersion)},
          "products":[{"id":"\(id.uuidString)","updatedAt":"2026-01-01T00:00:00.000Z"}]}
         """
         let p = try XCTUnwrap(try BackupCodec.decode(Data(json.utf8)).products.first)
@@ -90,7 +92,7 @@ final class BackupCodecTests: XCTestCase {
 
     func testMissingRequiredDatesFallBackToUpdatedAt() throws {
         let json = """
-        {"manifest":{"formatVersion":1},
+        {"manifest":{"formatVersion":\(BackupCodec.currentFormatVersion)},
          "events":[{"id":"\(UUID().uuidString)","updatedAt":"2026-01-01T00:00:00.000Z"}],
          "categories":[{"id":"\(UUID().uuidString)","updatedAt":"2026-01-01T00:00:00.000Z"}]}
         """
@@ -99,10 +101,31 @@ final class BackupCodecTests: XCTestCase {
     }
 
     func testNewerFormatIsRejected() {
-        let json = #"{"manifest":{"formatVersion":2},"somethingNew":[1]}"#
+        let newer = BackupCodec.currentFormatVersion + 1
+        let json = #"{"manifest":{"formatVersion":"# + "\(newer)" + #"},"somethingNew":[1]}"#
         XCTAssertThrowsError(try BackupCodec.decode(Data(json.utf8))) {
-            XCTAssertEqual($0 as? BackupError, .newerFormat(2))
+            XCTAssertEqual($0 as? BackupError, .newerFormat(newer))
         }
+    }
+
+    /// 上一版格式（套餐放在場次裡、照片另放 `bundleImages`）不支援：當成讀不懂，什麼都不匯入
+    func testImportRejectsPreviousFormatVersion() throws {
+        var old = fullSnapshot()
+        old.manifest.formatVersion = BackupCodec.currentFormatVersion - 1
+        let data = try BackupCodec.encode(old)
+        XCTAssertThrowsError(try BackupCodec.decode(data)) {
+            XCTAssertEqual($0 as? BackupError, .unreadable)
+        }
+        XCTAssertEqual(BackupCodec.decodeResult(data).failure, .unreadable)
+    }
+
+    func testBundleRecordCarriesImageAsBase64AtTopLevel() throws {
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: BackupCodec.encode(fullSnapshot())) as? [String: Any])
+        XCTAssertNil(json["bundleImages"])
+        let events = try XCTUnwrap(json["events"] as? [[String: Any]])
+        XCTAssertNil(events[0]["bundles"], "套餐不放在場次裡")
+        let bundles = try XCTUnwrap(json["bundles"] as? [[String: Any]])
+        XCTAssertEqual(bundles.first?["imageData"] as? String, Data([4, 5, 6]).base64EncodedString())
     }
 
     func testGarbageIsUnreadable() throws {
@@ -156,8 +179,9 @@ final class BackupCodecTests: XCTestCase {
 
     func testDecodeResultMapsErrors() throws {
         XCTAssertEqual(BackupCodec.decodeResult(Data("abc".utf8)).failure, .unreadable)
-        let json = #"{"manifest":{"formatVersion":2}}"#
-        XCTAssertEqual(BackupCodec.decodeResult(Data(json.utf8)).failure, .newerFormat(2))
+        let newer = BackupCodec.currentFormatVersion + 1
+        let json = #"{"manifest":{"formatVersion":"# + "\(newer)" + #"}}"#
+        XCTAssertEqual(BackupCodec.decodeResult(Data(json.utf8)).failure, .newerFormat(newer))
         let ok = BackupSnapshot(manifest: BackupManifest(createdAt: ms(1_800_000_000)))
         XCTAssertEqual(try BackupCodec.decodeResult(try BackupCodec.encode(ok)).get(), ok)
     }

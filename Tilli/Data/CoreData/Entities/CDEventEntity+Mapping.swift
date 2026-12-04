@@ -30,7 +30,7 @@ extension CDEventEntity {
             dateType: EventDateType(rawValue: dateType) ?? .single,
             createdAt: createdAt,
             currency: currency,
-            discounts: activeDiscounts,
+            discounts: discounts,
             deletedAt: deletedAt,
             ownership: ownership
         )

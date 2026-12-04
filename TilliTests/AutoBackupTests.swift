@@ -93,6 +93,40 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertNotEqual(before, try hash(at: now), "資料變了：不同")
     }
 
+    /// 套餐或套餐照片改了，內容雜湊也要變（下次自動備份才會寫）
+    func testContentHashChangesWhenBundleOrPhotoChanges() throws {
+        let container = TestStore.makeInMemoryContainer()
+        let context = container.viewContext
+        let event = CDEventEntity(context: context)
+        event.id = UUID()
+        event.title = "南港"
+        event.startDate = now
+        event.createdAt = now
+        event.currency = "TWD"
+        event.dateType = EventDateType.single.rawValue
+        let bundle = event.insertBundles([BundleModel.fixedMock(name: "套餐")])[0]
+        try context.save()
+        func hash() throws -> String {
+            try AutoBackupScheduler.contentHash(of: BackupExporter.snapshot(
+                scope: .full, context: context, deviceName: "x", appVersion: "1", now: now))
+        }
+        let original = try hash()
+
+        bundle.name = "改名"
+        try context.save()
+        let renamed = try hash()
+        XCTAssertNotEqual(original, renamed, "套餐改了")
+
+        bundle.imageData = Data([1, 2])
+        try context.save()
+        let withPhoto = try hash()
+        XCTAssertNotEqual(renamed, withPhoto, "加了照片")
+
+        bundle.imageData = Data([3])
+        try context.save()
+        XCTAssertNotEqual(withPhoto, try hash(), "換了照片")
+    }
+
     func testUnavailableStoreDoesNotThrow() async {
         AutoBackupSetting.setEnabled(true, defaults: defaults)
         let ran = await AutoBackupScheduler.runIfNeeded(

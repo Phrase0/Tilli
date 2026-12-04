@@ -85,7 +85,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 批 | 內容 | 需重裝 App | 狀態 |
 |----|------|:---:|------|
 | 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 完成（2026-12-04） |
-| 2 | 套餐正式資料表、備份格式 | ✅ | 進行中（2.1、2.2 完成） |
+| 2 | 套餐正式資料表、備份格式 | ✅ | 完成（2026-12-04） |
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 未開始 |
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 未開始 |
 | 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 未開始 |
@@ -471,6 +471,16 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2.2 | — | 測試調整：`BundleModelPersistenceTests` 的 `saveBundles` 測試刪除（同等案例已在 `BundleRepositoryTests`），只留「更新場次不動套餐」；`EventsViewModelLoadTests` 的「別的 Repository 寫入後重新載入」改用場次改名驗證（場次列表不再帶套餐）；`JSONFieldCodecTests` 的壞 JSON 案例改成 `productIdsData`；`BundleImageLifecycleTests` 改寫成 `imageData` 版；測試 fixture 用 `CDEventEntity.insertBundles(_:)`／`storedBundles()`／`removeAllBundles()`（`TestHelpers.swift`） | `bundlesData`、照片檔已不存在 |
 | 2.3 | 新增 `testSoftDeleteEventMarksBundlesByEventId` | 不新增：`SoftDeleteTests.testDeletingEventSoftDeletesBundles`／`testRestoringEventRestoresBundlesDeletedWithEvent` 已在 2.2 涵蓋（依 `eventId` 標記、只救回 `deletedWithEvent`） | 避免重複測試 |
 | 2.3 | 軟刪除規則納入套餐 | 「最近刪除」只列場次，套餐跟著場次復原／清理，`RecentlyDeleted` 規則本身不需改；只搬到 `Service/SoftDelete/`、`isListed` 改名 `isRestorable`、`purgeExpiredDeletedImages` 改回傳 Bool（存檔失敗回傳 false、全部撤回），新增 `testPurgeAfter30DaysClearsBundleImageData`、`testIsRestorableOnlyWithin30Days` | 控制端裁示 |
+| 2.4 | `testMergeImportUnionsBundlesByOwnerRule` | 改名 `testMergeImportBundlesFollowOwner`：套餐是場次設定，合併時跟著擁有者（採用的一邊整份寫入，含照片），交易兩個方向都取聯集 | 控制端裁示：擁有者制下套餐不取聯集 |
+| 2.4 | 舊格式顯示「格式不支援」 | 沒有新增錯誤種類：`formatVersion` 比 App 舊 → 既有的 `BackupError.unreadable`（「檔案無法讀取」），解碼階段就拒絕，不寫入任何資料 | 只有 `.newerFormat`、`.unreadable` 兩種既有訊息；App 尚未上架，不做格式轉換 |
+| 2.4 | `BundleRecord` 欄位同 `CDBundleEntity` | `kind`（`BundleKind`）＋`requiredCount`（fixed 為 0）＋`productIds`；新增 `BundleMode(kind:requiredCount:)`、`storedRequiredCount` 給 `+Mapping` 與 `BundleRecord` 共用。`BundleModel`、`BundleMode` 不再 Codable（只剩備份在用），`BundleModelPersistenceTests`、`BundleOrderTests` 的 JSON 測試改用 `BundleRecord`，`testDecodingOldBundleJSONWithoutNewFields` 刪除（同等案例併入預設值測試） | mode 轉換只留一份；不留沒人用的 JSON 寫法 |
+| 2.4 | 刪第 2、3 層對應 | Event／Category／Product／Bundle Record 加 `init(_ model:…)`（model 沒有的刪除狀態、`purgedAt` 由參數帶入）與 `toModel()`；`BackupExporter.eventRecord`／`productRecord`／`bundleRecord` 只剩 `toModel()` + Record init 一行；`Writer` 各 upsert 用 `record.toModel()` + `update(from:)`，只有 id、createdAt、刪除狀態、`purgedAt`、擁有者明確寫。場次折扣改由 `update(from:)`（`JSONFieldCodec`）寫，不再另外 `JSONEncoder().encode` | 不再手寫逐欄位對應 |
+| 2.4 | — | 套餐的刪除狀態照 record（`deletedAt`、`deletedWithEvent`），不再由場次的 `deletedAt` 推；套餐的 `eventId` 指到檔案與這台都沒有的場次 → `MissingReference` 整份不寫（同類別） | 套餐成為獨立 record，規則同商品；匯出端本來就只帶未刪除＋跟著場次刪除的，結果等價 |
+| 2.4 | — | 「檔案沒帶照片時保留這台原本的」照舊：record 的 `imageData` 為 nil 時沿用這台的照片 | 只改格式、不改規則（`testAdoptedMergeRemovesMissingBundlesAndKeepsLocalPhotoWhenFileHasNone` 仍成立） |
+| 2.4 | 刪 L224–227 `allEntityNames`、L346–352 `bundlesData` 重編碼 | `allEntityNames` 改 `deleteAllEntities(in:)` 從 `persistentStoreCoordinator.managedObjectModel.entities` 取；model 沒有任何 relationship，刪除順序不影響。`bundlesData` 重編碼已在 2.2 隨 `sortOrders`／`restore` 改寫時移除；`activeBundles` 已在 2.2 刪除，這次只把 `CDEventEntity.activeDiscounts` 改名 `discounts` | — |
+| 2.4 | — | 匯出的 `bundles` 依 `eventId`、`sortOrder`、`createdAt`、`id` 排序（只為了檔案內容固定，自動備份的內容雜湊才穩定；顯示順序仍由 `sortedForDisplay`） | — |
+| 2.4 | — | 新增測試：`BackupCodecTests.testBundleRecordCarriesImageAsBase64AtTopLevel`、`BackupExporterTests.testIndividuallyDeletedBundleIsNotExported`、`AutoBackupTests.testContentHashChangesWhenBundleOrPhotoChanges`；`testEveryCoreDataAttributeIsCoveredByBackup` 拿掉 `CDBundleEntity` 的略過（`productIdsData` 對 `productIds`） | 控制端要求：套餐或照片改了，自動備份的雜湊要變 |
+| 2.4 | 刪 App 重裝手動驗證套餐新增／照片／作廢／備份還原 | 未執行 | 實作子代理無法操作實機；請使用者自行確認 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

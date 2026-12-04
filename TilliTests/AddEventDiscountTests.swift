@@ -194,7 +194,7 @@ final class AddEventDiscountTests: XCTestCase {
         model.discounts = [keep]
         _ = repository.updateEvent(model, categories: repository.fetchCategories(forEventId: model.id), now: now)
 
-        XCTAssertEqual(event.activeDiscounts.map(\.id), [keep.id], "刪除的折扣從 JSON 拿掉")
+        XCTAssertEqual(event.discounts.map(\.id), [keep.id], "刪除的折扣從 JSON 拿掉")
         XCTAssertEqual(event.toModel().discounts.map(\.id), [keep.id])
     }
 

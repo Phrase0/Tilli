@@ -419,7 +419,7 @@ class EventRepository: ObservableObject {
                 dateType: newDateType,
                 createdAt: Date(),
                 currency: originalEntity.currency,
-                discounts: originalEntity.activeDiscounts
+                discounts: originalEntity.discounts
             ), in: context)
             newEventEntity.ownership = .thisDevice(since: Date(), deviceName: DeviceName.current())
 

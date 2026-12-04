@@ -139,6 +139,13 @@ final class BackupImporterTests: XCTestCase {
         entity?.imageData = Data(bytes)
     }
 
+    /// 檔案裡的套餐（照片在 record 內）
+    private func bundleRecord(_ model: BundleModel, eventId: UUID, image: [UInt8]? = nil) -> BundleRecord {
+        var record = BundleRecord(model, eventId: eventId)
+        record.imageData = image.map { Data($0) }
+        return record
+    }
+
     /// 這台存著的套餐照片（找不到套餐或沒有照片為 nil）
     private func storedImage(_ bundleId: UUID) throws -> Data? {
         let request: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
@@ -332,8 +339,8 @@ final class BackupImporterTests: XCTestCase {
         saveImage([1], for: kept.id)
         try context.save()
         var incoming = fromOwner(try export(context, .event(e.id)), device: ownerDevice)
-        incoming.events[0].bundles.removeAll { $0.id == gone.id }
-        incoming.bundleImages = [:]
+        incoming.bundles.removeAll { $0.id == gone.id }
+        for i in incoming.bundles.indices { incoming.bundles[i].imageData = nil }
 
         _ = try merge(incoming, eventId: e.id)
 
@@ -378,12 +385,95 @@ final class BackupImporterTests: XCTestCase {
         let before = try e.storedBundles()
         var incoming = try export(context, .event(e.id))
         incoming.manifest.deviceId = UUID()
-        incoming.events[0].bundles = [BundleModel.fixedMock(name: "幫手亂加")]
-        incoming.bundleImages = [:]
+        incoming.bundles = [BundleRecord(BundleModel.fixedMock(name: "幫手亂加"), eventId: e.id)]
 
         _ = try merge(incoming, eventId: e.id)
 
         XCTAssertEqual(try XCTUnwrap(event(e.id)).storedBundles(includeDeleted: true), before)
+    }
+
+    /// 匯出 → 編碼 → 解碼 → 整個 App 覆蓋：套餐每個欄位（含照片、跟著場次刪除的狀態）都原樣寫回
+    func testBackupRoundTripKeepsBundlesAndImages() throws {
+        let source = TestStore.makeInMemoryContainer().viewContext
+        var set = BundleModel.fixedMock(name: "套餐", price: 100)
+        set.sortOrder = 2
+        set.isDisabled = true
+        set.imageUpdatedAt = t(7)
+        let combo = BundleModel.comboMock(name: "任選", count: 2)
+        let alive = makeEvent(source, title: "南港", bundles: [set, combo])
+        let removed = makeEvent(source, title: "已刪除", deletedAt: t(9))
+        let removedBundle = BundleModel.fixedMock(name: "跟著場次刪除")
+        removed.insertBundles([removedBundle])
+        saveImage([1, 2, 3], for: set.id, in: source)
+        saveImage([4], for: removedBundle.id, in: source)
+        try source.save()
+        let expected = try fetch(CDBundleEntity.self, source)
+            .map { BackupExporter.bundleRecord($0) }.sorted { $0.name < $1.name }
+
+        let incoming = try BackupCodec.decode(try BackupCodec.encode(export(source)))
+        XCTAssertEqual(incoming.bundles.count, 3)
+        try BackupImporter.overwrite(with: incoming, context: context, now: now, defaults: defaults)
+
+        let stored = try fetch(CDBundleEntity.self).map { BackupExporter.bundleRecord($0) }.sorted { $0.name < $1.name }
+        XCTAssertEqual(stored, expected)
+        XCTAssertEqual(try storedImage(set.id), Data([1, 2, 3]))
+        XCTAssertNil(try storedImage(combo.id))
+        let restored = try XCTUnwrap(stored.first { $0.id == removedBundle.id })
+        XCTAssertEqual(restored.eventId, removed.id)
+        XCTAssertEqual(restored.deletedAt, t(9))
+        XCTAssertTrue(restored.deletedWithEvent)
+        XCTAssertEqual(try XCTUnwrap(event(alive.id)).storedBundles().map(\.id), [combo.id, set.id])
+    }
+
+    /// 套餐是場次設定：合併時跟著擁有者（採用的一邊整份寫入，含照片）；交易兩個方向都取聯集
+    func testMergeImportBundlesFollowOwner() throws {
+        let ownerDevice = UUID()
+        // 幫手這台：場次屬於擁有者
+        let e = makeEvent(context, title: "南港")
+        e.ownership = Ownership(deviceId: ownerDevice, deviceName: "老闆", since: t0)
+        let p = makeProduct(context, category: makeCategory(context, event: e))
+        let original = BundleModel.fixedMock(name: "原本的套餐")
+        e.insertBundles([original])
+        saveImage([1], for: original.id)
+        let helperSale = makeTransaction(context, event: e, product: p)
+        try context.save()
+
+        // 擁有者的檔：改了套餐名稱與照片、新增一個套餐，另有一筆擁有者的交易
+        var fromOwnerFile = fromOwner(try export(context, .event(e.id)), device: ownerDevice)
+        fromOwnerFile.transactions = [transactionModel(eventId: e.id, productId: p.id, categoryId: p.categoryId)]
+        fromOwnerFile.inventoryChanges = []
+        let i = fromOwnerFile.bundles.firstIndex { $0.id == original.id }!
+        fromOwnerFile.bundles[i].name = "擁有者改名"
+        fromOwnerFile.bundles[i].imageData = Data([2])
+        let added = BundleModel.fixedMock(name: "擁有者新增")
+        fromOwnerFile.bundles.append(bundleRecord(added, eventId: e.id, image: [3]))
+        let ownerSaleId = fromOwnerFile.transactions[0].id
+
+        let report = try merge(fromOwnerFile, eventId: e.id)
+
+        let stored = try XCTUnwrap(event(e.id)).storedBundles(includeDeleted: true)
+        XCTAssertEqual(Set(stored.map(\.name)), ["擁有者改名", "擁有者新增"], "採用擁有者的套餐")
+        XCTAssertEqual(try storedImage(original.id), Data([2]))
+        XCTAssertEqual(try storedImage(added.id), Data([3]))
+        XCTAssertEqual(report.newTransactionCount, 1)
+        XCTAssertEqual(Set(try fetch(CDTransactionEntity.self).map(\.id)), [helperSale.id, ownerSaleId], "交易取聯集")
+
+        // 反過來：擁有者這台收到幫手的檔，幫手改的套餐不採用，交易照樣併入
+        e.ownership = Ownership(deviceId: DeviceIdentity.current, deviceName: "我", since: t0)
+        try context.save()
+        let before = try XCTUnwrap(event(e.id)).storedBundles(includeDeleted: true)
+        var fromHelperFile = try export(context, .event(e.id))
+        fromHelperFile.manifest.deviceId = UUID()
+        fromHelperFile.bundles = [bundleRecord(BundleModel.fixedMock(name: "幫手亂加"), eventId: e.id, image: [9])]
+        let helperSale2 = transactionModel(eventId: e.id, productId: p.id, categoryId: p.categoryId)
+        fromHelperFile.transactions.append(helperSale2)
+
+        let back = try merge(fromHelperFile, eventId: e.id)
+
+        XCTAssertEqual(try XCTUnwrap(event(e.id)).storedBundles(includeDeleted: true), before, "套餐維持擁有者這台的")
+        XCTAssertEqual(back.newTransactionCount, 1)
+        XCTAssertTrue(try fetch(CDTransactionEntity.self).contains { $0.id == helperSale2.id })
+        XCTAssertFalse(context.hasChanges)
     }
 
     func testMergeRecomputesStockAndReportsOversold() throws {
@@ -625,10 +715,11 @@ final class BackupImporterTests: XCTestCase {
         let incoming = BackupSnapshot(
             manifest: BackupManifest(scope: .event(nangangId)),
             events: [EventRecord(id: nangangId, title: "南港改", currency: "TWD",
-                                 dateType: "single", startDate: t0, createdAt: t0, bundles: [newBundle])],
+                                 dateType: "single", startDate: t0, createdAt: t0)],
             categories: [CategoryRecord(id: categoryId, name: "飲料", eventId: nangangId)],
             products: [ProductRecord(id: productId, name: "茶", categoryId: categoryId,
                                      eventId: nangangId, price: 50, stock: 99, createdAt: t0)],
+            bundles: [bundleRecord(newBundle, eventId: nangangId, image: [2])],
             transactions: [sale],
             inventoryChanges: [
                 InventoryChangeModel(productId: productId, change: 5, reason: .purchase, timestamp: t0,
@@ -636,8 +727,7 @@ final class BackupImporterTests: XCTestCase {
                 InventoryChangeModel(productId: productId, change: -2, reason: .salesOut, transactionId: sale.id,
                                      timestamp: t(5), eventId: nangangId),
             ],
-            qrCodes: [helperQR],
-            bundleImages: [newBundle.id: Data([2])])
+            qrCodes: [helperQR])
         XCTAssertEqual(BackupImporter.localOnlyTransactionCount(eventId: nangangId, comparedWith: incoming,
                                                                 context: context), 1)
 
@@ -822,11 +912,11 @@ final class BackupImporterTests: XCTestCase {
         let newBundle = BundleModel.fixedMock(name: "新套餐")
         var broken = try export(context)
         broken.events.append(EventRecord(id: UUID(), title: "壞", currency: "TWD",
-                                         dateType: "single", startDate: t0, createdAt: t0, bundles: [newBundle]))
+                                         dateType: "single", startDate: t0, createdAt: t0))
         let brokenEventId = broken.events.last!.id
+        broken.bundles.append(bundleRecord(newBundle, eventId: brokenEventId, image: [2]))
         broken.products.append(ProductRecord(id: UUID(), name: "孤兒", categoryId: UUID(),
                                              eventId: brokenEventId, price: 1, createdAt: t0))
-        broken.bundleImages = [newBundle.id: Data([2])]
         broken.manifest.scope = .event(brokenEventId)
 
         let noNotification = expectation(forNotification: .localDataDidChange, object: nil)

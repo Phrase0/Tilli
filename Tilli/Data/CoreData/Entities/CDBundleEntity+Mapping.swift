@@ -5,7 +5,7 @@
 //  CDBundleEntity ↔ BundleModel（唯一一份對應）。
 //  `mode` 拆成 `kind`（字串）＋`requiredCount`（chooseAny 的 N，fixed 存 0）；`productIds` 存 JSON（fixed 可重複）。
 //  `update(from:)` 不寫 id、eventId、createdAt、刪除狀態；`imageData` 照 model 寫（nil 就清掉），
-//  但已軟刪除的套餐不寫照片（刪除時已清掉，不可被舊快照帶回）。呼叫端一律傳從 entity 讀出的 model（帶著 imageData）。
+//  但已軟刪除的套餐不寫照片（刪除時已清掉，不可被舊快照帶回）。呼叫端傳的 model 要帶著要保留的照片（從 entity 讀出的，或備份匯入補好的）。
 //  `BundleModel` 沒有 eventId，建立時由 `make(from:eventId:in:)` 寫入。
 //
 
@@ -35,25 +35,18 @@ extension CDBundleEntity {
 
     /// 無法辨識的 `kind` 記錄後當 fixed（只有寫入端出錯才會發生）
     private var mode: BundleMode {
-        switch BundleKind(rawValue: kind) {
-        case .chooseAny:
-            return .chooseAny(count: Int(requiredCount))
-        case .fixed:
-            return .fixed
-        case nil:
+        guard let known = BundleKind(rawValue: kind) else {
             logger.error("unknown bundle kind: \(self.kind, privacy: .public)")
             return .fixed
         }
+        return BundleMode(kind: known, requiredCount: Int(requiredCount))
     }
 
     func update(from model: BundleModel) {
         name = model.name
         price = NSDecimalNumber(decimal: model.price)
         kind = model.kind.rawValue
-        switch model.mode {
-        case .fixed: requiredCount = 0
-        case .chooseAny(let count): requiredCount = Int16(clamping: count)
-        }
+        requiredCount = Int16(clamping: model.mode.storedRequiredCount)
         if let data = JSONFieldCodec.encode(model.productIds, field: "bundle.productIdsData") {
             productIdsData = data
         }

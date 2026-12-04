@@ -312,8 +312,9 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertEqual(makeViewModel(Data("not a backup".utf8)).step, .failed(.unreadable))
 
         var newer = try export()
-        newer.manifest.formatVersion = 2
-        XCTAssertEqual(makeViewModel(try BackupCodec.encode(newer)).step, .failed(.newerFormat(2)))
+        newer.manifest.formatVersion = BackupCodec.currentFormatVersion + 1
+        XCTAssertEqual(makeViewModel(try BackupCodec.encode(newer)).step,
+                       .failed(.newerFormat(BackupCodec.currentFormatVersion + 1)))
     }
 
     /// 還沒設定收銀裝置名稱：跳出填寫，沒填不能匯入

@@ -28,7 +28,7 @@ sequenceDiagram
     ExportEventView->>ExportEventViewModel: makeFile()
     Note over ExportEventViewModel: 還沒設定收銀裝置名稱 → 先填（沒填不能匯出）
     ExportEventViewModel->>BackupExporter: snapshot(scope: .event(id), qrCodeIds)
-    BackupExporter->>DB: 讀場次、類別、商品、全部流水帳、勾選的收款碼（帶擁有者、這台的裝置 ID）
+    BackupExporter->>DB: 讀場次、類別、商品、套餐（照片在 record 內）、全部流水帳、勾選的收款碼（帶擁有者、這台的裝置 ID）
     ExportEventViewModel->>BackupCodec: 背景 encode → 暫存檔 Tilli-<場次>-yyyyMMdd_HHmmss.tilli
     ExportEventView-->>A: 分享面板（AirDrop、存到檔案…）
     A->>ExportEventView: 分享完成
@@ -40,13 +40,13 @@ sequenceDiagram
     TilliApp->>OpenedFileViewModel: onOpenURL → open(url)：背景 security-scoped 讀檔（顯示忙碌中）
     OpenedFileViewModel->>BackupCodec: 背景 decode → ImportFileRequest（快照或錯誤）
     TilliApp->>ImportFlowView: 開啟匯入視窗
-    ImportFlowView->>ImportFlowViewModel: init(decoded)（壞檔／格式太新 → 顯示錯誤，不寫入）
+    ImportFlowView->>ImportFlowViewModel: init(decoded)（壞檔、舊格式或格式太新 → 顯示錯誤，不寫入）
     Note over ImportFlowView: 還沒設定收銀裝置名稱 → 先填（沒填不能匯入）
     B->>ImportFlowView: 選「合併」（只有單一場次檔有這個選項）
     ImportFlowViewModel->>BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；只寫本機）
     ImportFlowViewModel->>BackupImporter: mergeEvent(snapshot, eventId)
     BackupImporter->>BackupMerger: adoptsIncoming(這台的擁有者, 檔案的擁有者, 匯出那台)
-    BackupImporter->>DB: 採用檔案 → 寫場次設定（擁有者不變，保留這台排過的順序）；否則只補缺的；流水帳取聯集；收款碼照 §9.3b；重算庫存；一次存檔（失敗 rollback）
+    BackupImporter->>DB: 採用檔案 → 寫場次設定（套餐整份換成檔案的；擁有者不變，保留這台排過的順序）；否則只補缺的；流水帳取聯集；收款碼照 §9.3b；重算庫存；一次存檔（失敗 rollback）
     BackupImporter->>SharedEventRegistry: markShared
     BackupImporter-->>ImportFlowViewModel: MergeReport（新增筆數、超賣、價格不同、場次已刪除提示）
     Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼、個人資料重新載入

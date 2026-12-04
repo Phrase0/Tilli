@@ -18,5 +18,5 @@ enum EventJSONRecords {
 
 extension CDEventEntity {
     /// 場次的折扣
-    var activeDiscounts: [DiscountModel] { EventJSONRecords.decode(DiscountModel.self, from: discountsData, field: "event.discountsData") }
+    var discounts: [DiscountModel] { EventJSONRecords.decode(DiscountModel.self, from: discountsData, field: "event.discountsData") }
 }

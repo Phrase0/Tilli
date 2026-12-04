@@ -11,7 +11,10 @@
 //    收款碼只新增或更新、不刪；庫存走 StockRecalculator
 //  管理權固定：檔案裡沒有擁有者資料的視為匯出那台擁有；這台已有的場次與收款碼，擁有者不會被檔案改掉。
 //  三者都是「全部寫進 context → 一次 save()」；任何錯誤 rollback 並 throw `BackupError.writeFailed`。
-//  套餐跟著場次的設定整份寫入（照片 `bundleImages` 寫進 `imageData`）；UserDefaults 的紀錄、`localDataDidChange` 都在存檔成功後才處理。
+//  套餐是場次設定：寫入場次時，這個場次的套餐整份換成檔案裡的 `BundleRecord`（照片在 record 內）。
+//  Record → Model 走 Record 的 `toModel()`，Model → Entity 走 `+Mapping` 的 `update(from:)`；
+//  只有匯入會寫的欄位（id、createdAt、刪除狀態、永久刪除時間、擁有者）在 `Writer` 各 upsert 明確寫入。
+//  UserDefaults 的紀錄、`localDataDidChange` 都在存檔成功後才處理。
 //  呼叫前 context 不應有未存的變更（失敗時會一起被 rollback，成功時會一起存檔）。
 //
 
@@ -58,11 +61,7 @@ enum BackupImporter {
         let check = restoreCheck(s, defaults: defaults)
         guard check == .allowed else { throw BackupError.restoreNotAllowed(check) }
         try commit(context) {
-            for name in allEntityNames {
-                let request = NSFetchRequest<NSManagedObject>(entityName: name)
-                request.includesPropertyValues = false
-                for object in try context.fetch(request) { context.delete(object) }
-            }
+            try deleteAllEntities(in: context)
             let writer = try Writer(context: context, loadExisting: false, fileDeviceId: s.manifest.deviceId)
             try writer.write(s)
             if let profile = s.profile {
@@ -202,23 +201,28 @@ enum BackupImporter {
 
     // MARK: - 共用
 
-    private static let allEntityNames = [
-        "CDEventEntity", "CDCategoryEntity", "CDProductEntity", "CDBundleEntity", "CDTransactionEntity",
-        "CDTransactionVoidEntity", "CDInventoryChangeEntity", "CDQRCodeEntity", "CDUserProfileEntity",
-    ]
+    /// 資料模型裡的每個 entity 全部刪掉（不存檔）。entity 之間沒有 CoreData 關聯，刪除順序不影響結果
+    private struct MissingModel: Error {}
+    private static func deleteAllEntities(in context: NSManagedObjectContext) throws {
+        guard let model = context.persistentStoreCoordinator?.managedObjectModel else { throw MissingModel() }
+        for name in model.entities.compactMap(\.name) {
+            let request = NSFetchRequest<NSManagedObject>(entityName: name)
+            request.includesPropertyValues = false
+            for object in try context.fetch(request) { context.delete(object) }
+        }
+    }
 
-    /// 檔案裡這個場次與它的類別、商品、套餐照片、流水帳（收款碼、個人資料另外處理）
+    /// 檔案裡這個場次與它的類別、商品、套餐、流水帳（收款碼、個人資料另外處理）
     private static func scopedSnapshot(_ s: BackupSnapshot, eventId: UUID, record: EventRecord) -> BackupSnapshot {
-        let bundleIds = Set(record.bundles.map(\.id))
-        return BackupSnapshot(
+        BackupSnapshot(
             manifest: s.manifest,
             events: [record],
             categories: s.categories.filter { $0.eventId == eventId },
             products: s.products.filter { $0.eventId == eventId },
+            bundles: s.bundles.filter { $0.eventId == eventId },
             transactions: s.transactions.filter { $0.eventId == eventId },
             voids: s.voids.filter { $0.eventId == eventId },
-            inventoryChanges: s.inventoryChanges.filter { $0.eventId == eventId },
-            bundleImages: s.bundleImages.filter { bundleIds.contains($0.key) })
+            inventoryChanges: s.inventoryChanges.filter { $0.eventId == eventId })
     }
 
     /// 執行寫入並存檔一次；任何錯誤都 rollback（context 回到呼叫前），
@@ -258,7 +262,7 @@ enum BackupImporter {
 
 /// 依 id 寫入快照：場次（連同它的套餐）、類別、商品、收款碼照快照寫入每個欄位（含擁有者、刪除狀態、圖片）；
 /// 流水帳（交易、作廢紀錄、庫存異動）只新增還沒有的 id。
-/// 關聯（類別→場次、商品→類別、交易與異動→場次）依快照的 id 接上；必填的關聯找不到時留空，存檔驗證會失敗。
+/// 參照（類別、套餐、庫存異動→場次，商品→類別）指到不存在的資料時整份不寫（`MissingReference`）。
 private final class Writer {
     let context: NSManagedObjectContext
     /// 匯出那台的裝置 ID：檔案裡沒有擁有者資料的視為它擁有
@@ -298,9 +302,13 @@ private final class Writer {
     /// 寫入快照除了個人資料以外的全部內容。
     /// `settingsOnlyIfMissing`：場次（含套餐）、類別、商品只補這台沒有的，已有的不動（合併時採用這台的設定）
     func write(_ s: BackupSnapshot, settingsOnlyIfMissing: Bool = false) throws {
+        let bundlesByEvent = Dictionary(grouping: s.bundles, by: \.eventId)
         for record in s.events where !(settingsOnlyIfMissing && events[record.id] != nil) {
-            try upsert(record)
-            try replaceBundles(of: record, images: s.bundleImages)
+            upsert(record)
+            try replaceBundles(eventId: record.id, with: bundlesByEvent[record.id] ?? [])
+        }
+        for record in s.bundles where events[record.eventId] == nil {
+            throw MissingReference(entity: "bundle", id: record.id)
         }
         for record in s.categories where !(settingsOnlyIfMissing && categories[record.id] != nil) { try upsert(record) }
         for record in s.products where !(settingsOnlyIfMissing && products[record.id] != nil) { try upsert(record) }
@@ -332,42 +340,34 @@ private final class Writer {
         }
     }
 
-    private func upsert(_ r: EventRecord) throws {
-        let model = EventModel(id: r.id, title: r.title, startDate: r.startDate, endDate: r.endDate,
-                               dateType: EventDateType(rawValue: r.dateType) ?? .single,
-                               createdAt: r.createdAt ?? r.startDate, currency: r.currency,
-                               discounts: r.discounts)
+    private func upsert(_ r: EventRecord) {
+        let model = r.toModel()
         let e = events[r.id] ?? CDEventEntity(context: context)
         e.update(from: model)
         e.id = model.id
         e.createdAt = model.createdAt
-        e.discountsData = try JSONEncoder().encode(r.discounts)
-        e.deletedAt = r.deletedAt
+        e.deletedAt = model.deletedAt
         e.purgedAt = r.purgedAt
-        e.ownership = filled(r.owner)
+        e.ownership = filled(model.ownership)
         events[r.id] = e
     }
 
-    /// 場次的套餐整份換成檔案裡的：檔案沒有的刪掉；照片用檔案的，檔案沒帶照片時保留這台原本的。
-    /// 場次已刪除時套餐標成跟著場次一起刪除（`deletedWithEvent`）
-    private func replaceBundles(of r: EventRecord, images: [UUID: Data]) throws {
-        let existing = Dictionary(try bundleEntities(eventId: r.id).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let incomingIds = Set(r.bundles.map(\.id))
+    /// 場次的套餐整份換成檔案裡的：檔案沒有的刪掉；照片用檔案的，檔案沒帶照片時保留這台原本的
+    private func replaceBundles(eventId: UUID, with records: [BundleRecord]) throws {
+        let existing = Dictionary(try bundleEntities(eventId: eventId).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let incomingIds = Set(records.map(\.id))
         for (id, entity) in existing where !incomingIds.contains(id) { context.delete(entity) }
-        for bundle in r.bundles {
-            var model = bundle
-            model.imageData = images[bundle.id] ?? existing[bundle.id]?.imageData
-            let entity: CDBundleEntity
-            if let found = existing[bundle.id] {
-                entity = found
-                entity.deletedAt = nil
-                entity.createdAt = model.createdAt
-                entity.update(from: model)
-            } else {
-                entity = CDBundleEntity.make(from: model, eventId: r.id, in: context)
-            }
-            entity.deletedAt = r.deletedAt
-            entity.deletedWithEvent = r.deletedAt != nil
+        for r in records {
+            var model = r.toModel()
+            if model.imageData == nil { model.imageData = existing[r.id]?.imageData }
+            let b = existing[r.id] ?? CDBundleEntity(context: context)
+            b.deletedAt = nil  // `update(from:)` 不寫已刪除套餐的照片，先清掉再寫
+            b.update(from: model)
+            b.id = r.id
+            b.eventId = r.eventId
+            b.createdAt = model.createdAt
+            b.deletedAt = r.deletedAt
+            b.deletedWithEvent = r.deletedWithEvent
         }
     }
 
@@ -385,8 +385,7 @@ private final class Writer {
     private func upsert(_ r: CategoryRecord) throws {
         guard let eventId = r.eventId, events[eventId] != nil else { throw MissingReference(entity: "category", id: r.id) }
         let c = categories[r.id] ?? CDCategoryEntity(context: context)
-        c.update(from: CategoryModel(id: r.id, name: r.name, isDisabled: r.isDisabled,
-                                     sortOrder: r.sortOrder, eventId: r.eventId))
+        c.update(from: r.toModel())
         c.id = r.id
         c.deletedAt = r.deletedAt
         c.deletedWithEvent = r.deletedWithEvent
@@ -395,12 +394,11 @@ private final class Writer {
 
     private func upsert(_ r: ProductRecord) throws {
         guard categories[r.categoryId] != nil else { throw MissingReference(entity: "product", id: r.id) }
+        let model = r.toModel()
         let p = products[r.id] ?? CDProductEntity(context: context)
-        p.update(from: ProductModel(id: r.id, eventId: r.eventId, name: r.name, price: r.price, stock: r.stock,
-                                    categoryId: r.categoryId, imageData: r.imageData, isDisabled: r.isDisabled,
-                                    sortOrder: r.sortOrder))
+        p.update(from: model)
         p.id = r.id
-        p.createdAt = r.createdAt ?? Date(timeIntervalSince1970: 0)
+        p.createdAt = model.createdAt
         p.deletedAt = r.deletedAt
         p.deletedWithEvent = r.deletedWithEvent
         products[r.id] = p

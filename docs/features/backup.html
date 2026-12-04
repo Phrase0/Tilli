@@ -142,7 +142,7 @@ ol.steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 <div class="wrap">
   <h1>Tilli 備份功能導覽</h1>
   <p class="lede">第 2 批的備份與還原：整個 App 的備份、單一場次的匯出與合併、iCloud 自動備份，以及擁有者制。這頁依程式碼整理每個檔案做什麼，下方有三個可以操作的模擬。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-04（依 refactor/FolderStructure 分支的程式碼；套餐照片改存資料庫）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-04（依 refactor/FolderStructure 分支的程式碼；備份格式版本 2：套餐改成頂層 <code>bundles</code>，照片在 record 內）</p>
 
   <nav class="toc" aria-label="目錄">
     <a href="#overview">全貌</a><a href="#layers">分層</a><a href="#files">檔案地圖</a><a href="#flows">流程</a><a href="#demo-merge">Demo：攤主與幫手</a><a href="#demo-auto">Demo：自動備份</a><a href="#demo-restore">Demo：整包還原</a><a href="#tests">測試</a>
@@ -328,16 +328,19 @@ const FILES = [
     "大檔不在主執行緒解碼，避免冷啟動被系統關掉"] },
   { f: "BackupExporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
     "CoreData → <code>BackupSnapshot</code>",
-    "<code>.full</code>：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、個人資料、套餐照片；manifest 帶帳號代碼",
-    "套餐從 <code>CDBundleEntity</code> 讀，跟著場次寫進 <code>EventRecord.bundles</code>（未刪除的，加上跟著場次一起刪除的；單獨刪除的不帶），照片取 <code>imageData</code> 放 <code>bundleImages</code>",
-    "<code>.event(id)</code>：該場次與類別、商品、全部流水帳，加上勾選的收款碼",
+    "<code>.full</code>：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、個人資料；manifest 帶帳號代碼",
+    "套餐從 <code>CDBundleEntity</code> 讀成頂層 <code>bundles</code>（<code>BundleRecord</code>，照片在 record 的 <code>imageData</code>）：未刪除的，加上跟著場次一起刪除的；單獨刪除的不帶",
+    "<code>.event(id)</code>：該場次與類別、商品、套餐、全部流水帳，加上勾選的收款碼",
+    "Entity → Model 走 <code>+Mapping</code> 的 <code>toModel()</code>，Model → Record 走 Record 的 init；不自己逐欄位對應",
     "manifest 帶這台裝置 ID；這台擁有的寫上目前的收銀裝置名稱"] },
   { f: "BackupImporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
     "<code>overwrite</code>：整包覆蓋（先過 <code>RestoreCheck</code>），清空後寫入，<code>DeviceIdentity.adopt</code> 換成備份那台",
     "<code>overwriteEvent</code>：只取代同 id 的場次與底下資料，這台已有的擁有者不變",
     "<code>mergeEvent</code>：流水帳聯集；設定看 <code>adoptsIncoming</code>；回傳 <code>MergeReport</code>",
-    "內部的 <code>Writer</code>：設定依 id 寫入，流水帳只新增還沒有的 id；類別、庫存異動的 <code>eventId</code> 或商品的 <code>categoryId</code> 指到不存在的場次／類別就整份不寫（CoreData 沒有關聯，參照由這裡把關）",
-    "寫入場次時套餐整份換成檔案裡的（<code>CDBundleEntity</code>，照片寫進 <code>imageData</code>；檔案沒帶照片時保留這台原本的）；場次已刪除時套餐標成跟著場次刪除",
+    "內部的 <code>Writer</code>：設定依 id 寫入，流水帳只新增還沒有的 id；類別、套餐、庫存異動的 <code>eventId</code> 或商品的 <code>categoryId</code> 指到不存在的場次／類別就整份不寫（CoreData 沒有關聯，參照由這裡把關）",
+    "Record → Model 走 <code>toModel()</code>，Model → Entity 走 <code>update(from:)</code>；只有匯入會寫的欄位（id、建立時間、刪除狀態、永久刪除時間、擁有者）在 <code>Writer</code> 明確寫入",
+    "整個 App 覆蓋先清空資料模型裡的每個 entity（從 <code>managedObjectModel</code> 取，不寫死清單）",
+    "寫入場次時這個場次的套餐整份換成檔案裡的 <code>BundleRecord</code>（照片寫進 <code>imageData</code>；檔案沒帶照片時保留這台原本的；刪除狀態照 record）",
     "全部寫完一次 <code>save()</code>（套餐與照片在同一次存檔），失敗就 rollback；之後重算庫存、發 <code>localDataDidChange</code>"] },
   { f: "BackupStore.swift", p: "Tilli/Data/Backup/", l: "data", d: [
     "App 自己寫的備份放在哪：iCloud 容器 <code>Documents/</code> 或本機 <code>Documents/</code>",
@@ -355,11 +358,12 @@ const FILES = [
     "記下時間、檔名、雜湊，發 <code>autoBackupDidFinish</code>；失敗只略過"] },
   { f: "BackupSnapshot.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
     "<code>.tilli</code> 的內容：<code>BackupManifest</code>（格式版本、App 版本、建立時間、裝置名稱、範圍、裝置 ID、帳號代碼）",
-    "各 entity 的 Record：場次（含套餐、折扣、擁有者）、類別、商品、交易、作廢、庫存異動、收款碼、個人資料、套餐照片",
+    "各 entity 的 Record：場次（含折扣、擁有者）、類別、商品、套餐（<code>BundleRecord</code>，欄位同 <code>CDBundleEntity</code>，照片以 base64 放在 record 內）、交易、作廢、庫存異動、收款碼、個人資料",
+    "Record ↔ Domain Model 只在這裡轉（<code>init(_ model:…)</code>／<code>toModel()</code>）",
     "只有 id 必填，缺的欄位用預設值，多的欄位略過（向前向後相容）"] },
   { f: "BackupCodec.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
     "單一 JSON、ISO 8601 含毫秒、<code>sortedKeys</code>",
-    "格式版本比 App 新 → <code>.newerFormat</code>；讀不懂 → <code>.unreadable</code>",
+    "格式版本 2：比 App 新 → <code>.newerFormat</code>；比 App 舊（版本 1，套餐放在場次裡、照片另放 <code>bundleImages</code>）或讀不懂 → <code>.unreadable</code>（「檔案無法讀取」，不寫入任何資料）",
     "定義 <code>BackupError</code>（含 <code>eventNotInFile</code>、<code>restoreNotAllowed</code>）"] },
   { f: "BackupMerger.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
     "<code>adoptsIncoming</code>：合併時要不要採用檔案的設定。這台沒有 → 採用；這台是擁有者 → 不採用；否則要檔案就是擁有者匯出的才採用",
@@ -390,9 +394,9 @@ const FILES = [
     "只存 UserDefaults，不進備份；擁有者改單價、套餐、折扣後提醒重新匯出"] },
 ];
 const TESTS = [
-  ["ImportFlowViewModelTests", 22], ["BackupImporterTests", 24], ["HelperRoundTripTests", 14], ["BackupStoreTests", 13],
-  ["BackupViewModelTests", 13], ["OwnershipTests", 13], ["AutoBackupTests", 11], ["BackupCodecTests", 11],
-  ["BackupMergerTests", 11], ["BackupExporterTests", 7], ["ExportEventViewModelTests", 6], ["PageRefreshAfterImportTests", 3],
+  ["ImportFlowViewModelTests", 22], ["BackupImporterTests", 26], ["HelperRoundTripTests", 14], ["BackupStoreTests", 13],
+  ["BackupViewModelTests", 13], ["OwnershipTests", 13], ["BackupCodecTests", 13], ["AutoBackupTests", 12],
+  ["BackupMergerTests", 11], ["BackupExporterTests", 8], ["PageRefreshAfterImportTests", 7], ["ExportEventViewModelTests", 6],
   ["SharedEventRegistryTests", 2],
 ];
 

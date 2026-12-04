@@ -18,7 +18,8 @@ enum BackupError: Error, Equatable {
 }
 
 enum BackupCodec {
-    static let currentFormatVersion = 1
+    /// 只讀得懂這一版：比較新的 → `.newerFormat`；比較舊的不支援（App 尚未上架，不做格式轉換）→ `.unreadable`
+    static let currentFormatVersion = 2
     static let fileExtension = "tilli"
 
     static func encode(_ snapshot: BackupSnapshot) throws -> Data {
@@ -31,7 +32,7 @@ enum BackupCodec {
         return try encoder.encode(snapshot)
     }
 
-    /// 格式版本比 App 新 → `.newerFormat`；其他讀不懂的內容 → `.unreadable`。
+    /// 格式版本比 App 新 → `.newerFormat`；比 App 舊或其他讀不懂的內容 → `.unreadable`。
     /// 先整份解碼（只解析一次 JSON）；失敗時再只讀版本號分辨是哪一種。
     static func decode(_ data: Data) throws -> BackupSnapshot {
         let decoder = JSONDecoder()
@@ -44,9 +45,9 @@ enum BackupCodec {
             return date
         }
         if let snapshot = try? decoder.decode(BackupSnapshot.self, from: data) {
-            if snapshot.manifest.formatVersion > currentFormatVersion {
-                throw BackupError.newerFormat(snapshot.manifest.formatVersion)
-            }
+            let version = snapshot.manifest.formatVersion
+            if version > currentFormatVersion { throw BackupError.newerFormat(version) }
+            guard version == currentFormatVersion else { throw BackupError.unreadable }
             return snapshot
         }
         if let header = try? decoder.decode(Header.self, from: data),

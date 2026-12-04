@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  組合與套餐，存於 `CDBundleEntity`（依 `eventId` 屬於場次；對應見 `CDBundleEntity+Mapping.swift`）。
-//  Codable 只用於備份檔的 `EventRecord.bundles`：`imageData`（備份另放 `bundleImages`）、`deletedAt` 不寫進 JSON。
+//  不直接寫進 JSON：備份檔用 `BundleRecord`（`BackupSnapshot.swift`）。
 //
 
 import Foundation
@@ -14,12 +14,28 @@ enum BundleKind: String, Codable, Hashable {
     case chooseAny
 }
 
-enum BundleMode: Codable, Hashable {
+enum BundleMode: Hashable {
     case fixed                      // 套餐：成員全拿
     case chooseAny(count: Int)      // 組合：從候選中任選 count 個
+
+    /// 由種類與 N 組回 mode（`CDBundleEntity`、`BundleRecord` 共用）；fixed 不看 `requiredCount`
+    init(kind: BundleKind, requiredCount: Int) {
+        switch kind {
+        case .fixed: self = .fixed
+        case .chooseAny: self = .chooseAny(count: requiredCount)
+        }
+    }
+
+    /// 存檔用的 N：chooseAny 的 N，fixed 存 0
+    var storedRequiredCount: Int {
+        switch self {
+        case .fixed: return 0
+        case .chooseAny(let count): return count
+        }
+    }
 }
 
-struct BundleModel: Identifiable, Codable, Hashable {
+struct BundleModel: Identifiable, Hashable {
     var id: UUID = UUID()
     var name: String
     var price: Decimal              // 套餐價／組合價
@@ -31,9 +47,9 @@ struct BundleModel: Identifiable, Codable, Hashable {
     var sortOrder: Int = 0
     /// 照片最後一次更換的時間
     var imageUpdatedAt: Date?
-    /// 套餐照片（`CDBundleEntity.imageData`）。不寫進 JSON
+    /// 套餐照片（`CDBundleEntity.imageData`）
     var imageData: Data? = nil
-    /// 軟刪除時間，nil = 未刪除（`CDBundleEntity.deletedAt`，只由 `BundleRepository.softDelete` 寫）。不寫進 JSON
+    /// 軟刪除時間，nil = 未刪除（`CDBundleEntity.deletedAt`，只由 `BundleRepository.softDelete` 與備份匯入寫）
     var deletedAt: Date? = nil
 
     /// 由 mode 推導，不另外存
@@ -50,28 +66,6 @@ struct BundleModel: Identifiable, Codable, Hashable {
         case .fixed: return productIds.count
         case .chooseAny(let count): return count
         }
-    }
-}
-
-extension BundleModel {
-    private enum CodingKeys: String, CodingKey {
-        case id, name, price, mode, productIds, isDisabled, createdAt, sortOrder, imageUpdatedAt
-    }
-
-    /// 合成的 Decodable 不套用屬性預設值，缺 key 會整份解不出來，所以手寫。
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try c.decode(UUID.self, forKey: .id)
-        name = try c.decode(String.self, forKey: .name)
-        price = try c.decode(Decimal.self, forKey: .price)
-        mode = try c.decode(BundleMode.self, forKey: .mode)
-        productIds = try c.decode([UUID].self, forKey: .productIds)
-        isDisabled = try c.decodeIfPresent(Bool.self, forKey: .isDisabled) ?? false
-        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
-        sortOrder = try c.decodeIfPresent(Int.self, forKey: .sortOrder) ?? 0
-        imageUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .imageUpdatedAt)
-        imageData = nil
-        deletedAt = nil
     }
 }
 
