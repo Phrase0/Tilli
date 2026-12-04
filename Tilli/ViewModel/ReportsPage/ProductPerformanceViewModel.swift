@@ -78,6 +78,15 @@ final class ProductPerformanceViewModel: ObservableObject {
         SharePercentage.split(rankedProducts.map { rankingMetric == .amount ? $0.net : Decimal($0.quantity) })
     }
 
+    /// 排行長條的長度：這一列的值（依 `rankingMetric`）除以所有商品中最大的值（最大值至少當 1）
+    func barFraction(for row: ProductRow) -> Double {
+        let value: (ProductRow) -> Double = { [rankingMetric] row in
+            rankingMetric == .amount ? MoneyHelper.toChartDouble(row.net) : Double(row.quantity)
+        }
+        let maxValue = max((report?.products ?? []).map(value).max() ?? 1, 1)
+        return value(row) / maxValue
+    }
+
     // MARK: - 套餐／組合
 
     /// 有賣出的套餐與組合（沒賣出的在「本期未售出」）

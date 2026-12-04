@@ -102,7 +102,8 @@ final class EventsViewModelLoadTests: XCTestCase {
             eventRepository: EventRepository(container: container),
             eventDuplicator: EventDuplicator(container: container),
             transactionDataManager: TransactionRepository(container: container),
-            productRepository: ProductRepository(container: container)
+            productRepository: ProductRepository(container: container),
+            qrCodeRepository: QRCodeRepository(container: container)
         )
         return viewModel
     }

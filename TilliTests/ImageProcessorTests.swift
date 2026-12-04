@@ -74,9 +74,10 @@ final class ImageProcessorTests: XCTestCase {
         let container = TestStore.makeInMemoryContainer()
         let repository = QRCodeRepository(container: container)
         let vm = QRCodeEditViewModel(code: nil)
+        vm.updateDataManagers(qrCodeRepository: repository)
         vm.name = "街口"
         vm.selectedImage = landscapeImage()
-        XCTAssertTrue(vm.save(repository: repository))
+        XCTAssertTrue(vm.save())
         let stored = repository.fetchAllIncludingDeleted().first?.imageData
         XCTAssertEqual(stored, ImageProcessor.processForLocal(landscapeImage(), type: .qrCode))
     }

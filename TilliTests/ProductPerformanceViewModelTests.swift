@@ -131,6 +131,22 @@ final class ProductPerformanceViewModelTests: XCTestCase {
         XCTAssertEqual(vm.rankingPercentages(), [83, 17])
     }
 
+    func testBarFractionIsRelativeToTheTopProductForTheChosenMetric() throws {
+        let vm = try makeViewModel()
+
+        for metric in [ReportMetric.amount, .count] {
+            vm.rankingMetric = metric
+            let rows = vm.rankedProducts
+            let value: (ProductRow) -> Double = { metric == .amount ? MoneyHelper.toChartDouble($0.net) : Double($0.quantity) }
+            let top = try XCTUnwrap(rows.map(value).max())
+            XCTAssertEqual(vm.barFraction(for: rows[0]), 1, "\(metric)")
+            for row in rows {
+                XCTAssertEqual(vm.barFraction(for: row), value(row) / top, accuracy: 0.0001, "\(metric)")
+            }
+        }
+        XCTAssertLessThan(vm.barFraction(for: vm.rankedProducts[1]), 1)
+    }
+
     func testRankingPercentagesAlwaysSumToHundred() throws {
         let vm = try makeViewModel(bundleSold: true)
 

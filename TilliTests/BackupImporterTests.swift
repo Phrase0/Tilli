@@ -566,7 +566,8 @@ final class BackupImporterTests: XCTestCase {
                           inventoryChangeRepository: repositories.3, bundleRepository: BundleRepository(container: container),
                           qrCodeRepository: repositories.4)
         let viewModel = ReportsViewModel(dataSource: dataSource)
-        viewModel.reloadAllData(timeRange: ReportTimeRange(event: dataSource.event, type: .all, now: Date()))
+        viewModel.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: Date())
+        viewModel.reloadAllData()
         let sales = try XCTUnwrap(viewModel.salesAnalyticsViewModel.report ?? { viewModel.selectedTab = .analytics; return viewModel.salesAnalyticsViewModel.report }())
         XCTAssertEqual(sales.count, 2)
         XCTAssertEqual(sales.net, 120)

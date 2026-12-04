@@ -1,6 +1,6 @@
 # 結帳（現金）
 
-收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 `EPaymentView`／`EPaymentViewModel`：進頁面時用 `PaymentQRCodePreference.resolve` 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），`makeRecord` 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 `PaymentQRCodePreference.setLastUsed` 記下這次用的（只寫 UserDefaults，不碰場次資料）。
+收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 `EPaymentView`／`EPaymentViewModel`：進頁面時 `EPaymentViewModel.loadQRCodes` 從 `QRCodeRepository`（`updateDataManagers` 注入）讀收款碼、用 `PaymentQRCodePreference.resolve` 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），`makeRecord` 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 `PaymentQRCodePreference.setLastUsed` 記下這次用的（只寫 UserDefaults，不碰場次資料）。
 交易、銷售扣庫存的異動、商品庫存在**同一次存檔**完成，失敗時全部不留。
 
 ```mermaid
@@ -9,6 +9,7 @@ sequenceDiagram
     participant POSView
     participant POSViewModel
     participant CheckoutSummaryView
+    participant CheckoutSummaryViewModel
     participant CashPaymentView
     participant CashPaymentViewModel
     participant CheckoutRecorder
@@ -20,7 +21,8 @@ sequenceDiagram
     U->>POSView: 按「結帳」
     POSView->>CheckoutSummaryView: 打開結帳視窗（CheckoutFlowView）
     U->>CheckoutSummaryView: 確認內容、（可選）改交易日期、選現金
-    CheckoutSummaryView->>CashPaymentView: 帶著定價快照進付款頁
+    CheckoutSummaryView->>CheckoutSummaryViewModel: checkout（makePaymentSnapshot 把定價拆成寫入列；檢查交易日期，通過才導頁）
+    CheckoutSummaryView->>CashPaymentView: 帶著定價快照（paymentSnapshot）進付款頁
     U->>CashPaymentView: 輸入收款金額、按「完成」
     CashPaymentView->>CashPaymentViewModel: performCheckout
     CashPaymentViewModel->>CheckoutRecorder: stockUpdates（算出結帳後各商品庫存）

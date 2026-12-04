@@ -9,7 +9,7 @@ import SwiftUI
 
 struct DeviceNameEditView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var name = DeviceName.isCustomized() ? DeviceName.current() : ""
+    @StateObject private var viewModel = DeviceNameViewModel(mode: .edit)
 
     var body: some View {
         ZStack {
@@ -21,7 +21,7 @@ struct DeviceNameEditView: View {
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
 
-                TextField(UIDevice.current.model, text: $name)
+                TextField(viewModel.deviceModel, text: $viewModel.name)
                     .font(DesignSystem.Typography.body)
                     .padding(DesignSystem.Spacing.md)
                     .background(DesignSystem.ColorToken.cardSurface)
@@ -40,7 +40,7 @@ struct DeviceNameEditView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("profileEditSave") {
-                    DeviceName.set(name)
+                    viewModel.save()
                     dismiss()
                 }
             }

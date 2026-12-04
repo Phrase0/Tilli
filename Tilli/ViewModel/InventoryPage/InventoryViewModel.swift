@@ -20,9 +20,9 @@ struct InventoryProductItem: Identifiable {
         product.stock
     }
 
-    /// 是否低庫存（< 3，含超賣）
+    /// 是否低庫存（低於 `InventoryRules.lowStockThreshold`，含超賣）
     var isLowStock: Bool {
-        currentStock < 3
+        currentStock < InventoryRules.lowStockThreshold
     }
 
     /// 是否超賣（庫存為負）
@@ -474,9 +474,7 @@ extension InventoryViewModel {
 
     /// 列的副標：套餐 = 成員名稱；組合 = 「任選 N 個：候選名稱」
     func bundleSummary(_ bundle: BundleModel) -> String {
-        let names = bundle.productIds
-            .compactMap { id in dataSource.products.first { $0.id == id }?.name }
-            .joinedAsList()
+        let names = bundle.memberNames(in: dataSource.products)
         switch bundle.mode {
         case .fixed:
             return names

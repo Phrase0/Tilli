@@ -5101,22 +5101,6 @@
         }
       }
     },
-    "myNotifications" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notifications"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通知"
-          }
-        }
-      }
-    },
     "myPageTitle" : {
       "localizations" : {
         "en" : {

@@ -349,6 +349,11 @@ class POSViewModel: ObservableObject {
             .sortedForDisplay()
     }
 
+    /// 套餐卡片的副標：成員名稱（「大福、抹茶、紅豆」）
+    func memberNames(of bundle: BundleModel) -> String {
+        bundle.memberNames(in: products)
+    }
+
     /// 還能再加幾份；不可賣時回傳原因（已扣掉購物車佔用的庫存）
     func availability(of bundle: BundleModel) -> Result<Int, BundleUnavailableReason> {
         BundleAvailability.check(bundle, products: productsById, categories: categories, cart: cart)

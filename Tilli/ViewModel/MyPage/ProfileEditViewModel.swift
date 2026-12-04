@@ -8,7 +8,8 @@
 import SwiftUI
 import Combine
 
-/// 「我的」頁與個人資料編輯頁共用的個人資料 ViewModel（純本機讀寫）
+/// 「我的」頁與個人資料編輯頁共用的 ViewModel（純本機讀寫）：
+/// 「我的」頁建立一份，推入個人資料編輯頁時傳過去
 class ProfileEditViewModel: ObservableObject {
 
     @Published var profile: UserProfileModel?
@@ -17,16 +18,32 @@ class ProfileEditViewModel: ObservableObject {
     @Published var isSaving = false
     @Published var errorMessage: String?
 
-    private let repository: UserRepository
+    private var repository: UserRepository?
+    private let defaults: UserDefaults
 
     /// 匯入寫入後（`localDataDidChange`）重新載入個人資料
     private var localDataObserver: AnyCancellable?
 
-    init(repository: UserRepository = UserRepository()) {
-        self.repository = repository
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.load() }
+    }
+
+    /// 由「我的」頁的 onAppear 注入
+    func updateDataManagers(userRepository: UserRepository) {
+        repository = userRepository
+    }
+
+    /// 「我的」頁顯示的收銀裝置名稱（沒設定時是裝置型號）
+    var deviceName: String {
+        DeviceName.current(defaults: defaults)
+    }
+
+    /// 頭像沒有照片時顯示的名稱縮寫；沒有名稱時為空字串
+    var nameInitials: String {
+        profile?.nameInitials ?? ""
     }
 
     var isNameValid: Bool {
@@ -44,15 +61,23 @@ class ProfileEditViewModel: ObservableObject {
 
     /// 從本機重新載入個人資料，並把名稱填進編輯欄位
     func load() {
+        guard let repository else { return }
         profile = repository.loadProfile()
         name = profile?.name ?? ""
+    }
+
+    /// 回到「我的」頁：丟掉編輯頁沒儲存的頭貼與錯誤訊息，顯示已儲存的資料
+    func reloadSaved() {
+        selectedImage = nil
+        errorMessage = nil
+        load()
     }
 
     /// 儲存個人資料（沒有就建立，有就更新同一筆）
     @discardableResult
     @MainActor
     func saveProfile() -> Bool {
-        guard isNameValid else { return false }
+        guard isNameValid, let repository else { return false }
 
         isSaving = true
         errorMessage = nil

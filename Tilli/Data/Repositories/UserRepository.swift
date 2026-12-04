@@ -9,8 +9,8 @@ import Foundation
 import CoreData
 import os
 
-/// 本機個人資料的讀寫（整個 App 只有一筆）
-class UserRepository {
+/// 本機個人資料的讀寫（整個 App 只有一筆）。由 `TilliApp` 建立一份放進環境，「我的」頁注入 ViewModel
+class UserRepository: ObservableObject {
 
     private let context: NSManagedObjectContext
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "UserRepository")

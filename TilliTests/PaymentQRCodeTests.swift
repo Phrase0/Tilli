@@ -144,7 +144,7 @@ final class PaymentQRCodeTests: XCTestCase {
         mockEvent.id = event.id
         let viewModel = EPaymentViewModel(totalAmount: 100, event: mockEvent,
                                           summaryItems: [SummaryItemModel.mock(quantity: 1)])
-        viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container))
+        viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container), qrCodeRepository: repository)
         XCTAssertTrue(viewModel.performCheckout(
             productRepository: ProductRepository(container: container),
             paymentQRCode: codes[1],
@@ -164,6 +164,7 @@ final class PaymentQRCodeTests: XCTestCase {
 
     func testEditCanSaveRequiresImageAndNonBlankName() {
         let vm = QRCodeEditViewModel(code: nil)
+        vm.updateDataManagers(qrCodeRepository: repository)
         vm.name = "街口"
         XCTAssertFalse(vm.canSave)            // 沒圖片
         vm.selectedImage = image()
@@ -172,15 +173,16 @@ final class PaymentQRCodeTests: XCTestCase {
         XCTAssertFalse(vm.canSave)
         vm.name = "\u{3000}\u{3000}"          // 全形空白
         XCTAssertFalse(vm.canSave)
-        XCTAssertFalse(vm.save(repository: repository))
+        XCTAssertFalse(vm.save())
         XCTAssertTrue(repository.qrCodes.isEmpty)
     }
 
     func testEditSaveAddsNewCode() {
         let vm = QRCodeEditViewModel(code: nil)
+        vm.updateDataManagers(qrCodeRepository: repository)
         vm.name = " 街口 "
         vm.selectedImage = image()
-        XCTAssertTrue(vm.save(repository: repository))
+        XCTAssertTrue(vm.save())
         XCTAssertEqual(repository.qrCodes.map(\.name), ["街口"])
         XCTAssertNotNil(repository.qrCodes.first?.imageData)
     }
@@ -188,9 +190,10 @@ final class PaymentQRCodeTests: XCTestCase {
     func testEditSaveUpdatesExistingCodeWithoutNewImage() throws {
         let existing = try XCTUnwrap(repository.add(name: "A", imageData: Data([1]), now: now))
         let vm = QRCodeEditViewModel(code: existing)
+        vm.updateDataManagers(qrCodeRepository: repository)
         XCTAssertTrue(vm.canSave)             // 沿用原圖
         vm.name = "Line Pay"
-        XCTAssertTrue(vm.save(repository: repository))
+        XCTAssertTrue(vm.save())
         XCTAssertEqual(repository.qrCodes.count, 1)
         XCTAssertEqual(repository.qrCodes.first?.name, "Line Pay")
         XCTAssertEqual(repository.qrCodes.first?.imageData, Data([1]))

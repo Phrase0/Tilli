@@ -34,7 +34,8 @@ final class EventsListSectionTests: XCTestCase {
             eventRepository: EventRepository(container: container),
             eventDuplicator: EventDuplicator(container: container),
             transactionDataManager: TransactionRepository(container: container),
-            productRepository: ProductRepository(container: container)
+            productRepository: ProductRepository(container: container),
+            qrCodeRepository: QRCodeRepository(container: container)
         )
         vm.load()
         return vm

@@ -20,6 +20,22 @@ struct ReportTimeRange: Equatable {
         case recent7        // 最近7天
         case recent30       // 最近30天
         case custom         // 自訂
+
+        /// 選單上顯示的名稱
+        var displayName: String {
+            switch self {
+            // 全部
+            case .all: return String.localized("timeRangeAll")
+            // 今日
+            case .today: return String.localized("timeRangeToday")
+            // 最近7天
+            case .recent7: return String.localized("timeRangeRecent7")
+            // 最近30天
+            case .recent30: return String.localized("timeRangeRecent30")
+            // 自訂
+            case .custom: return String.localized("timeRangeCustom")
+            }
+        }
     }
 
     /// 初始化時設定合理的預設值；`now` 只用來決定自訂範圍結束日的初始值（無限期場次沒有結束日時）
@@ -162,6 +178,35 @@ struct ReportTimeRange: Equatable {
             // yyyy/MM/dd - yyyy/MM/dd
             return String.localized("timeRangeDisplayDateRange \(DateFormatter.standardDate.string(from: actualStart(now: now))) \(DateFormatter.standardDate.string(from: actualEnd(now: now)))")
         }
+    }
+
+    // MARK: - 自訂範圍的可選日期
+
+    /// 自訂開始日的可選範圍：場次開始日到目前選的結束日
+    func allowedStartRange(event: EventModel) -> ClosedRange<Date> {
+        let calendar = Calendar.current
+        let eventStart = calendar.startOfDay(for: event.startDate)
+        let end = calendar.startOfDay(for: customEnd)
+        return eventStart...end
+    }
+
+    /// 自訂結束日的可選範圍：目前選的開始日到上限。
+    /// 上限：無限期場次為開始日起第 90 天與今天取早者；有結束日的場次為場次結束日；其他為今天。
+    func allowedEndRange(event: EventModel, now: Date) -> ClosedRange<Date> {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: customStart)
+        let today = calendar.startOfDay(for: now)
+
+        let upperLimit: Date
+        if event.dateType == .permanent {
+            let maxEnd = calendar.date(byAdding: .day, value: 89, to: start) ?? start
+            upperLimit = min(maxEnd, today)
+        } else if let eventEnd = event.endDate {
+            upperLimit = calendar.startOfDay(for: eventEnd)
+        } else {
+            upperLimit = today
+        }
+        return start...upperLimit
     }
 
     // MARK: - 驗證

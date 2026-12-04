@@ -44,8 +44,9 @@ struct POSView: View {
 - **ViewModel 從它取資料的方式**：在自己的 `load*()` 裡呼叫 `dataSource.reload()` 再複製快照，
   **不要**用 Combine 訂閱 `dataSource` 回推 —— 那會踩到下面「禁止 pattern」表的第一條。
   `event`／`categories`／`products` 一定**一起**更新，這是 A3 的修正重點。
-- **切換篩選條件不要重載**：`ReportsViewModel` 分成 `reloadAllData(timeRange:)`（進頁面用，會查 DB）
-  與 `loadAllData(timeRange:)`（只重算，純記憶體篩選）。timeRange 改變時資料沒變，不該查 DB。
+- **切換篩選條件不要重載**：`ReportsViewModel` 分成 `reloadAllData()`（進頁面用，有存檔才查 DB）
+  與 `loadAllData()`（只重算，純記憶體篩選）。時間範圍存在 `ReportsViewModel.timeRange`（`@Published`），
+  改變時由 `didSet` 呼叫 `loadAllData()`：資料沒變，不該查 DB。
 - **適用範圍僅限場次工作區內**，其他頁面一律遵守規則 1 與規則 2。
 - **理由**：這些分頁看的是同一份資料，各自 `onAppear` 重載會造成三個實際問題 ——
   ① 商品每次現查、類別卻來自傳入的 `event` 快照，一新一舊；
@@ -162,6 +163,9 @@ struct POSView: View {
 | `MoneyHelper`（`enum`，不建實例）：`rounded(_:currency:)`、`round`（預設 `.plain`，同幣別規則）、`toChartDouble` | `Utilities/Helpers/MoneyHelper.swift` | （2026-12-04 重構 Task 4.3）取整到幣別最小單位只有 `rounded(_:currency:)` 一份；轉 `Double` 只給圖表／比例長條用 | 自己建 `NSDecimalNumberHandler` 取整（例：現金收款的總額）；金額用原生 `/` 除（例：Excel 占比 `Decimal(x) / 100`）；把 `toChartDouble` 的結果拿去算錢 |
 | `ImageProcessor`（`processForLocal(_:type:)`、`cropToSquare`） | `Utilities/Helpers/ImageProcessor.swift` | （2026-12-04 重構 Task 4.3）圖片轉正、裁正方形、壓縮的唯一實作：選圖器用 `cropToSquare`，ViewModel 存檔前用 `processForLocal`（商品／頭貼 `.thumbnail` 200px JPEG、收款碼 `.qrCode` 512px PNG）。Model 只存 `Data`，顯示時由 View／VM 用 `UIImage(data:)` 解 | Model 持有 `UIImage` 或在 setter 裡壓縮；選圖器或 VM 自己寫裁切／轉正；同一張圖壓縮兩次 |
 | `EventModel.currencyValue` | `Model/Domain/EventModel.swift` | 場次幣別轉 `Currency`（未知代碼用 TWD）；原本各 VM 各寫一份 `Currency(rawValue: event.currency) ?? .twd`（2026-12-04） | 手上有 `EventModel` 還自己 `Currency(rawValue: event.currency) ?? .twd` |
+| `BundleModel.memberNames(in:)` | `Model/Domain/BundleModel.swift` | 收銀頁套餐卡片與管理商品頁套餐列各自查成員名稱（2026-12-05 重構 Task 5.3） | 在 View／VM 自己 `productIds.compactMap { products.first … }` 組成員名稱 |
+| `InventoryRules.lowStockThreshold` | `Service/Inventory/InventoryRules.swift` | 低庫存門檻寫死的 `< 3`（2026-12-05 重構 Task 5.3） | 在卡片、Excel 或 VM 寫死低庫存的數字 |
+| `ReportTimeRange.allowedStartRange(event:)`／`allowedEndRange(event:now:)`、`RangeType.displayName` | `Model/Domain/ReportTimeRange.swift` | 時間範圍選擇器自己算自訂日期的可選範圍（無限期 90 天、強制解包）與選單文字（2026-12-05 重構 Task 5.3） | 在 View 自己算自訂起訖日的上下限或 `switch` 範圍類型組文字 |
 | `joinedAsList()`／`joinedAsBundleMembers()` | `Extensions/Sequence+LocalizedJoin.swift` | 6 處寫死的全形「、」「＋」（2026-10-29） | `joined(separator: "、")`、`joined(separator: "＋")` 這類寫死的使用者可見分隔符（`print` 除外）；也不要用 `ListFormatter`（跟系統語言走，不跟 App 語言） |
 | `TagLabel` | `View/Components/TagLabel.swift` | 各畫面自己畫的小標籤（4px 圓角、垂直內距 2，不符 DESIGN.md）（2026-10-29） | 自己用 `RoundedRectangle(cornerRadius: 4)`／`.padding(.vertical, 2)` 畫「已下架／套餐／含組合」這類中性標籤。⚠️ View 裡的 helper **不可命名為 `tag`**：會被解析成 SwiftUI 的 `View.tag(_:)`，把整個 View 包進自己而無限遞迴閃退 |
 | `TransactionBreakdown` | `Service/Transaction/TransactionBreakdown.swift` | （新）交易明細／摘要的顯示資料 | 歷史畫面（明細頁、卡片）從場次設定重算套餐價或組合折抵；自己 `reduce` 算明細小計。**只准讀交易快照**（`bundleDiscount`、`bundleKind`、`appliedDiscounts`） |
@@ -315,7 +319,7 @@ UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single
 - 規則 5 的例外（2026-11-04 盤點後決定）：
   - **容器**（`EventWorkspaceView`、`CheckoutFlowView`、`RootTabView`）只裝其他頁面、狀態只有分頁與 sheet 開關，不加 ViewModel。
   - **只有畫面狀態的頁面**（`CalendarMonthYearPicker`）不加 ViewModel，但仍放自己的檔案。
-  - **我的、個人資料** 以 `ProfileEditViewModel`（純本機讀寫 `UserRepository`）當 ViewModel；**Tilli Pro** 目前直接讀本機 `@AppStorage("debugIsPro")`（第 4 批換 StoreKit）。
+  - **我的、個人資料** 共用一個 `ProfileEditViewModel`（純本機讀寫 `UserRepository`，`MyView` 以 `@StateObject` 建立、`updateDataManagers(userRepository:)` 注入，推入 `ProfileEditView` 時以 `@ObservedObject` 傳過去；回到「我的」時 `reloadSaved()` 丟掉沒存的頭貼）；**Tilli Pro** 目前直接讀本機 `@AppStorage("debugIsPro")`（第 4 批換 StoreKit）。
   - **頁面的一部分**（商品卡片、套餐區塊、增減元件、報表小卡等）屬於子元件，用父層 VM。
   - 共用狀態本來就該共用：訂單摘要有自己的 `CheckoutSummaryViewModel`，購物車讀收銀頁的 `POSViewModel`。
 
@@ -429,7 +433,8 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | `InventoryPage/` | InventoryView、AddNewProductView | InventoryViewModel、AddNewProductViewModel |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
-| `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView | ProfileEditViewModel（MyView 共用）、QRCodeListViewModel、QRCodeEditViewModel |
+| `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView、DeviceNameEditView | ProfileEditViewModel（MyView 建立、推入 ProfileEditView 時傳過去）、QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel |
+| `Components/` | DeviceNameRequiredSheet、DeviceNameSavedLabel | DeviceNameViewModel（`.required`／`.display`） |
 | | TilliProSheetView | 無 |
 | `Root/` | RootTabView | 無 |
 

@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">191 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">193 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -136,7 +136,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>匯出這個場次</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>InventoryChangeRepository</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -205,7 +205,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>ProductRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>InventoryRules</code> <code>ProductRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -311,7 +311,7 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>我的 <span class="muted">MyPage</span></h2><div class="cards">
 <article class="card" id="page-MyView">
   <header><h3>我的</h3><code class="type">MyView</code></header>
-  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、備份與還原、最近刪除、App 版本，以及設定：語言、計算機、深色模式、通知。</p></div>
+  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、備份與還原、最近刪除、App 版本，以及設定：語言、計算機、深色模式。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>備份與還原</code> <code>收銀裝置名稱</code> <code>個人資料</code> <code>收款碼</code> <code>最近刪除</code> <code>Tilli Pro</code></dd>
@@ -361,7 +361,7 @@ a { color: var(--accent); }
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
+    <dt>ViewModel</dt><dd><code>DeviceNameViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><span class="muted">—</span></dd>
     
   </dl>
@@ -579,6 +579,7 @@ a { color: var(--accent); }
   ViewModel_InventoryPage --&gt; Data_Repositories
   ViewModel_InventoryPage --&gt; Service_Bundle
   ViewModel_InventoryPage --&gt; Service_Export
+  ViewModel_InventoryPage --&gt; Service_Inventory
   ViewModel_InventoryPage --&gt; Service_Transaction
   ViewModel_MyPage --&gt; Data_Backup
   ViewModel_MyPage --&gt; Data_Local
@@ -661,6 +662,7 @@ a { color: var(--accent); }
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    InventoryRules[&quot;InventoryRules&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
@@ -799,6 +801,7 @@ a { color: var(--accent); }
   InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
   InventoryViewModel --&gt; ExportFileStore
+  InventoryViewModel --&gt; InventoryRules
   InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; SharedEventRegistry
@@ -932,8 +935,9 @@ a { color: var(--accent); }
   CheckoutSummaryView --&gt; CheckoutSummaryViewModel
   CheckoutSummaryView --&gt; EPaymentView
   CheckoutSummaryView --&gt; POSViewModel
-  CheckoutSummaryView --&gt; RevenueAllocator
+  CheckoutSummaryViewModel --&gt; CartPricing
   CheckoutSummaryViewModel --&gt; EventDateRules
+  CheckoutSummaryViewModel --&gt; RevenueAllocator
   EPaymentView --&gt; EPaymentViewModel
   EPaymentView --&gt; LedgerWriter
   EPaymentView --&gt; ProductRepository
@@ -945,6 +949,7 @@ a { color: var(--accent); }
   EPaymentViewModel --&gt; LedgerWriter
   EPaymentViewModel --&gt; PaymentQRCodePreference
   EPaymentViewModel --&gt; ProductRepository
+  EPaymentViewModel --&gt; QRCodeRepository
   EPaymentViewModel --&gt; RevenueAllocator
   EventDataSource --&gt; BundleRepository
   EventDataSource --&gt; EventRepository
@@ -1032,6 +1037,7 @@ a { color: var(--accent); }
     BundleValidator[&quot;BundleValidator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    InventoryRules[&quot;InventoryRules&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
@@ -1118,6 +1124,7 @@ a { color: var(--accent); }
   InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
   InventoryViewModel --&gt; ExportFileStore
+  InventoryViewModel --&gt; InventoryRules
   InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; SharedEventRegistry
@@ -1344,6 +1351,7 @@ a { color: var(--accent); }
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
     BackupViewModel[&quot;BackupViewModel&quot;]
+    DeviceNameViewModel[&quot;DeviceNameViewModel&quot;]
     ImportFlowViewModel[&quot;ImportFlowViewModel&quot;]
     ProfileEditViewModel[&quot;ProfileEditViewModel&quot;]
     QRCodeEditViewModel[&quot;QRCodeEditViewModel&quot;]
@@ -1428,6 +1436,7 @@ a { color: var(--accent); }
   BackupViewModel --&gt; BackupExporter
   BackupViewModel --&gt; BackupFileIO
   BackupViewModel --&gt; BackupStore
+  DeviceNameEditView --&gt; DeviceNameViewModel
   EventRepository --&gt; CDBundleEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
@@ -1444,6 +1453,7 @@ a { color: var(--accent); }
   ImportFlowViewModel --&gt; BackupMerger
   ImportFlowViewModel --&gt; BackupSnapshot
   ImportFlowViewModel --&gt; BackupStore
+  ImportFlowViewModel --&gt; DeviceNameViewModel
   ImportFlowViewModel --&gt; PreRestoreBackup
   ImportFlowViewModel --&gt; PriceMismatchFinder
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1454,6 +1464,7 @@ a { color: var(--accent); }
   MyView --&gt; QRCodeListView
   MyView --&gt; RecentlyDeletedView
   MyView --&gt; TilliProSheetView
+  MyView --&gt; UserRepository
   PreRestoreBackup --&gt; AutoBackupSettings
   PreRestoreBackup --&gt; BackupExporter
   PreRestoreBackup --&gt; BackupStore
@@ -1525,7 +1536,7 @@ a { color: var(--accent); }
 │   ├── SoftDelete/    RecentlyDeleted
 │   ├── Transaction/   TransactionBreakdown、TransactionIndex、TransactionVoidIndex
 │   │                  VoidRecorder
-│   ├── Inventory/     InventoryLedger、ProductAvailability
+│   ├── Inventory/     InventoryLedger、InventoryRules、ProductAvailability
 │   ├── Analytics/     ReportCalculator、SharePercentage
 │   ├── Backup/        AutoBackupPolicy、BackupCodec、BackupMerger
 │   │                  BackupSnapshot、PriceMismatchFinder
@@ -1552,7 +1563,7 @@ a { color: var(--accent); }
     ├── POSPage/         4 個檔案
     ├── InventoryPage/   4 個檔案
     ├── ReportsPage/     6 個檔案
-    └── MyPage/          6 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
+    └── MyPage/          7 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
 <article class="card">
   <header><h3>App 根目錄</h3><code class="type">Tilli/</code></header>
   <div class="desc"><p>App 的進入點與設定檔。<code>TilliApp</code> 負責啟動：建立 CoreData 與 Repository、處理從外部點開的備份檔。</p></div>
@@ -1636,7 +1647,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>庫存</h3><code class="type">Service/Inventory/</code></header>
   <div class="desc"><p>從異動紀錄推導庫存數量、判斷商品能不能販售。</p></div>
-  <div class="files"><code>InventoryLedger</code> <code>ProductAvailability</code></div>
+  <div class="files"><code>InventoryLedger</code> <code>InventoryRules</code> <code>ProductAvailability</code></div>
 </article>
 <article class="card">
   <header><h3>報表計算</h3><code class="type">Service/Analytics/</code></header>
@@ -1751,7 +1762,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>我的</h3><code class="type">ViewModel/MyPage/</code></header>
   <div class="desc"><p>對應 <code>View/MyPage</code>。</p></div>
-  <div class="files"><code>BackupViewModel</code> <code>ImportFlowViewModel</code> <code>ProfileEditViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
+  <div class="files"><code>BackupViewModel</code> <code>DeviceNameViewModel</code> <code>ImportFlowViewModel</code> <code>ProfileEditViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
 </article></div></section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>
@@ -1879,11 +1890,12 @@ a { color: var(--accent); }
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
     <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li></ul>
-    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>makeRecord</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>makeRecord</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
     participant POSViewModel
     participant CheckoutSummaryView
+    participant CheckoutSummaryViewModel
     participant CashPaymentView
     participant CashPaymentViewModel
     participant CheckoutRecorder
@@ -1895,7 +1907,8 @@ a { color: var(--accent); }
     U-&gt;&gt;POSView: 按「結帳」
     POSView-&gt;&gt;CheckoutSummaryView: 打開結帳視窗（CheckoutFlowView）
     U-&gt;&gt;CheckoutSummaryView: 確認內容、（可選）改交易日期、選現金
-    CheckoutSummaryView-&gt;&gt;CashPaymentView: 帶著定價快照進付款頁
+    CheckoutSummaryView-&gt;&gt;CheckoutSummaryViewModel: checkout（makePaymentSnapshot 把定價拆成寫入列；檢查交易日期，通過才導頁）
+    CheckoutSummaryView-&gt;&gt;CashPaymentView: 帶著定價快照（paymentSnapshot）進付款頁
     U-&gt;&gt;CashPaymentView: 輸入收款金額、按「完成」
     CashPaymentView-&gt;&gt;CashPaymentViewModel: performCheckout
     CashPaymentViewModel-&gt;&gt;CheckoutRecorder: stockUpdates（算出結帳後各商品庫存）

@@ -113,6 +113,53 @@ final class SalesAnalyticsViewModel: ObservableObject {
         SharePercentage.split(paymentGroups.map { paymentMetric == .amount ? $0.amount : Decimal($0.count) })
     }
 
+    /// 付款長條各段占整條的比例，與 `paymentGroups` 同順序（依目前選的金額或筆數）
+    func paymentBarFractions() -> [Double] {
+        let values = paymentGroups.map { MoneyHelper.toChartDouble(paymentMetric == .amount ? $0.amount : Decimal($0.count)) }
+        let total = max(values.reduce(0, +), 0.0001)
+        return values.map { $0 / total }
+    }
+
+    // MARK: - 每日／每月營收
+
+    /// 每日長條的長度：該日實收除以範圍內最高的一天（最高值至少當 1）
+    func dailyBarFraction(for row: DailyRow) -> Double {
+        let maxNet = max(report?.daily.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
+        return MoneyHelper.toChartDouble(row.net) / maxNet
+    }
+
+    /// 每月長條的長度：該月實收除以範圍內最高的一個月（最高值至少當 1）
+    func monthlyBarFraction(for row: MonthlyRow) -> Double {
+        let maxNet = max(report?.monthly.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
+        return MoneyHelper.toChartDouble(row.net) / maxNet
+    }
+
+    /// 有交易的日子，新的在上（折線圖下方的清單）
+    var openDaysNewestFirst: [DailyRow] {
+        Array((report?.daily ?? []).filter { $0.count > 0 }.reversed())
+    }
+
+    /// 有交易的天數
+    var openDayCount: Int {
+        (report?.daily ?? []).filter { $0.count > 0 }.count
+    }
+
+    // MARK: - 熱門時段
+
+    /// 圖表用的時段：從最早到最晚有交易的小時，中間沒有交易的小時補 0
+    var hourChartRows: [HourRow] {
+        guard let hourly = report?.hourly, let first = hourly.first?.hour, let last = hourly.last?.hour else { return [] }
+        return (first...last).map { hour in
+            hourly.first { $0.hour == hour } ?? HourRow(hour: hour, count: 0, amount: 0)
+        }
+    }
+
+    /// 熱門時段的金額是幾天的合計：範圍超過一天才有值
+    var peakDaysTotal: Int? {
+        guard let days = currentTimeRange?.dayCount(now: now()), days > 1 else { return nil }
+        return days
+    }
+
     // MARK: - 選取
 
     /// 點折線圖的點或清單的日期：選取那一天，再點一次取消

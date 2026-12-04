@@ -40,7 +40,6 @@ class TransactionHistoryViewModel: ObservableObject {
     @Published var transactions: [TransactionModel] = [] {
         didSet { memo = Memo() }
     }
-    @Published var groupedTransactions: [DailyTransactionGroup] = []
     @Published var expandedDailyGroupIds: Set<Date> = []  // 日期分組展開狀態
 
     // 排序狀態
@@ -148,16 +147,13 @@ class TransactionHistoryViewModel: ObservableObject {
         return result
     }
 
+    /// 篩選後的交易依 `displayDate`（補記帳用發生時間）的日期分組；日期與組內交易都依 `sortAscending` 排序
     private func computeFilteredGroups() -> [DailyTransactionGroup] {
         let calendar = Calendar.current
-        let filtered = filteredTransactions
-
-        // 按 displayDate 分組
-        let grouped = Dictionary(grouping: filtered) { transaction in
+        let grouped = Dictionary(grouping: filteredTransactions) { transaction in
             calendar.startOfDay(for: transaction.displayDate)
         }
 
-        // 轉換為 DailyTransactionGroup
         let groups = grouped.map { date, txs in
             DailyTransactionGroup(
                 date: date,
@@ -168,7 +164,6 @@ class TransactionHistoryViewModel: ObservableObject {
             )
         }
 
-        // 按日期排序
         return sortAscending
             ? groups.sorted { $0.date < $1.date }
             : groups.sorted { $0.date > $1.date }
@@ -229,29 +224,6 @@ class TransactionHistoryViewModel: ObservableObject {
     func loadData(timeRange: ReportTimeRange? = nil) {
         // 共用資料源，切換 timeRange 只在記憶體篩選，不查 DB
         transactions = dataSource.allTransactions(in: timeRange?.dateInterval(now: now()))
-
-        // 按日分組交易
-        groupTransactionsByDate()
-    }
-    
-    /// 將交易按日期分組（使用 displayDate 進行分組）
-    private func groupTransactionsByDate() {
-        let calendar = Calendar.current
-
-        // 按 displayDate 分組（優先使用 occurredAt，否則用 timestamp）
-        let grouped = Dictionary(grouping: transactions) { transaction in
-            calendar.startOfDay(for: transaction.displayDate)
-        }
-
-        // 轉換為 DailyTransactionGroup 並排序
-        groupedTransactions = grouped.map { date, txs in
-            DailyTransactionGroup(
-                date: date,
-                effectiveTransactions: dataSource.voidIndex.effective(txs),
-                transactions: txs.sorted { $0.displayDate > $1.displayDate }
-            )
-        }.sorted { $0.date > $1.date }
-
         initializeDailyGroupExpansion()
     }
     
@@ -263,7 +235,8 @@ class TransactionHistoryViewModel: ObservableObject {
 
     /// 重新載入後：使用者展開過而且還存在的日期維持展開；沒有就用預設
     private func initializeDailyGroupExpansion() {
-        let existing = Set(groupedTransactions.map(\.date))
+        let calendar = Calendar.current
+        let existing = Set(transactions.map { calendar.startOfDay(for: $0.displayDate) })
         let kept = expandedDailyGroupIds.intersection(existing)
         expandedDailyGroupIds = kept.isEmpty ? defaultExpandedDates() : kept
     }
@@ -307,7 +280,8 @@ class TransactionHistoryViewModel: ObservableObject {
 
 /// 每日交易分組
 struct DailyTransactionGroup: Identifiable {
-    let id = UUID()
+    /// 一天一組，日期（當天 0 點）就是 id
+    var id: Date { date }
     let date: Date
     /// 當日有效交易（由 `TransactionVoidIndex.effective` 算好傳入，統計只看這份）
     let effectiveTransactions: [TransactionModel]
@@ -316,7 +290,7 @@ struct DailyTransactionGroup: Identifiable {
 
     /// 當日總金額（只算有效交易）
     var totalAmount: Decimal {
-        effectiveTransactions.reduce(0) { MoneyHelper.add($0, $1.totalAmount) }
+        effectiveTransactions.total
     }
 
     /// 當日交易筆數（只算有效交易）
@@ -334,7 +308,7 @@ struct DailyTransactionGroup: Identifiable {
 
     /// 當日作廢交易的金額合計
     var voidedAmount: Decimal {
-        voidedTransactions.reduce(0) { MoneyHelper.add($0, $1.totalAmount) }
+        voidedTransactions.total
     }
     
     /// 日期顯示文字

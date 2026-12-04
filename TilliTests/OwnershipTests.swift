@@ -291,7 +291,8 @@ final class OwnershipTests: XCTestCase {
         vm.updateDataManagers(eventRepository: EventRepository(container: container),
                               eventDuplicator: EventDuplicator(container: container),
                               transactionDataManager: TransactionRepository(container: container),
-                              productRepository: ProductRepository(container: container))
+                              productRepository: ProductRepository(container: container),
+                              qrCodeRepository: QRCodeRepository(container: container))
         vm.load()
         let model = try XCTUnwrap(vm.events.first)
         XCTAssertFalse(model.isOwnedByThisDevice)
@@ -320,7 +321,8 @@ final class OwnershipTests: XCTestCase {
         vm.updateDataManagers(eventRepository: EventRepository(container: container),
                               eventDuplicator: EventDuplicator(container: container),
                               transactionDataManager: TransactionRepository(container: container),
-                              productRepository: ProductRepository(container: container))
+                              productRepository: ProductRepository(container: container),
+                              qrCodeRepository: QRCodeRepository(container: container))
         vm.load()
         let model = try XCTUnwrap(vm.events.first)
         XCTAssertEqual(vm.unsentTransactionCount(for: model), 1)

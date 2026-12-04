@@ -21,10 +21,23 @@ class ReportsViewModel: ObservableObject {
     private let dataSource: EventDataSource
     /// 範圍的「今天」基準，測試時注入
     var now: () -> Date = Date.init
-    /// 目前選的時間範圍：匯入後停在報表頁時用它重算
+    /// 上次計算用的時間範圍：還沒進過報表頁時為 nil（匯入後不算）
     private var currentTimeRange: ReportTimeRange?
     /// 匯入後資料源重新載入時，停在報表頁也重算（跟著這個物件釋放而取消）
     private var importObserver: AnyCancellable?
+
+    /// 目前選的時間範圍。換類型一律重算；自訂起訖日變動只在類型是「自訂」時重算。
+    @Published var timeRange: ReportTimeRange {
+        didSet {
+            let typeChanged = timeRange.type != oldValue.type
+            let customDatesChanged = timeRange.customStart != oldValue.customStart || timeRange.customEnd != oldValue.customEnd
+            if typeChanged || (timeRange.type == .custom && customDatesChanged) {
+                loadAllData()
+            }
+        }
+    }
+    /// 正在看的分頁沒有可匯出的資料（右上角匯出按鈕停用）
+    @Published private(set) var isCurrentTabExportDisabled = true
 
     var event: EventModel { dataSource.event }
 
@@ -53,38 +66,39 @@ class ReportsViewModel: ObservableObject {
         self.transactionViewModel = TransactionHistoryViewModel(dataSource: dataSource)
         self.productPerformanceViewModel = ProductPerformanceViewModel(dataSource: dataSource)
         self.salesAnalyticsViewModel = SalesAnalyticsViewModel(dataSource: dataSource)
+        self.timeRange = ReportTimeRange(event: dataSource.event, now: Date())
         importObserver = dataSource.didReloadAfterImport.sink { [weak self] in
-            guard let self, let range = self.currentTimeRange else { return }
-            self.loadAllData(timeRange: range)
+            guard let self, self.currentTimeRange != nil else { return }
+            self.loadAllData()
         }
     }
 
     /// 進頁面／回到頁面時用：上次載入之後有存檔才重新查 DB，資料或時間範圍有變才重算正在看的那一頁，
     /// 都沒變就沿用上次的結果。
-    func reloadAllData(timeRange: ReportTimeRange) {
+    func reloadAllData() {
         dataSource.reloadIfNeeded()
         // 比實際的起訖日而不是範圍設定：「今日」「最近 30 天」App 開著過夜後起訖日會變
         if dataSource.dataVersion != loadedDataVersion || timeRange != currentTimeRange || timeRange.dateInterval(now: now()) != loadedInterval {
-            loadAllData(timeRange: timeRange)
+            loadAllData()
         } else {
             loadSelectedTabIfNeeded()
         }
     }
 
-    /// 只重算，不查 DB。
+    /// 用目前的 `timeRange` 重算，不查 DB。
     ///
     /// 三張報表共用 `dataSource` 的同一份 `transactions`，切換 timeRange 純粹是
     /// 換記憶體裡的篩選條件，不查 DB。
-    func loadAllData(timeRange: ReportTimeRange) {
+    func loadAllData() {
         currentTimeRange = timeRange
         loadedDataVersion = dataSource.dataVersion
         loadedInterval = timeRange.dateInterval(now: now())
         loadedTabs = []
         loadSelectedTabIfNeeded()
-        objectWillChange.send()
     }
 
     private func loadSelectedTabIfNeeded() {
+        defer { refreshExportDisabled() }
         guard let range = currentTimeRange, !loadedTabs.contains(selectedTab) else { return }
         switch selectedTab {
         case .transactions: transactionViewModel.loadData(timeRange: range)
@@ -94,14 +108,14 @@ class ReportsViewModel: ObservableObject {
         loadedTabs.insert(selectedTab)
     }
 
-    func isCurrentTabExportDisabled() -> Bool {
+    private func refreshExportDisabled() {
         switch selectedTab {
         case .transactions:
-            return transactionViewModel.transactions.isEmpty
+            isCurrentTabExportDisabled = transactionViewModel.transactions.isEmpty
         case .performance:
-            return productPerformanceViewModel.isExportDisabled
+            isCurrentTabExportDisabled = productPerformanceViewModel.isExportDisabled
         case .analytics:
-            return salesAnalyticsViewModel.isExportDisabled
+            isCurrentTabExportDisabled = salesAnalyticsViewModel.isExportDisabled
         }
     }
 

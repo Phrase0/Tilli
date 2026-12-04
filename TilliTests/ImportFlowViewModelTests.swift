@@ -327,6 +327,7 @@ final class ImportFlowViewModelTests: XCTestCase {
         defaults.removeObject(forKey: DeviceName.defaultsKey)
         let vm = makeViewModel(data)
         XCTAssertTrue(vm.showDeviceNamePrompt)
+        XCTAssertFalse(vm.hasDeviceName)
         await vm.chooseMerge()
         XCTAssertEqual(vm.step, .chooseMode, "沒填不能匯入")
         XCTAssertEqual(BackupStore(directory: localDir).files(kind: .beforeRestore).count, 0)
@@ -334,6 +335,7 @@ final class ImportFlowViewModelTests: XCTestCase {
         DeviceName.set("小幫手", defaults: defaults)
         vm.deviceNameSaved()
         XCTAssertFalse(vm.showDeviceNamePrompt)
+        XCTAssertTrue(vm.hasDeviceName, "填好後畫面（匯入按鈕、收銀裝置標示）跟著更新")
         await vm.chooseMerge()
         guard case .finished = vm.step else { return XCTFail("step = \(vm.step)") }
     }

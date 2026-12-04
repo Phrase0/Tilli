@@ -52,7 +52,7 @@ struct InventoryView: View {
         ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 0) {
                 // 時間範圍選擇器
-                ReportTimeRangeSelector(event: viewModel.event, selectedRange: $viewModel.selectedTimeRange)
+                ReportTimeRangeSelector(event: viewModel.event, now: viewModel.today(), selectedRange: $viewModel.selectedTimeRange)
                     .padding(.horizontal, DesignSystem.Spacing.md)
                     .padding(.top, DesignSystem.Spacing.xs)
                 if !viewModel.event.isOwnedByThisDevice {

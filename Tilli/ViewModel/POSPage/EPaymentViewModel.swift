@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import Combine
 
 class EPaymentViewModel: ObservableObject {
 
@@ -22,6 +23,12 @@ class EPaymentViewModel: ObservableObject {
     @Published var dateWarningMessage: String = ""
     /// 目前顯示的收款碼 id；進頁面時由 `PaymentQRCodePreference.resolve` 決定
     @Published var selectedQRCodeId: UUID?
+    /// 可選的收款碼（排序後）
+    @Published private(set) var qrCodes: [QRCodeModel] = []
+
+    private var qrCodeRepository: QRCodeRepository?
+    /// 匯入寫入後（`localDataDidChange`）重新讀取收款碼，選取不變
+    private var localDataObserver: AnyCancellable?
 
     init(totalAmount: Decimal, event: EventModel, summaryItems: [SummaryItemModel], appliedDiscounts: [AppliedDiscount] = [], bundleDeductions: [RevenueAllocator.BundleDeduction] = [], occurredAt: Date? = nil) {
         self.totalAmount = totalAmount
@@ -30,23 +37,42 @@ class EPaymentViewModel: ObservableObject {
         self.appliedDiscounts = appliedDiscounts
         self.bundleDeductions = bundleDeductions
         self.occurredAt = occurredAt
+        localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.reloadQRCodes() }
     }
 
-    /// 進頁面時選出預設收款碼（場次上次用的 → 這台預設 → 排序第一個）
-    func selectInitialQRCode(from codes: [QRCodeModel], defaults: UserDefaults = .standard) {
-        selectedQRCodeId = PaymentQRCodePreference.resolve(codes: codes, eventId: event.id, defaults: defaults)?.id
+    /// 進頁面時：重新讀取收款碼，選出預設收款碼（場次上次用的 → 這台預設 → 排序第一個）
+    func loadQRCodes(defaults: UserDefaults = .standard) {
+        reloadQRCodes()
+        selectedQRCodeId = PaymentQRCodePreference.resolve(codes: qrCodes, eventId: event.id, defaults: defaults)?.id
     }
+
+    private func reloadQRCodes() {
+        guard let qrCodeRepository else { return }
+        qrCodeRepository.load()
+        qrCodes = qrCodeRepository.qrCodes
+    }
+
+    /// 收款碼 2 個以上才顯示切換列
+    var showsQRCodePicker: Bool { qrCodes.count >= 2 }
 
     /// 目前選中的收款碼；選中的已不在清單裡就退回排序第一個
-    func selectedQRCode(in codes: [QRCodeModel]) -> QRCodeModel? {
-        codes.first { $0.id == selectedQRCodeId } ?? codes.first
+    var selectedQRCode: QRCodeModel? {
+        qrCodes.first { $0.id == selectedQRCodeId } ?? qrCodes.first
+    }
+
+    /// 目前收款碼的圖片；沒有圖或解不開時為 nil（不能完成付款）
+    var selectedQRImage: UIImage? {
+        selectedQRCode?.imageData.flatMap(UIImage.init(data:))
     }
 
     private var ledgerWriter: LedgerWriter?
 
-    /// 由 View 的 onAppear 注入結帳寫入點
-    func updateDataManagers(ledgerWriter: LedgerWriter) {
+    /// 由 View 的 onAppear 注入結帳寫入點與收款碼來源
+    func updateDataManagers(ledgerWriter: LedgerWriter, qrCodeRepository: QRCodeRepository) {
         self.ledgerWriter = ledgerWriter
+        self.qrCodeRepository = qrCodeRepository
     }
 
     /// 驗證交易日期是否在場次範圍內

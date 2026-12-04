@@ -129,7 +129,7 @@ struct SalesAnalyticsView: View {
                 MetricSwitch(selection: $viewModel.paymentMetric, amountTitle: "salesMetricAmount", countTitle: "salesMetricCount")
             }
 
-            paymentBar(groups)
+            paymentBar(groups, fractions: viewModel.paymentBarFractions())
 
             ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                 VStack(spacing: DesignSystem.Spacing.xxs) {
@@ -170,15 +170,13 @@ struct SalesAnalyticsView: View {
         }
     }
 
-    private func paymentBar(_ groups: [PaymentGroup]) -> some View {
-        let values = groups.map { MoneyHelper.toChartDouble(viewModel.paymentMetric == .amount ? $0.amount : Decimal($0.count)) }
-        let total = max(values.reduce(0, +), 0.0001)
-        return GeometryReader { geometry in
+    private func paymentBar(_ groups: [PaymentGroup], fractions: [Double]) -> some View {
+        GeometryReader { geometry in
             HStack(spacing: 2) {
                 ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                     Capsule()
                         .fill(methodColor(group.method))
-                        .frame(width: max(geometry.size.width * values[index] / total - 2, 0))
+                        .frame(width: max(geometry.size.width * fractions[index] - 2, 0))
                 }
             }
         }
@@ -213,8 +211,7 @@ struct SalesAnalyticsView: View {
     }
 
     private func dailyBars(_ report: SalesReport) -> some View {
-        let maxNet = max(report.daily.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
-        return VStack(spacing: DesignSystem.Spacing.xs) {
+        VStack(spacing: DesignSystem.Spacing.xs) {
             ForEach(report.daily) { row in
                 VStack(spacing: DesignSystem.Spacing.xxs) {
                     HStack {
@@ -228,7 +225,7 @@ struct SalesAnalyticsView: View {
                             .font(DesignSystem.Typography.body)
                             .fontWeight(.semibold)
                     }
-                    proportionBar(MoneyHelper.toChartDouble(row.net) / maxNet)
+                    proportionBar(viewModel.dailyBarFraction(for: row))
                 }
             }
         }
@@ -246,8 +243,7 @@ struct SalesAnalyticsView: View {
     }
 
     private func monthlyRows(_ report: SalesReport) -> some View {
-        let maxNet = max(report.monthly.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
-        return VStack(spacing: DesignSystem.Spacing.xs) {
+        VStack(spacing: DesignSystem.Spacing.xs) {
             ForEach(report.monthly) { row in
                 VStack(spacing: DesignSystem.Spacing.xxs) {
                     HStack {
@@ -261,7 +257,7 @@ struct SalesAnalyticsView: View {
                             .font(DesignSystem.Typography.body)
                             .fontWeight(.semibold)
                     }
-                    proportionBar(MoneyHelper.toChartDouble(row.net) / maxNet)
+                    proportionBar(viewModel.monthlyBarFraction(for: row))
                 }
             }
         }
@@ -285,11 +281,11 @@ struct SalesAnalyticsView: View {
 
             dailyChart(report)
 
-            Text("salesOpenDays \(report.daily.filter { $0.count > 0 }.count)")
+            Text("salesOpenDays \(viewModel.openDayCount)")
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.muted)
 
-            dailyList(report)
+            dailyList()
         }
     }
 
@@ -335,12 +331,11 @@ struct SalesAnalyticsView: View {
         }
     }
 
-    private func dailyList(_ report: SalesReport) -> some View {
-        let rows = report.daily.filter { $0.count > 0 }.reversed()
-        return ScrollViewReader { scrollProxy in
+    private func dailyList() -> some View {
+        ScrollViewReader { scrollProxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(Array(rows)) { row in
+                    ForEach(viewModel.openDaysNewestFirst) { row in
                         HStack {
                             Text(DateFormatter.dateWithWeekday.string(from: row.date))
                                 .font(DesignSystem.Typography.body)
@@ -374,10 +369,7 @@ struct SalesAnalyticsView: View {
         card {
             cardTitle("salesHourDistribution")
 
-            if let peak = report.peakHour, let first = report.hourly.first?.hour, let last = report.hourly.last?.hour {
-                let rows = (first...last).map { hour in
-                    report.hourly.first { $0.hour == hour } ?? HourRow(hour: hour, count: 0, amount: 0)
-                }
+            if let peak = report.peakHour, !report.hourly.isEmpty {
                 // 熱門時段放在標題下方
                 VStack(alignment: .leading, spacing: 2) {
                     Text("salesPeakHours")
@@ -387,7 +379,7 @@ struct SalesAnalyticsView: View {
                         .font(DesignSystem.Typography.title2)
                     HStack(spacing: 0) {
                         Text("\(money(peak.amount))・\(String.localized("salesCountUnit \(peak.count)"))")
-                        if let days = viewModel.currentTimeRange?.dayCount(now: viewModel.now()), days > 1 {
+                        if let days = viewModel.peakDaysTotal {
                             Text("salesPeakDaysTotal \(days)")
                         }
                     }
@@ -396,7 +388,7 @@ struct SalesAnalyticsView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                hourChart(rows, peakHour: peak.hour)
+                hourChart(viewModel.hourChartRows, peakHour: peak.hour)
 
                 Text("salesActiveHours \(report.hourly.count)")
                     .font(DesignSystem.Typography.caption)

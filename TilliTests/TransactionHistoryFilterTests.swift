@@ -89,9 +89,9 @@ final class TransactionHistoryFilterTests: XCTestCase {
         try add(10, daysAgo: 2)
         let vm = loadedViewModel()
 
-        XCTAssertEqual(vm.groupedTransactions.count, 3)
-        XCTAssertEqual(vm.expandedDailyGroupIds, [vm.groupedTransactions[0].date])
-        vm.toggleDailyGroupExpansion(vm.groupedTransactions[2].date)
+        XCTAssertEqual(vm.filteredGroupedTransactions.count, 3)
+        XCTAssertEqual(vm.expandedDailyGroupIds, [vm.filteredGroupedTransactions[0].date])
+        vm.toggleDailyGroupExpansion(vm.filteredGroupedTransactions[2].date)
         XCTAssertEqual(vm.expandedDailyGroupIds.count, 2)
     }
 
@@ -114,7 +114,7 @@ final class TransactionHistoryFilterTests: XCTestCase {
         try add(10, daysAgo: 0)
         try add(20, daysAgo: 3)
         let vm = loadedViewModel()
-        let older = vm.groupedTransactions[1].date
+        let older = vm.filteredGroupedTransactions[1].date
         vm.toggleDailyGroupExpansion(older)
 
         vm.loadData()   // 例如在舊日期的交易作廢後返回

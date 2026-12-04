@@ -46,6 +46,8 @@ final class ImportFlowViewModel: ObservableObject {
     @Published private(set) var isCancelled = false
     /// 匯入前要先填收銀裝置名稱
     @Published var showDeviceNamePrompt = false
+    /// 收銀裝置名稱填好了（沒填不能匯入）
+    @Published private(set) var hasDeviceName: Bool
 
     /// 檔案內容；讀不懂時為 nil（step 為 .failed）
     let snapshot: BackupSnapshot?
@@ -71,13 +73,15 @@ final class ImportFlowViewModel: ObservableObject {
         self.sourceFileName = sourceFileName
         self.defaults = defaults
         self.now = now
+        let hasDeviceName = DeviceName.isCustomized(defaults: defaults)
+        self.hasDeviceName = hasDeviceName
         switch decoded {
         case .success(let s):
             snapshot = s
             let check = s.manifest.scope == .full ? BackupImporter.restoreCheck(s, defaults: defaults) : .allowed
             if check == .allowed {
                 step = .chooseMode
-                showDeviceNamePrompt = !DeviceName.isCustomized(defaults: defaults)
+                showDeviceNamePrompt = !hasDeviceName
             } else {
                 step = .failed(.restoreNotAllowed(check))
             }
@@ -127,13 +131,10 @@ final class ImportFlowViewModel: ObservableObject {
         return true
     }
 
-    /// 收銀裝置名稱填好了（沒填不能匯入）
-    var hasDeviceName: Bool { DeviceName.isCustomized(defaults: defaults) }
-
-    /// 名稱填好：關掉填寫視窗（畫面會顯示「收銀裝置：<名稱>」）
+    /// 名稱填好：關掉填寫視窗、重新讀取名稱（畫面會顯示「收銀裝置：<名稱>」，可以匯入）
     func deviceNameSaved() {
+        hasDeviceName = DeviceName.isCustomized(defaults: defaults)
         showDeviceNamePrompt = false
-        objectWillChange.send()
     }
 
     // MARK: - 覆蓋

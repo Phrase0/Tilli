@@ -95,4 +95,11 @@ extension BundleModel {
         copy.productIds = newProductIds
         return copy
     }
+
+    /// 成員名稱（「大福、抹茶、紅豆」），依 `productIds` 順序；在 `products` 找不到的成員略過
+    func memberNames(in products: [ProductModel]) -> String {
+        productIds
+            .compactMap { id in products.first { $0.id == id }?.name }
+            .joinedAsList()
+    }
 }

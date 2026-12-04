@@ -163,4 +163,76 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
         XCTAssertNil(vm.selectedHour)
         XCTAssertNil(vm.selectedDay)
     }
+
+    // MARK: - 畫面用的衍生數值（原本在 View 裡算）
+
+    private func at(_ hour: Int, _ dayOffset: Int = 0) -> Date {
+        calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day(dayOffset))!
+    }
+
+    func testHourRowsFillGapsWithZero() throws {
+        let vm = try makeViewModel(dateType: .single, start: today, end: nil, sales: [
+            (100, .cash, at(10)), (50, .cash, at(13))
+        ])
+        vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: Date()))
+
+        XCTAssertEqual(vm.hourChartRows.map(\.hour), [10, 11, 12, 13])
+        XCTAssertEqual(vm.hourChartRows.map(\.count), [1, 0, 0, 1])
+        XCTAssertEqual(vm.hourChartRows.map(\.amount), [100, 0, 0, 50])
+    }
+
+    func testHourRowsAreEmptyWithoutSales() throws {
+        let vm = try makeViewModel(dateType: .single, start: today, end: nil)
+        vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: Date()))
+
+        XCTAssertTrue(vm.hourChartRows.isEmpty)
+    }
+
+    func testPaymentBarFractionsFollowTheChosenMetric() throws {
+        let vm = try makeViewModel(dateType: .single, start: today, end: nil, sales: [
+            (100, .cash, at(12)), (200, .cash, at(12)), (100, .ePayment, at(12))
+        ])
+        vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: Date()))
+
+        XCTAssertEqual(vm.paymentBarFractions(), [0.75, 0.25])
+        vm.paymentMetric = .count
+        let byCount = vm.paymentBarFractions()
+        XCTAssertEqual(byCount[0], 2.0 / 3.0, accuracy: 0.0001)
+        XCTAssertEqual(byCount[1], 1.0 / 3.0, accuracy: 0.0001)
+    }
+
+    func testDailyBarFractionIsRelativeToTheBestDay() throws {
+        let vm = try makeViewModel(dateType: .multi, start: day(-2), end: today, sales: [
+            (400, .cash, at(12, -2)), (100, .cash, at(12, -1))
+        ])
+        vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: Date()))
+        let report = try XCTUnwrap(vm.report)
+        let best = try XCTUnwrap(report.daily.first { $0.date == day(-2) })
+        let other = try XCTUnwrap(report.daily.first { $0.date == day(-1) })
+
+        XCTAssertEqual(vm.dailyBarFraction(for: best), 1)
+        XCTAssertEqual(vm.dailyBarFraction(for: other), 0.25)
+        let month = try XCTUnwrap(report.monthly.first)
+        XCTAssertEqual(vm.monthlyBarFraction(for: month), 1)
+    }
+
+    func testOpenDaysListOnlyDaysWithSalesNewestFirst() throws {
+        let vm = try makeViewModel(dateType: .permanent, start: day(-20), end: nil, sales: [
+            (100, .cash, at(12, -10)), (100, .cash, at(13, -10)), (100, .cash, at(12, -3))
+        ])
+        vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .recent30, now: Date()))
+
+        XCTAssertEqual(vm.openDaysNewestFirst.map(\.date), [day(-3), day(-10)])
+        XCTAssertEqual(vm.openDayCount, 2)
+    }
+
+    func testPeakDaysTotalOnlyWhenTheRangeIsLongerThanOneDay() throws {
+        let single = try makeViewModel(dateType: .single, start: today, end: nil, sales: [(100, .cash, at(12))])
+        single.loadData(timeRange: ReportTimeRange(event: single.event, type: .all, now: Date()))
+        XCTAssertNil(single.peakDaysTotal)
+
+        let multi = try makeViewModel(dateType: .multi, start: day(-2), end: today, sales: [(100, .cash, at(12))])
+        multi.loadData(timeRange: ReportTimeRange(event: multi.event, type: .all, now: Date()))
+        XCTAssertEqual(multi.peakDaysTotal, 3)
+    }
 }

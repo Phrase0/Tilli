@@ -79,7 +79,6 @@ struct ProductPerformanceView: View {
         let rows = viewModel.rankedProducts
         let percents = viewModel.rankingPercentages()
         let metric = viewModel.rankingMetric
-        let maxValue = max(rows.map { metric == .amount ? MoneyHelper.toChartDouble($0.net) : Double($0.quantity) }.max() ?? 1, 1)
 
         return card {
             HStack {
@@ -98,7 +97,7 @@ struct ProductPerformanceView: View {
                     row: row,
                     metric: metric,
                     shareText: SharePercentage.text(percent: percents[index], value: value),
-                    barFraction: (metric == .amount ? MoneyHelper.toChartDouble(row.net) : Double(row.quantity)) / maxValue,
+                    barFraction: viewModel.barFraction(for: row),
                     currency: event.currency,
                     isExpanded: viewModel.expandedKeys.contains("p-\(row.id)"),
                     onToggle: { withAnimation(.easeInOut(duration: 0.2)) { viewModel.toggleExpansion("p-\(row.id)") } }

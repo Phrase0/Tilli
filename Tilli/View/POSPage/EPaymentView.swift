@@ -60,7 +60,7 @@ struct EPaymentView: View {
             // QR Code Section
             VStack(spacing: DesignSystem.Spacing.lg) {
                 // 收款碼 2 個以上才顯示切換
-                if qrCodeDataManager.qrCodes.count >= 2 {
+                if viewModel.showsQRCodePicker {
                     qrCodePicker
                         .padding(.top, DesignSystem.Spacing.md)
                 }
@@ -131,27 +131,19 @@ struct EPaymentView: View {
         .navigationTitle("")
         .checkoutFailedAlert(isPresented: $viewModel.showCheckoutFailed)
         .onAppear {
-            viewModel.updateDataManagers(ledgerWriter: ledgerWriter)
-            qrCodeDataManager.load()
-            viewModel.selectInitialQRCode(from: qrCodeDataManager.qrCodes)
+            viewModel.updateDataManagers(ledgerWriter: ledgerWriter, qrCodeRepository: qrCodeDataManager)
+            viewModel.loadQRCodes()
         }
     }
 
-    private var selectedQRCode: QRCodeModel? {
-        viewModel.selectedQRCode(in: qrCodeDataManager.qrCodes)
-    }
-
-    /// 目前收款碼的圖片；沒有圖或解不開時為 nil（不能完成付款）
-    private var selectedQRImage: UIImage? {
-        selectedQRCode?.imageData.flatMap(UIImage.init(data:))
-    }
+    private var selectedQRImage: UIImage? { viewModel.selectedQRImage }
 
     /// 收款碼切換列（名稱）
     private var qrCodePicker: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DesignSystem.Spacing.xs) {
-                ForEach(qrCodeDataManager.qrCodes) { code in
-                    let isSelected = code.id == selectedQRCode?.id
+                ForEach(viewModel.qrCodes) { code in
+                    let isSelected = code.id == viewModel.selectedQRCode?.id
                     Button {
                         viewModel.selectedQRCodeId = code.id
                     } label: {
@@ -172,7 +164,7 @@ struct EPaymentView: View {
     // MARK: - Helper Methods
 
     private func completePayment() {
-        guard let code = selectedQRCode, selectedQRImage != nil else { return }
+        guard let code = viewModel.selectedQRCode, selectedQRImage != nil else { return }
 
         // 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」，留在付款頁
         let saved = viewModel.performCheckout(

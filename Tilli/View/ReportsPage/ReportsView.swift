@@ -9,25 +9,16 @@ import SwiftUI
 
 struct ReportsView: View {
 
-    let event: EventModel
-
     @ObservedObject var viewModel: ReportsViewModel
 
-    @State private var timeRange: ReportTimeRange
     @Binding var showingShareSheet: Bool
     @Binding var selectedTransaction: TransactionModel?
 
-    init(event: EventModel, viewModel: ReportsViewModel, showingShareSheet: Binding<Bool>, selectedTransaction: Binding<TransactionModel?>) {
-        self.event = event
-        self.viewModel = viewModel
-        self._timeRange = State(initialValue: ReportTimeRange(event: event, now: Date()))
-        self._showingShareSheet = showingShareSheet
-        self._selectedTransaction = selectedTransaction
-    }
-
     var body: some View {
+        let event = viewModel.event
+        let timeRange = viewModel.timeRange
         VStack(spacing: 0) {
-            ReportTimeRangeSelector(event: event, selectedRange: $timeRange)
+            ReportTimeRangeSelector(event: event, now: viewModel.now(), selectedRange: $viewModel.timeRange)
                 .padding(.horizontal, DesignSystem.Spacing.md)
                 .padding(.top, DesignSystem.Spacing.xs)
 
@@ -60,20 +51,7 @@ struct ReportsView: View {
         }
         .background(DesignSystem.ColorToken.paper)
         .onAppear {
-            viewModel.reloadAllData(timeRange: timeRange)
-        }
-        .onChange(of: timeRange.type) {
-            viewModel.loadAllData(timeRange: timeRange)
-        }
-        .onChange(of: timeRange.customStart) {
-            if timeRange.type == .custom {
-                viewModel.loadAllData(timeRange: timeRange)
-            }
-        }
-        .onChange(of: timeRange.customEnd) {
-            if timeRange.type == .custom {
-                viewModel.loadAllData(timeRange: timeRange)
-            }
+            viewModel.reloadAllData()
         }
         .shareSheet(
             isPresented: $showingShareSheet,

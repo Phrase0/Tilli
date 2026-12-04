@@ -144,7 +144,7 @@ struct TransactionHistoryView: View {
         if let timeRange = timeRange {
             return (
                 title: String.localized("transactionEmptyRangeTitle"),
-                message: String.localized("transactionEmptyRangeMessage \(timeRange.displayText(now: Date()))")
+                message: String.localized("transactionEmptyRangeMessage \(timeRange.displayText(now: transactionViewModel.now()))")
             )
         } else {
             return (

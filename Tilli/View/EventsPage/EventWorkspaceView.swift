@@ -87,7 +87,6 @@ struct EventWorkspaceView: View {
                 .tag(WorkspaceTab.pos)
 
             ReportsView(
-                event: dataSource.event,
                 viewModel: reportsVM,
                 showingShareSheet: $reportsShowingShareSheet,
                 selectedTransaction: $selectedTransaction
@@ -250,13 +249,13 @@ struct EventWorkspaceView: View {
             } else {
                 Image(systemName: "square.and.arrow.up")
                     .foregroundColor(
-                        reportsVM.isCurrentTabExportDisabled()
+                        reportsVM.isCurrentTabExportDisabled
                             ? DesignSystem.ColorToken.muted
                             : DesignSystem.ColorToken.ink
                     )
             }
         }
-        .disabled(reportsVM.isCurrentTabExportDisabled() || reportsVM.isExporting)
+        .disabled(reportsVM.isCurrentTabExportDisabled || reportsVM.isExporting)
         // 匯出 Excel
         .accessibilityLabel(Text("exportExcel"))
     }

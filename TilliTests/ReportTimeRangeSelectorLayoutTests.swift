@@ -10,6 +10,7 @@ final class ReportTimeRangeSelectorLayoutTests: XCTestCase {
         let event = EventModel.mock(dateType: .permanent)
         let selector = ReportTimeRangeSelector(
             event: event,
+            now: Date(),
             selectedRange: .constant(ReportTimeRange(event: event, type: .custom, now: Date()))
         )
         .padding(.horizontal, DesignSystem.Spacing.md)

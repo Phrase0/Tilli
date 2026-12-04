@@ -9,13 +9,14 @@ import SwiftUI
 
 struct MyView: View {
 
+    @EnvironmentObject private var userRepository: UserRepository
+    /// 這一頁與個人資料編輯頁共用
     @StateObject private var profileViewModel = ProfileEditViewModel()
     @AppStorage("debugIsPro") private var isPro = false
 
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
     @AppStorage("calculatorEnabled") private var calculatorEnabled = true
     @AppStorage("darkModeEnabled") private var darkModeEnabled = false
-    @AppStorage("notificationsEnabled") private var notificationsEnabled = false
 
     @State private var showTilliProSheet = false
 
@@ -39,7 +40,10 @@ struct MyView: View {
         .sheet(isPresented: $showTilliProSheet) {
             TilliProSheetView()
         }
-        .onAppear { profileViewModel.load() }
+        .onAppear {
+            profileViewModel.updateDataManagers(userRepository: userRepository)
+            profileViewModel.reloadSaved()
+        }
     }
 
     // MARK: - 用戶資訊卡片
@@ -68,7 +72,7 @@ struct MyView: View {
 
             // 編輯個人資料（靠右）
             NavigationLink {
-                ProfileEditView()
+                ProfileEditView(viewModel: profileViewModel)
             } label: {
                 Image(systemName: "pencil")
                     .font(DesignSystem.Typography.body)
@@ -91,22 +95,22 @@ struct MyView: View {
                 .frame(width: 60, height: 60)
                 .clipShape(Circle())
         } else {
-            nameInitialsView(name: profileViewModel.profile?.name ?? "")
+            nameInitialsView(initials: profileViewModel.nameInitials)
         }
     }
 
-    private func nameInitialsView(name: String) -> some View {
+    private func nameInitialsView(initials: String) -> some View {
         ZStack {
             Circle()
                 .fill(DesignSystem.ColorToken.quietFill)
                 .frame(width: 60, height: 60)
 
-            if name.isEmpty {
+            if initials.isEmpty {
                 Image(systemName: "person.fill")
                     .font(DesignSystem.Typography.title2)
                     .foregroundColor(DesignSystem.ColorToken.muted)
             } else {
-                Text(String(name.prefix(2)))
+                Text(initials)
                     .font(DesignSystem.Typography.title2)
                     .foregroundColor(DesignSystem.ColorToken.ink)
             }
@@ -153,7 +157,7 @@ struct MyView: View {
                 DeviceNameEditView()
             } label: {
                 menuRow(icon: "iphone", titleKey: "myDeviceName") {
-                    Text(verbatim: DeviceName.current())
+                    Text(verbatim: profileViewModel.deviceName)
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.muted)
                     chevron
@@ -224,14 +228,6 @@ struct MyView: View {
             // 深色模式
             menuRow(icon: "moon", titleKey: "myDarkMode") {
                 Toggle("", isOn: $darkModeEnabled)
-                    .labelsHidden()
-            }
-
-            rowDivider
-
-            // 通知
-            menuRow(icon: "bell", titleKey: "myNotifications") {
-                Toggle("", isOn: $notificationsEnabled)
                     .labelsHidden()
             }
         }

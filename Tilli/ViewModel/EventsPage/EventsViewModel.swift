@@ -90,7 +90,7 @@ class EventsViewModel: ObservableObject {
         eventDuplicator: EventDuplicator,
         transactionDataManager: TransactionRepository,
         productRepository: ProductRepository,
-        qrCodeRepository: QRCodeRepository? = nil
+        qrCodeRepository: QRCodeRepository
     ) {
         self.eventRepository = eventRepository
         self.eventDuplicator = eventDuplicator

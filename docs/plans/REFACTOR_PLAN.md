@@ -527,6 +527,21 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 5.3a | `EventWorkspaceView` 一律傳 `dataSource.event` | 刪掉 `let event` 快照；`InventoryView` 不再收 `event` 參數，改讀 `viewModel.event`（= `dataSource.event`）；`ReportsView`、`AddNewProductView` 傳 `dataSource.event`。`ReportsView` 本身的 `@State timeRange` 留給 5.3b | 子頁的 VM 本來就讀資料源；這裡只換掉 View 層的快照 |
 | 5.3a | `InventoryView` 的 `searchText` 鏡像 | 直接刪除：View 裡沒有任何輸入欄綁它，`onChange` 從未觸發 | 死碼 |
 | 5.3a | 測試先寫後驗 | 新測試與實作同一輪完成，沒有留下單獨的 RED 輸出（新 API 在舊程式碼上無法編譯） | 實作子代理省略；中斷後重新開始時直接實作 |
+| 5.3b | `ReportsView` 的 `@State timeRange` → `ReportsViewModel.timeRange` | `@Published timeRange`，`didSet`：類型變了就重算，自訂起訖日變了只在類型是「自訂」時重算（與原本三個 `onChange` 相同）。`reloadAllData(timeRange:)`／`loadAllData(timeRange:)` 改成不帶參數；`ReportsView` 不再收 `event`，改讀 `viewModel.event`（= `dataSource.event`）。範圍內的 `event` 仍是建立時的快照（與原本的 `@State` 一樣），選擇器的可選日期用最新的 `event` | 工作區的 VM 與原本的 `@State` 一樣跟著工作區存活，選擇在分頁間保留 |
+| 5.3b | `ReportsViewModel.loadAllData` 的 `objectWillChange.send()` | 改成 `@Published private(set) var isCurrentTabExportDisabled`（原本是方法），每次載入或切分頁後更新；工作區的匯出按鈕讀這個屬性 | 原本 send 只是讓工作區重讀匯出按鈕狀態 |
+| 5.3b | `ReportTimeRangeType.displayName` | 放在現有的巢狀型別 `ReportTimeRange.RangeType.displayName`（沒有獨立的 `ReportTimeRangeType`）。`allowedEndRange` 的 89 天換算不再強制解包（失敗時退回開始日） | 名稱沿用現有型別 |
+| 5.3b | 時間範圍選擇器的「今天」 | `ReportTimeRangeSelector` 多收 `now: Date`：報表頁傳 `ReportsViewModel.now()`，管理商品頁傳 `InventoryViewModel.today()`；統計範圍文字、天數、可選結束日都用它 | View 不再自己呼叫 `Date()` |
+| 5.3b | `ImportFlowViewModel.deviceNameSaved` 的 `objectWillChange.send()` | `hasDeviceName` 改成 `@Published private(set)`，建立時與 `deviceNameSaved()` 時從 `DeviceName` 讀 | 匯入按鈕與「收銀裝置：…」跟著更新 |
+| 5.3b | `ProfileEditViewModel` 預設 `UserRepository()` 刪除、`MyView` 與 `ProfileEditView` 共用一個 VM | `UserRepository` 改成 `ObservableObject`，由 `TilliApp` 建立一份放進環境；`MyView` 以 `@StateObject` 建 VM，onAppear 用 `updateDataManagers(userRepository:)` 注入，推入 `ProfileEditView(viewModel:)`（`@ObservedObject`）。回到「我的」時呼叫新的 `reloadSaved()`：丟掉編輯頁沒存的頭貼與錯誤訊息再重讀（原本兩頁各一個 VM，取消後「我的」不會看到沒存的頭貼）。`nameInitials`、收銀裝置名稱改由 VM 提供（`UserProfileModel.nameInitials`、`DeviceName.current`） | 與其他 Repository 一樣經 `updateDataManagers` 注入，View 不建 Repository |
+| 5.3b | `MyView` 通知開關 | 刪除開關、那一列與上方分隔線，以及只有它用的字串 `myNotifications`；`pages.md` 的「我的」說明同步拿掉「通知」 | 計畫 §1 決策 |
+| 5.3b | `DeviceNameViewModel` | 新增於 `ViewModel/MyPage/`，三種模式：`.edit`（我的 → 收銀裝置名稱）、`.required`（匯入／匯出前必填）、`.display`（「收銀裝置：<名稱>」標示）；讀寫都經 `DeviceName`，`savedName`／`currentName` 每次讀都是目前設定。「我的」頁那一列的名稱由 `ProfileEditViewModel.deviceName` 提供 | 標示原本每次重畫都讀目前設定，VM 用計算屬性維持一樣的行為 |
+| 5.3b | `QRCodeListView`／`EPaymentView` 不讀 `repository.qrCodes` | `QRCodeListViewModel`、`QRCodeEditViewModel`、`EPaymentViewModel` 都在 `updateDataManagers` 拿 `QRCodeRepository`（`EPaymentViewModel.updateDataManagers` 多一個必填參數），VM 提供 `@Published qrCodes`。清單在 onAppear、排序／刪除後、新增視窗關閉時（`sheet onDismiss`）、匯入後（`localDataDidChange`）重讀；付款頁進頁面時 `loadQRCodes()` 重讀並選預設，匯入後只重讀不改選取 | 不用 Combine 訂閱 Repository（CONVENTIONS 禁止），改成明確的重新載入點 |
+| 5.3b | `CheckoutSummaryView.makePaymentSnapshot` | 移到 `CheckoutSummaryViewModel.makePaymentSnapshot(pricing:categoryName:)`，`checkout(...)` 先存快照（`@Published paymentSnapshot`）再檢查日期；`PaymentSnapshot` 改成 internal 放在 VM 檔。VM 加 `now` 注入，補記帳範圍與日期檢查的「現在」也改用它 | 時間可測 |
+| 5.3b | `POSBundleSection` 成員名稱 | 共用 helper 放在 `BundleModel.memberNames(in:)`；`POSViewModel.memberNames(of:)`（收銀頁的商品清單）與 `InventoryViewModel.bundleSummary`（資料源的商品）都呼叫它 | 兩邊原本各寫一份 |
+| 5.3b | `TransactionHistoryViewModel` 分組合一 | 刪掉 `groupedTransactions`（只有展開狀態與測試在用）與 `groupTransactionsByDate`；展開狀態保留的日期直接從 `transactions` 算；測試改讀 `filteredGroupedTransactions`（篩選「全部」、新→舊時內容相同）。`paymentMethodColor` 在 4.2 已刪 | 只剩一份分組 |
+| 5.3b | `EventsViewModel.updateDataManagers` 的 `qrCodeRepository` | 改成必填（5.3a 審查留下的項目），測試一併傳入 | — |
+| 5.3b | 測試先寫後驗 | 新測試與實作同一輪完成，沒有留下單獨的 RED 輸出（新 API 在舊程式碼上無法編譯） | 同 5.3a |
+| 5.3b | 手動檢查（切語言、匯入覆蓋後工作區各頁） | 未執行 | 實作子代理無法操作實機；請使用者確認 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

@@ -7,6 +7,14 @@
 
 import Foundation
 
+/// 進付款頁當下的定價快照：付款頁的 VM 只用這一份，之後購物車變動不影響已開的付款頁
+struct PaymentSnapshot {
+    let items: [SummaryItemModel]
+    let bundleDeductions: [RevenueAllocator.BundleDeduction]
+    let discounts: [AppliedDiscount]
+    let total: Decimal
+}
+
 class CheckoutSummaryViewModel: ObservableObject {
 
     enum PaymentDestination {
@@ -22,6 +30,11 @@ class CheckoutSummaryViewModel: ObservableObject {
     @Published var isBackdatedMode = false
     @Published var backdatedDate = Date()
     @Published var backdatedDateRange: ClosedRange<Date>?
+    /// 按下付款方式時的定價快照，交給付款頁
+    @Published private(set) var paymentSnapshot: PaymentSnapshot?
+
+    /// 「現在」的基準，測試時注入
+    var now: () -> Date = Date.init
 
     var occurredAtValue: Date? {
         isBackdatedMode ? backdatedDate : nil
@@ -30,7 +43,7 @@ class CheckoutSummaryViewModel: ObservableObject {
     private func calculateBackdatedDateRange(for event: EventModel) -> ClosedRange<Date> {
         let calendar = Calendar.current
         let startOfEventDate = calendar.startOfDay(for: event.startDate)
-        let now = Date()
+        let now = now()
 
         let endDate: Date
         if let eventEndDate = event.endDate {
@@ -50,13 +63,30 @@ class CheckoutSummaryViewModel: ObservableObject {
         let range = calculateBackdatedDateRange(for: event)
         backdatedDateRange = range
 
-        let now = Date()
+        let now = now()
         backdatedDate = range.contains(now) ? now : range.upperBound
+    }
+
+    /// 進付款頁時才把定價拆成寫入用的列（含套餐／組合差額），交給付款 VM
+    func makePaymentSnapshot(pricing: CartPricing, categoryName: (UUID) -> String) -> PaymentSnapshot {
+        let summary = pricing.summaryItems(categoryName: categoryName, timestamp: now())
+        return PaymentSnapshot(
+            items: summary.items,
+            bundleDeductions: summary.bundleDeductions,
+            discounts: pricing.discounts,
+            total: pricing.total
+        )
+    }
+
+    /// 按下付款方式：先存下定價快照，再檢查日期、通過才導頁
+    func checkout(pricing: CartPricing, categoryName: (UUID) -> String, event: EventModel, destination: PaymentDestination) {
+        paymentSnapshot = makePaymentSnapshot(pricing: pricing, categoryName: categoryName)
+        attemptCheckout(for: event, destination: destination)
     }
 
     /// 驗證交易日期是否落在場次範圍內，通過才設定導頁旗標
     func attemptCheckout(for event: EventModel, destination: PaymentDestination) {
-        let dateToValidate = isBackdatedMode ? backdatedDate : Date()
+        let dateToValidate = isBackdatedMode ? backdatedDate : now()
         if let violation = EventDateRules.validateTransactionDate(dateToValidate, in: event) {
             dateWarningMessage = violation.message(for: event)
             showDateWarning = true
