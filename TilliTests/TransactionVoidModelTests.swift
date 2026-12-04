@@ -34,8 +34,7 @@ final class TransactionVoidModelTests: XCTestCase {
         XCTAssertEqual(model.note, "客人說太甜")
         XCTAssertTrue(model.restocked)
 
-        let other = CDTransactionVoidEntity(context: container.viewContext)
-        other.update(from: model, context: container.viewContext)
+        let other = CDTransactionVoidEntity.make(from: model, in: container.viewContext)
         XCTAssertEqual(other.toModel(), model)
     }
 

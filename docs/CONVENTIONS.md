@@ -170,6 +170,7 @@ struct POSView: View {
 | `EventRepository.recordCheckout`／`recordVoid`、`ProductRepository.addProduct(initialChange:)`／`updateProduct(stockChange:)`（內部共用 `InventoryChangeRepository.insertChange`） | `Data/Repositories/` | 結帳、作廢、商品存檔把庫存、異動紀錄、交易／作廢紀錄分成多次存檔（2026-11-05） | 另外呼叫一次 `save` 寫異動或庫存；新增「只寫異動」「只改庫存」的公開 API。庫存異動一律跟著造成它的那筆寫入**同一次存檔**，失敗時全部撤回並回報 |
 | `DeviceName`（`current`／`set`／`showsDeviceNames`） | `Utilities/Identity/DeviceName.swift` | （新）收銀裝置名稱：預設裝置型號，Repository 寫入交易、作廢、庫存異動時用 `deviceName: String = DeviceName.current()` 記下快照（2026-11-12） | 自己讀 `UserDefaults` 的 `deviceName`；自己判斷「要不要顯示裝置名稱」（同場次兩個以上不同名稱才顯示） |
 | `SoftDelete`／`SoftDeleteOps` | `Data/CoreData/SoftDelete.swift` | （新）軟刪除的唯一實作（2026-11-12 第 1 批）：`SoftDelete.and(_:)` 是「未刪除」predicate；`SoftDeleteOps.deleteEvent`／`restoreEvent` 等只改 context、不存檔，由 Repository 存檔 | 查詢自己漏掉 `deletedAt == nil`；`context.delete` 場次、類別、商品；刪交易、作廢紀錄、庫存異動 |
+| `CDxxxEntity+Mapping`（`toModel()`／`update(from:)`／`make(from:in:)`） | `Data/CoreData/Entities/` | （2026-12-04 重構第 1 批）Entity 與 Model 的唯一欄位對應：`update(from:)` 寫所有可編輯欄位（不寫 id、`createdAt`、`deletedAt`／`deletedWithEvent`／`purgedAt`、擁有者、關聯）；新增一律 `make(from:in:)`（另寫 id、`createdAt`）；刪除狀態、擁有者只由專用操作寫 | Model 上的 `init(entity:)`；Repository／匯入逐欄手寫 `entity.x = model.x`；Domain Model 引用 CoreData 型別 |
 | `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | 場次內套餐、折扣 JSON 的讀取（`activeBundles`／`activeDiscounts`）；刪除時直接從 JSON 拿掉（2026-11-25） | 自己 decode `bundlesData`、`discountsData` |
 | `RecentlyDeleted` | `Service/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則：`isListed`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `BackupMerger`（`adoptsIncoming`／`appendingNewQRCodes`） | `Service/Backup/BackupMerger.swift` | 單一場次合併的純規則（2026-11-25 擁有者制，2026-11-26 管理權固定，spec §9.3）：場次設定與收款碼要不要採用檔案的版本只看擁有者；這台是擁有者不採用，不是擁有者只採用同一個擁有者本人匯出的；新收款碼排在這台的後面 | 在 Importer／VM 自己判斷要採用哪一邊；逐欄比較兩邊的設定 |
@@ -450,7 +451,7 @@ Tilli/
 ├── Data/                       資料層
 │   ├── EventDataSource         場次工作區的共用資料源
 │   ├── CoreData/               Persistence、SoftDelete、StockRecalculator、EventJSONRecords
-│   │   └── Entities/           CDxxxEntity+CoreDataClass / +CoreDataProperties
+│   │   └── Entities/           CDxxxEntity+CoreDataClass / +CoreDataProperties / +Mapping
 │   ├── Repositories/           單一 entity 的 CRUD（Event / Product / InventoryChange /
 │   │                           Transaction / QRCode / User）
 │   ├── Local/                  CoreData 以外的本機儲存：BundleImageStore（照片檔）、

@@ -130,8 +130,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         let first = voidRecord(for: checkout, restock: true)
         XCTAssertTrue(repository.recordVoid(first, stockUpdates: [productId: 10]))
         let second = voidRecord(for: checkout, restock: true)
-        let duplicateVoid = CDTransactionVoidEntity(context: context)
-        duplicateVoid.update(from: second.void, context: context)
+        _ = CDTransactionVoidEntity.make(from: second.void, in: context)
         for restock in second.inventoryChanges {
             InventoryChangeRepository.insertChange(restock, event: event, product: nil, at: Date(), in: context)
         }

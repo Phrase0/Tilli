@@ -17,13 +17,11 @@ final class TransactionVoidIndexTests: XCTestCase {
     }
 
     private func insert(_ transaction: TransactionModel) {
-        let entity = CDTransactionEntity(context: container.viewContext)
-        entity.update(from: transaction, context: container.viewContext)
+        let entity = CDTransactionEntity.make(from: transaction, in: container.viewContext)
     }
 
     private func insert(_ record: TransactionVoidModel) {
-        let entity = CDTransactionVoidEntity(context: container.viewContext)
-        entity.update(from: record, context: container.viewContext)
+        let entity = CDTransactionVoidEntity.make(from: record, in: container.viewContext)
     }
 
     func testEffectiveExcludesVoidedAndKeepsOrder() {

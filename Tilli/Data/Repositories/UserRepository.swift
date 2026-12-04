@@ -36,8 +36,11 @@ class UserRepository {
         request.fetchLimit = 1
 
         do {
-            let entity = try context.fetch(request).first ?? CDUserProfileEntity(context: context)
-            entity.update(from: profile)
+            if let entity = try context.fetch(request).first {
+                entity.update(from: profile)
+            } else {
+                _ = CDUserProfileEntity.make(from: profile, in: context)
+            }
             try context.save()
         } catch {
             print("❌ saveProfile 失敗: \(error)")

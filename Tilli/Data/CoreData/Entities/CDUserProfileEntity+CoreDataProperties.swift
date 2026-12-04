@@ -24,20 +24,3 @@ extension CDUserProfileEntity {
 extension CDUserProfileEntity: Identifiable {
 
 }
-
-extension CDUserProfileEntity {
-
-    func update(from model: UserProfileModel) {
-        self.id = model.id
-        self.name = model.name
-        self.imageData = model.imageData
-    }
-
-    func toModel() -> UserProfileModel {
-        UserProfileModel(
-            id: id,
-            name: name,
-            imageData: imageData
-        )
-    }
-}

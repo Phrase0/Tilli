@@ -65,36 +65,3 @@ extension PaymentMethod {
         }
     }
 }
-
-// MARK: - CoreData 轉換
-extension TransactionModel {
-    init(entity: CDTransactionEntity) {
-        self.id = entity.id
-        self.eventId = entity.eventId
-        self.eventTitle = entity.eventTitle
-        self.currency = entity.currency
-        self.totalAmount = entity.totalAmount.decimalValue
-        self.paymentMethod = PaymentMethod(rawValue: entity.paymentMethod) ?? .cash
-        self.timestamp = entity.timestamp
-        self.occurredAt = entity.occurredAt
-        self.deviceName = entity.deviceName
-        self.paymentQRCodeId = entity.paymentQRCodeId
-        self.paymentQRCodeName = entity.paymentQRCodeName
-
-        // 解碼 items
-        if let data = entity.itemsData,
-           let decoded = try? JSONDecoder().decode([SummaryItemModel].self, from: data) {
-            self.items = decoded
-        } else {
-            self.items = []
-        }
-
-        // 解碼折扣（舊資料或空值一律視為沒有折扣）
-        if let data = entity.appliedDiscountsData,
-           let decoded = try? JSONDecoder().decode([AppliedDiscount].self, from: data) {
-            self.appliedDiscounts = decoded
-        } else {
-            self.appliedDiscounts = []
-        }
-    }
-}

@@ -45,18 +45,3 @@ extension CDCategoryEntity {
     @NSManaged public func removeFromProducts(_ values: NSSet)
 
 }
-
-extension CDCategoryEntity {
-    func update(from model: CategoryModel, context: NSManagedObjectContext) {
-        self.id = model.id
-        self.name = model.name
-        self.isDisabled = model.isDisabled
-        self.sortOrder = Int16(model.sortOrder)
-        self.eventId = model.eventId
-    }
-
-    func toModel() -> CategoryModel {
-        CategoryModel(entity: self)
-    }
-}
-

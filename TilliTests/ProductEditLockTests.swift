@@ -78,7 +78,7 @@ final class ProductEditLockTests: XCTestCase {
     /// 開啟編輯表單，把名稱、價格、類別都改掉
     private func editEverything() throws -> AddNewProductViewModel {
         try context.save()
-        let viewModel = AddNewProductViewModel(event: EventModel(entity: event), productToEdit: daifuku.toModel())
+        let viewModel = AddNewProductViewModel(event: event.toModel(), productToEdit: daifuku.toModel())
         viewModel.updateDataManagers(transactionDataManager: TransactionRepository(container: container))
         viewModel.name = "改名大福"
         viewModel.price = "70"

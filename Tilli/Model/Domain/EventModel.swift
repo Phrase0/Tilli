@@ -157,26 +157,3 @@ enum EventStatus: String, Codable {
         }
     }
 }
-
-// MARK: - CoreData 轉換
-extension EventModel {
-    init(entity: CDEventEntity) {
-        self.id = entity.id
-        self.title = entity.title
-        self.startDate = entity.startDate
-        self.endDate = entity.endDate
-        self.dateType = EventDateType(rawValue: entity.dateType) ?? .single
-        self.createdAt = entity.createdAt
-        self.currency = entity.currency
-        self.deletedAt = entity.deletedAt
-        self.ownership = entity.ownership
-
-        // Categories 按 sortOrder 排序
-        self.categories = SoftDeleteOps.activeCategories(of: entity)
-            .sorted { $0.sortOrder < $1.sortOrder }
-            .map { CategoryModel(entity: $0) }
-
-        self.discounts = entity.activeDiscounts
-        self.bundles = entity.activeBundles
-    }
-}

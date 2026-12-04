@@ -108,12 +108,12 @@ final class BundleImageLifecycleTests: XCTestCase {
         try context.save()
 
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let event = EventModel(entity: entity)
+        let event = entity.toModel()
         let viewModel = BundleFormViewModel(kind: .fixed, editing: bundle, event: event, products: [daifuku, matcha])
         viewModel.image = solidImage(.blue)
 
         XCTAssertTrue(viewModel.save(using: EventRepository(container: container), now: now))
-        XCTAssertEqual(EventModel(entity: entity).bundles.first?.imageUpdatedAt, now)
+        XCTAssertEqual(entity.toModel().bundles.first?.imageUpdatedAt, now)
     }
 
     func testSavingWithoutPhotoChangeKeepsImageUpdatedAt() throws {
@@ -147,7 +147,7 @@ final class BundleImageLifecycleTests: XCTestCase {
         try context.save()
 
         let repository = EventRepository(container: container)
-        let viewModel = InventoryViewModel(dataSource: EventDataSource(event: EventModel(entity: entity)))
+        let viewModel = InventoryViewModel(dataSource: EventDataSource(event: entity.toModel()))
         viewModel.updateRepositories(productRepository: ProductRepository(container: container), eventRepository: repository)
         viewModel.deleteBundle(bundle.id)
 

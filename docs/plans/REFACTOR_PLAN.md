@@ -84,7 +84,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 | 批 | 內容 | 需重裝 App | 狀態 |
 |----|------|:---:|------|
-| 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 未開始 |
+| 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 進行中（1.1 完成） |
 | 2 | 套餐正式資料表、備份格式 | ✅ | 未開始 |
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 未開始 |
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 未開始 |
@@ -110,12 +110,12 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
   - `func update(from model: XxxModel)` — 不收 `context` 參數、不碰關聯、不寫 `deletedAt`／`deletedWithEvent`／`purgedAt`／擁有者
   - `static func make(from model: XxxModel, in context: NSManagedObjectContext) -> CDXxxEntity`（建立＋ `update(from:)`＋寫入 `id`、`createdAt`）
 
-- [ ] **Step 1: 寫 round-trip 測試**：每個 entity 一個 `test<Entity>RoundTripKeepsAllEditableFields`，用 `TestStore.makeInMemoryContainer()`，所有可編輯欄位給非預設值，`make(from:)` → `toModel()` 後 `XCTAssertEqual(model, original)`。
-- [ ] **Step 2: 跑測試確認失敗**（`make(from:)` 不存在）。
-- [ ] **Step 3: 實作三個檔**；optional 對齊：model 是非 optional 的欄位，CoreData 也設非 optional 並給預設值（例如 `ProductModel.createdAt` 不再 `?? Date()`）。
-- [ ] **Step 4: 把各 Repository、`BackupImporter.Writer.upsert`、`EventRepository.duplicateEvent`、`updateEvent` 的手寫欄位對應全改呼叫 `update(from:)`**（`ProductRepository.updateProduct` 的 `imageData` 只在非 nil 才寫的特例刪除：model 是唯一真相）。
-- [ ] **Step 5: 跑全部測試**，預期全過。
-- [ ] **Step 6: 跑 `python3 scripts/check_field_classification.py`**，預期 OK。
+- [x] **Step 1: 寫 round-trip 測試**：每個 entity 一個 `test<Entity>RoundTripKeepsAllEditableFields`，用 `TestStore.makeInMemoryContainer()`，所有可編輯欄位給非預設值，`make(from:)` → `toModel()` 後 `XCTAssertEqual(model, original)`。
+- [x] **Step 2: 跑測試確認失敗**（`make(from:)` 不存在）。
+- [x] **Step 3: 實作三個檔**；optional 對齊：model 是非 optional 的欄位，CoreData 也設非 optional 並給預設值（例如 `ProductModel.createdAt` 不再 `?? Date()`）。
+- [x] **Step 4: 把各 Repository、`BackupImporter.Writer.upsert`、`EventRepository.duplicateEvent`、`updateEvent` 的手寫欄位對應全改呼叫 `update(from:)`**（`ProductRepository.updateProduct` 的 `imageData` 只在非 nil 才寫的特例刪除：model 是唯一真相）。
+- [x] **Step 5: 跑全部測試**，預期全過。
+- [x] **Step 6: 跑 `python3 scripts/check_field_classification.py`**，預期 OK。
 
 #### Task 1.2：單一 JSON 欄位 codec
 
@@ -408,7 +408,16 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 | 批 | 計畫 | 實際 | 原因 |
 |----|------|------|------|
-| | | | |
+| 1.1 | Codegen 全設 Manual/None | 模型檔本來就沒有 `codeGenerationType`（＝Manual/None），不用改 | 已是目標狀態 |
+| 1.1 | `update(from:)` 寫入所有可編輯欄位 | `CDEventEntity.update(from:)` 不寫 `bundlesData`；`make(from:in:)` 寫 | `updateEvent` 本來就刻意不從 model 寫套餐（設定頁的舊快照會蓋掉套餐頁的修改），套餐只經 `saveBundles`；第 2 批套餐改正式 entity 後這條自然消失 |
+| 1.1 | 各 entity 的 `update(from:)` 寫 id | `update(from:)` 不寫 id（也不寫 `createdAt`），只有 `make(from:in:)` 寫；匯入的 upsert 另外寫 id、`createdAt`、刪除狀態、擁有者 | 與介面說明一致：id、建立時間不是可編輯欄位 |
+| 1.1 | Repository 手寫欄位全改 `update(from:)` | `QRCodeRepository.update` 與 `BackupImporter.Writer.mergeQRCodes` 仍只寫名稱、圖片 | 兩者的規則就是「只改名稱與圖片，排序與刪除狀態不動」；改用 `update(from:)` 會連 `sortOrder` 一起寫 |
+| 1.1 | optional 對齊 | `CDEventEntity.createdAt`、`CDProductEntity.createdAt` 改非 optional（預設 1970-01-01）、`CDProductEntity.isDisabled` 改非 optional（預設 NO）；匯入的商品沒有 `createdAt` 時寫 1970-01-01（原本存 nil、讀出時變成「現在」） | 欄位對齊 model；缺值改用固定值，排序不再每次讀取都不同 |
+| 1.1 | — | 匯入場次時 `dateType` 經 `EventDateType` 轉換，檔案裡無法辨識的值存成 `single`（原本照字串存，讀出時也是當 `single`） | 透過 `EventModel` 呼叫 `update(from:)` 的必然結果；顯示行為不變 |
+| 1.1 | — | 複製場次：新類別寫入 `eventId`（原本只接關聯）、新商品 `createdAt` 寫複製當下（原本留空） | 經 `make(from:in:)` 建立；讀出結果與原本相同 |
+| 1.1 | 刪死碼放在其他 Task | `updateCategoriesForEvent` 的 `nameChanged` 等旗標與空 `if`、`ProductRepository.updateStockWithBusinessLogic` 在本 Task 一併刪除 | 改呼叫 `update(from:)` 後這兩段沒有用處 |
+| 1.1 | `Ownership` 的 CoreData extension 移到 `Entities/` | 併入 `CDEventEntity+Mapping.swift`、`CDQRCodeEntity+Mapping.swift`，`Ownership.swift` 不再 import CoreData | 擁有者欄位的對應也是 entity↔model 對應的一部分 |
+| 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄
 

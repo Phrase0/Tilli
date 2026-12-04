@@ -190,12 +190,12 @@ final class AddEventDiscountTests: XCTestCase {
         try container.viewContext.save()
 
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        var model = EventModel(entity: event)
+        var model = event.toModel()
         model.discounts = [keep]
         repository.updateEvent(model, now: now)
 
         XCTAssertEqual(event.activeDiscounts.map(\.id), [keep.id], "刪除的折扣從 JSON 拿掉")
-        XCTAssertEqual(EventModel(entity: event).discounts.map(\.id), [keep.id])
+        XCTAssertEqual(event.toModel().discounts.map(\.id), [keep.id])
     }
 
     // MARK: - 類別（與折扣同一套輸入規則）

@@ -106,7 +106,7 @@ final class BundleModelPersistenceTests: XCTestCase {
         broken.createdAt = Date(timeIntervalSinceReferenceDate: .nan)
 
         XCTAssertFalse(repository.saveBundles([broken], forEventId: event.id))
-        XCTAssertEqual(EventModel(entity: event).bundles, [original], "編碼失敗不可清掉既有套餐")
+        XCTAssertEqual(event.toModel().bundles, [original], "編碼失敗不可清掉既有套餐")
     }
 
     func testUpdateEventDoesNotOverwriteBundles() {
@@ -115,13 +115,13 @@ final class BundleModelPersistenceTests: XCTestCase {
         var original = BundleModel.fixedMock()
         XCTAssertTrue(repository.saveBundles([original], forEventId: event.id, now: stamp))
 
-        var stale = EventModel(entity: event)
+        var stale = event.toModel()
         stale.bundles = []
         stale.title = "改名後"
         repository.updateEvent(stale)
 
         XCTAssertEqual(event.title, "改名後", "updateEvent 必須真的執行過，否則這個測試沒意義")
-        XCTAssertEqual(EventModel(entity: event).bundles, [original])
+        XCTAssertEqual(event.toModel().bundles, [original])
     }
 
     // MARK: - 軟刪除（比對已存 JSON）
@@ -137,7 +137,7 @@ final class BundleModelPersistenceTests: XCTestCase {
         XCTAssertTrue(repository.saveBundles([b2], forEventId: event.id, now: now))
 
         XCTAssertEqual(event.activeBundles.map(\.id), [b2.id], "刪除的套餐從 JSON 拿掉")
-        XCTAssertEqual(EventModel(entity: event).bundles.map(\.id), [b2.id])
+        XCTAssertEqual(event.toModel().bundles.map(\.id), [b2.id])
     }
 
     func testDecodingOldBundleJSONWithoutNewFields() throws {
@@ -163,8 +163,7 @@ final class BundleModelPersistenceTests: XCTestCase {
             productId: UUID(), change: -1, reason: .salesOut, timestamp: Date(),
             bundleName: "午餐套餐"
         )
-        let entity = CDInventoryChangeEntity(context: context)
-        entity.update(from: model, context: context)
+        let entity = CDInventoryChangeEntity.make(from: model, in: context)
 
         let back = entity.toModel()
         XCTAssertEqual(back.bundleName, "午餐套餐")

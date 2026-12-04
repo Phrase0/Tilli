@@ -162,7 +162,7 @@ final class SoftDeleteTests: XCTestCase {
         let otherCategory = makeCategory(name: "別的類別", in: event, sortOrder: 1)
         try context.save()
 
-        var model = EventModel(entity: event)
+        var model = event.toModel()
         model.categories = model.categories.filter { $0.id != category.id }
         eventRepository.updateEvent(model)
 
@@ -263,7 +263,7 @@ final class SoftDeleteTests: XCTestCase {
         let event = try makeEvent()
         let category = makeCategory(in: event)
         try context.save()
-        let stale = EventModel(entity: event)
+        let stale = event.toModel()
         category.deletedAt = now
         try context.save()
 
@@ -340,7 +340,7 @@ final class SoftDeleteTests: XCTestCase {
         let matcha = makeProduct(name: "抹茶", in: category, event: event)
         try context.save()
 
-        let viewModel = AddNewProductViewModel(event: EventModel(entity: event))
+        let viewModel = AddNewProductViewModel(event: event.toModel())
         viewModel.name = "抹茶"
         XCTAssertTrue(viewModel.checkDuplicateName(using: productRepository), "刪除前同名會被偵測到")
 
@@ -386,7 +386,7 @@ final class SoftDeleteTests: XCTestCase {
         ghost.deletedAt = now
         try context.save()
 
-        var model = EventModel(entity: event)
+        var model = event.toModel()
         model.categories = []
         eventRepository.updateEvent(model)
 
@@ -421,7 +421,7 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertEqual(a.price.decimalValue, 10)
         if case .failed = productRepository.deleteProduct(a.id) { XCTFail("已刪除的套餐不該擋刪商品") }
         XCTAssertNotNil(a.deletedAt)
-        var removeCategory = EventModel(entity: event)
+        var removeCategory = event.toModel()
         removeCategory.categories = []
         eventRepository.updateEvent(removeCategory)
         XCTAssertNotNil(category.deletedAt, "已刪除的套餐不該擋類別移除")

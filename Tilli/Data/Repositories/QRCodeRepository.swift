@@ -40,8 +40,7 @@ class QRCodeRepository: ObservableObject {
             createdAt: now,
             ownership: .thisDevice(since: now, deviceName: DeviceName.current())
         )
-        let entity = CDQRCodeEntity(context: context)
-        entity.update(from: model, context: context)
+        let entity = CDQRCodeEntity.make(from: model, in: context)
         entity.ownership = model.ownership
         saveContext()
         load()

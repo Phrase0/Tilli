@@ -9,7 +9,6 @@
 //
 
 import Foundation
-import CoreData
 
 struct Ownership: Codable, Hashable {
     var deviceId: UUID?
@@ -24,28 +23,6 @@ struct Ownership: Codable, Hashable {
     /// 這台成為擁有者（建立時）
     static func thisDevice(since: Date, deviceName: String) -> Ownership {
         Ownership(deviceId: DeviceIdentity.current, deviceName: deviceName, since: since)
-    }
-}
-
-extension CDEventEntity {
-    var ownership: Ownership {
-        get { Ownership(deviceId: ownerDeviceId, deviceName: ownerDeviceName, since: ownerSince) }
-        set {
-            ownerDeviceId = newValue.deviceId
-            ownerDeviceName = newValue.deviceName
-            ownerSince = newValue.since
-        }
-    }
-}
-
-extension CDQRCodeEntity {
-    var ownership: Ownership {
-        get { Ownership(deviceId: ownerDeviceId, deviceName: ownerDeviceName, since: ownerSince) }
-        set {
-            ownerDeviceId = newValue.deviceId
-            ownerDeviceName = newValue.deviceName
-            ownerSince = newValue.since
-        }
     }
 }
 

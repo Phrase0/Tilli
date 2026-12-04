@@ -63,7 +63,7 @@ enum BackupImporter {
             let writer = try Writer(context: context, loadExisting: false, fileDeviceId: s.manifest.deviceId)
             try writer.write(s)
             if let profile = s.profile {
-                CDUserProfileEntity(context: context).update(from: profile)
+                _ = CDUserProfileEntity.make(from: profile, in: context)
             }
         }
 
@@ -353,14 +353,14 @@ private final class Writer {
     }
 
     private func upsert(_ r: EventRecord) throws {
+        let model = EventModel(id: r.id, title: r.title, startDate: r.startDate, endDate: r.endDate,
+                               dateType: EventDateType(rawValue: r.dateType) ?? .single, categories: [],
+                               createdAt: r.createdAt ?? r.startDate, currency: r.currency,
+                               discounts: r.discounts, bundles: r.bundles)
         let e = events[r.id] ?? CDEventEntity(context: context)
-        e.id = r.id
-        e.title = r.title
-        e.currency = r.currency
-        e.dateType = r.dateType
-        e.startDate = r.startDate
-        e.endDate = r.endDate
-        e.createdAt = r.createdAt ?? r.startDate
+        e.update(from: model)
+        e.id = model.id
+        e.createdAt = model.createdAt
         e.bundlesData = try JSONEncoder().encode(r.bundles)
         e.discountsData = try JSONEncoder().encode(r.discounts)
         e.deletedAt = r.deletedAt
@@ -371,11 +371,9 @@ private final class Writer {
 
     private func upsert(_ r: CategoryRecord) {
         let c = categories[r.id] ?? CDCategoryEntity(context: context)
+        c.update(from: CategoryModel(id: r.id, name: r.name, isDisabled: r.isDisabled,
+                                     sortOrder: r.sortOrder, eventId: r.eventId))
         c.id = r.id
-        c.name = r.name
-        c.eventId = r.eventId
-        c.isDisabled = r.isDisabled
-        c.sortOrder = Int16(clamping: r.sortOrder)
         c.deletedAt = r.deletedAt
         c.deletedWithEvent = r.deletedWithEvent
         c.setValue(r.eventId.flatMap { events[$0] }, forKey: "event")
@@ -384,16 +382,11 @@ private final class Writer {
 
     private func upsert(_ r: ProductRecord) {
         let p = products[r.id] ?? CDProductEntity(context: context)
+        p.update(from: ProductModel(id: r.id, eventId: r.eventId, name: r.name, price: r.price, stock: r.stock,
+                                    categoryId: r.categoryId, imageData: r.imageData, isDisabled: r.isDisabled,
+                                    sortOrder: r.sortOrder))
         p.id = r.id
-        p.name = r.name
-        p.categoryId = r.categoryId
-        p.eventId = r.eventId
-        p.price = NSDecimalNumber(decimal: r.price)
-        p.stock = Int32(clamping: r.stock)
-        p.sortOrder = Int16(clamping: r.sortOrder)
-        p.isDisabled = r.isDisabled
-        p.createdAt = r.createdAt
-        p.imageData = r.imageData
+        p.createdAt = r.createdAt ?? Date(timeIntervalSince1970: 0)
         p.deletedAt = r.deletedAt
         p.deletedWithEvent = r.deletedWithEvent
         p.setValue(categories[r.categoryId], forKey: "category")
@@ -402,7 +395,10 @@ private final class Writer {
 
     private func upsert(_ model: QRCodeModel) {
         let q = qrCodes[model.id] ?? CDQRCodeEntity(context: context)
-        q.update(from: model, context: context)
+        q.update(from: model)
+        q.id = model.id
+        q.createdAt = model.createdAt
+        q.deletedAt = model.deletedAt
         q.ownership = filled(model.ownership)
         qrCodes[model.id] = q
     }
@@ -444,21 +440,18 @@ private final class Writer {
 
     private func insert(_ model: TransactionModel) {
         guard transactionIds.insert(model.id).inserted else { return }
-        let t = CDTransactionEntity(context: context)
-        t.update(from: model, context: context)
+        let t = CDTransactionEntity.make(from: model, in: context)
         t.event = events[model.eventId]
     }
 
     private func insert(_ model: TransactionVoidModel) {
         guard voidIds.insert(model.id).inserted else { return }
-        let v = CDTransactionVoidEntity(context: context)
-        v.update(from: model, context: context)
+        _ = CDTransactionVoidEntity.make(from: model, in: context)
     }
 
     private func insert(_ model: InventoryChangeModel) {
         guard changeIds.insert(model.id).inserted else { return }
-        let c = CDInventoryChangeEntity(context: context)
-        c.update(from: model, context: context)
+        let c = CDInventoryChangeEntity.make(from: model, in: context)
         c.event = model.eventId.flatMap { events[$0] }
         c.product = products[model.productId]
     }

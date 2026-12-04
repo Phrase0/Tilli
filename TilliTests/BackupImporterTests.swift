@@ -97,9 +97,8 @@ final class BackupImporterTests: XCTestCase {
     @discardableResult
     private func makeTransaction(_ ctx: NSManagedObjectContext, event: CDEventEntity, product: CDProductEntity,
                                  quantity: Int = 1, price: Decimal = 70) -> CDTransactionEntity {
-        let tx = CDTransactionEntity(context: ctx)
-        tx.update(from: transactionModel(eventId: event.id, productId: product.id, categoryId: product.categoryId,
-                                         quantity: quantity, price: price), context: ctx)
+        let tx = CDTransactionEntity.make(from: transactionModel(eventId: event.id, productId: product.id, categoryId: product.categoryId,
+                                         quantity: quantity, price: price), in: ctx)
         tx.event = event
         return tx
     }
@@ -107,10 +106,9 @@ final class BackupImporterTests: XCTestCase {
     @discardableResult
     private func makeChange(_ ctx: NSManagedObjectContext, product: CDProductEntity, delta: Int,
                             reason: InventoryChangeReason, transactionId: UUID? = nil) -> CDInventoryChangeEntity {
-        let c = CDInventoryChangeEntity(context: ctx)
-        c.update(from: InventoryChangeModel(productId: product.id, change: delta, reason: reason,
+        let c = CDInventoryChangeEntity.make(from: InventoryChangeModel(productId: product.id, change: delta, reason: reason,
                                             transactionId: transactionId, timestamp: t(5),
-                                            eventId: product.eventId), context: ctx)
+                                            eventId: product.eventId), in: ctx)
         c.event = product.category.event
         c.product = product
         return c
@@ -119,15 +117,14 @@ final class BackupImporterTests: XCTestCase {
     @discardableResult
     private func makeQRCode(_ ctx: NSManagedObjectContext, name: String, sortOrder: Int16 = 0,
                             deleted: Bool = false) -> CDQRCodeEntity {
-        let qr = CDQRCodeEntity(context: ctx)
-        qr.update(from: QRCodeModel(name: name, imageData: deleted ? nil : Data([7]), sortOrder: Int(sortOrder),
-                                    createdAt: t0, deletedAt: deleted ? t0 : nil), context: ctx)
+        let qr = CDQRCodeEntity.make(from: QRCodeModel(name: name, imageData: deleted ? nil : Data([7]),
+                                                       sortOrder: Int(sortOrder), createdAt: t0), in: ctx)
+        qr.deletedAt = deleted ? t0 : nil
         return qr
     }
 
     private func makeProfile(_ ctx: NSManagedObjectContext, name: String) {
-        let p = CDUserProfileEntity(context: ctx)
-        p.update(from: UserProfileModel(id: UUID(), name: name, imageData: Data([5])))
+        _ = CDUserProfileEntity.make(from: UserProfileModel(id: UUID(), name: name, imageData: Data([5])), in: ctx)
     }
 
     private func transactionModel(id: UUID = UUID(), eventId: UUID, productId: UUID, categoryId: UUID = UUID(),
@@ -195,10 +192,9 @@ final class BackupImporterTests: XCTestCase {
         tx.paymentQRCodeId = UUID()
         tx.paymentQRCodeName = "碼"
         tx.occurredAt = t(3)
-        let void = CDTransactionVoidEntity(context: ctx)
-        void.update(from: TransactionVoidModel(id: UUID(), transactionId: tx.id, eventId: alive.id, voidedAt: t(6),
+        let void = CDTransactionVoidEntity.make(from: TransactionVoidModel(id: UUID(), transactionId: tx.id, eventId: alive.id, voidedAt: t(6),
                                                reason: .returned, note: "備註", restocked: true,
-                                               deviceName: "iPhone A"), context: ctx)
+                                               deviceName: "iPhone A"), in: ctx)
         let change = makeChange(ctx, product: p, delta: 1, reason: .voidRestock, transactionId: tx.id)
         change.voidId = void.id
         change.bundleName = "套餐"
@@ -351,7 +347,7 @@ final class BackupImporterTests: XCTestCase {
         let txB = makeTransaction(context, event: e, product: p)
         makeChange(context, product: p, delta: -1, reason: .salesOut, transactionId: txB.id)
         let qr = QRCodeModel(name: "LINE Pay", imageData: Data([1]), sortOrder: 0, createdAt: t0)
-        context.performAndWait { _ = CDQRCodeEntity(context: context).update(from: qr, context: context) }
+        context.performAndWait { _ = CDQRCodeEntity.make(from: qr, in: context) }
         var incoming = try export(context)
         incoming.manifest.deviceId = UUID()   // 這份檔案是幫手匯出的
 

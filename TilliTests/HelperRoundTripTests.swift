@@ -110,10 +110,9 @@ final class HelperRoundTripTests: XCTestCase {
     private func addChange(_ ctx: NSManagedObjectContext, product: CDProductEntity, delta: Int,
                            reason: InventoryChangeReason, transactionId: UUID? = nil, voidId: UUID? = nil,
                            at date: Date) -> CDInventoryChangeEntity {
-        let c = CDInventoryChangeEntity(context: ctx)
-        c.update(from: InventoryChangeModel(productId: product.id, change: delta, reason: reason,
+        let c = CDInventoryChangeEntity.make(from: InventoryChangeModel(productId: product.id, change: delta, reason: reason,
                                             transactionId: transactionId, timestamp: date,
-                                            eventId: product.eventId), context: ctx)
+                                            eventId: product.eventId), in: ctx)
         c.voidId = voidId
         c.event = product.category.event
         c.product = product
@@ -130,8 +129,7 @@ final class HelperRoundTripTests: XCTestCase {
         let model = TransactionModel.mock(eventId: product.eventId, eventTitle: "南港", items: [item],
                                           totalAmount: MoneyHelper.multiply(price, Decimal(quantity)),
                                           timestamp: date)
-        let tx = CDTransactionEntity(context: ctx)
-        tx.update(from: model, context: ctx)
+        let tx = CDTransactionEntity.make(from: model, in: ctx)
         tx.event = product.category.event
         addChange(ctx, product: product, delta: -quantity, reason: .salesOut, transactionId: model.id, at: date)
         return tx
@@ -139,10 +137,9 @@ final class HelperRoundTripTests: XCTestCase {
 
     private func addVoid(_ ctx: NSManagedObjectContext, tx: CDTransactionEntity, product: CDProductEntity,
                          restockQuantity: Int, at date: Date) {
-        let void = CDTransactionVoidEntity(context: ctx)
         let model = TransactionVoidModel(id: UUID(), transactionId: tx.id, eventId: tx.eventId, voidedAt: date,
                                          reason: .returned, note: nil, restocked: true, deviceName: "")
-        void.update(from: model, context: ctx)
+        _ = CDTransactionVoidEntity.make(from: model, in: ctx)
         addChange(ctx, product: product, delta: restockQuantity, reason: .voidRestock,
                   transactionId: tx.id, voidId: model.id, at: date)
     }
@@ -349,8 +346,7 @@ final class HelperRoundTripTests: XCTestCase {
     func testForgedOwnerChangeAsksOtherHelpers() throws {
         let s = try makeOwnerEvent()
         DeviceIdentity.override = owner.deviceId
-        let qr = CDQRCodeEntity(context: owner.context)
-        qr.update(from: QRCodeModel(name: "老闆街口", imageData: Data([1]), createdAt: t0), context: owner.context)
+        let qr = CDQRCodeEntity.make(from: QRCodeModel(name: "老闆街口", imageData: Data([1]), createdAt: t0), in: owner.context)
         qr.ownership = Ownership(deviceId: owner.deviceId, deviceName: owner.name, since: t0)
         try owner.context.save()
         let third = Phone("third")

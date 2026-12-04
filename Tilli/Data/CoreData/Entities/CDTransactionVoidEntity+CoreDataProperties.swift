@@ -22,21 +22,3 @@ extension CDTransactionVoidEntity {
 
     @NSManaged public var deviceName: String     // 作廢的收銀裝置名稱
 }
-
-extension CDTransactionVoidEntity {
-
-    func update(from model: TransactionVoidModel, context: NSManagedObjectContext) {
-        self.id = model.id
-        self.transactionId = model.transactionId
-        self.eventId = model.eventId
-        self.voidedAt = model.voidedAt
-        self.reason = model.reason.rawValue
-        self.note = model.note
-        self.restocked = model.restocked
-        self.deviceName = model.deviceName
-    }
-
-    func toModel() -> TransactionVoidModel {
-        TransactionVoidModel(entity: self)
-    }
-}

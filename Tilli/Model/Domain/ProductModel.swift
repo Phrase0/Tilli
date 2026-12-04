@@ -34,20 +34,3 @@ struct ProductModel: Identifiable, Hashable, Codable {
         }
     }
 }
-
-extension ProductModel {
-    init(entity: CDProductEntity) {
-        self.id = entity.id
-        self.eventId = entity.eventId
-        self.name = entity.name
-        self.price = entity.price.decimalValue
-        self.stock = Int(entity.stock)
-        self.imageData = entity.imageData
-
-        self.categoryId = entity.categoryId
-        self.isDisabled = entity.isDisabled
-        self.createdAt = entity.createdAt ?? Date()
-        self.sortOrder = Int(entity.sortOrder)
-    }
-}
-

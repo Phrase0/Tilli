@@ -124,7 +124,7 @@ final class OwnershipTests: XCTestCase {
         var renamed = bundle
         renamed.name = "亂改"
         XCTAssertFalse(events.saveBundles([renamed], forEventId: event.id))
-        var model = EventModel(entity: event)
+        var model = event.toModel()
         model.title = "亂改"
         events.updateEvent(model)
         XCTAssertEqual(event.title, "南港")
@@ -164,7 +164,7 @@ final class OwnershipTests: XCTestCase {
         code.name = "亂改"
         repository.update(code)
         XCTAssertEqual(entity.name, "老闆的碼")
-        XCTAssertFalse(QRCodeEditViewModel(code: QRCodeModel(entity: entity)).isEditable)
+        XCTAssertFalse(QRCodeEditViewModel(code: entity.toModel()).isEditable)
     }
 
     // MARK: - 整個 App 的備份綁 Apple ID，還原就是那台手機
@@ -183,8 +183,7 @@ final class OwnershipTests: XCTestCase {
         e.createdAt = t0
         e.currency = "TWD"
         e.ownership = Ownership(deviceId: other, deviceName: "舊手機", since: t0)
-        let qr = CDQRCodeEntity(context: source)
-        qr.update(from: QRCodeModel(name: "碼", imageData: Data([1]), createdAt: t0), context: source)
+        let qr = CDQRCodeEntity.make(from: QRCodeModel(name: "碼", imageData: Data([1]), createdAt: t0), in: source)
         qr.ownership = Ownership(deviceId: other, deviceName: "舊手機", since: t0)
         try source.save()
         let file = try BackupExporter.snapshot(scope: .full, context: source, deviceName: "舊手機",
@@ -308,10 +307,8 @@ final class OwnershipTests: XCTestCase {
             let item = SummaryItemModel.mock(productId: product.id, name: "抹茶大福", price: 70,
                                              categoryId: product.categoryId, quantity: 1,
                                              timestamp: t0.addingTimeInterval(seconds))
-            let tx = CDTransactionEntity(context: context)
-            tx.update(from: TransactionModel.mock(eventId: event.id, eventTitle: "南港", items: [item],
-                                                  totalAmount: 70, timestamp: t0.addingTimeInterval(seconds)),
-                      context: context)
+            let tx = CDTransactionEntity.make(from: TransactionModel.mock(eventId: event.id, eventTitle: "南港", items: [item],
+                                                  totalAmount: 70, timestamp: t0.addingTimeInterval(seconds)), in: context)
             tx.event = event
         }
         sale(at: 10)

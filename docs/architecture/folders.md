@@ -16,7 +16,7 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Data/CoreData/Entities｜資料庫表格定義
 
-每個 CoreData entity 的類別與屬性，一個 entity 兩個檔案。
+每個 CoreData entity 三個檔案：`+CoreDataClass`（空類別）、`+CoreDataProperties`（只放 `@NSManaged` 屬性）、`+Mapping`（`toModel()`／`update(from:)`／`make(from:in:)`，Model 與資料庫之間唯一一份欄位對應；場次與收款碼的 `ownership` 讀寫也在這裡）。
 
 ## Data/Repositories｜單一資料的增刪查改
 

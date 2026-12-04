@@ -71,7 +71,7 @@ enum BackupExporter {
         snapshot.transactions = try fetchScoped(CDTransactionEntity.fetchRequest(), scope: scope, eventIds: eventIds,
                                                 format: "eventId IN %@", context: context)
             .sorted { $0.timestamp < $1.timestamp }
-            .map { TransactionModel(entity: $0) }
+            .map { $0.toModel() }
         snapshot.voids = try fetchScoped(CDTransactionVoidEntity.fetchRequest(), scope: scope, eventIds: eventIds,
                                          format: "eventId IN %@", context: context)
             .sorted { $0.voidedAt < $1.voidedAt }
@@ -79,10 +79,10 @@ enum BackupExporter {
         snapshot.inventoryChanges = try fetchScoped(CDInventoryChangeEntity.fetchRequest(), scope: scope, eventIds: eventIds,
                                                     format: "eventId IN %@ OR event.id IN %@", context: context)
             .sorted { $0.timestamp < $1.timestamp }
-            .map { InventoryChangeModel(entity: $0) }
+            .map { $0.toModel() }
 
         func qrCode(_ entity: CDQRCodeEntity) -> QRCodeModel {
-            var model = QRCodeModel(entity: entity)
+            var model = entity.toModel()
             model.ownership = exported(entity.ownership, createdAt: entity.createdAt)
             return model
         }

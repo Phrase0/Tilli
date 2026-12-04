@@ -45,19 +45,3 @@ struct TransactionVoidModel: Identifiable, Equatable, Codable {
         self.deviceName = deviceName
     }
 }
-
-// MARK: - CoreData 轉換
-extension TransactionVoidModel {
-    init(entity: CDTransactionVoidEntity) {
-        self.init(
-            id: entity.id,
-            transactionId: entity.transactionId,
-            eventId: entity.eventId,
-            voidedAt: entity.voidedAt,
-            reason: VoidReason(rawValue: entity.reason) ?? .other,
-            note: entity.note,
-            restocked: entity.restocked,
-            deviceName: entity.deviceName
-        )
-    }
-}

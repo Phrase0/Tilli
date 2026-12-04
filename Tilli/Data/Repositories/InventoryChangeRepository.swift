@@ -29,8 +29,7 @@ class InventoryChangeRepository: ObservableObject {
         at date: Date,
         in context: NSManagedObjectContext
     ) {
-        let entity = CDInventoryChangeEntity(context: context)
-        entity.update(from: change, context: context)
+        let entity = CDInventoryChangeEntity.make(from: change, in: context)
         entity.deviceName = deviceName
         entity.event = event
         entity.eventId = event.id

@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">171 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">179 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -1498,7 +1498,7 @@ a { color: var(--accent); }
 │   │   ├── Persistence
 │   │   ├── SoftDelete
 │   │   ├── StockRecalculator
-│   │   └── Entities/           16 個檔案
+│   │   └── Entities/           24 個檔案
 │   ├── Repositories/     EventRepository、InventoryChangeRepository、ProductRepository
 │   │                     QRCodeRepository、TransactionRepository、UserRepository
 │   ├── Local/            BundleImageStore、PaymentQRCodePreference、SharedEventRegistry
@@ -1566,8 +1566,8 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>資料庫表格定義</h3><code class="type">Data/CoreData/Entities/</code></header>
-  <div class="desc"><p>每個 CoreData entity 的類別與屬性，一個 entity 兩個檔案。</p></div>
-  <div class="files"><code>CDCategoryEntity+CoreDataClass</code> <code>CDCategoryEntity+CoreDataProperties</code> <code>CDEventEntity+CoreDataClass</code> <code>CDEventEntity+CoreDataProperties</code> <code>CDInventoryChangeEntity+CoreDataClass</code> <code>CDInventoryChangeEntity+CoreDataProperties</code> <code>CDProductEntity+CoreDataClass</code> <code>CDProductEntity+CoreDataProperties</code> <code>CDQRCodeEntity+CoreDataClass</code> <code>CDQRCodeEntity+CoreDataProperties</code> <code>CDTransactionEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataProperties</code> <code>CDTransactionVoidEntity+CoreDataClass</code> <code>CDTransactionVoidEntity+CoreDataProperties</code> <code>CDUserProfileEntity+CoreDataClass</code> <code>CDUserProfileEntity+CoreDataProperties</code></div>
+  <div class="desc"><p>每個 CoreData entity 三個檔案：<code>+CoreDataClass</code>（空類別）、<code>+CoreDataProperties</code>（只放 <code>@NSManaged</code> 屬性）、<code>+Mapping</code>（<code>toModel()</code>／<code>update(from:)</code>／<code>make(from:in:)</code>，Model 與資料庫之間唯一一份欄位對應；場次與收款碼的 <code>ownership</code> 讀寫也在這裡）。</p></div>
+  <div class="files"><code>CDCategoryEntity+CoreDataClass</code> <code>CDCategoryEntity+CoreDataProperties</code> <code>CDCategoryEntity+Mapping</code> <code>CDEventEntity+CoreDataClass</code> <code>CDEventEntity+CoreDataProperties</code> <code>CDEventEntity+Mapping</code> <code>CDInventoryChangeEntity+CoreDataClass</code> <code>CDInventoryChangeEntity+CoreDataProperties</code> <code>CDInventoryChangeEntity+Mapping</code> <code>CDProductEntity+CoreDataClass</code> <code>CDProductEntity+CoreDataProperties</code> <code>CDProductEntity+Mapping</code> <code>CDQRCodeEntity+CoreDataClass</code> <code>CDQRCodeEntity+CoreDataProperties</code> <code>CDQRCodeEntity+Mapping</code> <code>CDTransactionEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataProperties</code> <code>CDTransactionEntity+Mapping</code> <code>CDTransactionVoidEntity+CoreDataClass</code> <code>CDTransactionVoidEntity+CoreDataProperties</code> <code>CDTransactionVoidEntity+Mapping</code> <code>CDUserProfileEntity+CoreDataClass</code> <code>CDUserProfileEntity+CoreDataProperties</code> <code>CDUserProfileEntity+Mapping</code></div>
 </article>
 <article class="card">
   <header><h3>單一資料的增刪查改</h3><code class="type">Data/Repositories/</code></header>
@@ -1772,10 +1772,10 @@ a { color: var(--accent); }
   }
   CDProductEntity {
     UUID categoryId
-    Date createdAt &quot;optional&quot;
+    Date createdAt
     UUID id
     Binary imageData &quot;optional&quot;
-    Bool isDisabled &quot;optional&quot;
+    Bool isDisabled
     String name
     Decimal price
     UUID eventId
@@ -1801,7 +1801,7 @@ a { color: var(--accent); }
     Binary imageData &quot;optional&quot;
   }
   CDEventEntity {
-    Date createdAt &quot;optional&quot;
+    Date createdAt
     String currency
     String dateType
     Binary bundlesData &quot;optional&quot;

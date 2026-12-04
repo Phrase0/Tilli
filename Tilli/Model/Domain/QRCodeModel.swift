@@ -42,19 +42,6 @@ struct QRCodeModel: Identifiable, Codable, Hashable {
     }
 }
 
-// MARK: - CoreData 轉換
-extension QRCodeModel {
-    init(entity: CDQRCodeEntity) {
-        self.id = entity.id
-        self.name = entity.name
-        self.imageData = entity.imageData
-        self.sortOrder = Int(entity.sortOrder)
-        self.createdAt = entity.createdAt
-        self.ownership = entity.ownership
-        self.deletedAt = entity.deletedAt
-    }
-}
-
 // MARK: - 讀備份檔（舊檔沒有擁有者欄位）
 extension QRCodeModel {
     private enum CodingKeys: String, CodingKey {

@@ -38,8 +38,7 @@ class ProductRepository: ObservableObject {
         guard isEditable(eventId: categoryEntity.eventId ?? categoryEntity.event.id) else { return false }
         let now = Date()
 
-        let productEntity = CDProductEntity(context: context)
-        productEntity.update(from: productModel, context: context)
+        let productEntity = CDProductEntity.make(from: productModel, in: context)
         productEntity.sortOrder = Int16(nextProductSortOrder(forCategoryId: categoryId))
         productEntity.category = categoryEntity
 
@@ -141,19 +140,7 @@ class ProductRepository: ObservableObject {
                     }
                 }
 
-                // 更新基本屬性
-                entity.name = productModel.name
-                entity.price = NSDecimalNumber(decimal: productModel.price)
-                
-                // 庫存更新需要依照原有業務邏輯判斷
-                updateStockWithBusinessLogic(entity: entity, newStock: productModel.stock)
-                
-                // 更新類別相關屬性
-                entity.categoryId = productModel.categoryId
-                
-                if let imageData = productModel.imageData {
-                    entity.imageData = imageData
-                }
+                entity.update(from: productModel)
                 let now = Date()
 
                 if let stockChange {
@@ -292,11 +279,6 @@ class ProductRepository: ObservableObject {
     private func eventProducts(forEventId eventId: UUID?) -> [ProductModel] {
         guard let eventId else { return [] }
         return fetchProducts(forEventId: eventId)
-    }
-
-    /// 更新庫存
-    private func updateStockWithBusinessLogic(entity: CDProductEntity, newStock: Int) {
-        entity.stock = Int32(newStock)
     }
 
     // MARK: - Query Methods

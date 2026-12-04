@@ -32,10 +32,8 @@ final class EventDataSourceStaleTests: XCTestCase {
         let productId = try XCTUnwrap(fixture.productIds["大福"])
         let item = SummaryItemModel.mock(productId: productId, name: "大福", price: 50,
                                          categoryId: fixture.categoryIds["甜點"]!, quantity: 1, timestamp: Date())
-        let tx = CDTransactionEntity(context: fixture.container.viewContext)
-        tx.update(from: TransactionModel.mock(eventId: fixture.eventId, eventTitle: "測試場次", items: [item],
-                                              totalAmount: 50, timestamp: Date()),
-                  context: fixture.container.viewContext)
+        let tx = CDTransactionEntity.make(from: TransactionModel.mock(eventId: fixture.eventId, eventTitle: "測試場次", items: [item],
+                                              totalAmount: 50, timestamp: Date()), in: fixture.container.viewContext)
         try fixture.container.viewContext.save()
     }
 

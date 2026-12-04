@@ -106,20 +106,3 @@ struct InventoryChangeModel: Identifiable, Codable, Equatable {
         return reason.displayName
     }
 }
-
-// MARK: - CoreData 轉換
-extension InventoryChangeModel {
-    init(entity: CDInventoryChangeEntity) {
-        self.id = entity.id
-        self.productId = entity.productId
-        self.change = Int(entity.change)
-        self.reason = InventoryChangeReason(rawValue: entity.reason) ?? .adjustment
-        self.customReason = entity.customReason
-        self.transactionId = entity.transactionId
-        self.timestamp = entity.timestamp
-        self.eventId = entity.eventId ?? entity.event?.id
-        self.bundleName = entity.bundleName
-        self.deviceName = entity.deviceName
-        self.voidId = entity.voidId
-    }
-}

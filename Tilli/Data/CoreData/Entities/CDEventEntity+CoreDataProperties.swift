@@ -86,22 +86,3 @@ extension CDEventEntity {
     @NSManaged public func removeFromInventoryChanges(_ values: NSSet)
 
 }
-
-extension CDEventEntity {
-    func update(from model: EventModel, context: NSManagedObjectContext) {
-        self.id = model.id
-        self.title = model.title
-        self.startDate = model.startDate
-        self.endDate = model.endDate
-        self.dateType = model.dateType.rawValue
-        self.createdAt = model.createdAt
-        self.currency = model.currency
-        self.discountsData = try? JSONEncoder().encode(model.discounts)
-        self.bundlesData = try? JSONEncoder().encode(model.bundles)
-    }
-
-    func toModel() -> EventModel {
-        EventModel(entity: self)
-    }
-}
-

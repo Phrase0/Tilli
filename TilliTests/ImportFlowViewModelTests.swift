@@ -102,17 +102,15 @@ final class ImportFlowViewModelTests: XCTestCase {
     @discardableResult
     private func makeTransaction(_ ctx: NSManagedObjectContext, event: CDEventEntity,
                                  product: CDProductEntity) -> CDTransactionEntity {
-        let tx = CDTransactionEntity(context: ctx)
-        tx.update(from: transactionModel(eventId: event.id, product: product), context: ctx)
+        let tx = CDTransactionEntity.make(from: transactionModel(eventId: event.id, product: product), in: ctx)
         tx.event = event
         return tx
     }
 
     @discardableResult
     private func makeQRCode(_ ctx: NSManagedObjectContext, name: String) -> CDQRCodeEntity {
-        let qr = CDQRCodeEntity(context: ctx)
-        qr.update(from: QRCodeModel(name: name, imageData: Data([7]), sortOrder: 0,
-                                    createdAt: t0), context: ctx)
+        let qr = CDQRCodeEntity.make(from: QRCodeModel(name: name, imageData: Data([7]), sortOrder: 0,
+                                    createdAt: t0), in: ctx)
         return qr
     }
 

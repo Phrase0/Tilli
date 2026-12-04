@@ -87,19 +87,16 @@ class EventRepository: ObservableObject {
             return
         }
 
-        let entity = CDEventEntity(context: context)
-        entity.update(from: model, context: context)
+        let entity = CDEventEntity.make(from: model, in: context)
         entity.ownership = .thisDevice(since: Date(), deviceName: DeviceName.current())
 
         // 創建 Categories 和 Products
         for categoryModel in model.categories {
-            let categoryEntity = CDCategoryEntity(context: context)
-            categoryEntity.update(from: categoryModel, context: context)
+            let categoryEntity = CDCategoryEntity.make(from: categoryModel, in: context)
             categoryEntity.event = entity
 
             for productModel in categoryModel.products {
-                let productEntity = CDProductEntity(context: context)
-                productEntity.update(from: productModel, context: context)
+                let productEntity = CDProductEntity.make(from: productModel, in: context)
                 productEntity.category = categoryEntity
             }
         }
@@ -170,13 +167,8 @@ class EventRepository: ObservableObject {
                 return
             }
 
-            // 更新 Event 基本屬性
-            entity.title = model.title
-            entity.startDate = model.startDate
-            entity.endDate = model.endDate
-            entity.dateType = model.dateType.rawValue
-            entity.currency = model.currency
-            entity.discountsData = try? JSONEncoder().encode(model.discounts)
+            // 更新 Event 基本屬性（套餐不從 model 寫，見 `saveBundles`）
+            entity.update(from: model)
 
             // 處理 Categories 的變更（移除類別會連帶處理套餐／組合）
             let deletedBundleIds = updateCategoriesForEvent(entity: entity, newCategories: model.categories, now: now)
@@ -245,15 +237,13 @@ class EventRepository: ObservableObject {
 
         // 新增新的 categories
         for categoryModel in categoriesToAdd {
-            let categoryEntity = CDCategoryEntity(context: context)
-            categoryEntity.update(from: categoryModel, context: context)
+            let categoryEntity = CDCategoryEntity.make(from: categoryModel, in: context)
             categoryEntity.event = entity
             entity.addToCategories(categoryEntity)
 
             // 新增該 category 下的 products
             for productModel in categoryModel.products {
-                let productEntity = CDProductEntity(context: context)
-                productEntity.update(from: productModel, context: context)
+                let productEntity = CDProductEntity.make(from: productModel, in: context)
                 productEntity.category = categoryEntity
                 categoryEntity.addToProducts(productEntity)
             }
@@ -262,18 +252,7 @@ class EventRepository: ObservableObject {
         // 更新現有的 categories
         for categoryModel in categoriesToUpdate {
             if let categoryEntity = existingCategories.first(where: { $0.id == categoryModel.id }) {
-                // 檢查是否有實際變更
-                let nameChanged = categoryEntity.name != categoryModel.name
-                let disabledChanged = categoryEntity.isDisabled != categoryModel.isDisabled
-                let sortOrderChanged = categoryEntity.sortOrder != Int16(categoryModel.sortOrder)
-
-                // 更新基本屬性
-                categoryEntity.name = categoryModel.name
-                categoryEntity.isDisabled = categoryModel.isDisabled
-                categoryEntity.sortOrder = Int16(categoryModel.sortOrder)
-
-                if nameChanged || disabledChanged || sortOrderChanged {
-                }
+                categoryEntity.update(from: categoryModel)
             }
         }
         return deletedBundleIds
@@ -300,7 +279,7 @@ class EventRepository: ObservableObject {
         return entities
             .filter { RecentlyDeleted.isListed(deletedAt: $0.deletedAt ?? now, now: now) }
             .sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
-            .map { EventModel(entity: $0) }
+            .map { $0.toModel() }
     }
 
     /// 復原已刪除的場次（規則見 `SoftDeleteOps.restoreEvent`）。存檔失敗回傳 false 並撤回。
@@ -387,8 +366,7 @@ class EventRepository: ObservableObject {
         }
         let now = Date()
 
-        let transaction = CDTransactionEntity(context: context)
-        transaction.update(from: record.transaction, context: context)
+        let transaction = CDTransactionEntity.make(from: record.transaction, in: context)
         transaction.deviceName = deviceName
         eventEntity.addToTransactions(transaction)
 
@@ -426,8 +404,7 @@ class EventRepository: ObservableObject {
                                 event: eventEntity, deviceName: deviceName, at: now)
         }
 
-        let void = CDTransactionVoidEntity(context: context)
-        void.update(from: record.void, context: context)
+        let void = CDTransactionVoidEntity.make(from: record.void, in: context)
         void.deviceName = deviceName
 
         guard saveContext() else { return false }
@@ -497,17 +474,18 @@ class EventRepository: ObservableObject {
                 return nil
             }
 
-            // 創建新的 Event 實體
-            let newEventEntity = CDEventEntity(context: context)
-            newEventEntity.id = UUID()
-            newEventEntity.title = newTitle
-            newEventEntity.startDate = newStartDate
-            newEventEntity.dateType = newDateType.rawValue
-            newEventEntity.endDate = newEndDate
-            newEventEntity.createdAt = Date()
+            // 創建新的 Event 實體（套餐在商品建好後另外寫入）
+            let newEventEntity = CDEventEntity.make(from: EventModel(
+                title: newTitle,
+                startDate: newStartDate,
+                endDate: newEndDate,
+                dateType: newDateType,
+                categories: [],
+                createdAt: Date(),
+                currency: originalEntity.currency,
+                discounts: originalEntity.activeDiscounts
+            ), in: context)
             newEventEntity.ownership = .thisDevice(since: Date(), deviceName: DeviceName.current())
-            newEventEntity.currency = originalEntity.currency
-            newEventEntity.discountsData = try? JSONEncoder().encode(originalEntity.activeDiscounts)
 
             // 複製所有 Categories 和 Products（按 sortOrder 排序以保持順序）
             var productIdMap: [UUID: UUID] = [:]   // 舊商品 id → 新商品 id（套餐成員重對應用）
@@ -515,27 +493,23 @@ class EventRepository: ObservableObject {
             let originalCategories = SoftDeleteOps.activeCategories(of: originalEntity)
             let sortedCategories = originalCategories.sorted { $0.sortOrder < $1.sortOrder }
             for originalCategory in sortedCategories {
-                let newCategoryEntity = CDCategoryEntity(context: context)
-                newCategoryEntity.id = UUID()
-                newCategoryEntity.name = originalCategory.name
-                newCategoryEntity.isDisabled = originalCategory.isDisabled
-                newCategoryEntity.sortOrder = originalCategory.sortOrder
+                var categoryModel = originalCategory.toModel()
+                categoryModel.id = UUID()
+                categoryModel.eventId = newEventEntity.id
+                let newCategoryEntity = CDCategoryEntity.make(from: categoryModel, in: context)
                 newCategoryEntity.event = newEventEntity
 
                 // 複製該 Category 下的所有 Products
                 for originalProduct in SoftDeleteOps.activeProducts(of: originalCategory) {
-                    let newProductEntity = CDProductEntity(context: context)
-                    newProductEntity.id = UUID()
-                    productIdMap[originalProduct.id] = newProductEntity.id
-                    newProductEntity.eventId = newEventEntity.id
-                    newProductEntity.name = originalProduct.name
-                    newProductEntity.price = originalProduct.price
+                    var productModel = originalProduct.toModel()
+                    productModel.id = UUID()
+                    productModel.eventId = newEventEntity.id
+                    productModel.categoryId = newCategoryEntity.id
+                    productModel.createdAt = Date()
                     // 只帶入正庫存（超賣的負數不帶進新場次），與下面建立的進貨異動一致
-                    newProductEntity.stock = max(originalProduct.stock, 0)
-                    newProductEntity.categoryId = newCategoryEntity.id
-                    newProductEntity.imageData = originalProduct.imageData
-                    newProductEntity.isDisabled = originalProduct.isDisabled
-                    newProductEntity.sortOrder = originalProduct.sortOrder
+                    productModel.stock = max(productModel.stock, 0)
+                    let newProductEntity = CDProductEntity.make(from: productModel, in: context)
+                    productIdMap[originalProduct.id] = newProductEntity.id
                     newProductEntity.category = newCategoryEntity
 
                     // 若有庫存，建立「進貨入庫」記錄

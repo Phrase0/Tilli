@@ -129,7 +129,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
     func testRemoveCategoryCascadesToBundles() throws {
         let fixture = try makeFixture()
         let dessertId = fixture.dessert.id
-        var model = EventModel(entity: fixture.event)
+        var model = fixture.event.toModel()
         model.categories.removeAll { $0.id == dessertId }
 
         repository.updateEvent(model, now: now)
@@ -148,7 +148,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         let dessertId = fixture.dessert.id
         makeTransaction(in: fixture.event, productId: fixture.daifukuId, categoryId: dessertId)
         try context.save()
-        var model = EventModel(entity: fixture.event)
+        var model = fixture.event.toModel()
         model.categories.removeAll { $0.id == dessertId }
 
         repository.updateEvent(model, now: now)
@@ -165,7 +165,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         let daifuku = try XCTUnwrap((fixture.dessert.products as? Set<CDProductEntity>)?.first)
         daifuku.isDisabled = true
         try context.save()
-        var model = EventModel(entity: fixture.event)
+        var model = fixture.event.toModel()
         model.categories.removeAll { $0.id == dessertId }
 
         repository.updateEvent(model, now: now)
@@ -179,7 +179,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         makeTransaction(in: fixture.event, productId: fixture.daifukuId, categoryId: dessertId)
         try context.save()
         markDeletedByOwnerBeforeSalesArrived(fixture)
-        var model = EventModel(entity: fixture.event)
+        var model = fixture.event.toModel()
         model.categories.removeAll { $0.id == dessertId }
 
         repository.updateEvent(model, now: now)
@@ -192,7 +192,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
     // MARK: - 設定頁：確認視窗先列出影響
 
     private func makeViewModel(for fixture: Fixture) -> AddEventViewModel {
-        let viewModel = AddEventViewModel(eventToEdit: EventModel(entity: fixture.event))
+        let viewModel = AddEventViewModel(eventToEdit: fixture.event.toModel())
         viewModel.updateDataManagers(
             transactionDataManager: TransactionRepository(container: container),
             productRepository: ProductRepository(container: container)

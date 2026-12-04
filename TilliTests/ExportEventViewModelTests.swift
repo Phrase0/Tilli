@@ -56,7 +56,7 @@ final class ExportEventViewModelTests: XCTestCase {
             QRCodeModel(name: name, imageData: Data([UInt8(index)]), sortOrder: index, createdAt: t0)
         }
         for model in models {
-            CDQRCodeEntity(context: context).update(from: model, context: context)
+            _ = CDQRCodeEntity.make(from: model, in: context)
         }
         try context.save()
         return models

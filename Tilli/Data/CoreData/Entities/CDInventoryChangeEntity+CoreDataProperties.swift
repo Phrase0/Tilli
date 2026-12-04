@@ -29,24 +29,3 @@ extension CDInventoryChangeEntity {
     @NSManaged public var deviceName: String     // 記錄此筆的收銀裝置名稱
     @NSManaged public var voidId: UUID?          // 由哪一筆作廢產生（回補）
 }
-
-extension CDInventoryChangeEntity {
-
-    func update(from model: InventoryChangeModel, context: NSManagedObjectContext) {
-        self.id = model.id
-        self.productId = model.productId
-        self.change = Int32(model.change)
-        self.reason = model.reason.rawValue
-        self.customReason = model.customReason
-        self.transactionId = model.transactionId
-        self.timestamp = model.timestamp
-        self.eventId = model.eventId
-        self.bundleName = model.bundleName
-        self.deviceName = model.deviceName
-        self.voidId = model.voidId
-    }
-
-    func toModel() -> InventoryChangeModel {
-        InventoryChangeModel(entity: self)
-    }
-}
