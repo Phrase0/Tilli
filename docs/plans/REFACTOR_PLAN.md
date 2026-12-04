@@ -87,7 +87,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 完成（2026-12-04） |
 | 2 | 套餐正式資料表、備份格式 | ✅ | 完成（2026-12-04） |
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 完成（2026-12-04） |
-| 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 進行中（4.1 完成） |
+| 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 完成（2026-12-04） |
 | 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 未開始 |
 | 6 | 拆大檔 | | 未開始 |
 | 7 | 測試分資料夾、文件總整理 | | 未開始 |
@@ -299,8 +299,8 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - `SuccessHUD` 圓角改 `DesignSystem.Radius`
 - Test: `MoneyHelperTests` 加 `testRoundUsesCurrencyRule`、`ImageProcessorTests` 涵蓋 picker 的裁切
 
-- [ ] **Step 1–4：測試 → 失敗 → 實作 → 全部測試。**
-- [ ] **Step 5: 更新 `folders.md`（新檔位置）、`CONVENTIONS.md`、§3、§4，請使用者確認後 commit。**
+- [x] **Step 1–4：測試 → 失敗 → 實作 → 全部測試。**
+- [x] **Step 5: 更新 `folders.md`（新檔位置）、`CONVENTIONS.md`、§3、§4，請使用者確認後 commit。**
 
 ---
 
@@ -508,6 +508,14 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 4.2 | `Currency(rawValue:)` 剩下的例外 | `EventModel.currencyValue` 之外，其餘命中輸入都不是 `EventModel`：`MoneyHelper`（幣別代碼字串）、`DiscountCalculator`、`RevenueAllocator`（參數 `currency: String`）、`PriceMismatchFinder`（場次不存在時退回交易的幣別字串）、`AddEventViewModel.currentCurrency`（表單選的代碼）。`SampleDataSeeder` 改用 `eventModel.currencyValue` | 這些位置沒有 `EventModel` 可呼叫 |
 | 4.2 | `import SwiftUI` 剩餘 | `ProductModel`、`UserProfileModel`、`QRCodeModel` 仍 import（持有 `UIImage`），留給 Task 4.3 | 與計畫一致 |
 | 4.2 | 未處理 | `ProductModel`／`QRCodeModel`／`BundleModel` 的 `createdAt: Date = Date()` 預設值仍在 Model；`ReportWorkbooks`／`BackupSnapshot` 的 `= Date()` 預設參數也維持 | 計畫只列 `status` 與 `ReportTimeRange`；改了要動許多 mock 與建立處 |
+| 4.3 | `round` 預設改 `.plain` | 確認過：`MoneyHelper.round` 除了 `average`／`sum` 內部（一律帶明確的 `roundingMode`）之外沒有任何呼叫端用預設值，改預設不影響任何結果；`.bankers` 仍可明確指定（`testRoundKeepsExplicitBankersMode`） | 與計畫一致，記下確認結果 |
+| 4.3 | `toDouble`／`toUIDouble` | 兩者實作完全相同（`NSDecimalNumber.doubleValue`，不捨入），合成 `toChartDouble`，報表圖表與比例長條全部改用 | 與計畫一致 |
+| 4.3 | 圖片：Model 只存 `Data` | 三個 Model 的 `image` 計算屬性刪除，只 import Foundation。壓縮：`ProfileEditViewModel`（頭貼，`.thumbnail`）、`QRCodeEditViewModel`（收款碼，`.qrCode`）存檔前呼叫 `ImageProcessor.processForLocal`；`AddNewProductViewModel` 本來就在建 model 時壓縮。顯示：`AddNewProductViewModel`／`ProfileEditViewModel` 用 `UIImage(data:)` 解成編輯中的圖，`EPaymentView` 加 `selectedQRImage`（解不開時同原本不能完成付款）。規格與處理次數不變，存下的位元組相同（`testQRCodeEditSaveStoresProcessedPNG`） | 與計畫一致 |
+| 4.3 | `CustomImagePicker` 裁切 | `ImageProcessor` 新增 `cropToSquare`（轉正＋取中間正方形、不縮放），與 `resizeToSquare` 共用 private `centerSquare`；picker 刪掉自己的兩個函式 | 與計畫一致 |
+| 4.3 | 未處理：非 `.up` 照片的裁切位置 | 寫 `ImageProcessorTests` 時發現：`normalizedOrientation` 用預設 renderer（螢幕倍率，例如 3x）重畫，`.cgImage` 是像素座標，但裁切框用的是點座標，非 `.up` 照片會裁到左上角一小塊。原本 picker 與 `resizeToSquare` 都是同一段寫法，這次照搬不改；picker 開了 `allowsEditing`，`editedImage` 通常是 `.up`，影響有限 | 修正會改變存下的圖片，依「不改行為」原則留待另外決定（修法：裁切框乘上 `normalized.scale`，或 renderer format 設 `scale = image.scale`） |
+| 4.3 | `MyView` 版本號 | 改用 `Bundle.main.appVersion`；找不到 `CFBundleShortVersionString` 時顯示空字串而非 `"1.0.0"` | Info.plist 一定有這個 key，畫面不變；版本號只有一份讀法 |
+| 4.3 | `SuccessHUD` 圓角 | `DesignSystem.Radius` 沒有 24 的 token，新增 `Radius.hud = 24`（註明只給 `SuccessHUD` 用），值與原本的 `Spacing.lg` 相同，畫面不變 | DESIGN.md 只允許 12／16 兩種圓角；HUD 的 24 是既有例外，要不要改回 16 由設計另外決定 |
+| 4.3 | `NavigationView` → `NavigationStack` | 場次複製表單、行事曆年月選擇兩處替換；兩者都是 sheet 內單層、沒有 push，預期外觀相同。未能在模擬器目視確認 | 子代理無法操作畫面 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

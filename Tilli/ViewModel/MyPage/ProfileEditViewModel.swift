@@ -39,7 +39,7 @@ class ProfileEditViewModel: ObservableObject {
 
     /// 目前顯示用的頭貼（編輯中選的圖優先，其次是已儲存的）
     var displayImage: UIImage? {
-        selectedImage ?? profile?.image
+        selectedImage ?? profile?.imageData.flatMap(UIImage.init(data:))
     }
 
     /// 從本機重新載入個人資料，並把名稱填進編輯欄位
@@ -59,10 +59,9 @@ class ProfileEditViewModel: ObservableObject {
 
         var updated = profile ?? UserProfileModel(id: UUID(), name: "", imageData: nil)
         updated.name = name.trimmingCharacters(in: .whitespaces)
-        // 直接把選好的圖傳下去，只在 UserProfileModel.image 的 setter 裡處理一次，
-        // 處理兩次會放大裁切誤差。
+        // 選好的原圖只在這裡處理一次（裁切、壓縮），處理兩次會放大裁切誤差
         if let selectedImage {
-            updated.image = selectedImage
+            updated.imageData = ImageProcessor.processForLocal(selectedImage, type: .thumbnail)
         }
         _ = repository.saveProfile(updated)
         profile = updated

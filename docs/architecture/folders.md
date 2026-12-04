@@ -36,7 +36,7 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Model/Domain｜業務模型
 
-場次、商品、類別、套餐、購物車、交易、折扣、收款碼等。交易裡存的是成交當下的快照，之後不回頭改。
+場次、商品、類別、套餐、購物車、交易、折扣、收款碼等，只 import Foundation（圖片存 `Data`，不持有 `UIImage`）。交易裡存的是成交當下的快照，之後不回頭改；交易清單的筆數與總金額在 `TransactionModel+Summary`。
 
 ## Model/Analytics｜報表結果
 
@@ -92,7 +92,7 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Utilities/Helpers｜小工具
 
-金額運算、文字處理、圖片壓縮。金額一律走 `MoneyHelper`。
+金額運算、文字處理、圖片裁切與壓縮。金額一律走 `MoneyHelper`；圖片轉正、裁正方形、壓縮一律走 `ImageProcessor`（選圖器與 ViewModel 共用）。
 
 ## Extensions｜系統型別擴充
 

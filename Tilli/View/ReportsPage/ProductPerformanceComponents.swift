@@ -206,7 +206,7 @@ struct CategoryDonut: View {
         ZStack {
             Chart(Array(categories.enumerated()), id: \.element.id) { index, category in
                 SectorMark(
-                    angle: .value("chartAmount", metric == .amount ? MoneyHelper.toDouble(category.net) : Double(category.quantity)),
+                    angle: .value("chartAmount", metric == .amount ? MoneyHelper.toChartDouble(category.net) : Double(category.quantity)),
                     innerRadius: .ratio(0.6),
                     outerRadius: .ratio(1.0)
                 )

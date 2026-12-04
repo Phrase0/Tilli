@@ -36,7 +36,7 @@ class QRCodeEditViewModel: ObservableObject {
     func save(repository: QRCodeRepository) -> Bool {
         guard canSave else { return false }
         var model = code ?? QRCodeModel()
-        if let selectedImage { model.image = selectedImage }
+        if let selectedImage { model.imageData = ImageProcessor.processForLocal(selectedImage, type: .qrCode) }
         if code == nil {
             _ = repository.add(name: trimmedName, imageData: model.imageData)
         } else {

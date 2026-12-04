@@ -20,6 +20,8 @@ enum DesignSystem {
         static let sm: CGFloat = 12
         static let md: CGFloat = 16
         static let pill: CGFloat = 999
+        /// 只給畫面正中間的成功方塊（`SuccessHUD`）用；一般元件只用 sm／md／pill
+        static let hud: CGFloat = 24
     }
 
     enum Border {

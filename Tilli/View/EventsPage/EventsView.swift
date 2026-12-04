@@ -426,7 +426,7 @@ struct EventsView: View {
 
     @ViewBuilder
     private var duplicateEventView: some View {
-        NavigationView {
+        NavigationStack {
             Form {
                 TextField("eventsDuplicateNameLabel", text: $eventsVM.duplicateEventName)
                     .onChange(of: eventsVM.duplicateEventName) {

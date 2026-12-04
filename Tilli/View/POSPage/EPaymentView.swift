@@ -78,7 +78,7 @@ struct EPaymentView: View {
                             y: DesignSystem.Shadow.cardY
                         )
 
-                    if let qrImage = selectedQRCode?.image {
+                    if let qrImage = selectedQRImage {
                         Image(uiImage: qrImage)
                             .resizable()
                             .aspectRatio(contentMode: .fit)
@@ -118,12 +118,12 @@ struct EPaymentView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, DesignSystem.Spacing.md)
-                        .background(selectedQRCode?.image != nil
+                        .background(selectedQRImage != nil
                                     ? DesignSystem.ColorToken.buttonFilled
                                     : DesignSystem.ColorToken.muted)
                         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
                 }
-                .disabled(selectedQRCode?.image == nil)
+                .disabled(selectedQRImage == nil)
             }
         }
         .padding()
@@ -139,6 +139,11 @@ struct EPaymentView: View {
 
     private var selectedQRCode: QRCodeModel? {
         viewModel.selectedQRCode(in: qrCodeDataManager.qrCodes)
+    }
+
+    /// 目前收款碼的圖片；沒有圖或解不開時為 nil（不能完成付款）
+    private var selectedQRImage: UIImage? {
+        selectedQRCode?.imageData.flatMap(UIImage.init(data:))
     }
 
     /// 收款碼切換列（名稱）
@@ -167,7 +172,7 @@ struct EPaymentView: View {
     // MARK: - Helper Methods
 
     private func completePayment() {
-        guard let code = selectedQRCode, code.image != nil else { return }
+        guard let code = selectedQRCode, selectedQRImage != nil else { return }
 
         // 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」，留在付款頁
         let saved = viewModel.performCheckout(

@@ -204,7 +204,7 @@ struct CheckoutSummaryView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
-                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    UIApplication.shared.endEditing()
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")

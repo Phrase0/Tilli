@@ -257,7 +257,7 @@ class AddNewProductViewModel: ObservableObject {
             self.quantity = String(product.stock)
             self.selectedCategoryID = product.categoryId
             // optional 欄位
-            self.image = product.image
+            self.image = product.imageData.flatMap(UIImage.init(data:))
             // 記錄原始庫存（用於計算變化量）
             self.originalStock = product.stock
         }
@@ -429,7 +429,7 @@ class AddNewProductViewModel: ObservableObject {
         // 永遠重置為原始狀態，不保留暫存
         if let editingProduct = editingProduct {
             // 編輯模式：重置為產品原始圖片
-            image = editingProduct.image
+            image = editingProduct.imageData.flatMap(UIImage.init(data:))
         } else {
             // 新增模式：清除圖片
             image = nil

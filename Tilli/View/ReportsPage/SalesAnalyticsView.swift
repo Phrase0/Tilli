@@ -171,7 +171,7 @@ struct SalesAnalyticsView: View {
     }
 
     private func paymentBar(_ groups: [PaymentGroup]) -> some View {
-        let values = groups.map { MoneyHelper.toDouble(viewModel.paymentMetric == .amount ? $0.amount : Decimal($0.count)) }
+        let values = groups.map { MoneyHelper.toChartDouble(viewModel.paymentMetric == .amount ? $0.amount : Decimal($0.count)) }
         let total = max(values.reduce(0, +), 0.0001)
         return GeometryReader { geometry in
             HStack(spacing: 2) {
@@ -213,7 +213,7 @@ struct SalesAnalyticsView: View {
     }
 
     private func dailyBars(_ report: SalesReport) -> some View {
-        let maxNet = max(report.daily.map { MoneyHelper.toDouble($0.net) }.max() ?? 1, 1)
+        let maxNet = max(report.daily.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
         return VStack(spacing: DesignSystem.Spacing.xs) {
             ForEach(report.daily) { row in
                 VStack(spacing: DesignSystem.Spacing.xxs) {
@@ -228,7 +228,7 @@ struct SalesAnalyticsView: View {
                             .font(DesignSystem.Typography.body)
                             .fontWeight(.semibold)
                     }
-                    proportionBar(MoneyHelper.toDouble(row.net) / maxNet)
+                    proportionBar(MoneyHelper.toChartDouble(row.net) / maxNet)
                 }
             }
         }
@@ -246,7 +246,7 @@ struct SalesAnalyticsView: View {
     }
 
     private func monthlyRows(_ report: SalesReport) -> some View {
-        let maxNet = max(report.monthly.map { MoneyHelper.toDouble($0.net) }.max() ?? 1, 1)
+        let maxNet = max(report.monthly.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
         return VStack(spacing: DesignSystem.Spacing.xs) {
             ForEach(report.monthly) { row in
                 VStack(spacing: DesignSystem.Spacing.xxs) {
@@ -261,7 +261,7 @@ struct SalesAnalyticsView: View {
                             .font(DesignSystem.Typography.body)
                             .fontWeight(.semibold)
                     }
-                    proportionBar(MoneyHelper.toDouble(row.net) / maxNet)
+                    proportionBar(MoneyHelper.toChartDouble(row.net) / maxNet)
                 }
             }
         }
@@ -296,9 +296,9 @@ struct SalesAnalyticsView: View {
     private func dailyChart(_ report: SalesReport) -> some View {
         Chart {
             ForEach(report.dailySeries) { point in
-                LineMark(x: .value("chartDate", point.date), y: .value("chartAmount", MoneyHelper.toUIDouble(point.net)))
+                LineMark(x: .value("chartDate", point.date), y: .value("chartAmount", MoneyHelper.toChartDouble(point.net)))
                     .foregroundStyle(DesignSystem.ChartColor.primary)
-                AreaMark(x: .value("chartDate", point.date), y: .value("chartAmount", MoneyHelper.toUIDouble(point.net)))
+                AreaMark(x: .value("chartDate", point.date), y: .value("chartAmount", MoneyHelper.toChartDouble(point.net)))
                     .foregroundStyle(DesignSystem.ChartColor.primary.opacity(0.1))
             }
             if let selected = viewModel.selectedDay,
@@ -306,7 +306,7 @@ struct SalesAnalyticsView: View {
                 RuleMark(x: .value("chartSelected", selected))
                     .foregroundStyle(DesignSystem.ColorToken.muted.opacity(0.3))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 3]))
-                PointMark(x: .value("chartDate", selected), y: .value("chartAmount", MoneyHelper.toUIDouble(point.net)))
+                PointMark(x: .value("chartDate", selected), y: .value("chartAmount", MoneyHelper.toChartDouble(point.net)))
                     .foregroundStyle(DesignSystem.ChartColor.primary)
                     .symbolSize(100)
             }
@@ -415,7 +415,7 @@ struct SalesAnalyticsView: View {
 
     private func hourChart(_ rows: [HourRow], peakHour: Int) -> some View {
         Chart(rows) { row in
-            BarMark(x: .value("chartTime", hourText(row.hour)), y: .value("chartAmount", MoneyHelper.toUIDouble(row.amount)))
+            BarMark(x: .value("chartTime", hourText(row.hour)), y: .value("chartAmount", MoneyHelper.toChartDouble(row.amount)))
                 .foregroundStyle(
                     viewModel.selectedHour == nil || viewModel.selectedHour == row.hour
                         ? DesignSystem.ChartColor.primary

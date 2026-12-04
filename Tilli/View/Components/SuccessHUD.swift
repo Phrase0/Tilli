@@ -33,7 +33,7 @@ struct SuccessHUD: View {
         .padding(DesignSystem.Spacing.lg)
         .frame(minWidth: 160)
         .background(DesignSystem.ColorToken.cardSurface)
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Spacing.lg))
+        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.hud))
         .shadow(color: .black.opacity(0.2), radius: 14, y: 6)
         .accessibilityElement(children: .combine)
     }

@@ -79,25 +79,12 @@ enum ImageProcessor {
 
     /// 調整圖片為正方形並縮放到指定尺寸
     static func resizeToSquare(_ image: UIImage, targetSize: CGFloat) -> UIImage {
-        // 先把 imageOrientation 烘進實際像素資料。image.size 是照 imageOrientation 校正過的「顯示」尺寸，
-        // 但 .cgImage 是原始像素資料、不認得 imageOrientation；直接拿校正過的座標去裁未校正的像素，
-        // 遇到非 .up 方向的照片（例如直式拍攝的相機照片）就會裁到錯的位置。這裡先正規化，讓兩邊座標系統一致。
         let normalized = normalizedOrientation(image)
-        let size = normalized.size
 
         // 1. 先裁切為正方形
-        let squareSize = min(size.width, size.height)
-        let origin = CGPoint(
-            x: (size.width - squareSize) / 2,
-            y: (size.height - squareSize) / 2
-        )
-        let cropRect = CGRect(origin: origin, size: CGSize(width: squareSize, height: squareSize))
-
-        guard let cgImage = normalized.cgImage?.cropping(to: cropRect) else {
+        guard let croppedImage = centerSquare(of: normalized) else {
             return normalized
         }
-
-        let croppedImage = UIImage(cgImage: cgImage, scale: normalized.scale, orientation: .up)
 
         // 2. 縮放到目標尺寸
         let newSize = CGSize(width: targetSize, height: targetSize)
@@ -105,6 +92,32 @@ enum ImageProcessor {
         return renderer.image { _ in
             croppedImage.draw(in: CGRect(origin: .zero, size: newSize))
         }
+    }
+
+    /// 選圖後裁成正方形（取中間，不縮放）；裁切失敗時回傳轉正後的原圖
+    static func cropToSquare(_ image: UIImage) -> UIImage {
+        let normalized = normalizedOrientation(image)
+        return centerSquare(of: normalized) ?? normalized
+    }
+
+    /// 取已轉正圖片中間的正方形。
+    ///
+    /// 呼叫前必須先 `normalizedOrientation`：image.size 是照 imageOrientation 校正過的「顯示」尺寸，
+    /// 但 .cgImage 是原始像素資料、不認得 imageOrientation；直接拿校正過的座標去裁未校正的像素，
+    /// 遇到非 .up 方向的照片（例如直式拍攝的相機照片）就會裁到錯的位置。
+    /// 注意：裁切框是點座標，`.cgImage` 是像素座標，只有 `scale == 1` 時兩者一致；
+    /// `normalizedOrientation` 以螢幕倍率重畫，非 .up 的照片轉正後 scale 不是 1，裁到的會是左上角的一部分。
+    private static func centerSquare(of normalized: UIImage) -> UIImage? {
+        let size = normalized.size
+        let squareSize = min(size.width, size.height)
+        let origin = CGPoint(
+            x: (size.width - squareSize) / 2,
+            y: (size.height - squareSize) / 2
+        )
+        let cropRect = CGRect(origin: origin, size: CGSize(width: squareSize, height: squareSize))
+
+        guard let cgImage = normalized.cgImage?.cropping(to: cropRect) else { return nil }
+        return UIImage(cgImage: cgImage, scale: normalized.scale, orientation: .up)
     }
 
     /// 把 imageOrientation 烘進實際像素資料（重新畫一次），讓 .cgImage 的座標系統跟 .size 一致

@@ -173,7 +173,7 @@ enum ReportWorkbooks {
 
         let categoryShares = SharePercentage.split(report.categories.map(\.net))
         var categoryRows: [XLSXRow] = report.categories.enumerated().map { index, row in
-            XLSXRow(cells: [.text(row.name), .number(Decimal(row.quantity)), .number(row.net), .percent(Decimal(categoryShares[index]) / 100)])
+            XLSXRow(cells: [.text(row.name), .number(Decimal(row.quantity)), .number(row.net), .percent(MoneyHelper.divide(Decimal(categoryShares[index]), 100))])
         }
         categoryRows.append(XLSXRow(cells: [
             .text(t("xlTotal")), .number(Decimal(report.categories.reduce(0) { $0 + $1.quantity })),

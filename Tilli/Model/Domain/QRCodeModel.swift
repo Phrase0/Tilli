@@ -5,12 +5,12 @@
 //  收款碼（電子支付用的收款 QR code 圖片＋名稱）。
 //
 
-import SwiftUI
+import Foundation
 
 struct QRCodeModel: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
     var name: String = ""
-    var imageData: Data?              // 本地圖片資料；刪除後為 nil
+    var imageData: Data?              // 已由 ImageProcessor 處理成 512x512 PNG；刪除後為 nil
     var sortOrder: Int = 0
     var createdAt: Date = Date()
     var ownership = Ownership()      // 擁有者（建立它的那台）；寫入 CoreData 由 Repository／匯入處理
@@ -24,21 +24,6 @@ struct QRCodeModel: Identifiable, Codable, Hashable {
         guard !isOwnedByThisDevice else { return nil }
         let name = ownership.deviceName ?? ""
         return String.localized("ownershipFrom \(name)")
-    }
-
-    var image: UIImage? {
-        get {
-            guard let data = imageData else { return nil }
-            return UIImage(data: data)
-        }
-        set {
-            guard let newImage = newValue else {
-                imageData = nil
-                return
-            }
-            // 512x512 PNG 無損
-            imageData = ImageProcessor.processForLocal(newImage, type: .qrCode)
-        }
     }
 }
 

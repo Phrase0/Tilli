@@ -19,10 +19,6 @@ struct MyView: View {
 
     @State private var showTilliProSheet = false
 
-    private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
@@ -190,7 +186,7 @@ struct MyView: View {
 
             // App Version
             menuRow(icon: "info.circle", titleKey: "myAppVersion") {
-                Text(verbatim: appVersion)
+                Text(verbatim: Bundle.main.appVersion)
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
             }
