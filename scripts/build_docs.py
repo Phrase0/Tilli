@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-產生 docs/architecture/index.html：頁面說明、頁面地圖、架構圖、資料結構圖、循序圖。
+產生 docs/architecture/index.html：頁面說明、頁面地圖、架構圖、資料夾結構、資料結構圖、循序圖。
 
 自動產生（讀程式碼，不用維護）：
   - 頁面地圖：哪個畫面會打開哪個畫面（畫面 = View/<頁>/ 底下檔名以 View 結尾的檔案）
   - 分層架構總覽、各頁依賴圖：依檔案之間引用到的型別名稱
   - 資料結構圖：讀 CoreData model
+  - 資料夾結構樹：讀 Tilli/ 底下的 .swift 檔
 手動維護（腳本檢查有沒有漏）：
+  - docs/architecture/folders.md：每個資料夾一段說明，標題格式 `## 路徑｜中文名`
   - docs/architecture/pages.md：每個畫面一段說明，標題格式 `## 型別名｜中文名`
   - docs/architecture/sequences/*.md：循序圖，第一行 `# 標題`，內含 ```mermaid 區塊
 
 用法：
   python3 scripts/build_docs.py           產生 HTML
-  python3 scripts/build_docs.py --check   只檢查：缺說明、說明多出不存在的畫面、
+  python3 scripts/build_docs.py --check   只檢查：缺說明、說明多出不存在的畫面或資料夾、
                                           循序圖引用不存在的型別、HTML 不是最新 → 回傳 1
 """
 import html
@@ -28,6 +30,11 @@ MODEL = SRC / "Data/CoreData/Tilli.xcdatamodeld/Tilli.xcdatamodel/contents"
 DOCS = ROOT / "docs/architecture"
 PAGES_MD = DOCS / "pages.md"
 SEQ_DIR = DOCS / "sequences"
+FOLDERS_MD = DOCS / "folders.md"
+ROOT_FOLDER = "Tilli"
+# 結構樹裡只寫檔案數的資料夾（檔名太多，詳列在下方卡片）
+TREE_COUNT_ONLY = ("View", "ViewModel", "Data/CoreData/Entities")
+TREE_NAMES_PER_LINE = 3
 OUT = DOCS / "index.html"
 MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
 
@@ -363,6 +370,99 @@ def load_pages():
     return pages
 
 
+def load_folders():
+    """回傳 (前言 markdown, {資料夾路徑: (中文名, 說明 markdown)})，依檔案順序"""
+    intro, folders, current = [], {}, None
+    if not FOLDERS_MD.exists():
+        return "", folders
+    for line in FOLDERS_MD.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^##\s+([\w/]+)\s*[｜|]\s*(.+?)\s*$", line)
+        if m:
+            current = m.group(1)
+            folders[current] = (m.group(2), [])
+        elif current:
+            folders[current][1].append(line)
+        elif not line.startswith("# "):
+            intro.append(line)
+    return "\n".join(intro).strip(), {k: (v[0], "\n".join(v[1]).strip()) for k, v in folders.items()}
+
+
+# ---------------------------------------------------------------------------
+# 資料夾結構
+# ---------------------------------------------------------------------------
+
+def folder_files(files):
+    """{資料夾路徑: 直接放在裡面的檔名}，含只有子資料夾的中間層；根目錄記為 ROOT_FOLDER"""
+    result = defaultdict(list)
+    for f in files:
+        result[f.rel.parent.as_posix() if len(f.rel.parts) > 1 else ROOT_FOLDER].append(f.stem)
+        for parent in f.rel.parents:
+            if parent.parts:
+                result.setdefault(parent.as_posix(), [])
+    return result
+
+
+def folder_tree(contents, folders):
+    order = list(folders)
+
+    def rank(path):
+        return (order.index(path) if path in order else len(order), path)
+
+    def walk(path, prefix):
+        parent = "" if path == ROOT_FOLDER else path + "/"
+        subdirs = sorted((d for d in contents
+                          if d != ROOT_FOLDER and d.startswith(parent) and "/" not in d[len(parent):]), key=rank)
+        own = [] if path.startswith(TREE_COUNT_ONLY) else sorted(contents[path])
+        entries = [(n, None) for n in own] + [(d[len(parent):] + "/", d) for d in subdirs]
+        width = max((len(label) for label, _ in entries), default=0) + 3
+        lines = []
+        for i, (label, sub) in enumerate(entries):
+            last = i == len(entries) - 1
+            head = prefix + ("└── " if last else "├── ")
+            child = prefix + ("    " if last else "│   ")
+            if sub is None:
+                lines.append(head + label)
+                continue
+            has_children = any(d.startswith(sub + "/") for d in contents)
+            names = sorted(contents[sub])
+            if sub.startswith(TREE_COUNT_ONLY):
+                note = f"{len(names)} 個檔案" if names else ""
+                if has_children:
+                    note = folders.get(sub, ("", ""))[0]
+                lines.append((head + label.ljust(width) + note).rstrip())
+            elif has_children:
+                lines.append((head + label.ljust(width) + folders.get(sub, ("", ""))[0]).rstrip())
+            else:
+                rows = ["、".join(names[j:j + TREE_NAMES_PER_LINE])
+                        for j in range(0, len(names), TREE_NAMES_PER_LINE)]
+                lines.append(head + label.ljust(width) + (rows[0] if rows else ""))
+                lines.extend(child + " " * width + row for row in rows[1:])
+            if has_children:
+                lines.extend(walk(sub, child))
+        return lines
+
+    return "\n".join([ROOT_FOLDER + "/"] + walk(ROOT_FOLDER, ""))
+
+
+def folders_html(files, intro, folders):
+    contents = folder_files(files)
+    cards = []
+    for path in list(folders) + sorted(set(contents) - set(folders)):
+        if path not in contents:
+            continue
+        title, desc = folders.get(path, ("（尚未撰寫）", ""))
+        names = sorted(contents[path])
+        cards.append(f"""
+<article class="card">
+  <header><h3>{html.escape(title)}</h3><code class="type">{path}/</code></header>
+  <div class="desc">{mini_markdown(desc) if desc else '<p class="muted">尚未撰寫說明</p>'}</div>
+  {'<div class="files">' + chip_list(names) + '</div>' if names else ''}
+</article>""")
+    return (f"<h2>資料夾結構</h2>{mini_markdown(intro)}"
+            f'<div class="diagram"><pre class="tree">{html.escape(folder_tree(contents, folders))}</pre></div>'
+            f'<h2>各層在做什麼</h2><div class="cards">{"".join(cards)}</div>')
+
+
 def load_sequences():
     seqs = []
     for p in sorted(SEQ_DIR.glob("*.md")):
@@ -414,8 +514,13 @@ def mini_markdown(text: str) -> str:
 # 檢查
 # ---------------------------------------------------------------------------
 
-def check_content(files, owner, pages, seqs):
+def check_content(files, owner, pages, seqs, folders):
     errors = []
+    actual = set(folder_files(files))
+    for d in sorted(actual - set(folders)):
+        errors.append(f"folders.md 缺少資料夾說明：## {d}｜中文名")
+    for d in sorted(set(folders) - actual):
+        errors.append(f"folders.md 有不存在的資料夾：{d}（已改名或刪除？）")
     screens = {f.stem for f in files if f.is_screen}
     for s in sorted(screens - set(pages)):
         errors.append(f"pages.md 缺少畫面說明：## {s}｜中文名")
@@ -446,7 +551,7 @@ def chip_list(items):
     return " ".join(f"<code>{html.escape(i)}</code>" for i in items)
 
 
-def render(files, owner, refs, externals, pages, seqs):
+def render(files, owner, refs, externals, pages, seqs, folder_intro, folders):
     screens, out_links, incoming = screen_links(files, refs)
     titles = {k: v[0] for k, v in pages.items()}
 
@@ -520,6 +625,7 @@ def render(files, owner, refs, externals, pages, seqs):
         nav=mermaid_block(navigation_mermaid(screens, out_links, titles), "wide"),
         pages="".join(page_sections),
         arch="".join(arch),
+        folders=folders_html(files, folder_intro, folders),
         er=mermaid_block(er_mermaid(), "wide"),
         seq_toc="".join(toc),
         seqs="".join(seq_html) or '<p class="muted">尚無循序圖</p>',
@@ -527,7 +633,7 @@ def render(files, owner, refs, externals, pages, seqs):
 
 
 TEMPLATE = """<!doctype html>
-<!-- 由 scripts/build_docs.py 自動產生，請勿手改。說明改 docs/architecture/pages.md，循序圖改 docs/architecture/sequences/ -->
+<!-- 由 scripts/build_docs.py 自動產生，請勿手改。說明改 docs/architecture/pages.md、folders.md，循序圖改 docs/architecture/sequences/ -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -574,6 +680,8 @@ code {{ background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-s
 .diagram {{ background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
   padding: 12px; overflow-x: auto; margin: 8px 0 16px; }}
 .diagram pre.mermaid {{ margin: 0; background: none; text-align: center; }}
+.diagram pre.tree {{ margin: 0; font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }}
+.card .files {{ display: flex; flex-wrap: wrap; gap: 4px; border-top: 1px dashed var(--border); padding-top: 10px; }}
 .diagram.wide svg {{ max-width: none !important; }}
 .seq-toc {{ padding-left: 20px; }}
 .seq p {{ max-width: 760px; }}
@@ -590,6 +698,7 @@ a {{ color: var(--accent); }}
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
   <button role="tab" data-tab="nav" aria-selected="false">頁面地圖</button>
   <button role="tab" data-tab="arch" aria-selected="false">架構圖</button>
+  <button role="tab" data-tab="folders" aria-selected="false">資料夾結構</button>
   <button role="tab" data-tab="er" aria-selected="false">資料結構</button>
   <button role="tab" data-tab="seq" aria-selected="false">流程（循序圖）</button>
 </div></nav>
@@ -601,6 +710,7 @@ a {{ color: var(--accent); }}
     {nav}
   </section>
   <section class="tab" id="tab-arch">{arch}</section>
+  <section class="tab" id="tab-folders">{folders}</section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>
     <p class="muted">連線標籤是 relationship 名稱與刪除規則（Cascade 會連帶刪除、Nullify 只清掉關聯）。欄位分類以 ARCHITECTURE.md §4 為準。</p>
@@ -635,7 +745,7 @@ a {{ color: var(--accent); }}
     b.addEventListener("click", function () {{ show(b.dataset.tab); }});
   }});
   var initial = (location.hash || "").replace("#", "");
-  show(["pages", "nav", "arch", "er", "seq"].indexOf(initial) >= 0 ? initial : "pages");
+  show(["pages", "nav", "arch", "folders", "er", "seq"].indexOf(initial) >= 0 ? initial : "pages");
 }})();
 </script>
 </body>
@@ -649,8 +759,9 @@ def main():
     owner, refs, externals = build_graph(files)
     pages = load_pages()
     seqs = load_sequences()
-    errors = check_content(files, owner, pages, seqs)
-    output = render(files, owner, refs, externals, pages, seqs)
+    folder_intro, folders = load_folders()
+    errors = check_content(files, owner, pages, seqs, folders)
+    output = render(files, owner, refs, externals, pages, seqs, folder_intro, folders)
 
     if check:
         if not OUT.exists() or OUT.read_text(encoding="utf-8") != output:

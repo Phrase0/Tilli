@@ -1,0 +1,155 @@
+# 資料夾結構說明
+
+一個動作的走向：**View**（畫面）→ **ViewModel**（畫面狀態與流程）→ **Service**（計算）與 **Data**（讀寫）。**Model** 是各層之間傳遞的資料，**Utilities**、**Extensions** 是每層都能用的工具。
+
+## Tilli｜App 根目錄
+
+App 的進入點與設定檔。`TilliApp` 負責啟動：建立 CoreData 與 Repository、處理從外部點開的備份檔。
+
+## Data｜資料層
+
+負責**讀和寫**：CoreData、本機檔案、UserDefaults、備份檔。其他層要拿資料或存資料都經過這裡。根目錄的 `EventDataSource` 是場次工作區的共用資料源，讓收銀、管理商品、報表三個分頁看到同一份資料。
+
+## Data/CoreData｜資料庫本體
+
+CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場次裡 JSON 欄位的編解碼。
+
+## Data/CoreData/Entities｜資料庫表格定義
+
+每個 CoreData entity 的類別與屬性，一個 entity 兩個檔案。
+
+## Data/Repositories｜單一資料的增刪查改
+
+一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。
+
+## Data/Local｜CoreData 以外的本機紀錄
+
+只屬於這台手機的東西：套餐照片檔、場次上次用的收款碼、哪些場次共用中。不進資料庫。
+
+## Data/Backup｜備份的讀寫
+
+匯出、匯入、自動備份排程、備份檔存放位置。實際碰資料庫和檔案的部分在這裡，規則在 `Service/Backup`。
+
+## Model｜資料的形狀
+
+各層之間傳遞的結構，只描述「資料長什麼樣」。
+
+## Model/Domain｜業務模型
+
+場次、商品、類別、套餐、購物車、交易、折扣、收款碼等。交易裡存的是成交當下的快照，之後不回頭改。
+
+## Model/Analytics｜報表結果
+
+報表計算算完的輸出結構，畫面和 Excel 讀同一份。
+
+## Service｜共用計算
+
+**不存狀態、不碰資料庫**的計算規則。同一件事只在這裡實作一次，畫面和 ViewModel 不各自再算。依領域分資料夾；不屬於任何領域的放根目錄（`RecentlyDeleted`：刪除後 30 天內可復原的規則）。
+
+## Service/Bundle｜套餐與組合
+
+能不能賣、剩幾份、價格與欄位驗證、組合自動套用、刪除商品時會影響哪些套餐。
+
+## Service/Checkout｜結帳
+
+購物車定價、折扣金額、把折扣攤到每個品項、組出要寫進流水帳的交易。
+
+## Service/Transaction｜交易與作廢
+
+哪些商品賣過、哪些交易已作廢、組出作廢紀錄與庫存回流、交易明細要顯示的資料。
+
+## Service/Inventory｜庫存
+
+從異動紀錄推導庫存數量、判斷商品能不能販售。
+
+## Service/Analytics｜報表計算
+
+報表上所有數字的唯一計算，以及占比的百分比分配。
+
+## Service/Backup｜備份規則
+
+備份檔的格式與編解碼、合併時採用哪一邊、改價提醒、自動備份的時機與開關（開關存在 UserDefaults）。
+
+## Service/Export｜匯出 Excel
+
+產生 `.xlsx` 檔，以及四個報表檔的分頁和欄位排版。
+
+## Utilities｜共用工具
+
+跟特定業務流程無關、各層都能用的東西。根目錄的 `DesignSystem` 是顏色、間距等設計常數。
+
+## Utilities/Identity｜身分與擁有權
+
+這台裝置的 ID 與名稱、Apple ID 帳號代碼、場次和收款碼的擁有者是誰。
+
+## Utilities/Helpers｜小工具
+
+金額運算、文字處理、日期檢查、圖片壓縮。金額一律走 `MoneyHelper`。
+
+## Extensions｜系統型別擴充
+
+幫 Swift 與系統內建型別加方法（日期格式、多語言、JSON 等）。
+
+## Debug｜開發用
+
+產生假資料，供開發與手動測試。
+
+## View｜畫面
+
+SwiftUI 畫面，只負責顯示和接收操作，依分頁分資料夾。每個畫面的說明在「頁面說明」分頁。
+
+## View/Root｜根畫面
+
+App 最外層的分頁列。
+
+## View/Components｜共用元件
+
+兩個以上頁面會用到的畫面元件。
+
+## View/EventsPage｜場次
+
+場次列表、行事曆、新增場次、匯出場次、場次工作區。
+
+## View/POSPage｜收銀
+
+收銀頁、結帳摘要、現金與電子支付。
+
+## View/InventoryPage｜管理商品
+
+商品與套餐的列表、表單、排序。
+
+## View/ReportsPage｜報表
+
+交易紀錄、交易明細、作廢、銷售分析、商品績效。
+
+## View/MyPage｜我的
+
+個人資料、收款碼、備份與匯入、最近刪除。
+
+## ViewModel｜畫面狀態與流程
+
+一個畫面一個 ViewModel：保存畫面狀態、呼叫 Service 計算、透過 Data 讀寫。資料夾跟 `View` 同名對應。
+
+## ViewModel/Root｜根層
+
+處理從外部 App 點開的備份檔。
+
+## ViewModel/EventsPage｜場次
+
+對應 `View/EventsPage`。
+
+## ViewModel/POSPage｜收銀
+
+對應 `View/POSPage`。
+
+## ViewModel/InventoryPage｜管理商品
+
+對應 `View/InventoryPage`。
+
+## ViewModel/ReportsPage｜報表
+
+對應 `View/ReportsPage`。
+
+## ViewModel/MyPage｜我的
+
+對應 `View/MyPage`。

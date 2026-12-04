@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 由 scripts/build_docs.py 自動產生，請勿手改。說明改 docs/architecture/pages.md，循序圖改 docs/architecture/sequences/ -->
+<!-- 由 scripts/build_docs.py 自動產生，請勿手改。說明改 docs/architecture/pages.md、folders.md，循序圖改 docs/architecture/sequences/ -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -46,6 +46,8 @@ code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-si
 .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
   padding: 12px; overflow-x: auto; margin: 8px 0 16px; }
 .diagram pre.mermaid { margin: 0; background: none; text-align: center; }
+.diagram pre.tree { margin: 0; font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.card .files { display: flex; flex-wrap: wrap; gap: 4px; border-top: 1px dashed var(--border); padding-top: 10px; }
 .diagram.wide svg { max-width: none !important; }
 .seq-toc { padding-left: 20px; }
 .seq p { max-width: 760px; }
@@ -62,6 +64,7 @@ a { color: var(--accent); }
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
   <button role="tab" data-tab="nav" aria-selected="false">頁面地圖</button>
   <button role="tab" data-tab="arch" aria-selected="false">架構圖</button>
+  <button role="tab" data-tab="folders" aria-selected="false">資料夾結構</button>
   <button role="tab" data-tab="er" aria-selected="false">資料結構</button>
   <button role="tab" data-tab="seq" aria-selected="false">流程（循序圖）</button>
 </div></nav>
@@ -1486,6 +1489,256 @@ a { color: var(--accent); }
   VoidRecorder --&gt; CheckoutRecorder
   VoidRecorder --&gt; TransactionVoidIndex
   classDef ext stroke-dasharray: 4 3</pre></div></section>
+  <section class="tab" id="tab-folders"><h2>資料夾結構</h2><p>一個動作的走向：<strong>View</strong>（畫面）→ <strong>ViewModel</strong>（畫面狀態與流程）→ <strong>Service</strong>（計算）與 <strong>Data</strong>（讀寫）。<strong>Model</strong> 是各層之間傳遞的資料，<strong>Utilities</strong>、<strong>Extensions</strong> 是每層都能用的工具。</p><div class="diagram"><pre class="tree">Tilli/
+├── TilliApp
+├── Data/         資料層
+│   ├── EventDataSource
+│   ├── CoreData/         資料庫本體
+│   │   ├── EventJSONRecords
+│   │   ├── Persistence
+│   │   ├── SoftDelete
+│   │   ├── StockRecalculator
+│   │   └── Entities/           16 個檔案
+│   ├── Repositories/     EventRepository、InventoryChangeRepository、ProductRepository
+│   │                     QRCodeRepository、TransactionRepository、UserRepository
+│   ├── Local/            BundleImageStore、PaymentQRCodePreference、SharedEventRegistry
+│   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
+│                         BackupImporter、BackupStore
+├── Model/        資料的形狀
+│   ├── Domain/      BundleModel、Cart、CategoryModel
+│   │                DiscountModel、EventModel、InventoryChangeModel
+│   │                ProductModel、QRCodeModel、ReportTimeRange
+│   │                SummaryItemModel、TransactionModel、TransactionVoidModel
+│   │                UserProfileModel
+│   └── Analytics/   ReportModels
+├── Service/      共用計算
+│   ├── RecentlyDeleted
+│   ├── Bundle/           BundleAvailability、BundleDeletionImpact、BundleServings
+│   │                     BundleValidator、ComboApplier
+│   ├── Checkout/         CartPricing、CheckoutRecorder、DiscountCalculator
+│   │                     RevenueAllocator
+│   ├── Transaction/      TransactionBreakdown、TransactionIndex、TransactionVoidIndex
+│   │                     VoidRecorder
+│   ├── Inventory/        InventoryLedger、ProductAvailability
+│   ├── Analytics/        ReportCalculator、SharePercentage
+│   ├── Backup/           AutoBackupPolicy、BackupCodec、BackupMerger
+│   │                     BackupSnapshot、PriceMismatchFinder
+│   └── Export/           ReportWorkbooks、XLSXWriter、ZipStoreWriter
+├── Utilities/    共用工具
+│   ├── DesignSystem
+│   ├── Identity/      AccountIdentity、DeviceIdentity、DeviceName
+│   │                  Ownership
+│   └── Helpers/       DateValidationHelper、ImageProcessor、MoneyHelper
+│                      TextHelper
+├── Extensions/   Bundle+AppLocalized、Bundle+AppVersion、DateFormatter
+│                 JSONEncoder、Sequence+LocalizedJoin、Task+NextFrame
+│                 UIApplication
+├── Debug/        SampleDataSeeder
+├── View/         畫面
+│   ├── Root/            1 個檔案
+│   ├── Components/      16 個檔案
+│   ├── EventsPage/      6 個檔案
+│   ├── POSPage/         6 個檔案
+│   ├── InventoryPage/   6 個檔案
+│   ├── ReportsPage/     8 個檔案
+│   └── MyPage/          10 個檔案
+└── ViewModel/    畫面狀態與流程
+    ├── Root/            1 個檔案
+    ├── EventsPage/      4 個檔案
+    ├── POSPage/         4 個檔案
+    ├── InventoryPage/   4 個檔案
+    ├── ReportsPage/     6 個檔案
+    └── MyPage/          6 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
+<article class="card">
+  <header><h3>App 根目錄</h3><code class="type">Tilli/</code></header>
+  <div class="desc"><p>App 的進入點與設定檔。<code>TilliApp</code> 負責啟動：建立 CoreData 與 Repository、處理從外部點開的備份檔。</p></div>
+  <div class="files"><code>TilliApp</code></div>
+</article>
+<article class="card">
+  <header><h3>資料層</h3><code class="type">Data/</code></header>
+  <div class="desc"><p>負責<strong>讀和寫</strong>：CoreData、本機檔案、UserDefaults、備份檔。其他層要拿資料或存資料都經過這裡。根目錄的 <code>EventDataSource</code> 是場次工作區的共用資料源，讓收銀、管理商品、報表三個分頁看到同一份資料。</p></div>
+  <div class="files"><code>EventDataSource</code></div>
+</article>
+<article class="card">
+  <header><h3>資料庫本體</h3><code class="type">Data/CoreData/</code></header>
+  <div class="desc"><p>CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場次裡 JSON 欄位的編解碼。</p></div>
+  <div class="files"><code>EventJSONRecords</code> <code>Persistence</code> <code>SoftDelete</code> <code>StockRecalculator</code></div>
+</article>
+<article class="card">
+  <header><h3>資料庫表格定義</h3><code class="type">Data/CoreData/Entities/</code></header>
+  <div class="desc"><p>每個 CoreData entity 的類別與屬性，一個 entity 兩個檔案。</p></div>
+  <div class="files"><code>CDCategoryEntity+CoreDataClass</code> <code>CDCategoryEntity+CoreDataProperties</code> <code>CDEventEntity+CoreDataClass</code> <code>CDEventEntity+CoreDataProperties</code> <code>CDInventoryChangeEntity+CoreDataClass</code> <code>CDInventoryChangeEntity+CoreDataProperties</code> <code>CDProductEntity+CoreDataClass</code> <code>CDProductEntity+CoreDataProperties</code> <code>CDQRCodeEntity+CoreDataClass</code> <code>CDQRCodeEntity+CoreDataProperties</code> <code>CDTransactionEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataProperties</code> <code>CDTransactionVoidEntity+CoreDataClass</code> <code>CDTransactionVoidEntity+CoreDataProperties</code> <code>CDUserProfileEntity+CoreDataClass</code> <code>CDUserProfileEntity+CoreDataProperties</code></div>
+</article>
+<article class="card">
+  <header><h3>單一資料的增刪查改</h3><code class="type">Data/Repositories/</code></header>
+  <div class="desc"><p>一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。</p></div>
+  <div class="files"><code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
+</article>
+<article class="card">
+  <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
+  <div class="desc"><p>只屬於這台手機的東西：套餐照片檔、場次上次用的收款碼、哪些場次共用中。不進資料庫。</p></div>
+  <div class="files"><code>BundleImageStore</code> <code>PaymentQRCodePreference</code> <code>SharedEventRegistry</code></div>
+</article>
+<article class="card">
+  <header><h3>備份的讀寫</h3><code class="type">Data/Backup/</code></header>
+  <div class="desc"><p>匯出、匯入、自動備份排程、備份檔存放位置。實際碰資料庫和檔案的部分在這裡，規則在 <code>Service/Backup</code>。</p></div>
+  <div class="files"><code>AutoBackupScheduler</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupImporter</code> <code>BackupStore</code></div>
+</article>
+<article class="card">
+  <header><h3>資料的形狀</h3><code class="type">Model/</code></header>
+  <div class="desc"><p>各層之間傳遞的結構，只描述「資料長什麼樣」。</p></div>
+  
+</article>
+<article class="card">
+  <header><h3>業務模型</h3><code class="type">Model/Domain/</code></header>
+  <div class="desc"><p>場次、商品、類別、套餐、購物車、交易、折扣、收款碼等。交易裡存的是成交當下的快照，之後不回頭改。</p></div>
+  <div class="files"><code>BundleModel</code> <code>Cart</code> <code>CategoryModel</code> <code>DiscountModel</code> <code>EventModel</code> <code>InventoryChangeModel</code> <code>ProductModel</code> <code>QRCodeModel</code> <code>ReportTimeRange</code> <code>SummaryItemModel</code> <code>TransactionModel</code> <code>TransactionVoidModel</code> <code>UserProfileModel</code></div>
+</article>
+<article class="card">
+  <header><h3>報表結果</h3><code class="type">Model/Analytics/</code></header>
+  <div class="desc"><p>報表計算算完的輸出結構，畫面和 Excel 讀同一份。</p></div>
+  <div class="files"><code>ReportModels</code></div>
+</article>
+<article class="card">
+  <header><h3>共用計算</h3><code class="type">Service/</code></header>
+  <div class="desc"><p><strong>不存狀態、不碰資料庫</strong>的計算規則。同一件事只在這裡實作一次，畫面和 ViewModel 不各自再算。依領域分資料夾；不屬於任何領域的放根目錄（<code>RecentlyDeleted</code>：刪除後 30 天內可復原的規則）。</p></div>
+  <div class="files"><code>RecentlyDeleted</code></div>
+</article>
+<article class="card">
+  <header><h3>套餐與組合</h3><code class="type">Service/Bundle/</code></header>
+  <div class="desc"><p>能不能賣、剩幾份、價格與欄位驗證、組合自動套用、刪除商品時會影響哪些套餐。</p></div>
+  <div class="files"><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleServings</code> <code>BundleValidator</code> <code>ComboApplier</code></div>
+</article>
+<article class="card">
+  <header><h3>結帳</h3><code class="type">Service/Checkout/</code></header>
+  <div class="desc"><p>購物車定價、折扣金額、把折扣攤到每個品項、組出要寫進流水帳的交易。</p></div>
+  <div class="files"><code>CartPricing</code> <code>CheckoutRecorder</code> <code>DiscountCalculator</code> <code>RevenueAllocator</code></div>
+</article>
+<article class="card">
+  <header><h3>交易與作廢</h3><code class="type">Service/Transaction/</code></header>
+  <div class="desc"><p>哪些商品賣過、哪些交易已作廢、組出作廢紀錄與庫存回流、交易明細要顯示的資料。</p></div>
+  <div class="files"><code>TransactionBreakdown</code> <code>TransactionIndex</code> <code>TransactionVoidIndex</code> <code>VoidRecorder</code></div>
+</article>
+<article class="card">
+  <header><h3>庫存</h3><code class="type">Service/Inventory/</code></header>
+  <div class="desc"><p>從異動紀錄推導庫存數量、判斷商品能不能販售。</p></div>
+  <div class="files"><code>InventoryLedger</code> <code>ProductAvailability</code></div>
+</article>
+<article class="card">
+  <header><h3>報表計算</h3><code class="type">Service/Analytics/</code></header>
+  <div class="desc"><p>報表上所有數字的唯一計算，以及占比的百分比分配。</p></div>
+  <div class="files"><code>ReportCalculator</code> <code>SharePercentage</code></div>
+</article>
+<article class="card">
+  <header><h3>備份規則</h3><code class="type">Service/Backup/</code></header>
+  <div class="desc"><p>備份檔的格式與編解碼、合併時採用哪一邊、改價提醒、自動備份的時機與開關（開關存在 UserDefaults）。</p></div>
+  <div class="files"><code>AutoBackupPolicy</code> <code>BackupCodec</code> <code>BackupMerger</code> <code>BackupSnapshot</code> <code>PriceMismatchFinder</code></div>
+</article>
+<article class="card">
+  <header><h3>匯出 Excel</h3><code class="type">Service/Export/</code></header>
+  <div class="desc"><p>產生 <code>.xlsx</code> 檔，以及四個報表檔的分頁和欄位排版。</p></div>
+  <div class="files"><code>ReportWorkbooks</code> <code>XLSXWriter</code> <code>ZipStoreWriter</code></div>
+</article>
+<article class="card">
+  <header><h3>共用工具</h3><code class="type">Utilities/</code></header>
+  <div class="desc"><p>跟特定業務流程無關、各層都能用的東西。根目錄的 <code>DesignSystem</code> 是顏色、間距等設計常數。</p></div>
+  <div class="files"><code>DesignSystem</code></div>
+</article>
+<article class="card">
+  <header><h3>身分與擁有權</h3><code class="type">Utilities/Identity/</code></header>
+  <div class="desc"><p>這台裝置的 ID 與名稱、Apple ID 帳號代碼、場次和收款碼的擁有者是誰。</p></div>
+  <div class="files"><code>AccountIdentity</code> <code>DeviceIdentity</code> <code>DeviceName</code> <code>Ownership</code></div>
+</article>
+<article class="card">
+  <header><h3>小工具</h3><code class="type">Utilities/Helpers/</code></header>
+  <div class="desc"><p>金額運算、文字處理、日期檢查、圖片壓縮。金額一律走 <code>MoneyHelper</code>。</p></div>
+  <div class="files"><code>DateValidationHelper</code> <code>ImageProcessor</code> <code>MoneyHelper</code> <code>TextHelper</code></div>
+</article>
+<article class="card">
+  <header><h3>系統型別擴充</h3><code class="type">Extensions/</code></header>
+  <div class="desc"><p>幫 Swift 與系統內建型別加方法（日期格式、多語言、JSON 等）。</p></div>
+  <div class="files"><code>Bundle+AppLocalized</code> <code>Bundle+AppVersion</code> <code>DateFormatter</code> <code>JSONEncoder</code> <code>Sequence+LocalizedJoin</code> <code>Task+NextFrame</code> <code>UIApplication</code></div>
+</article>
+<article class="card">
+  <header><h3>開發用</h3><code class="type">Debug/</code></header>
+  <div class="desc"><p>產生假資料，供開發與手動測試。</p></div>
+  <div class="files"><code>SampleDataSeeder</code></div>
+</article>
+<article class="card">
+  <header><h3>畫面</h3><code class="type">View/</code></header>
+  <div class="desc"><p>SwiftUI 畫面，只負責顯示和接收操作，依分頁分資料夾。每個畫面的說明在「頁面說明」分頁。</p></div>
+  
+</article>
+<article class="card">
+  <header><h3>根畫面</h3><code class="type">View/Root/</code></header>
+  <div class="desc"><p>App 最外層的分頁列。</p></div>
+  <div class="files"><code>RootTabView</code></div>
+</article>
+<article class="card">
+  <header><h3>共用元件</h3><code class="type">View/Components/</code></header>
+  <div class="desc"><p>兩個以上頁面會用到的畫面元件。</p></div>
+  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>BundleImageView</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>FloatingActionButton</code> <code>MetricSwitch</code> <code>QuantityStepper</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
+</article>
+<article class="card">
+  <header><h3>場次</h3><code class="type">View/EventsPage/</code></header>
+  <div class="desc"><p>場次列表、行事曆、新增場次、匯出場次、場次工作區。</p></div>
+  <div class="files"><code>AddEventView</code> <code>CalendarMonthYearPicker</code> <code>EventWorkspaceView</code> <code>EventsCalendarView</code> <code>EventsView</code> <code>ExportEventView</code></div>
+</article>
+<article class="card">
+  <header><h3>收銀</h3><code class="type">View/POSPage/</code></header>
+  <div class="desc"><p>收銀頁、結帳摘要、現金與電子支付。</p></div>
+  <div class="files"><code>CashPaymentView</code> <code>CheckoutFlowView</code> <code>CheckoutSummaryView</code> <code>EPaymentView</code> <code>POSBundleSection</code> <code>POSView</code></div>
+</article>
+<article class="card">
+  <header><h3>管理商品</h3><code class="type">View/InventoryPage/</code></header>
+  <div class="desc"><p>商品與套餐的列表、表單、排序。</p></div>
+  <div class="files"><code>AddNewProductView</code> <code>BundleFormView</code> <code>InventoryBundleCard</code> <code>InventoryProductCard</code> <code>InventoryReorderView</code> <code>InventoryView</code></div>
+</article>
+<article class="card">
+  <header><h3>報表</h3><code class="type">View/ReportsPage/</code></header>
+  <div class="desc"><p>交易紀錄、交易明細、作廢、銷售分析、商品績效。</p></div>
+  <div class="files"><code>ProductPerformanceComponents</code> <code>ProductPerformanceView</code> <code>ReportTimeRangeSelector</code> <code>ReportsView</code> <code>SalesAnalyticsView</code> <code>TransactionDetailView</code> <code>TransactionHistoryView</code> <code>VoidTransactionView</code></div>
+</article>
+<article class="card">
+  <header><h3>我的</h3><code class="type">View/MyPage/</code></header>
+  <div class="desc"><p>個人資料、收款碼、備份與匯入、最近刪除。</p></div>
+  <div class="files"><code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MyView</code> <code>ProfileEditView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>TilliProSheetView</code></div>
+</article>
+<article class="card">
+  <header><h3>畫面狀態與流程</h3><code class="type">ViewModel/</code></header>
+  <div class="desc"><p>一個畫面一個 ViewModel：保存畫面狀態、呼叫 Service 計算、透過 Data 讀寫。資料夾跟 <code>View</code> 同名對應。</p></div>
+  
+</article>
+<article class="card">
+  <header><h3>根層</h3><code class="type">ViewModel/Root/</code></header>
+  <div class="desc"><p>處理從外部 App 點開的備份檔。</p></div>
+  <div class="files"><code>OpenedFileViewModel</code></div>
+</article>
+<article class="card">
+  <header><h3>場次</h3><code class="type">ViewModel/EventsPage/</code></header>
+  <div class="desc"><p>對應 <code>View/EventsPage</code>。</p></div>
+  <div class="files"><code>AddEventViewModel</code> <code>EventsCalendarViewModel</code> <code>EventsViewModel</code> <code>ExportEventViewModel</code></div>
+</article>
+<article class="card">
+  <header><h3>收銀</h3><code class="type">ViewModel/POSPage/</code></header>
+  <div class="desc"><p>對應 <code>View/POSPage</code>。</p></div>
+  <div class="files"><code>CashPaymentViewModel</code> <code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code> <code>POSViewModel</code></div>
+</article>
+<article class="card">
+  <header><h3>管理商品</h3><code class="type">ViewModel/InventoryPage/</code></header>
+  <div class="desc"><p>對應 <code>View/InventoryPage</code>。</p></div>
+  <div class="files"><code>AddNewProductViewModel</code> <code>BundleFormViewModel</code> <code>InventoryReorderViewModel</code> <code>InventoryViewModel</code></div>
+</article>
+<article class="card">
+  <header><h3>報表</h3><code class="type">ViewModel/ReportsPage/</code></header>
+  <div class="desc"><p>對應 <code>View/ReportsPage</code>。</p></div>
+  <div class="files"><code>ProductPerformanceViewModel</code> <code>ReportsViewModel</code> <code>SalesAnalyticsViewModel</code> <code>TransactionDetailViewModel</code> <code>TransactionHistoryViewModel</code> <code>VoidTransactionViewModel</code></div>
+</article>
+<article class="card">
+  <header><h3>我的</h3><code class="type">ViewModel/MyPage/</code></header>
+  <div class="desc"><p>對應 <code>View/MyPage</code>。</p></div>
+  <div class="files"><code>BackupViewModel</code> <code>ImportFlowViewModel</code> <code>ProfileEditViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
+</article></div></section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>
     <p class="muted">連線標籤是 relationship 名稱與刪除規則（Cascade 會連帶刪除、Nullify 只清掉關聯）。欄位分類以 ARCHITECTURE.md §4 為準。</p>
@@ -1808,7 +2061,7 @@ a { color: var(--accent); }
     b.addEventListener("click", function () { show(b.dataset.tab); });
   });
   var initial = (location.hash || "").replace("#", "");
-  show(["pages", "nav", "arch", "er", "seq"].indexOf(initial) >= 0 ? initial : "pages");
+  show(["pages", "nav", "arch", "folders", "er", "seq"].indexOf(initial) >= 0 ? initial : "pages");
 })();
 </script>
 </body>

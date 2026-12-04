@@ -488,6 +488,8 @@ Tilli/
     └── Root/  EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
 ```
 
+各資料夾的職責說明在 `docs/architecture/folders.md`（架構地圖「資料夾結構」分頁）；新增或改名資料夾時兩邊一起改。
+
 ### 放置判斷
 
 | 要放什麼 | 放哪 |
@@ -566,3 +568,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-03 | 第 3 批：`DiscountCalculator` 的百分比折扣改成折後金額四捨五入到幣別最小單位（客人付多少帳上記多少）；`EventDataSource.reloadIfNeeded()`／`dataVersion`：有存檔才重讀、資料沒變報表不重算 |
 | 2026-12-03 | 多語言規範新增「套餐／組合用詞」：英文介面套餐為 Set、組合為 Combo，不使用 bundle；14 個英文字串由 Bundle 改為 Set |
 | 2026-12-03 | 資料夾整理（只搬檔、不改邏輯）：`Service/` 依領域分 `Bundle/`、`Checkout/`、`Transaction/`、`Inventory/`；`EventDataSource` 移到 `Data/`；`BundleImageStore`、`PaymentQRCodePreference`、`SharedEventRegistry` 移到 `Data/Local/`；身分與擁有權移到 `Utilities/Identity/`；檔案組織規範同步改寫 |
+| 2026-12-04 | 架構地圖新增「資料夾結構」分頁：結構樹由程式碼產生，各資料夾說明在 `docs/architecture/folders.md`，缺說明或多出不存在的資料夾會擋 commit |
