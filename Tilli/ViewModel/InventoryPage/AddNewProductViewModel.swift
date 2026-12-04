@@ -265,8 +265,13 @@ class AddNewProductViewModel: ObservableObject {
     }
 
     // MARK: - 更新 DataManager 引用
-    /// 建立一次交易索引（決定名稱、類別能不能改）
+    /// 表單載入次數（交易索引只建一次）
+    private(set) var loadCount = 0
+
+    /// 建立一次交易索引（決定名稱、類別能不能改）；已建立過就不重做
     func updateDataManagers(transactionDataManager: TransactionRepository) {
+        guard loadCount == 0 else { return }
+        loadCount += 1
         self.transactionIndex = TransactionIndex(
             transactions: transactionDataManager.fetchTransactions(forEventId: event.id)
         )

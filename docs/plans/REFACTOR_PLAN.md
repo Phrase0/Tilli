@@ -516,6 +516,9 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 4.3 | `MyView` 版本號 | 改用 `Bundle.main.appVersion`；找不到 `CFBundleShortVersionString` 時顯示空字串而非 `"1.0.0"` | Info.plist 一定有這個 key，畫面不變；版本號只有一份讀法 |
 | 4.3 | `SuccessHUD` 圓角 | `DesignSystem.Radius` 沒有 24 的 token，新增 `Radius.hud = 24`（註明只給 `SuccessHUD` 用），值與原本的 `Spacing.lg` 相同，畫面不變 | DESIGN.md 只允許 12／16 兩種圓角；HUD 的 24 是既有例外，要不要改回 16 由設計另外決定 |
 | 4.3 | `NavigationView` → `NavigationStack` | 場次複製表單、行事曆年月選擇兩處替換；兩者都是 sheet 內單層、沒有 push，預期外觀相同。未能在模擬器目視確認 | 子代理無法操作畫面 |
+| 5.1 | `updateDataManagers` 移到 `onAppear`，且只載入一次 | `AddEventView`、`AddNewProductView` 在 `.onAppear` 呼叫；VM 以 `loadCount` 判斷，第二次呼叫只更新 Repository 引用、不重查。第一幀 body 時索引還是空的，onAppear 之後才填入（表單是 push／sheet，使用者看不出差異）。測試用 `TransactionRepository` 子類別數 fetch 次數，沒有另建 mock | 與計畫一致（計畫寫 `.task`／`onAppear`，專案其他頁都用 `onAppear`） |
+| 5.2 | `dateViolation` 是計算屬性、不是 `@Published` | `AddEventViewModel.load()` 算好 `transactionDateRange` 快取；`dateViolation` 讀快取與表單欄位即時算出（日期欄位本身已是 `@Published`，View 會跟著重繪），不查資料庫。`validateDates()` 保留（儲存前驗證與既有測試用），內部讀 `dateViolation`。`updateDataManagers` 內呼叫新的 `load()`；`load()` 可重複呼叫重新讀取 | 避免為了 `@Published` 在每個日期欄位加 `didSet` 同步；行為與訊息不變 |
+| 5.1／5.2 | 測試先寫後驗 | 新測試與實作同一輪完成，沒有留下單獨的 RED 輸出 | 實作子代理省略 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

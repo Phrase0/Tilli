@@ -145,18 +145,42 @@ class AddEventViewModel: ObservableObject {
         }
     }
     
-    /// 更新 DataManager 引用
+    /// 表單載入次數（第一次 `updateDataManagers` 與之後每次 `load()`）
+    private(set) var loadCount = 0
+
+    /// 場次已有交易的日期範圍（最早、最晚的 displayDate）；`load()` 算一次，驗證日期只讀它
+    private(set) var transactionDateRange: ClosedRange<Date>?
+
+    /// 設定 Repository 並載入一次；已經載入過就不重做（View 的 `onAppear` 可能重複觸發）
     func updateDataManagers(transactionDataManager: TransactionRepository, productRepository: ProductRepository,
                             bundleRepository: BundleRepository) {
         self.transactionDataManager = transactionDataManager
         self.productRepository = productRepository
         self.bundleRepository = bundleRepository
-        self.transactionIndex = editingEvent.map {
-            TransactionIndex(transactions: transactionDataManager.fetchTransactions(forEventId: $0.id))
-        } ?? .empty
-        let products = editingEvent.map { productRepository.fetchProducts(forEventId: $0.id) } ?? []
+        guard loadCount == 0 else { return }
+        load()
+    }
+
+    /// 重新讀取交易與商品：交易索引、交易日期範圍、有賣過商品的類別
+    func load() {
+        loadCount += 1
+        guard let event = editingEvent, let transactionDataManager, let productRepository else {
+            transactionIndex = .empty
+            transactionDateRange = nil
+            categoriesWithSoldProducts = []
+            return
+        }
+        let transactions = transactionDataManager.fetchTransactions(forEventId: event.id)
+        transactionIndex = TransactionIndex(transactions: transactions)
+        let dates = transactions.map(\.displayDate)
+        if let first = dates.min(), let last = dates.max() {
+            transactionDateRange = first...last
+        } else {
+            transactionDateRange = nil
+        }
+        let products = productRepository.fetchProducts(forEventId: event.id)
         let index = transactionIndex
-        self.categoriesWithSoldProducts = Set(
+        categoriesWithSoldProducts = Set(
             Dictionary(grouping: products, by: \.categoryId)
                 .filter { index.hasTransaction(anyOf: $0.value.map(\.id)) }
                 .keys
@@ -604,30 +628,19 @@ class AddEventViewModel: ObservableObject {
         return SharedEventRegistry.lastSharedAt(original.id, defaults: sharedDefaults) != nil
     }
 
-    /// 驗證日期設定（規則見 `EventDateRules.validate`；傳給過別台的場次日期只能延長）
-    func validateDates() -> (isValid: Bool, errorMessage: String?) {
+    /// 目前日期設定違反的規則與訊息（nil 表示合法）。範圍讀 `load()` 存下的快取，不查資料庫；
+    /// 規則見 `EventDateRules.validate`，傳給過別台的場次日期只能延長
+    var dateViolation: (violation: EventDateViolation, message: String)? {
         let draft = buildEventForSave()
-        let range = editingEvent.flatMap { getTransactionDateRange(for: $0.id) }.map { $0.min...$0.max }
         let original = datesOnlyExtend ? editingEvent : nil
-        guard let violation = EventDateRules.validate(draft, transactionRange: range, onlyExtending: original) else {
-            return (true, nil)
-        }
-        return (false, violation.message(for: draft))
+        guard let violation = EventDateRules.validate(draft, transactionRange: transactionDateRange,
+                                                      onlyExtending: original) else { return nil }
+        return (violation, violation.message(for: draft))
     }
 
-    /// 取得場次的交易日期範圍（最早和最晚的交易日期）
-    /// 使用 displayDate（優先 occurredAt，否則 timestamp）
-    private func getTransactionDateRange(for eventId: UUID) -> (min: Date, max: Date)? {
-        guard let transactionManager = transactionDataManager else { return nil }
-
-        let transactions = transactionManager.fetchTransactions(forEventId: eventId)
-
-        guard !transactions.isEmpty else { return nil }
-
-        let dates = transactions.map { $0.displayDate }
-        guard let minDate = dates.min(), let maxDate = dates.max() else { return nil }
-
-        return (minDate, maxDate)
+    func validateDates() -> (isValid: Bool, errorMessage: String?) {
+        guard let result = dateViolation else { return (true, nil) }
+        return (false, result.message)
     }
 
     // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）

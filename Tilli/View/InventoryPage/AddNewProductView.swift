@@ -41,10 +41,6 @@ struct AddNewProductView: View {
     }
 
     var body: some View {
-        let _ = viewModel.updateDataManagers(
-            transactionDataManager: transactionDataManager
-        )
-
         Form {
             // MARK: - 商品圖片（最上方）
             Section(header: Text("addProductSectionImage")) {
@@ -265,6 +261,7 @@ struct AddNewProductView: View {
             CustomImagePicker(image: $viewModel.image, isPresented: $viewModel.showImagePicker)
         }
         .onAppear {
+            viewModel.updateDataManagers(transactionDataManager: transactionDataManager)
             viewModel.ensureValidCategorySelection()
             viewModel.clearImageTempState()
 

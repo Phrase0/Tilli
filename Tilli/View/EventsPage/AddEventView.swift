@@ -39,12 +39,6 @@ struct AddEventView: View {
     }
 
     var body: some View {
-        let _ = viewModel.updateDataManagers(
-            transactionDataManager: transactionDataManager,
-            productRepository: productRepository,
-            bundleRepository: bundleRepository
-        )
-
         Form {
             // 場次名稱
             Section(header: Text("addEventNameHeader")) {
@@ -147,8 +141,7 @@ struct AddEventView: View {
                             }
                         }
 
-                        let dateValidation = viewModel.validateDates()
-                        if !dateValidation.isValid, let errorMessage = dateValidation.errorMessage {
+                        if let errorMessage = viewModel.dateViolation?.message {
                             HStack(spacing: DesignSystem.Spacing.xxs) {
                                 Image(systemName: "exclamationmark.triangle.fill")
                                     .foregroundColor(DesignSystem.ColorToken.alertRed)
@@ -323,7 +316,7 @@ struct AddEventView: View {
                 }
                 .disabled(
                     viewModel.eventName.trimmingCharacters(in: .whitespaces).isEmpty ||
-                    !viewModel.validateDates().isValid
+                    viewModel.dateViolation != nil
                 )
             }
         }
@@ -342,6 +335,11 @@ struct AddEventView: View {
             }
         }
         .onAppear {
+            viewModel.updateDataManagers(
+                transactionDataManager: transactionDataManager,
+                productRepository: productRepository,
+                bundleRepository: bundleRepository
+            )
             if viewModel.editingEvent == nil {
                 focusedField = .eventName
             }
