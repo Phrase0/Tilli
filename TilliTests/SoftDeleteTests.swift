@@ -141,6 +141,35 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertNil(otherCategory.deletedAt, "別的場次的類別不動")
     }
 
+    // MARK: - 商品換類別後，刪除與複製都跟著目前的 categoryId
+
+    func testProductMovedToAnotherCategoryFollowsNewCategory() throws {
+        let event = try makeEvent()
+        let oldCategory = makeCategory(name: "甜點", in: event, sortOrder: 0)
+        let newCategory = makeCategory(name: "飲料", in: event, sortOrder: 1)
+        let product = makeProduct(name: "抹茶", in: oldCategory, event: event)
+        try context.save()
+
+        var moved = product.toModel()
+        moved.categoryId = newCategory.id
+        XCTAssertEqual(productRepository.updateProduct(product.id, productModel: moved), .updated)
+
+        let remaining = eventRepository.fetchCategories(forEventId: event.id).filter { $0.id != oldCategory.id }
+        eventRepository.updateEvent(event.toModel(), categories: remaining, now: now)
+
+        XCTAssertEqual(oldCategory.deletedAt, now, "舊類別刪除")
+        XCTAssertNil(product.deletedAt, "商品已移到新類別，不跟著舊類別刪除")
+
+        let copy = try XCTUnwrap(eventRepository.duplicateEvent(
+            originalEventId: event.id, newTitle: "複製", newStartDate: Date(),
+            newEndDate: nil, newDateType: .single
+        ))
+        let copiedCategories = eventRepository.fetchCategories(forEventId: copy.id)
+        XCTAssertEqual(copiedCategories.map(\.name), ["飲料"])
+        let copiedProduct = try XCTUnwrap(productRepository.fetchProducts(forEventId: copy.id).first { $0.name == "抹茶" })
+        XCTAssertEqual(copiedProduct.categoryId, copiedCategories.first?.id, "複製後放在新類別的副本底下")
+    }
+
     // MARK: - 刪商品
 
     func testDeleteProductKeepsInventoryChanges() throws {
@@ -383,7 +412,7 @@ final class SoftDeleteTests: XCTestCase {
         try context.save()
         deletedProduct.deletedAt = now
         deletedCategory.deletedAt = now
-        for p in context.fetchProductEntities(forCategoryId: deletedCategory.id) { p.deletedAt = now }
+        for p in try context.fetchProductEntities(forCategoryId: deletedCategory.id) { p.deletedAt = now }
         try context.save()
 
         let copy = try XCTUnwrap(eventRepository.duplicateEvent(

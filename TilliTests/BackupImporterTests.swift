@@ -68,7 +68,6 @@ final class BackupImporterTests: XCTestCase {
         c.isDisabled = false
         c.sortOrder = sortOrder
         c.eventId = event.id
-        c.eventId = event.id
         c.deletedAt = deletedAt
         c.deletedWithEvent = deletedWithEvent
         return c
@@ -84,7 +83,6 @@ final class BackupImporterTests: XCTestCase {
         p.name = name
         p.price = NSDecimalNumber(decimal: price)
         p.stock = stock
-        p.categoryId = category.id
         p.categoryId = category.id
         p.isDisabled = false
         p.sortOrder = 0

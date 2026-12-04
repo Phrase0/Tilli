@@ -435,6 +435,8 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 1.3 | 更新 `ARCHITECTURE.md` §5 關係圖 | §5 是內嵌模型表，沒有關係圖；關係圖是 `build_docs.py` 產生的資料結構分頁，改成依 `xxxId` 欄位畫參照線 | 沒有 relationship 後原本的圖沒有連線 |
 | 1.3 | 新增 `EventIdQueryTests`（`testFetchCategoriesForEventIgnoresOtherEvents`） | 另加 `testFetchProductEntitiesForEventIgnoresOtherEventsAndDeleted`；`testSoftDeleteEventMarksChildrenByEventId` 放在 `SoftDeleteTests` | 商品查詢也是新介面 |
 | 1.3 | 跑全部測試 | 在新建的模擬器（`Tilli-Test-1.3`）上跑；原本的 iPhone 17 模擬器裝著舊資料庫，測試宿主 App 啟動即閃退 | 見上方必填 `eventId` 那列；使用者的模擬器需刪 App 重裝 |
+| 1.3 | — | 在編輯頁換過類別的商品：刪除舊類別（`SoftDeleteOps.deleteCategory`）、類別「賣過」守衛（`updateCategoriesForEvent`）、複製場次都改依 `categoryId`（使用者看到的類別）。原本編輯頁只改 `categoryId`、關聯沒跟著改，所以這三處跟著**舊**類別：刪舊類別會連商品一起刪、舊類別被新類別的賣過商品擋住、複製時商品放在舊類別的副本下 | 原本是關聯沒同步的 bug；改成與畫面一致（回歸測試 `SoftDeleteTests.testProductMovedToAnotherCategoryFollowsNewCategory`） |
+| 1.3 | — | `EventScopedFetch` 的查詢失敗時用 `Logger` 記錄並 throw（不回傳空陣列）：`SoftDeleteOps.deleteEvent`／`restoreEvent` 回傳 false 不動任何資料；`updateEvent` 的類別處理與 `duplicateEvent` 撤回整次修改；`deleteProduct` 回報失敗；只有讀取顯示用的 `EventRepository.fetchCategories` 失敗時回傳空陣列 | 守衛只准拒絕：查詢失敗不能當成「沒有商品」放行刪除 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

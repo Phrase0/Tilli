@@ -35,11 +35,14 @@ enum SoftDeleteOps {
         // 已刪除的場次不重標，否則會重新起算 30 天
         guard event.deletedAt == nil else { return true }
 
-        for product in context.fetchProductEntities(forEventId: eventId) {
+        // 查詢失敗就整個不刪（不當成「沒有類別、商品」只標場次）
+        guard let products = try? context.fetchProductEntities(forEventId: eventId),
+              let categories = try? context.fetchCategories(forEventId: eventId) else { return false }
+        for product in products {
             product.deletedAt = now
             product.deletedWithEvent = true
         }
-        for category in context.fetchCategories(forEventId: eventId) {
+        for category in categories {
             category.deletedAt = now
             category.deletedWithEvent = true
         }
@@ -59,13 +62,16 @@ enum SoftDeleteOps {
         // 永久刪除（`purgedAt`）的場次不能復原
         guard let event = (try? context.fetch(request))?.first, event.deletedAt != nil, event.purgedAt == nil else { return false }
 
+        // 查詢失敗就不復原（不當成「沒有類別、商品」只救回場次）
+        guard let categories = try? context.fetchCategories(forEventId: eventId, includeDeleted: true),
+              let products = try? context.fetchProductEntities(forEventId: eventId, includeDeleted: true) else { return false }
         var restoredProductIds = Set<UUID>()
-        for category in context.fetchCategories(forEventId: eventId, includeDeleted: true)
+        for category in categories
         where category.deletedAt != nil && category.deletedWithEvent {
             category.deletedAt = nil
             category.deletedWithEvent = false
         }
-        for product in context.fetchProductEntities(forEventId: eventId, includeDeleted: true)
+        for product in products
         where product.deletedAt != nil && product.deletedWithEvent {
             product.deletedAt = nil
             product.deletedWithEvent = false
@@ -78,9 +84,9 @@ enum SoftDeleteOps {
     }
 
     /// 類別與底下尚未刪除的商品標上 `deletedAt = now`（單獨刪除，`deletedWithEvent` 維持 false）。
-    /// 商品圖片立刻清掉；庫存異動保留。
-    static func deleteCategory(_ entity: CDCategoryEntity, now: Date, in context: NSManagedObjectContext) {
-        for product in context.fetchProductEntities(forCategoryId: entity.id) {
+    /// 商品圖片立刻清掉；庫存異動保留。商品查詢失敗時 throw，什麼都不改。
+    static func deleteCategory(_ entity: CDCategoryEntity, now: Date, in context: NSManagedObjectContext) throws {
+        for product in try context.fetchProductEntities(forCategoryId: entity.id) {
             deleteProduct(product, now: now)
         }
         entity.deletedAt = now
@@ -104,7 +110,7 @@ enum SoftDeleteOps {
     }
 
     /// 場次內未刪除的商品 id（含已下架），`BundleDeletionImpact` 判斷組合剩下的候選用
-    static func activeProductIds(forEventId eventId: UUID, in context: NSManagedObjectContext) -> Set<UUID> {
-        Set(context.fetchProductEntities(forEventId: eventId).map(\.id))
+    static func activeProductIds(forEventId eventId: UUID, in context: NSManagedObjectContext) throws -> Set<UUID> {
+        Set(try context.fetchProductEntities(forEventId: eventId).map(\.id))
     }
 }

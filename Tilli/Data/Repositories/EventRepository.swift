@@ -76,7 +76,8 @@ class EventRepository: ObservableObject {
 
     /// 場次的類別，依 `sortOrder` 排序；預設排除已刪除的
     func fetchCategories(forEventId eventId: UUID, includeDeleted: Bool = false) -> [CategoryModel] {
-        context.fetchCategories(forEventId: eventId, includeDeleted: includeDeleted).map { $0.toModel() }
+        // 讀取顯示用：查詢失敗（已記錄）時回傳空陣列
+        ((try? context.fetchCategories(forEventId: eventId, includeDeleted: includeDeleted)) ?? []).map { $0.toModel() }
     }
 
     /// 新增 Event 與它的類別（類別的 `eventId` 一律設成這個場次）
@@ -164,8 +165,8 @@ class EventRepository: ObservableObject {
             // 更新 Event 基本屬性（套餐不從 model 寫，見 `saveBundles`）
             entity.update(from: model)
 
-            // 處理 Categories 的變更（移除類別會連帶處理套餐／組合）
-            let deletedBundleIds = updateCategoriesForEvent(entity: entity, newCategories: categories, now: now)
+            // 處理 Categories 的變更（移除類別會連帶處理套餐／組合）；查詢失敗整次不存
+            let deletedBundleIds = try updateCategoriesForEvent(entity: entity, newCategories: categories, now: now)
 
             if saveContext() {
                 deletedBundleIds.forEach { BundleImageStore.delete(for: $0) }
@@ -173,15 +174,17 @@ class EventRepository: ObservableObject {
             }
         } catch {
             print("Update event failed:", error)
+            context.rollback()
         }
     }
     
     /// 更新 Event 的 Categories（不存檔）。回傳連帶刪除的套餐／組合 id，存檔成功後才刪照片檔。
-    private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel], now: Date) -> [UUID] {
-        let existingCategories = Set(context.fetchCategories(forEventId: entity.id))
+    /// 類別或商品查詢失敗時 throw（呼叫端撤回整次修改），不把失敗當成「沒有商品」放行刪除。
+    private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel], now: Date) throws -> [UUID] {
+        let existingCategories = Set(try context.fetchCategories(forEventId: entity.id))
         let existingCategoryIds = Set(existingCategories.map { $0.id })
         // 已刪除的類別 id 也算「存在」：過期的類別清單帶著它時不可再建一個同 id 的類別
-        let allCategoryIds = Set(context.fetchCategories(forEventId: entity.id, includeDeleted: true).map { $0.id })
+        let allCategoryIds = Set(try context.fetchCategories(forEventId: entity.id, includeDeleted: true).map { $0.id })
         let newCategoryIds = Set(newCategories.map { $0.id })
 
         // 找出需要刪除的 categories
@@ -203,8 +206,8 @@ class EventRepository: ObservableObject {
         // 刪除類別會一併刪除（軟刪除）底下商品；這些商品被套餐／組合使用時，同一次存檔連帶處理
         // （規則見 `BundleDeletionImpact`，設定頁的確認視窗已先列出同一份影響）。
         let index = transactionIndex(forEventId: entity.id)
-        let removable = categoriesToDelete.filter { categoryEntity in
-            let productIds = context.fetchProductEntities(forCategoryId: categoryEntity.id).map(\.id)
+        let removable = try categoriesToDelete.filter { categoryEntity in
+            let productIds = try context.fetchProductEntities(forCategoryId: categoryEntity.id).map(\.id)
             guard let index, !index.hasTransaction(anyOf: productIds) else {
                 print("🔴 類別「\(categoryEntity.name)」底下有賣過的商品（或索引建立失敗），不予刪除")
                 return false
@@ -213,16 +216,16 @@ class EventRepository: ObservableObject {
         }
         var deletedBundleIds: [UUID] = []
         if !removable.isEmpty {
-            let productIds = Set(removable.flatMap { context.fetchProductEntities(forCategoryId: $0.id) }.map(\.id))
+            let productIds = Set(try removable.flatMap { try context.fetchProductEntities(forCategoryId: $0.id) }.map(\.id))
             let impact = BundleDeletionImpact.impact(
                 ofDeleting: productIds,
                 bundles: entity.activeBundles,
-                activeProductIds: SoftDeleteOps.activeProductIds(forEventId: entity.id, in: context)
+                activeProductIds: try SoftDeleteOps.activeProductIds(forEventId: entity.id, in: context)
             )
             if let ids = SoftDeleteOps.applyBundleImpact(impact, to: entity, now: now) {
                 deletedBundleIds = ids
                 for categoryEntity in removable {
-                    SoftDeleteOps.deleteCategory(categoryEntity, now: now, in: context)
+                    try SoftDeleteOps.deleteCategory(categoryEntity, now: now, in: context)
                 }
             } else {
                 print("🔴 套餐資料編碼失敗，類別不予刪除")
@@ -472,14 +475,14 @@ class EventRepository: ObservableObject {
             // 複製所有 Categories 和 Products（按 sortOrder 排序以保持順序）
             var productIdMap: [UUID: UUID] = [:]   // 舊商品 id → 新商品 id（套餐成員重對應用）
 
-            for originalCategory in context.fetchCategories(forEventId: originalEntity.id) {
+            for originalCategory in try context.fetchCategories(forEventId: originalEntity.id) {
                 var categoryModel = originalCategory.toModel()
                 categoryModel.id = UUID()
                 categoryModel.eventId = newEventEntity.id
                 let newCategoryEntity = CDCategoryEntity.make(from: categoryModel, in: context)
 
                 // 複製該 Category 下的所有 Products
-                for originalProduct in context.fetchProductEntities(forCategoryId: originalCategory.id) {
+                for originalProduct in try context.fetchProductEntities(forCategoryId: originalCategory.id) {
                     var productModel = originalProduct.toModel()
                     productModel.id = UUID()
                     productModel.eventId = newEventEntity.id
@@ -536,6 +539,7 @@ class EventRepository: ObservableObject {
             }
         } catch {
             print("複製場次失敗:", error)
+            context.rollback()
             return nil
         }
     }

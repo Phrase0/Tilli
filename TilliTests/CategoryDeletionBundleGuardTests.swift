@@ -119,7 +119,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
 
     /// 擁有者沒賣過時刪了大福，幫手賣過的交易之後才合併進來：大福維持刪除，但有交易
     private func markDeletedByOwnerBeforeSalesArrived(_ fixture: Fixture) {
-        let daifuku = context.fetchProductEntities(forCategoryId: fixture.dessert.id).first { $0.id == fixture.daifukuId }
+        let daifuku = (try? context.fetchProductEntities(forCategoryId: fixture.dessert.id))?.first { $0.id == fixture.daifukuId }
         daifuku?.deletedAt = now
         try? context.save()
     }
@@ -160,7 +160,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         let fixture = try makeFixture()
         let dessertId = fixture.dessert.id
         makeTransaction(in: fixture.event, productId: fixture.daifukuId, categoryId: dessertId)
-        let daifuku = try XCTUnwrap(context.fetchProductEntities(forCategoryId: fixture.dessert.id).first)
+        let daifuku = try XCTUnwrap(try context.fetchProductEntities(forCategoryId: fixture.dessert.id).first)
         daifuku.isDisabled = true
         try context.save()
         let categories = repository.fetchCategories(forEventId: fixture.event.id).filter { $0.id != dessertId }

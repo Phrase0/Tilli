@@ -75,7 +75,7 @@ final class EventIdQueryTests: XCTestCase {
                        "只取這個場次、未刪除的類別，依 sortOrder")
         XCTAssertEqual(Set(repository.fetchCategories(forEventId: nangang.id, includeDeleted: true).map(\.name)),
                        ["飲料", "甜點", "已刪"])
-        XCTAssertEqual(context.fetchCategories(forEventId: xinyi.id).map(\.name), ["別場"])
+        XCTAssertEqual(try context.fetchCategories(forEventId: xinyi.id).map(\.name), ["別場"])
     }
 
     func testFetchProductEntitiesForEventIgnoresOtherEventsAndDeleted() throws {
@@ -88,9 +88,9 @@ final class EventIdQueryTests: XCTestCase {
         makeProduct("咖啡", category: other)
         try context.save()
 
-        XCTAssertEqual(context.fetchProductEntities(forEventId: nangang.id).map(\.name), ["紅茶"])
-        XCTAssertEqual(Set(context.fetchProductEntities(forEventId: nangang.id, includeDeleted: true).map(\.name)),
+        XCTAssertEqual(try context.fetchProductEntities(forEventId: nangang.id).map(\.name), ["紅茶"])
+        XCTAssertEqual(Set(try context.fetchProductEntities(forEventId: nangang.id, includeDeleted: true).map(\.name)),
                        ["紅茶", "綠茶"])
-        XCTAssertEqual(context.fetchProductEntities(forCategoryId: other.id).map(\.name), ["咖啡"])
+        XCTAssertEqual(try context.fetchProductEntities(forCategoryId: other.id).map(\.name), ["咖啡"])
     }
 }

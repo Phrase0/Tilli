@@ -231,7 +231,7 @@ class ProductRepository: ObservableObject {
                 let impact = BundleDeletionImpact.impact(
                     ofDeleting: [productId],
                     bundles: eventEntity.activeBundles,
-                    activeProductIds: SoftDeleteOps.activeProductIds(forEventId: eventEntity.id, in: context)
+                    activeProductIds: try SoftDeleteOps.activeProductIds(forEventId: eventEntity.id, in: context)
                 )
                 guard let ids = SoftDeleteOps.applyBundleImpact(impact, to: eventEntity, now: now) else {
                     return .failed(String.localized("productSaveFailed"))
