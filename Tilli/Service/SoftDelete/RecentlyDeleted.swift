@@ -4,6 +4,7 @@
 //
 //  「最近刪除」的時間規則：刪除未滿 30 天會列出、可復原；滿 30 天不再列出，圖片也在啟動時清掉
 //  （文字資料的 tombstone 永遠保留）。
+//  場次底下的商品、套餐跟著場次走同一條規則：套餐照片（`imageData`）和商品圖片一起清。
 //
 
 import Foundation
@@ -14,8 +15,8 @@ enum RecentlyDeleted {
 
     private static let secondsPerDay: TimeInterval = 24 * 60 * 60
 
-    /// 未滿 30 天：列在「最近刪除」
-    static func isListed(deletedAt: Date, now: Date) -> Bool {
+    /// 未滿 30 天：列在「最近刪除」、可復原
+    static func isRestorable(deletedAt: Date, now: Date) -> Bool {
         !isImageExpired(deletedAt: deletedAt, now: now)
     }
 

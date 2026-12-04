@@ -176,7 +176,7 @@ struct POSView: View {
 | `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | 場次內折扣 JSON 的讀取（`activeDiscounts`）；刪除時直接從 JSON 拿掉（2026-11-25）。套餐改存 `CDBundleEntity`（2026-12-04） | 自己 decode `discountsData` |
 | `BundleRepository` | `Data/Repositories/BundleRepository.swift` | 套餐／組合的讀寫（2026-12-04 重構第 2 批）：依 `eventId` 查、`save` 以 id 新增或更新（不是擁有者時只能送全部未刪除的套餐、只改排序）、`softDelete` 標刪除並清照片、`updateOrder`。照片存 `imageData`。場次工作區讀 `EventDataSource.bundles` | 把套餐存回場次 JSON 或另存照片檔；VM 拿 View 組出的 model 覆蓋照片（`editing` 必須是從 Repository 讀出、帶著 `imageData` 的 model） |
 | `JSONFieldCodec`（`decode`／`encode`） | `Data/CoreData/JSONFieldCodec.swift` | （2026-12-04 重構第 1 批）CoreData JSON 欄位的唯一編解碼：解碼失敗用 `Logger` 記欄位名並回傳 nil（呼叫端用空值）；編碼失敗回傳 nil，寫入端 `if let data = … { entity.x = data }`，不覆蓋原值 | 對 CoreData 的 `xxxData` 欄位直接 `try? JSONEncoder().encode`／`try? JSONDecoder().decode` |
-| `RecentlyDeleted` | `Service/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則：`isListed`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
+| `RecentlyDeleted` | `Service/SoftDelete/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則（場次、商品、套餐共用）：`isRestorable`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `BackupMerger`（`adoptsIncoming`／`appendingNewQRCodes`） | `Service/Backup/BackupMerger.swift` | 單一場次合併的純規則（2026-11-25 擁有者制，2026-11-26 管理權固定，spec §9.3）：場次設定與收款碼要不要採用檔案的版本只看擁有者；這台是擁有者不採用，不是擁有者只採用同一個擁有者本人匯出的；新收款碼排在這台的後面 | 在 Importer／VM 自己判斷要採用哪一邊；逐欄比較兩邊的設定 |
 | `PriceMismatchFinder` | `Service/Backup/PriceMismatchFinder.swift` | （新）匯入結果的「價格跟目前不同」（spec §9.5）：只在擁有者那台、只比新併入的交易，同場次、同商品、同快照單價合成一列，差額用 `MoneyHelper`；每列帶場次幣別，畫面用 `MoneyHelper.format(_:currency:)` 顯示（2026-11-19 最終審查） | 在 VM／View 自己比對交易單價與商品價格、自己算差額；把已刪除商品或 B 原本就有的交易算進去；價格文字寫死「元」或固定用 TWD |
 | `BackupImporter`（`overwrite`／`overwriteEvent`／`mergeEvent`／`localOnlyCounts`／`localOnlyTransactionCount`） | `Data/Backup/BackupImporter.swift` | 備份匯入寫入的唯一實作：全部寫進 context → 一次 `save()`，失敗 `rollback` 並 throw `BackupError.writeFailed`；套餐照片檔、共用紀錄、擁有權本機紀錄、`localDataDidChange` 都在存檔成功後才處理；整個 App 只能覆蓋，且只能還原到同一個 Apple ID 的手機（`restoreCheck`），還原後這台的裝置 ID 換成備份裡的；單一場次合併依 `BackupMerger.adoptsIncoming` 整份採用一邊的設定，這台已有的場次與收款碼擁有者不變，流水帳取聯集 | 匯入時分多次存檔；存檔前就寫入／刪除套餐照片；合併時自己重算庫存（一律 `StockRecalculator`）；匯入後不發 `localDataDidChange`；新收款碼直接用檔案的 `sortOrder` |
@@ -474,7 +474,7 @@ Tilli/
 │   ├── Analytics/              報表的【計算】
 │   ├── Backup/                 備份格式與合併規則
 │   ├── Export/                 Excel 產生
-│   └── RecentlyDeleted         不屬於單一領域的放根目錄
+│   └── SoftDelete/             「最近刪除」30 天規則
 │
 ├── Utilities/
 │   ├── Identity/               DeviceIdentity、DeviceName、AccountIdentity、Ownership

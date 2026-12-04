@@ -226,7 +226,7 @@ class EventRepository: ObservableObject {
         request.predicate = NSPredicate(format: "deletedAt != nil AND purgedAt == nil")
         let entities = (try? context.fetch(request)) ?? []
         return entities
-            .filter { RecentlyDeleted.isListed(deletedAt: $0.deletedAt ?? now, now: now) }
+            .filter { RecentlyDeleted.isRestorable(deletedAt: $0.deletedAt ?? now, now: now) }
             .sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
             .map { $0.toModel() }
     }
@@ -270,16 +270,19 @@ class EventRepository: ObservableObject {
     }
 
     /// 刪除滿 30 天的場次：清掉底下商品圖片與所有套餐（含已刪除）的照片。可重複執行。
-    func purgeExpiredDeletedImages(now: Date = Date()) {
+    /// 存檔失敗時全部撤回並回傳 false；沒有要清的回傳 true。
+    @discardableResult
+    func purgeExpiredDeletedImages(now: Date = Date()) -> Bool {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "deletedAt != nil")
         let expired = ((try? context.fetch(request)) ?? []).filter {
             RecentlyDeleted.isImageExpired(deletedAt: $0.deletedAt ?? now, now: now)
         }
-        guard !expired.isEmpty else { return }
+        guard !expired.isEmpty else { return true }
 
         clearImages(of: expired)
-        if context.hasChanges { _ = context.saveOrRollback("EventRepository.purgeExpiredDeletedImages") }
+        guard context.hasChanges else { return true }
+        return context.saveOrRollback("EventRepository.purgeExpiredDeletedImages")
     }
 
     /// 清掉場次底下商品的圖片與套餐（含已刪除）的照片（不存檔）

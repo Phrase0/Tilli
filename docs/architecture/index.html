@@ -508,13 +508,13 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
-    Service[&quot;Service&quot;]
     Service_Analytics[&quot;Analytics&quot;]
     Service_Backup[&quot;Backup&quot;]
     Service_Bundle[&quot;Bundle&quot;]
     Service_Checkout[&quot;Checkout&quot;]
     Service_Export[&quot;Export&quot;]
     Service_Inventory[&quot;Inventory&quot;]
+    Service_SoftDelete[&quot;SoftDelete&quot;]
     Service_Transaction[&quot;Transaction&quot;]
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
@@ -583,8 +583,8 @@ a { color: var(--accent); }
   ViewModel_MyPage --&gt; Data_Backup
   ViewModel_MyPage --&gt; Data_CoreData
   ViewModel_MyPage --&gt; Data_Repositories
-  ViewModel_MyPage --&gt; Service
   ViewModel_MyPage --&gt; Service_Backup
+  ViewModel_MyPage --&gt; Service_SoftDelete
   ViewModel_MyPage --&gt; Service_Transaction
   ViewModel_MyPage --&gt; ViewModel_EventsPage
   ViewModel_POSPage --&gt; Data
@@ -1523,18 +1523,18 @@ a { color: var(--accent); }
 │   │                UserProfileModel
 │   └── Analytics/   ReportModels
 ├── Service/      共用計算
-│   ├── RecentlyDeleted
-│   ├── Bundle/           BundleAvailability、BundleDeletionImpact、BundleServings
-│   │                     BundleValidator、ComboApplier
-│   ├── Checkout/         CartPricing、CheckoutRecorder、DiscountCalculator
-│   │                     RevenueAllocator
-│   ├── Transaction/      TransactionBreakdown、TransactionIndex、TransactionVoidIndex
-│   │                     VoidRecorder
-│   ├── Inventory/        InventoryLedger、ProductAvailability
-│   ├── Analytics/        ReportCalculator、SharePercentage
-│   ├── Backup/           AutoBackupPolicy、BackupCodec、BackupMerger
-│   │                     BackupSnapshot、PriceMismatchFinder
-│   └── Export/           ReportWorkbooks、XLSXWriter、ZipStoreWriter
+│   ├── Bundle/        BundleAvailability、BundleDeletionImpact、BundleServings
+│   │                  BundleValidator、ComboApplier
+│   ├── Checkout/      CartPricing、CheckoutRecorder、DiscountCalculator
+│   │                  RevenueAllocator
+│   ├── SoftDelete/    RecentlyDeleted
+│   ├── Transaction/   TransactionBreakdown、TransactionIndex、TransactionVoidIndex
+│   │                  VoidRecorder
+│   ├── Inventory/     InventoryLedger、ProductAvailability
+│   ├── Analytics/     ReportCalculator、SharePercentage
+│   ├── Backup/        AutoBackupPolicy、BackupCodec、BackupMerger
+│   │                  BackupSnapshot、PriceMismatchFinder
+│   └── Export/        ReportWorkbooks、XLSXWriter、ZipStoreWriter
 ├── Utilities/    共用工具
 │   ├── DesignSystem
 │   ├── Identity/      AccountIdentity、DeviceIdentity、DeviceName
@@ -1611,8 +1611,8 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>共用計算</h3><code class="type">Service/</code></header>
-  <div class="desc"><p><strong>不存狀態、不碰資料庫</strong>的計算規則。同一件事只在這裡實作一次，畫面和 ViewModel 不各自再算。依領域分資料夾；不屬於任何領域的放根目錄（<code>RecentlyDeleted</code>：刪除後 30 天內可復原的規則）。</p></div>
-  <div class="files"><code>RecentlyDeleted</code></div>
+  <div class="desc"><p><strong>不存狀態、不碰資料庫</strong>的計算規則。同一件事只在這裡實作一次，畫面和 ViewModel 不各自再算。依領域分資料夾；不屬於任何領域的放根目錄。</p></div>
+  
 </article>
 <article class="card">
   <header><h3>套餐與組合</h3><code class="type">Service/Bundle/</code></header>
@@ -1623,6 +1623,11 @@ a { color: var(--accent); }
   <header><h3>結帳</h3><code class="type">Service/Checkout/</code></header>
   <div class="desc"><p>購物車定價、折扣金額、把折扣攤到每個品項、組出要寫進流水帳的交易。</p></div>
   <div class="files"><code>CartPricing</code> <code>CheckoutRecorder</code> <code>DiscountCalculator</code> <code>RevenueAllocator</code></div>
+</article>
+<article class="card">
+  <header><h3>軟刪除時間規則</h3><code class="type">Service/SoftDelete/</code></header>
+  <div class="desc"><p>「最近刪除」的 30 天規則（<code>RecentlyDeleted</code>：是否可復原、剩幾天、何時清圖片）。場次、商品、套餐共用同一條規則。</p></div>
+  <div class="files"><code>RecentlyDeleted</code></div>
 </article>
 <article class="card">
   <header><h3>交易與作廢</h3><code class="type">Service/Transaction/</code></header>

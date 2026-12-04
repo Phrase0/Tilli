@@ -469,6 +469,8 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2.2 | — | 30 天清理與永久刪除改清場次底下所有 `CDBundleEntity.imageData`（含已刪除），與商品圖片同一次存檔 | 照片不再是檔案 |
 | 2.2 | `BundleImageView` 改 `EntityImageView(imageData:)` | `View/Components/BundleImageView.swift` 刪除，收銀頁與管理頁直接用 `EntityImageView(imageData: bundle.imageData, contentMode: .fill)`；`imageUpdatedAt` 保留但不再用來重讀檔 | 只剩一行轉呼叫；Components 不在 `pages.md` |
 | 2.2 | — | 測試調整：`BundleModelPersistenceTests` 的 `saveBundles` 測試刪除（同等案例已在 `BundleRepositoryTests`），只留「更新場次不動套餐」；`EventsViewModelLoadTests` 的「別的 Repository 寫入後重新載入」改用場次改名驗證（場次列表不再帶套餐）；`JSONFieldCodecTests` 的壞 JSON 案例改成 `productIdsData`；`BundleImageLifecycleTests` 改寫成 `imageData` 版；測試 fixture 用 `CDEventEntity.insertBundles(_:)`／`storedBundles()`／`removeAllBundles()`（`TestHelpers.swift`） | `bundlesData`、照片檔已不存在 |
+| 2.3 | 新增 `testSoftDeleteEventMarksBundlesByEventId` | 不新增：`SoftDeleteTests.testDeletingEventSoftDeletesBundles`／`testRestoringEventRestoresBundlesDeletedWithEvent` 已在 2.2 涵蓋（依 `eventId` 標記、只救回 `deletedWithEvent`） | 避免重複測試 |
+| 2.3 | 軟刪除規則納入套餐 | 「最近刪除」只列場次，套餐跟著場次復原／清理，`RecentlyDeleted` 規則本身不需改；只搬到 `Service/SoftDelete/`、`isListed` 改名 `isRestorable`、`purgeExpiredDeletedImages` 改回傳 Bool（存檔失敗回傳 false、全部撤回），新增 `testPurgeAfter30DaysClearsBundleImageData`、`testIsRestorableOnlyWithin30Days` | 控制端裁示 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

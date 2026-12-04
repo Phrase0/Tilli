@@ -371,6 +371,23 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertFalse(context.hasChanges, "已存檔")
     }
 
+    func testPurgeAfter30DaysClearsBundleImageData() throws {
+        let (_, expiredEvent) = try makeDeletedEventWithImages(daysAgo: 31)
+        let (_, recentEvent) = try makeDeletedEventWithImages(daysAgo: 29)
+
+        XCTAssertTrue(eventRepository.purgeExpiredDeletedImages(now: now))
+
+        XCTAssertEqual(try bundlePhotos(of: expiredEvent), [nil, nil])
+        XCTAssertEqual(try bundlePhotos(of: recentEvent).compactMap { $0 }.count, 2, "未滿 30 天保留")
+        let kept = try recentEvent.storedBundles(includeDeleted: true)
+        XCTAssertTrue(kept.allSatisfy { $0.deletedAt != nil }, "套餐仍是已刪除狀態（tombstone 保留）")
+    }
+
+    func testIsRestorableOnlyWithin30Days() {
+        XCTAssertTrue(RecentlyDeleted.isRestorable(deletedAt: now.addingTimeInterval(-29 * day), now: now))
+        XCTAssertFalse(RecentlyDeleted.isRestorable(deletedAt: now.addingTimeInterval(-30 * day), now: now))
+    }
+
     func testPurgeKeepsImagesWithin30Days() throws {
         let (product, event) = try makeDeletedEventWithImages(daysAgo: 29)
 
