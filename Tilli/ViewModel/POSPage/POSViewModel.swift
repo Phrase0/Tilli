@@ -75,15 +75,14 @@ class POSViewModel: ObservableObject {
 
     // Product Detail 相關狀態
 
-    /// 網格／列表（存在 `defaults`，下次進場次讀回）
+    /// 網格／列表（`POSLayoutPreference` 存在 `defaults`，下次進場次讀回）
     @Published var layoutMode: ProductLayoutMode {
         didSet {
-            defaults.set(layoutMode.rawValue, forKey: Self.layoutModeKey)
+            POSLayoutPreference.save(layoutMode, defaults: defaults)
         }
     }
     /// App 用 `.standard`；測試傳入獨立的 suite，不改到模擬器上 App 的設定
     private let defaults: UserDefaults
-    private static let layoutModeKey = "ProductLayoutMode"
     
     /// 可販售的商品（商品未下架 + 所屬類別存在且未停用）
     var activeProducts: [ProductModel] {
@@ -163,12 +162,7 @@ class POSViewModel: ObservableObject {
         self.bundlesById = Self.index(dataSource.bundles)
 
         // 讀回上次的網格／列表；沒有時預設列表
-        if let savedMode = defaults.string(forKey: Self.layoutModeKey),
-           let mode = ProductLayoutMode(rawValue: savedMode) {
-            self.layoutMode = mode
-        } else {
-            self.layoutMode = .list
-        }
+        self.layoutMode = POSLayoutPreference.load(defaults: defaults)
         importObserver = dataSource.didReloadAfterImport.sink { [weak self] in
             self?.applySnapshot()
         }

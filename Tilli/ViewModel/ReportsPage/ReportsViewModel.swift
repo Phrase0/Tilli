@@ -136,7 +136,7 @@ class ReportsViewModel: ObservableObject {
             case .performance: exported = ReportWorkbooks.products(input, context: context)
             case .analytics: exported = ReportWorkbooks.sales(input, context: context)
             }
-            return try XLSXWriter.write(exported.workbook, fileName: exported.fileName)
+            return try ExportFileStore.writeTemporary(XLSXWriter.data(for: exported.workbook), fileName: exported.fileName)
         }.value
 
         guard let url else {
@@ -147,7 +147,7 @@ class ReportsViewModel: ObservableObject {
         // 產生期間使用者切到別的子頁：不再跳分享面板（檔案是舊子頁的）
         guard selectedTab == tab else {
             currentShareItems = []
-            try? FileManager.default.removeItem(at: url)
+            ExportFileStore.remove(url)
             return false
         }
         currentShareItems = [url]

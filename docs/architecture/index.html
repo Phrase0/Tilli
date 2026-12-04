@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">185 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">189 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -112,7 +112,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code> <code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>ExportEventViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupSnapshot</code> <code>Persistence</code> <code>SharedEventRegistry</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupSnapshot</code> <code>SharedEventRegistry</code></dd>
     
   </dl>
 </article>
@@ -136,7 +136,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>匯出這個場次</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>InventoryChangeRepository</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -148,7 +148,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>結帳視窗</code></dd>
     <dt>ViewModel</dt><dd><code>POSViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>TransactionBreakdown</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>POSLayoutPreference</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -159,7 +159,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>收銀</code></dd>
     <dt>會打開</dt><dd><code>訂單摘要</code></dd>
     <dt>ViewModel</dt><dd><code>POSViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>TransactionBreakdown</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>POSLayoutPreference</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -171,7 +171,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>結帳視窗</code></dd>
     <dt>會打開</dt><dd><code>現金付款</code> <code>電子支付</code></dd>
     <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>POSViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>POSLayoutPreference</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -205,7 +205,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDataSource</code> <code>ProductRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>ProductRepository</code> <code>ReportWorkbooks</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -250,7 +250,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>商品績效</code> <code>銷售分析</code> <code>交易紀錄</code></dd>
     <dt>ViewModel</dt><dd><code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -328,7 +328,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><code>匯入備份</code></dd>
     <dt>ViewModel</dt><dd><code>BackupViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupStore</code> <code>Persistence</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>AutoBackupSettings</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupStore</code></dd>
     
   </dl>
 </article>
@@ -340,7 +340,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>備份與還原</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>ImportFlowViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>AutoBackupScheduler</code> <code>BackupCodec</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupImporter</code> <code>BackupMerger</code> <code>BackupSnapshot</code> <code>BackupStore</code> <code>CDProductEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataClass</code> <code>Persistence</code> <code>PriceMismatchFinder</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BackupCodec</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupImporter</code> <code>BackupMerger</code> <code>BackupSnapshot</code> <code>BackupStore</code> <code>PreRestoreBackup</code> <code>PriceMismatchFinder</code></dd>
     
   </dl>
 </article>
@@ -531,7 +531,6 @@ a { color: var(--accent); }
   Data_Backup --&gt; Data_Local
   Data_Repositories --&gt; Data_CoreData
   Service_Analytics --&gt; Service_Bundle
-  Service_Backup --&gt; Data_Backup
   Service_Checkout --&gt; Service_Bundle
   Service_Export --&gt; Service_Analytics
   Service_Export --&gt; Service_Backup
@@ -570,7 +569,6 @@ a { color: var(--accent); }
   View_ReportsPage --&gt; ViewModel_ReportsPage
   View_Root --&gt; View_EventsPage
   ViewModel_EventsPage --&gt; Data_Backup
-  ViewModel_EventsPage --&gt; Data_CoreData
   ViewModel_EventsPage --&gt; Data_Local
   ViewModel_EventsPage --&gt; Data_Repositories
   ViewModel_EventsPage --&gt; Service_Backup
@@ -584,7 +582,7 @@ a { color: var(--accent); }
   ViewModel_InventoryPage --&gt; Service_Export
   ViewModel_InventoryPage --&gt; Service_Transaction
   ViewModel_MyPage --&gt; Data_Backup
-  ViewModel_MyPage --&gt; Data_CoreData
+  ViewModel_MyPage --&gt; Data_Local
   ViewModel_MyPage --&gt; Data_Repositories
   ViewModel_MyPage --&gt; Service_Backup
   ViewModel_MyPage --&gt; Service_SoftDelete
@@ -598,6 +596,7 @@ a { color: var(--accent); }
   ViewModel_POSPage --&gt; Service_Event
   ViewModel_POSPage --&gt; Service_Transaction
   ViewModel_ReportsPage --&gt; Data
+  ViewModel_ReportsPage --&gt; Data_Local
   ViewModel_ReportsPage --&gt; Data_Repositories
   ViewModel_ReportsPage --&gt; Service_Analytics
   ViewModel_ReportsPage --&gt; Service_Export
@@ -693,8 +692,10 @@ a { color: var(--accent); }
     EventDataSource[&quot;EventDataSource&quot;]
     EventDuplicator[&quot;EventDuplicator&quot;]
     EventRepository[&quot;EventRepository&quot;]
+    ExportFileStore[&quot;ExportFileStore&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
+    POSLayoutPreference[&quot;POSLayoutPreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
@@ -725,6 +726,7 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDTransactionEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
   BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
+  BackupExporter --&gt; Persistence
   BackupFileIO --&gt; BackupStore
   BackupSnapshot --&gt; BackupCodec
   BackupStore --&gt; BackupFileIO
@@ -790,7 +792,6 @@ a { color: var(--accent); }
   ExportEventViewModel --&gt; BackupExporter
   ExportEventViewModel --&gt; BackupFileIO
   ExportEventViewModel --&gt; BackupSnapshot
-  ExportEventViewModel --&gt; Persistence
   ExportEventViewModel --&gt; SharedEventRegistry
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
@@ -799,6 +800,7 @@ a { color: var(--accent); }
   InventoryViewModel --&gt; BundleDeletionImpact
   InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
+  InventoryViewModel --&gt; ExportFileStore
   InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; SharedEventRegistry
@@ -808,6 +810,7 @@ a { color: var(--accent); }
   POSViewModel --&gt; ComboApplier
   POSViewModel --&gt; DiscountCalculator
   POSViewModel --&gt; EventDataSource
+  POSViewModel --&gt; POSLayoutPreference
   POSViewModel --&gt; TransactionBreakdown
   PriceMismatchFinder --&gt; BackupSnapshot
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
@@ -826,6 +829,7 @@ a { color: var(--accent); }
   ReportWorkbooks --&gt; TransactionVoidIndex
   ReportWorkbooks --&gt; XLSXWriter
   ReportsViewModel --&gt; EventDataSource
+  ReportsViewModel --&gt; ExportFileStore
   ReportsViewModel --&gt; ReportWorkbooks
   ReportsViewModel --&gt; XLSXWriter
   SoftDelete --&gt; CDBundleEntity_CoreDataClass
@@ -895,6 +899,7 @@ a { color: var(--accent); }
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     LedgerWriter[&quot;LedgerWriter&quot;]
+    POSLayoutPreference[&quot;POSLayoutPreference&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
@@ -976,6 +981,7 @@ a { color: var(--accent); }
   POSViewModel --&gt; ComboApplier
   POSViewModel --&gt; DiscountCalculator
   POSViewModel --&gt; EventDataSource
+  POSViewModel --&gt; POSLayoutPreference
   POSViewModel --&gt; TransactionBreakdown
   ProductRepository --&gt; CDCategoryEntity_CoreDataClass
   ProductRepository --&gt; CDEventEntity_CoreDataClass
@@ -1051,6 +1057,7 @@ a { color: var(--accent); }
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
     EventRepository[&quot;EventRepository&quot;]
+    ExportFileStore[&quot;ExportFileStore&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -1112,6 +1119,7 @@ a { color: var(--accent); }
   InventoryViewModel --&gt; BundleDeletionImpact
   InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
+  InventoryViewModel --&gt; ExportFileStore
   InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; SharedEventRegistry
@@ -1206,6 +1214,7 @@ a { color: var(--accent); }
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
     EventRepository[&quot;EventRepository&quot;]
+    ExportFileStore[&quot;ExportFileStore&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     LedgerWriter[&quot;LedgerWriter&quot;]
@@ -1278,6 +1287,7 @@ a { color: var(--accent); }
   ReportsView --&gt; SalesAnalyticsView
   ReportsView --&gt; TransactionHistoryView
   ReportsViewModel --&gt; EventDataSource
+  ReportsViewModel --&gt; ExportFileStore
   ReportsViewModel --&gt; ProductPerformanceViewModel
   ReportsViewModel --&gt; ReportWorkbooks
   ReportsViewModel --&gt; SalesAnalyticsViewModel
@@ -1359,7 +1369,7 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
-    AutoBackupScheduler[&quot;AutoBackupScheduler&quot;]
+    AutoBackupSettings[&quot;AutoBackupSettings&quot;]
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
     BackupImporter[&quot;BackupImporter&quot;]
@@ -1377,16 +1387,13 @@ a { color: var(--accent); }
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
+    PreRestoreBackup[&quot;PreRestoreBackup&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     UserRepository[&quot;UserRepository&quot;]
   end
-  AutoBackupPolicy --&gt; AutoBackupScheduler
-  AutoBackupScheduler --&gt; BackupExporter
-  AutoBackupScheduler --&gt; BackupStore
-  AutoBackupScheduler --&gt; Persistence
   BackupCodec --&gt; BackupSnapshot
   BackupExporter --&gt; CDBundleEntity_CoreDataClass
   BackupExporter --&gt; CDCategoryEntity_CoreDataClass
@@ -1397,6 +1404,7 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDTransactionEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
   BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
+  BackupExporter --&gt; Persistence
   BackupFileIO --&gt; BackupStore
   BackupImporter --&gt; BackupExporter
   BackupImporter --&gt; CDBundleEntity_CoreDataClass
@@ -1409,6 +1417,7 @@ a { color: var(--accent); }
   BackupImporter --&gt; CDTransactionVoidEntity_CoreDataClass
   BackupImporter --&gt; CDUserProfileEntity_CoreDataClass
   BackupImporter --&gt; PaymentQRCodePreference
+  BackupImporter --&gt; Persistence
   BackupImporter --&gt; SharedEventRegistry
   BackupImporter --&gt; SoftDelete
   BackupImporter --&gt; StockRecalculator
@@ -1417,10 +1426,10 @@ a { color: var(--accent); }
   BackupView --&gt; BackupViewModel
   BackupView --&gt; ImportFlowView
   BackupViewModel --&gt; AutoBackupPolicy
+  BackupViewModel --&gt; AutoBackupSettings
   BackupViewModel --&gt; BackupExporter
   BackupViewModel --&gt; BackupFileIO
   BackupViewModel --&gt; BackupStore
-  BackupViewModel --&gt; Persistence
   EventRepository --&gt; CDBundleEntity_CoreDataClass
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
@@ -1431,17 +1440,13 @@ a { color: var(--accent); }
   ImportFlowView --&gt; BackupFileIO
   ImportFlowView --&gt; ImportFlowSteps
   ImportFlowView --&gt; ImportFlowViewModel
-  ImportFlowViewModel --&gt; AutoBackupPolicy
-  ImportFlowViewModel --&gt; AutoBackupScheduler
   ImportFlowViewModel --&gt; BackupCodec
   ImportFlowViewModel --&gt; BackupExporter
   ImportFlowViewModel --&gt; BackupImporter
   ImportFlowViewModel --&gt; BackupMerger
   ImportFlowViewModel --&gt; BackupSnapshot
   ImportFlowViewModel --&gt; BackupStore
-  ImportFlowViewModel --&gt; CDProductEntity_CoreDataClass
-  ImportFlowViewModel --&gt; CDTransactionEntity_CoreDataClass
-  ImportFlowViewModel --&gt; Persistence
+  ImportFlowViewModel --&gt; PreRestoreBackup
   ImportFlowViewModel --&gt; PriceMismatchFinder
   InventoryLedger --&gt; TransactionVoidIndex
   MyView --&gt; BackupView
@@ -1451,6 +1456,9 @@ a { color: var(--accent); }
   MyView --&gt; QRCodeListView
   MyView --&gt; RecentlyDeletedView
   MyView --&gt; TilliProSheetView
+  PreRestoreBackup --&gt; AutoBackupSettings
+  PreRestoreBackup --&gt; BackupExporter
+  PreRestoreBackup --&gt; BackupStore
   PriceMismatchFinder --&gt; BackupSnapshot
   ProfileEditView --&gt; ProfileEditViewModel
   ProfileEditViewModel --&gt; UserRepository
@@ -1499,9 +1507,10 @@ a { color: var(--accent); }
 │   │                     InventoryChangeRepository、LedgerWriter、ProductRepository
 │   │                     QRCodeRepository、RepositorySupport、TransactionRepository
 │   │                     UserRepository
-│   ├── Local/            PaymentQRCodePreference、SharedEventRegistry
+│   ├── Local/            AutoBackupSettings、ExportFileStore、POSLayoutPreference
+│   │                     PaymentQRCodePreference、SharedEventRegistry
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
-│                         BackupImporter、BackupStore
+│                         BackupImporter、BackupStore、PreRestoreBackup
 ├── Model/        資料的形狀
 │   ├── Domain/      BundleModel、Cart、CategoryModel
 │   │                DiscountModel、EventModel、InventoryChangeModel
@@ -1573,13 +1582,13 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
-  <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中。不進資料庫。</p></div>
-  <div class="files"><code>PaymentQRCodePreference</code> <code>SharedEventRegistry</code></div>
+  <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（<code>AutoBackupSettings</code>）；以及交給分享面板的 Excel 暫存檔（<code>ExportFileStore</code>）。不進資料庫。UserDefaults 的 key 只在這裡出現。</p></div>
+  <div class="files"><code>AutoBackupSettings</code> <code>ExportFileStore</code> <code>POSLayoutPreference</code> <code>PaymentQRCodePreference</code> <code>SharedEventRegistry</code></div>
 </article>
 <article class="card">
   <header><h3>備份的讀寫</h3><code class="type">Data/Backup/</code></header>
-  <div class="desc"><p>匯出、匯入、自動備份排程、備份檔存放位置。實際碰資料庫和檔案的部分在這裡，規則在 <code>Service/Backup</code>。</p></div>
-  <div class="files"><code>AutoBackupScheduler</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupImporter</code> <code>BackupStore</code></div>
+  <div class="desc"><p>匯出、匯入、還原前備份（<code>PreRestoreBackup</code>）、自動備份排程、備份檔存放位置。實際碰資料庫和檔案的部分在這裡，規則在 <code>Service/Backup</code>。ViewModel 注入 <code>BackupExporter</code>／<code>BackupImporter</code> 的實例（帶 context），自己不持有 context。</p></div>
+  <div class="files"><code>AutoBackupScheduler</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupImporter</code> <code>BackupStore</code> <code>PreRestoreBackup</code></div>
 </article>
 <article class="card">
   <header><h3>資料的形狀</h3><code class="type">Model/</code></header>
@@ -2022,7 +2031,7 @@ a { color: var(--accent); }
     App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
     RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
     App-&gt;&gt;Repo: purgeExpiredDeletedImages()（.task）
-</pre></div></section><section class="seq" id="seq-07-backup-merge"><h2>備份與合併匯入</h2><p>擁有者「匯出這個場次」→ 用 AirDrop 傳給另一台 → 另一台點開 <code>.tilli</code> → 選合併 → 先備份目前資料 → 一次存檔寫入 → 結果畫面。合併沒有確認清單：場次設定整份跟著擁有者（<code>BackupMerger.adoptsIncoming</code>；管理權固定，擁有者不會因為合併改變）， 交易等流水帳取聯集（spec §9.3）。整個 App 的檔案只能覆蓋：確認視窗後呼叫 <code>BackupImporter.overwrite</code>； 整個 App 只能還原到同一個 Apple ID 的手機（<code>RestoreCheck</code>），還原後這台的裝置 ID 換成備份裡的（<code>DeviceIdentity.adopt</code>）。 單一場次檔也可以覆蓋（<code>overwriteEvent</code>）。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-07-backup-merge"><h2>備份與合併匯入</h2><p>擁有者「匯出這個場次」→ 用 AirDrop 傳給另一台 → 另一台點開 <code>.tilli</code> → 選合併 → 先備份目前資料（<code>PreRestoreBackup</code>）→ 一次存檔寫入 → 結果畫面。合併沒有確認清單：場次設定整份跟著擁有者（<code>BackupMerger.adoptsIncoming</code>；管理權固定，擁有者不會因為合併改變）， 交易等流水帳取聯集（spec §9.3）。整個 App 的檔案只能覆蓋：確認視窗後呼叫 <code>BackupImporter.overwrite</code>； 整個 App 只能還原到同一個 Apple ID 的手機（<code>RestoreCheck</code>），還原後這台的裝置 ID 換成備份裡的（<code>DeviceIdentity.adopt</code>）。 單一場次檔也可以覆蓋（<code>overwriteEvent</code>）。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor A as 擁有者
     participant ExportEventView
     participant ExportEventViewModel
@@ -2034,6 +2043,7 @@ a { color: var(--accent); }
     participant ImportFlowView
     participant ImportFlowViewModel
     participant BackupCodec
+    participant PreRestoreBackup
     participant BackupStore
     participant BackupImporter
     participant BackupMerger
@@ -2058,7 +2068,9 @@ a { color: var(--accent); }
     ImportFlowView-&gt;&gt;ImportFlowViewModel: init(decoded)（壞檔、舊格式或格式太新 → 顯示錯誤，不寫入）
     Note over ImportFlowView: 還沒設定收銀裝置名稱 → 先填（沒填不能匯入）
     B-&gt;&gt;ImportFlowView: 選「合併」（只有單一場次檔有這個選項）
-    ImportFlowViewModel-&gt;&gt;BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；只寫本機）
+    ImportFlowViewModel-&gt;&gt;PreRestoreBackup: write(at:protecting:)
+    PreRestoreBackup-&gt;&gt;BackupExporter: snapshot(scope: .full)（主執行緒讀資料）
+    PreRestoreBackup-&gt;&gt;BackupStore: 背景編碼寫檔、留 7 份（只寫本機）；記下檔名（AutoBackupSettings）
     ImportFlowViewModel-&gt;&gt;BackupImporter: mergeEvent(snapshot, eventId)
     BackupImporter-&gt;&gt;BackupMerger: adoptsIncoming(這台的擁有者, 檔案的擁有者, 匯出那台)
     BackupImporter-&gt;&gt;DB: 採用檔案 → 寫場次設定（套餐整份換成檔案的；擁有者不變，保留這台排過的順序）；否則只補缺的；流水帳取聯集；收款碼照 §9.3b；重算庫存；一次存檔（失敗 rollback）

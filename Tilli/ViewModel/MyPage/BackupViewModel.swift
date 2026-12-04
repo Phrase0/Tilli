@@ -9,7 +9,6 @@
 //
 
 import Foundation
-import CoreData
 import Combine
 
 @MainActor
@@ -34,23 +33,25 @@ final class BackupViewModel: ObservableObject {
     /// 有值時顯示錯誤提示
     @Published var errorMessage: String?
 
-    private let context: NSManagedObjectContext
+    private let exporter: BackupExporter
+    private let settings: AutoBackupSettings
     private let resolveICloud: () async -> BackupStore
     private let defaults: UserDefaults
     private let now: () -> Date
     private var iCloudAvailable = false
     private var autoBackupObserver: AnyCancellable?
 
-    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
+    init(exporter: BackupExporter = BackupExporter(),
          resolveICloud: @escaping () async -> BackupStore = { await BackupStore.iCloud() },
          defaults: UserDefaults = .standard,
          now: @escaping () -> Date = Date.init) {
-        self.context = context
+        self.exporter = exporter
+        self.settings = AutoBackupSettings(defaults: defaults)
         self.resolveICloud = resolveICloud
         self.defaults = defaults
         self.now = now
-        isAutoBackupEnabled = AutoBackupSetting.isEnabled(defaults: defaults)
-        status = BackupStatus.make(defaults: defaults, iCloudAvailable: false)
+        isAutoBackupEnabled = settings.isEnabled
+        status = settings.status(iCloudAvailable: false)
         autoBackupObserver = NotificationCenter.default.publisher(for: .autoBackupDidFinish)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refresh() }
@@ -63,14 +64,14 @@ final class BackupViewModel: ObservableObject {
     }
 
     func setAutoBackupEnabled(_ enabled: Bool) {
-        AutoBackupSetting.setEnabled(enabled, defaults: defaults)
+        settings.isEnabled = enabled
         isAutoBackupEnabled = enabled
         refresh()
     }
 
     private func refresh() {
-        isAutoBackupEnabled = AutoBackupSetting.isEnabled(defaults: defaults)
-        status = BackupStatus.make(defaults: defaults, iCloudAvailable: iCloudAvailable)
+        isAutoBackupEnabled = settings.isEnabled
+        status = settings.status(iCloudAvailable: iCloudAvailable)
     }
 
     // MARK: - 狀態文字
@@ -137,10 +138,9 @@ final class BackupViewModel: ObservableObject {
         let date = now()
         let deviceName = DeviceName.current(defaults: defaults)
         do {
-            let snapshot = try BackupExporter.snapshot(scope: .full, context: context,
-                                                       deviceName: deviceName,
-                                                       appVersion: Bundle.main.appVersion, now: date,
-                                                       accountCode: accountCode)
+            let snapshot = try exporter.snapshot(scope: .full, deviceName: deviceName,
+                                                 appVersion: Bundle.main.appVersion, now: date,
+                                                 accountCode: accountCode)
             return try await BackupFileIO.writeShareFileInBackground(
                 snapshot, title: BackupFileIO.fullExportTitle(deviceName: deviceName), date: date)
         } catch {

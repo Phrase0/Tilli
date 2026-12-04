@@ -63,7 +63,7 @@ final class ExportEventViewModelTests: XCTestCase {
 
     private func makeViewModel(_ event: EventModel, qrCodes: [QRCodeModel]) -> ExportEventViewModel {
         let now = t0.addingTimeInterval(500)
-        return ExportEventViewModel(event: event, qrCodes: qrCodes, context: context,
+        return ExportEventViewModel(event: event, qrCodes: qrCodes, exporter: BackupExporter(context: context),
                                     defaults: defaults, now: { now })
     }
 

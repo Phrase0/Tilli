@@ -44,7 +44,8 @@ final class ImportFlowViewModelTests: XCTestCase {
     private func makeViewModel(_ data: Data, sourceFileName: String? = nil) -> ImportFlowViewModel {
         let fixedNow = now
         return ImportFlowViewModel(decoded: BackupCodec.decodeResult(data), sourceFileName: sourceFileName,
-                                   context: context, preRestoreStore: BackupStore(directory: localDir),
+                                   importer: BackupImporter(context: context),
+                                   exporter: BackupExporter(context: context), preRestoreStore: BackupStore(directory: localDir),
                                    defaults: defaults, now: { fixedNow })
     }
 
@@ -200,7 +201,7 @@ final class ImportFlowViewModelTests: XCTestCase {
 
     /// 還原前備份只寫本機；自動備份開著也一樣（ViewModel 沒有 iCloud 的寫入位置）
     func testPreRestoreBackupIsLocalOnlyEvenWhenAutoBackupOn() async throws {
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        AutoBackupSettings(defaults: defaults).isEnabled = true
         makeEvent(context, title: "南港")
         let vm = makeViewModel(try BackupCodec.encode(try export()))
         vm.requestOverwrite()
@@ -227,7 +228,7 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertEqual(files.count, 7)
         XCTAssertEqual(files.first?.fileName, expected)
         XCTAssertEqual(local.files(kind: .auto).count, 7, "自動備份另外算，不受影響")
-        XCTAssertEqual(defaults.string(forKey: AutoBackupScheduler.lastPreRestoreFileNameKey), expected,
+        XCTAssertEqual(AutoBackupSettings(defaults: defaults).lastPreRestoreFileName, expected,
                        "記下還原前備份的檔名給備份頁顯示")
     }
 

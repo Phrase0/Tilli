@@ -51,7 +51,53 @@ struct LocalOnlyCounts: Equatable {
     let transactionCount: Int
 }
 
-enum BackupImporter {
+struct BackupImporter {
+
+    /// 寫入的 context：App 用 viewContext（主執行緒），測試傳入記憶體 container 的 context
+    let context: NSManagedObjectContext
+
+    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
+        self.context = context
+    }
+
+    // MARK: - 用這個 importer 的 context（規則同下方 static 版）
+
+    func overwrite(with s: BackupSnapshot, now: Date, defaults: UserDefaults = .standard) throws {
+        try Self.overwrite(with: s, context: context, now: now, defaults: defaults)
+    }
+
+    func overwriteEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
+                        now: Date, defaults: UserDefaults = .standard) throws {
+        try Self.overwriteEvent(with: s, eventId: eventId, incomingQRCodeIds: incomingQRCodeIds,
+                                context: context, now: now, defaults: defaults)
+    }
+
+    func mergeEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
+                    now: Date, defaults: UserDefaults = .standard) throws -> MergeReport {
+        try Self.mergeEvent(with: s, eventId: eventId, incomingQRCodeIds: incomingQRCodeIds,
+                            context: context, now: now, defaults: defaults)
+    }
+
+    func localOnlyCounts(comparedWith s: BackupSnapshot) -> LocalOnlyCounts {
+        Self.localOnlyCounts(comparedWith: s, context: context)
+    }
+
+    func localOnlyTransactionCount(eventId: UUID, comparedWith s: BackupSnapshot) -> Int {
+        Self.localOnlyTransactionCount(eventId: eventId, comparedWith: s, context: context)
+    }
+
+    /// 這台現有的交易 id（匯入結果算「新增」用）；讀不到時為空
+    func existingTransactionIds() -> Set<UUID> { existingIds(of: CDTransactionEntity.self) }
+
+    /// 這台現有的商品 id（含已刪除的；匯入結果算「新增」用）；讀不到時為空
+    func existingProductIds() -> Set<UUID> { existingIds(of: CDProductEntity.self) }
+
+    private func existingIds<T: NSManagedObject>(of type: T.Type) -> Set<UUID> {
+        let request = NSFetchRequest<NSDictionary>(entityName: String(describing: type))
+        request.resultType = .dictionaryResultType
+        request.propertiesToFetch = ["id"]
+        return Set(((try? context.fetch(request)) ?? []).compactMap { $0["id"] as? UUID })
+    }
 
     // MARK: - 覆蓋（整個 App）
 

@@ -87,7 +87,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 完成（2026-12-04） |
 | 2 | 套餐正式資料表、備份格式 | ✅ | 完成（2026-12-04） |
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 完成（2026-12-04） |
-| 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 未開始 |
+| 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 進行中（4.1 完成） |
 | 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 未開始 |
 | 6 | 拆大檔 | | 未開始 |
 | 7 | 測試分資料夾、文件總整理 | | 未開始 |
@@ -268,10 +268,10 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - `XLSXWriter.write` 寫暫存檔 → 改回傳 `Data`；寫檔與清檔集中在 `Data/Local/ExportFileStore.swift`（`ReportsViewModel` L149 的刪檔移過去）
 - Test: `AutoBackupSettingsTests`、既有 XLSX 測試改比對 `Data`
 
-- [ ] **Step 1: 改測試。**
-- [ ] **Step 2: 搬移。**
-- [ ] **Step 3: `grep -rn 'UserDefaults\|FileManager\|NSManagedObjectContext' Tilli/Service Tilli/ViewModel` 只剩註明的例外。**
-- [ ] **Step 4: 全部測試。**
+- [x] **Step 1: 改測試。**
+- [x] **Step 2: 搬移。**
+- [x] **Step 3: `grep -rn 'UserDefaults\|FileManager\|NSManagedObjectContext' Tilli/Service Tilli/ViewModel` 只剩註明的例外。**
+- [x] **Step 4: 全部測試。**
 
 #### Task 4.2：Model 不碰 UI、不讀時鐘
 
@@ -492,6 +492,15 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 3.2 | `EventRepository` 的中文改 xcstrings | `validateEvent` 的中文訊息只寫進 log、從未顯示給使用者，改成 log 違規 case（`String(describing:)`），不新增 xcstrings key | 使用者看不到；`grep -rn '"[^"]*[一-鿿]' Tilli/Data` 剩下的都不是使用者可見文字（`Logger` 訊息、`Persistence` 的 `fatalError`、`BackupStore` 的文件註解） |
 | 3.2 | 把 AddEvent 日期測試搬到 `EventDateRulesTests` | 規則案例（延長、開始日前後移、類型放寬／縮小、未改動）搬到 `EventDateRulesTests`；`AddEventSharedDatesTests` 留 3 個接線測試（訊息、未共用不限制、已結束仍限制）。`DateValidationHelper` 原本沒有測試，改在 `EventDateRulesTests` 補收銀案例；新增 `EventRepositoryDateGuardTests`（寫入守衛只拒絕） | 「設定頁有沒有接上共用限制」仍需 VM 測試 |
 | 3.2 | `EventsView` 的預設結束日 | `AddEventView`、`EventsView` 切到多日與改開始日時、`AddEventViewModel.init`、`EventsViewModel.startDuplicateEvent` 都改用 `EventDateRules.defaultEndDate(for: .multi, start:)`；單日回傳開始日、永久回傳 nil | 預設結束日只算一份 |
+| 4.1 | VM 改收 `BackupExporter`／`BackupImporter` | 兩者從 `enum` 改成 `struct`，帶 `context`（預設 viewContext）並加實例方法，內部呼叫原本的 static 版；static 版保留給自動備份（背景 context）與既有測試。VM 用 init 注入（預設值），不走 `updateDataManagers` | 三個 VM 本來就由 View 以 init 建立、不在工作區內；static 版有 30 多處測試呼叫，保留可避免大量改測試，實作仍只有一份 |
+| 4.1 | `fetchIds` 移到 Data/Backup | 成為 `BackupImporter.existingTransactionIds()`／`existingProductIds()`（內部共用一個 private 泛型），VM 不再引用 `CDxxxEntity` | VM 不碰 CoreData 型別 |
+| 4.1 | `writePreRestoreBackup` 移到 Data/Backup | 新增 `Data/Backup/PreRestoreBackup.swift`（`@MainActor write(at:protecting:)`），VM 在 init 用注入的 exporter、`preRestoreStore`、`defaults` 建立 | 標 `@MainActor`：讀資料用 viewContext，必須留在主執行緒 |
+| 4.1 | 開關讀寫 → `AutoBackupSettings` | `AutoBackupSettings` 也收下 `AutoBackupScheduler` 的四個 key（上次時間、檔名、雜湊、還原前備份檔名）與 `BackupStatus.make`（改為 `status(iCloudAvailable:)`）；`AutoBackupSetting` enum 刪除。key 字串不變 | 一個地方管自動備份的 UserDefaults；`BackupStatus` 仍是 Service 的純結構 |
+| 4.1 | — | 收銀頁網格／列表的 UserDefaults 讀寫從 `POSViewModel` 移到 `Data/Local/POSLayoutPreference.swift`（key `ProductLayoutMode` 不變） | Step 3 的 grep：VM 直接讀寫 key 不算合理例外 |
+| 4.1 | `XLSXWriter.write` 改回傳 `Data` | `XLSXWriter` 原本就有 `data(for:)`，直接刪掉 `write`；`ExportFileStore.writeTemporary(_:fileName:)` 寫暫存檔（檔名淨化、路徑同原本），`remove(_:)` 刪檔；`ReportsViewModel`、`InventoryViewModel` 改用。`XLSXWriterTests` 的寫檔測試改成比對 `Data`（可讀、同輸入同位元組），寫檔測試移到 `ExportFileStoreTests` | 不重複提供兩個回傳 `Data` 的 API |
+| 4.1 | 清檔集中在 `ExportFileStore` | 只把 `ReportsViewModel` 原本的刪檔（產生期間切換子頁時刪掉舊檔）改呼叫 `ExportFileStore.remove`；**分享完成後不刪檔**，維持原行為 | 原本分享後就沒有刪檔；加上會改行為（暫存檔，系統會自行清理），需要的話另外決定 |
+| 4.1 | Step 3 的 grep 只剩例外 | `Tilli/Service` 沒有任何命中。`Tilli/ViewModel` 剩下的命中都是 `defaults: UserDefaults` 注入參數，只轉交給 `Data/Local`／`Utilities/Identity` 的 helper（測試傳入獨立 suite），VM 內沒有任何 key 字串或 `defaults.set/string/bool/object`：`EventsViewModel`、`ExportEventViewModel`、`ImportFlowViewModel`、`BackupViewModel`、`POSViewModel`、`EPaymentViewModel`、`AddEventViewModel`／`AddNewProductViewModel`／`InventoryViewModel`／`BundleFormViewModel` 的 `sharedDefaults`；`FileManager`、`NSManagedObjectContext` 在 VM 已無命中 | 把注入用的 `UserDefaults` 再包一層型別沒有實際好處；規則寫進 `CONVENTIONS.md` MVVM 規則 6 |
+| 4.1 | — | `AutoBackupTests.testBackupStatusText` 刪除，改由 `AutoBackupSettingsTests.testStatusCombinesSettingsWithICloudAvailability` 涵蓋 | 被測的 `BackupStatus.make` 移到 `AutoBackupSettings` |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

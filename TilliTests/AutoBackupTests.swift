@@ -49,16 +49,16 @@ final class AutoBackupTests: XCTestCase {
     }
 
     func testDisabledByDefaultAndNeverBacksUpWhenOff() {
-        XCTAssertFalse(AutoBackupSetting.isEnabled(defaults: defaults))
+        XCTAssertFalse(AutoBackupSettings(defaults: defaults).isEnabled)
         XCTAssertFalse(AutoBackupPolicy.isDue(isEnabled: false, lastBackupAt: nil, now: now))
     }
 
     func testTurningOffKeepsExistingBackups() async throws {
         let store = BackupStore(directory: dir)
         _ = try store.write(Data([1]), kind: .auto, createdAt: now, deviceName: "iPhone")
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
-        AutoBackupSetting.setEnabled(false, defaults: defaults)
-        XCTAssertFalse(AutoBackupSetting.isEnabled(defaults: defaults))
+        AutoBackupSettings(defaults: defaults).isEnabled = true
+        AutoBackupSettings(defaults: defaults).isEnabled = false
+        XCTAssertFalse(AutoBackupSettings(defaults: defaults).isEnabled)
         let ran = await AutoBackupScheduler.runIfNeeded(
             now: now.addingTimeInterval(7200), container: TestStore.makeInMemoryContainer(),
             store: store, defaults: defaults)
@@ -128,26 +128,26 @@ final class AutoBackupTests: XCTestCase {
     }
 
     func testUnavailableStoreDoesNotThrow() async {
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        AutoBackupSettings(defaults: defaults).isEnabled = true
         let ran = await AutoBackupScheduler.runIfNeeded(
             now: now, container: TestStore.makeInMemoryContainer(),
             store: BackupStore(directory: nil), defaults: defaults)
         XCTAssertFalse(ran)
-        XCTAssertNil(defaults.object(forKey: AutoBackupScheduler.lastBackupKey))
+        XCTAssertNil(AutoBackupSettings(defaults: defaults).lastBackupAt)
     }
 
     func testRunWritesBackupAndRecordsTime() async throws {
         let container = TestStore.makeInMemoryContainer()
         try seedQR(container)
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        AutoBackupSettings(defaults: defaults).isEnabled = true
         let store = BackupStore(directory: dir)
 
         let ran = await AutoBackupScheduler.runIfNeeded(
             now: now, container: container, store: store, defaults: defaults)
         XCTAssertTrue(ran)
         XCTAssertEqual(store.files(kind: .auto).count, 1)
-        XCTAssertEqual(AutoBackupScheduler.lastBackupAt(defaults: defaults), now)
-        XCTAssertEqual(defaults.string(forKey: AutoBackupScheduler.lastBackupFileNameKey),
+        XCTAssertEqual(AutoBackupSettings(defaults: defaults).lastBackupAt, now)
+        XCTAssertEqual(AutoBackupSettings(defaults: defaults).lastBackupFileName,
                        store.files(kind: .auto).first?.fileName, "記下檔名給備份頁顯示")
 
         // 沒有新變更：不再備份
@@ -161,7 +161,7 @@ final class AutoBackupTests: XCTestCase {
     func testImportAfterLastBackupTriggersNextAutoBackup() async throws {
         let container = TestStore.makeInMemoryContainer()
         try seedQR(container)
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        AutoBackupSettings(defaults: defaults).isEnabled = true
         let store = BackupStore(directory: dir)
         let first = await AutoBackupScheduler.runIfNeeded(now: now, container: container, store: store, defaults: defaults)
         XCTAssertTrue(first)
@@ -181,7 +181,7 @@ final class AutoBackupTests: XCTestCase {
     func testRunPrunesOnlyThisDevicesBackups() async throws {
         let container = TestStore.makeInMemoryContainer()
         try seedQR(container)
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        AutoBackupSettings(defaults: defaults).isEnabled = true
         DeviceName.set("小美的 iPhone", defaults: defaults)
         let store = BackupStore(directory: dir)
         for i in 1...7 {
@@ -203,21 +203,11 @@ final class AutoBackupTests: XCTestCase {
     func testRunPostsFinishNotification() async throws {
         let container = TestStore.makeInMemoryContainer()
         try seedQR(container)
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        AutoBackupSettings(defaults: defaults).isEnabled = true
         let posted = expectation(forNotification: .autoBackupDidFinish, object: nil)
         let ran = await AutoBackupScheduler.runIfNeeded(
             now: now, container: container, store: BackupStore(directory: dir), defaults: defaults)
         XCTAssertTrue(ran)
         await fulfillment(of: [posted], timeout: 2)
-    }
-
-    func testBackupStatusText() {
-        XCTAssertEqual(BackupStatus.make(defaults: defaults, iCloudAvailable: true).isEnabled, false)
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
-        defaults.set(now, forKey: AutoBackupScheduler.lastBackupKey)
-        let s = BackupStatus.make(defaults: defaults, iCloudAvailable: false)
-        XCTAssertTrue(s.isEnabled)
-        XCTAssertEqual(s.lastBackupAt, now)
-        XCTAssertFalse(s.iCloudAvailable)
     }
 }

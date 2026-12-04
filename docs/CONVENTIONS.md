@@ -145,7 +145,7 @@ struct POSView: View {
 | `ReportCalculator`（`sales`、`products`、`qrCodeName`）＋ `ReportModels` | `Service/Analytics/ReportCalculator.swift`、`Model/Analytics/ReportModels.swift` | 報表所有數字的唯一計算（2026-12-02 第 3 批）：實收、付款方式（依收款碼 id 合併）、每日、每月、時段、商品、套餐／組合份數、類別、未售出；畫面與 Excel 都讀它的結果 | 在 ViewModel／View／Excel 自己累加報表數字；自己判斷作廢（一律走 `TransactionVoidIndex`）；自己組商品、類別、收款碼的顯示名稱 |
 | `SharePercentage`（`split`、`text`） | `Service/Analytics/SharePercentage.swift` | 報表占比一律最大餘數法，合計 100；有值但算出 0 顯示「<1%」（第 3 批） | `Int(x * 100 / total)` 捨去小數 |
 | `BundleServings`（`fixedServings`、`comboGroups`） | `Service/Bundle/BundleServings.swift` | 套餐份數、組合組數的唯一實作，交易明細頁與報表共用（第 3 批） | 自己取成員 `quantity` 最小值；按列加總 `bundleGroupCount`（涵蓋列每列都帶同一個組數，會重複算） |
-| `XLSXWriter`／`ZipStoreWriter`／`ReportWorkbooks` | `Service/Export/` | 匯出只出 Excel（`.xlsx`，無第三方套件）：`XLSXWriter` 產生檔案、`ReportWorkbooks` 排四個檔案的分頁與欄位（交易明細、商品績效、銷售分析、庫存）。取代 `CSVExporter`（第 3 批） | 再做 CSV 匯出；在 ViewModel 自己組欄位或寫檔；用 `FileManager.default.temporaryDirectory` 自己寫匯出檔 |
+| `XLSXWriter`／`ZipStoreWriter`／`ReportWorkbooks` | `Service/Export/` | 匯出只出 Excel（`.xlsx`，無第三方套件）：`XLSXWriter.data(for:)` 產生位元組（不寫檔）、`ReportWorkbooks` 排四個檔案的分頁與欄位（交易明細、商品績效、銷售分析、庫存）。取代 `CSVExporter`（第 3 批） | 再做 CSV 匯出；在 ViewModel 自己組欄位或寫檔；用 `FileManager.default.temporaryDirectory` 自己寫匯出檔（一律 `ExportFileStore`） |
 | `ProductModel.isAvailableForSale(in:)` | `Service/Inventory/ProductAvailability.swift` | POS 的兩層停用判斷 | `categories.first(where:)?.isDisabled == false`（找不到時會靜默隱藏） |
 | `[CategoryModel].active` / `.disabled` | 同上 | 5 處 `filter { !$0.isDisabled }.sorted { ... }` | 自己過濾＋排序類別 |
 | `[TransactionModel].summary` / `.total` | `Data/EventDataSource.swift` | 2 種不同的加總寫法 | `reduce { $0 + $1.totalAmount }`（原生 `+` 捨入可能不同） |
@@ -181,9 +181,12 @@ struct POSView: View {
 | `RecentlyDeleted` | `Service/SoftDelete/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則（場次、商品、套餐共用）：`isRestorable`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `BackupMerger`（`adoptsIncoming`／`appendingNewQRCodes`） | `Service/Backup/BackupMerger.swift` | 單一場次合併的純規則（2026-11-25 擁有者制，2026-11-26 管理權固定，spec §9.3）：場次設定與收款碼要不要採用檔案的版本只看擁有者；這台是擁有者不採用，不是擁有者只採用同一個擁有者本人匯出的；新收款碼排在這台的後面 | 在 Importer／VM 自己判斷要採用哪一邊；逐欄比較兩邊的設定 |
 | `PriceMismatchFinder` | `Service/Backup/PriceMismatchFinder.swift` | （新）匯入結果的「價格跟目前不同」（spec §9.5）：只在擁有者那台、只比新併入的交易，同場次、同商品、同快照單價合成一列，差額用 `MoneyHelper`；每列帶場次幣別，畫面用 `MoneyHelper.format(_:currency:)` 顯示（2026-11-19 最終審查） | 在 VM／View 自己比對交易單價與商品價格、自己算差額；把已刪除商品或 B 原本就有的交易算進去；價格文字寫死「元」或固定用 TWD |
-| `BackupImporter`（`overwrite`／`overwriteEvent`／`mergeEvent`／`localOnlyCounts`／`localOnlyTransactionCount`） | `Data/Backup/BackupImporter.swift` | 備份匯入寫入的唯一實作：全部寫進 context → 一次 `save()`，失敗 `rollback` 並 throw `BackupError.writeFailed`；套餐照片檔、共用紀錄、擁有權本機紀錄、`localDataDidChange` 都在存檔成功後才處理；整個 App 只能覆蓋，且只能還原到同一個 Apple ID 的手機（`restoreCheck`），還原後這台的裝置 ID 換成備份裡的；單一場次合併依 `BackupMerger.adoptsIncoming` 整份採用一邊的設定，這台已有的場次與收款碼擁有者不變，流水帳取聯集 | 匯入時分多次存檔；存檔前就寫入／刪除套餐照片；合併時自己重算庫存（一律 `StockRecalculator`）；匯入後不發 `localDataDidChange`；新收款碼直接用檔案的 `sortOrder` |
+| `BackupImporter`（`overwrite`／`overwriteEvent`／`mergeEvent`／`localOnlyCounts`／`localOnlyTransactionCount`／`existingTransactionIds`／`existingProductIds`） | `Data/Backup/BackupImporter.swift` | 備份匯入寫入的唯一實作（static 版傳入 context；ViewModel 注入帶 context 的實例，2026-12-04 重構 Task 4.1）：全部寫進 context → 一次 `save()`，失敗 `rollback` 並 throw `BackupError.writeFailed`；套餐照片檔、共用紀錄、擁有權本機紀錄、`localDataDidChange` 都在存檔成功後才處理；整個 App 只能覆蓋，且只能還原到同一個 Apple ID 的手機（`restoreCheck`），還原後這台的裝置 ID 換成備份裡的；單一場次合併依 `BackupMerger.adoptsIncoming` 整份採用一邊的設定，這台已有的場次與收款碼擁有者不變，流水帳取聯集 | 匯入時分多次存檔；存檔前就寫入／刪除套餐照片；合併時自己重算庫存（一律 `StockRecalculator`）；匯入後不發 `localDataDidChange`；新收款碼直接用檔案的 `sortOrder` |
 | `BackupCodec`（`encode`／`decode`／`decodeResult`／`parseDate`）、`ImportFileRequest.decoding` | `Service/Backup/BackupCodec.swift`、`Data/Backup/BackupFileIO.swift` | （新）`.tilli` 編解碼的唯一實作（2026-11-19 最終審查）：日期共用一個格式化器，本 App 寫出的固定格式日期直接算；要打開匯入流程的檔案一律在背景解碼成 `ImportFileRequest` | 每個日期建一個 `ISO8601DateFormatter`；在主執行緒（含 `StateObject` 的 init）解碼 `.tilli`；把原始 `Data` 交給匯入流程 |
 | `BackupStore`（`write(_:createdAt:deviceName:)`／`list`／`prune(keep:deviceName:)`／`parse(fileName:)`） | `Data/Backup/BackupStore.swift` | （新）備份資料夾：檔名 `Tilli-<裝置名稱>-yyyyMMdd-HHmmss.tilli`（舊格式無裝置名稱照樣列出）；iCloud 資料夾同一個 Apple ID 的裝置共用，清舊檔一律給 `deviceName` 只清這台的（R17） | 在 iCloud 資料夾用不帶 `deviceName` 的 `prune`（會刪到別台的備份）；自己拼或解析備份檔名 |
+| `AutoBackupSettings`（`isEnabled`／`lastBackupAt`／`recordAutoBackup`／`recordPreRestoreBackup`／`status(iCloudAvailable:)`） | `Data/Local/AutoBackupSettings.swift` | （2026-12-04 重構 Task 4.1）自動備份開關（預設關）與上次自動備份、還原前備份的紀錄，只存這台的 UserDefaults；`AutoBackupPolicy` 只吃這裡讀出的值 | 在 Service／ViewModel 自己讀寫這些 UserDefaults key；讓 `AutoBackupPolicy` 讀 UserDefaults |
+| `ExportFileStore`（`writeTemporary`／`remove`） | `Data/Local/ExportFileStore.swift` | （2026-12-04 重構 Task 4.1）Excel 匯出檔寫進暫存目錄（檔名經 `XLSXWriter.sanitizedFileName`）與刪除 | `XLSXWriter` 或 ViewModel 自己用 `FileManager` 寫檔、刪檔 |
+| `PreRestoreBackup.write(at:protecting:)` | `Data/Backup/PreRestoreBackup.swift` | （2026-12-04 重構 Task 4.1）匯入寫入前的還原前備份：只寫本機、留 7 份、不刪正在匯入的檔，寫好記下檔名 | 在 ViewModel 自己匯出快照、寫檔、記 UserDefaults |
 | `SharedEventRegistry`（`markShared`／`lastSharedAt`／`isShared`） | `Data/Local/SharedEventRegistry.swift` | （新）「共用中的場次」紀錄（spec §7.4）：場次 id → 最後一次匯出／匯入時間，只存 UserDefaults；共用中 = 有紀錄且今天 ≤ 結束日期（沒有結束日期 = 還沒結束） | 把共用紀錄寫進 CoreData／場次資料或放進備份；自己讀寫 UserDefaults 或自己判斷場次結束了沒 |
 | `Ownership`／`OwnershipLocalState`／`DeviceIdentity` | `Utilities/Identity/Ownership.swift`、`Utilities/Identity/DeviceIdentity.swift` | （新，2026-11-25；2026-11-26 管理權固定）場次與收款碼的擁有者（spec §9.2）：`isOwnedByThisDevice` 判斷能不能改設定；這台的裝置 ID 存 UserDefaults（快速開始會帶過去），整個 App 還原時 `adopt` 備份裡的；自己排過順序的紀錄只存 UserDefaults | 在 VM／View 自己比裝置 ID 或名稱；在還原以外的地方改裝置 ID 或擁有者；不是擁有者時還能寫入場次設定 |
 | `AccountIdentity`／`RestoreCheck` | `Utilities/Identity/AccountIdentity.swift` | （新，2026-11-26）整個 App 的備份綁 Apple ID（spec §9.2）：帳號代碼是 iCloud 鍵值儲存裡的一組（同步時合併，只增不減），匯出整個 App 時沒有才產生；`RestoreCheck` 判斷能不能還原（這台自己匯出的，或認得帳號代碼） | 把帳號代碼存成單一值（新手機還沒同步就產生會蓋掉原本的）；還原前備份產生代碼；不經 `RestoreCheck` 就還原整個 App |
@@ -301,6 +304,7 @@ UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single
 3. **`@State` 只放純 UI 狀態**：sheet 開關、選中的 tab index、動畫觸發旗標這類跟商業邏輯無關的狀態，可以留在 View 的 `@State`；一旦這個狀態會影響資料或觸發商業判斷，就該搬進 ViewModel 的 `@Published`。
 4. **格式化字串盡量由 ViewModel 提供成品字串**：例如金額格式化、庫存不足文案，讓 ViewModel 暴露 `totalAmountText: String` 這類已經算好的欄位，View 直接顯示，避免商業規則（貨幣符號、四捨五入方式）散落在多個 View 裡。
 5. **一個頁面一個 ViewModel，檔名一一對應**（`XxxView` ↔ `XxxViewModel`）：獨立推入或彈出的頁面不借用別頁的 ViewModel（例如排序畫面不用管理頁的、交易明細頁不用交易紀錄列表的）；別頁需要的資料經 `EventDataSource` 取得，寫入後用 callback 通知原頁重新載入。頁面放在自己的檔案，不寫在別頁的檔案裡。
+6. **ViewModel 不碰儲存細節**：不持有 `NSManagedObjectContext`（備份頁、匯入流程、匯出場次注入 `BackupExporter`／`BackupImporter` 實例）、不直接讀寫 UserDefaults key（經 `Data/Local` 的 `AutoBackupSettings`、`SharedEventRegistry`、`PaymentQRCodePreference`、`POSLayoutPreference`、`DeviceName`）、不用 `FileManager`（暫存檔經 `ExportFileStore`、`BackupFileIO`）。ViewModel 可以收一個 `defaults: UserDefaults` 參數，只轉交給這些 helper，讓測試傳入獨立的 suite。
 
 ### 例外
 
@@ -461,7 +465,8 @@ Tilli/
 │   ├── Repositories/           單一 entity 的 CRUD（Event / Product / Bundle / InventoryChange /
 │   │                           Transaction / QRCode / User）
 │   ├── Local/                  CoreData 以外的本機儲存：PaymentQRCodePreference、
-│   │                           SharedEventRegistry（UserDefaults）
+│   │                           SharedEventRegistry、POSLayoutPreference、
+│   │                           AutoBackupSettings（UserDefaults）、ExportFileStore（暫存檔）
 │   └── Backup/                 備份與匯入的讀寫
 │
 ├── Model/
@@ -504,7 +509,7 @@ Tilli/
 |---------|------|
 | 某個 entity 的 CRUD | `Data/Repositories/` |
 | CoreData 以外的本機儲存（檔案、UserDefaults 紀錄） | `Data/Local/` |
-| 無狀態的計算（折扣、攤提、索引） | `Service/<領域>/`；沒有對應領域才放 `Service/` 根目錄 |
+| 無狀態的計算（折扣、攤提、索引） | `Service/<領域>/`；沒有對應領域才放 `Service/` 根目錄。Service 不碰 `UserDefaults`、`FileManager`、`NSManagedObjectContext`：要的值由呼叫端讀好傳入（例：`AutoBackupPolicy.isDue` 吃 `AutoBackupSettings` 的值；`XLSXWriter.data(for:)` 只回傳位元組，寫檔在 `ExportFileStore`） |
 | 裝置、帳號、擁有權 | `Utilities/Identity/` |
 | 報表的輸入／輸出結構 | `Model/Analytics/` |
 | 純函式工具（金額、文字、圖片、日期） | `Utilities/Helpers/` |
@@ -581,3 +586,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-04 | 重構第 2 批 Task 2.2：「共用計算元件」表新增 `BundleRepository`；`EventJSONRecords` 只剩折扣；`BundleImageStore`（套餐照片檔）刪除，照片改存 `CDBundleEntity.imageData` |
 | 2026-12-04 | 架構地圖新增「資料夾結構」分頁：結構樹由程式碼產生，各資料夾說明在 `docs/architecture/folders.md`，缺說明或多出不存在的資料夾會擋 commit |
 | 2026-12-04 | 重構 Task 3.2：檔案組織「命名」改成一個 Repository 一種資料、流水帳只經 `LedgerWriter`、複製場次只經 `EventDuplicator`；「共用計算元件」表新增 `EventDateRules`、`EventDuplicator`；規則 3 注入清單補上 `BundleRepository`、`LedgerWriter`、`EventDuplicator`；`DateValidationHelper` 刪除 |
+| 2026-12-04 | 重構 Task 4.1：Service 不碰 UserDefaults／FileManager／NSManagedObjectContext（放置判斷補例子）；MVVM 規則新增第 6 條「ViewModel 不碰儲存細節」；「共用計算元件」表新增 `AutoBackupSettings`、`ExportFileStore`、`PreRestoreBackup`，`XLSXWriter` 只回傳位元組、`BackupImporter` 補實例版 |

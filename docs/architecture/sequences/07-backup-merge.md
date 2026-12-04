@@ -1,7 +1,7 @@
 # 備份與合併匯入
 
 擁有者「匯出這個場次」→ 用 AirDrop 傳給另一台 → 另一台點開 `.tilli` → 選合併 →
-先備份目前資料 → 一次存檔寫入 → 結果畫面。合併沒有確認清單：場次設定整份跟著擁有者（`BackupMerger.adoptsIncoming`；管理權固定，擁有者不會因為合併改變），
+先備份目前資料（`PreRestoreBackup`）→ 一次存檔寫入 → 結果畫面。合併沒有確認清單：場次設定整份跟著擁有者（`BackupMerger.adoptsIncoming`；管理權固定，擁有者不會因為合併改變），
 交易等流水帳取聯集（spec §9.3）。整個 App 的檔案只能覆蓋：確認視窗後呼叫 `BackupImporter.overwrite`；
 整個 App 只能還原到同一個 Apple ID 的手機（`RestoreCheck`），還原後這台的裝置 ID 換成備份裡的（`DeviceIdentity.adopt`）。
 單一場次檔也可以覆蓋（`overwriteEvent`）。
@@ -19,6 +19,7 @@ sequenceDiagram
     participant ImportFlowView
     participant ImportFlowViewModel
     participant BackupCodec
+    participant PreRestoreBackup
     participant BackupStore
     participant BackupImporter
     participant BackupMerger
@@ -43,7 +44,9 @@ sequenceDiagram
     ImportFlowView->>ImportFlowViewModel: init(decoded)（壞檔、舊格式或格式太新 → 顯示錯誤，不寫入）
     Note over ImportFlowView: 還沒設定收銀裝置名稱 → 先填（沒填不能匯入）
     B->>ImportFlowView: 選「合併」（只有單一場次檔有這個選項）
-    ImportFlowViewModel->>BackupStore: 還原前備份（主執行緒讀資料、背景編碼寫檔；只寫本機）
+    ImportFlowViewModel->>PreRestoreBackup: write(at:protecting:)
+    PreRestoreBackup->>BackupExporter: snapshot(scope: .full)（主執行緒讀資料）
+    PreRestoreBackup->>BackupStore: 背景編碼寫檔、留 7 份（只寫本機）；記下檔名（AutoBackupSettings）
     ImportFlowViewModel->>BackupImporter: mergeEvent(snapshot, eventId)
     BackupImporter->>BackupMerger: adoptsIncoming(這台的擁有者, 檔案的擁有者, 匯出那台)
     BackupImporter->>DB: 採用檔案 → 寫場次設定（套餐整份換成檔案的；擁有者不變，保留這台排過的順序）；否則只補缺的；流水帳取聯集；收款碼照 §9.3b；重算庫存；一次存檔（失敗 rollback）

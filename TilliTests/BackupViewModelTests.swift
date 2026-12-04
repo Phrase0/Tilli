@@ -40,7 +40,7 @@ final class BackupViewModelTests: XCTestCase {
     }
 
     private func makeViewModel(iCloud: BackupStore = BackupStore(directory: nil)) -> BackupViewModel {
-        BackupViewModel(context: container.viewContext,
+        BackupViewModel(exporter: BackupExporter(context: container.viewContext),
                         resolveICloud: { iCloud }, defaults: defaults,
                         now: { Date(timeIntervalSince1970: 1_800_000_000) })
     }
@@ -142,14 +142,14 @@ final class BackupViewModelTests: XCTestCase {
     /// 自動備份在背景寫完後，開著的頁面不用重進就顯示新的時間與檔名
     func testAutoBackupFinishRefreshesStatus() async throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        AutoBackupSetting.setEnabled(true, defaults: defaults)
+        AutoBackupSettings(defaults: defaults).isEnabled = true
         let vm = makeViewModel(iCloud: BackupStore(directory: dir))
         await vm.load()
         XCTAssertEqual(vm.statusText, String.localized("backupStatusNever"))
 
         let at = Date(timeIntervalSince1970: 1_800_000_000)
-        defaults.set(at, forKey: AutoBackupScheduler.lastBackupKey)
-        defaults.set("Tilli-iPhone-auto-20270115_080000.tilli", forKey: AutoBackupScheduler.lastBackupFileNameKey)
+        AutoBackupSettings(defaults: defaults)
+            .recordAutoBackup(at: at, fileName: "Tilli-iPhone-auto-20270115_080000.tilli", contentHash: "h")
         NotificationCenter.default.post(name: .autoBackupDidFinish, object: nil)
 
         let deadline = Date().addingTimeInterval(3)
@@ -162,8 +162,8 @@ final class BackupViewModelTests: XCTestCase {
     }
 
     func testShowsLastPreRestoreFileName() {
-        defaults.set("Tilli-iPhone-before-restore-20270115_080000.tilli",
-                     forKey: AutoBackupScheduler.lastPreRestoreFileNameKey)
+        AutoBackupSettings(defaults: defaults)
+            .recordPreRestoreBackup(fileName: "Tilli-iPhone-before-restore-20270115_080000.tilli")
         XCTAssertEqual(makeViewModel().lastPreRestoreFileName, "Tilli-iPhone-before-restore-20270115_080000.tilli")
     }
 

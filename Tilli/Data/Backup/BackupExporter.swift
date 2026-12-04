@@ -15,7 +15,22 @@
 import Foundation
 import CoreData
 
-enum BackupExporter {
+struct BackupExporter {
+
+    /// 讀資料的 context：App 用 viewContext（主執行緒），測試傳入記憶體 container 的 context
+    let context: NSManagedObjectContext
+
+    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
+        self.context = context
+    }
+
+    /// 用這個 exporter 的 context 讀成快照（規則同 static 版）
+    func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [], deviceName: String,
+                  appVersion: String, now: Date,
+                  accountCode: @autoclosure () -> UUID? = AccountIdentity.exportCode()) throws -> BackupSnapshot {
+        try Self.snapshot(scope: scope, qrCodeIds: qrCodeIds, context: context, deviceName: deviceName,
+                          appVersion: appVersion, now: now, accountCode: accountCode())
+    }
 
     static func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [],
                          context: NSManagedObjectContext, deviceName: String,

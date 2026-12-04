@@ -220,7 +220,7 @@ class InventoryViewModel: ObservableObject {
         let context = WorkbookContext(event: event, range: selectedTimeRange)
         let url = try? await Task.detached(priority: .userInitiated) { () -> URL in
             let exported = ReportWorkbooks.inventory(items: items, categories: categories, voidIndex: voidIndex, context: context)
-            return try XLSXWriter.write(exported.workbook, fileName: exported.fileName)
+            return try ExportFileStore.writeTemporary(XLSXWriter.data(for: exported.workbook), fileName: exported.fileName)
         }.value
 
         guard let url else {

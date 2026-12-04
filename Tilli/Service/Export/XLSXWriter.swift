@@ -2,7 +2,7 @@
 //  XLSXWriter.swift
 //  Tilli
 //
-//  Excel（.xlsx）產生器：輸入「分頁 → 欄 → 列」，輸出一個 `.xlsx`。
+//  Excel（.xlsx）產生器：輸入「分頁 → 欄 → 列」，輸出 `.xlsx` 的位元組（不寫檔；寫暫存檔在 `ExportFileStore`）。
 //  內容是不壓縮的 ZIP 包著必要的 XML，文字用 inline string，沒有第三方套件。
 //
 //  版面：第一列是表頭（粗體、淺藍底）、凍結第一列、開啟篩選、欄寬依內容估計（中文算兩個字元寬）。
@@ -86,13 +86,6 @@ enum XLSXWriter {
             entries.append(.init(name: "xl/worksheets/sheet\(index + 1).xml", data: data))
         }
         return ZipStoreWriter.archive(entries)
-    }
-
-    /// 寫進暫存目錄並回傳 URL；檔名會先淨化
-    static func write(_ workbook: XLSXWorkbook, fileName: String) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(sanitizedFileName(fileName))
-        try data(for: workbook).write(to: url, options: .atomic)
-        return url
     }
 
     // MARK: 名稱

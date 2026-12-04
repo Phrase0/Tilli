@@ -8,7 +8,6 @@
 //
 
 import Foundation
-import CoreData
 
 @MainActor
 final class ExportEventViewModel: ObservableObject {
@@ -35,17 +34,17 @@ final class ExportEventViewModel: ObservableObject {
     /// 匯出前要先填收銀裝置名稱
     @Published var showDeviceNamePrompt = false
 
-    private let context: NSManagedObjectContext
+    private let exporter: BackupExporter
     private let defaults: UserDefaults
     private let now: () -> Date
 
     init(event: EventModel, qrCodes: [QRCodeModel],
-         context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
+         exporter: BackupExporter = BackupExporter(),
          defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init) {
         self.event = event
         self.qrCodes = qrCodes
         self.selected = []
-        self.context = context
+        self.exporter = exporter
         self.defaults = defaults
         self.now = now
     }
@@ -87,9 +86,9 @@ final class ExportEventViewModel: ObservableObject {
         let date = now()
         let snapshot: BackupSnapshot
         do {
-            snapshot = try BackupExporter.snapshot(scope: .event(event.id), qrCodeIds: selected, context: context,
-                                                   deviceName: DeviceName.current(defaults: defaults),
-                                                   appVersion: Bundle.main.appVersion, now: date)
+            snapshot = try exporter.snapshot(scope: .event(event.id), qrCodeIds: selected,
+                                             deviceName: DeviceName.current(defaults: defaults),
+                                             appVersion: Bundle.main.appVersion, now: date)
         } catch {
             throw ExportError.writeFailed
         }

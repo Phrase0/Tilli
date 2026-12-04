@@ -24,11 +24,11 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Data/Local｜CoreData 以外的本機紀錄
 
-只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中。不進資料庫。
+只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（`AutoBackupSettings`）；以及交給分享面板的 Excel 暫存檔（`ExportFileStore`）。不進資料庫。UserDefaults 的 key 只在這裡出現。
 
 ## Data/Backup｜備份的讀寫
 
-匯出、匯入、自動備份排程、備份檔存放位置。實際碰資料庫和檔案的部分在這裡，規則在 `Service/Backup`。
+匯出、匯入、還原前備份（`PreRestoreBackup`）、自動備份排程、備份檔存放位置。實際碰資料庫和檔案的部分在這裡，規則在 `Service/Backup`。ViewModel 注入 `BackupExporter`／`BackupImporter` 的實例（帶 context），自己不持有 context。
 
 ## Model｜資料的形狀
 

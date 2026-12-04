@@ -171,13 +171,12 @@ final class XLSXWriterTests: XCTestCase {
         XCTAssertTrue(sheet.contains("<sheetData>"))
     }
 
-    func testWriteCreatesAReadableFileWithSanitizedName() throws {
-        let url = try XLSXWriter.write(workbook(simpleSheet(rows: [XLSXRow(cells: [.text("x"), .number(1)])])), fileName: "報表_場次/一.xlsx")
-        defer { try? FileManager.default.removeItem(at: url) }
+    func testDataIsAReadableWorkbookAndSameInputGivesSameBytes() throws {
+        let book = workbook(simpleSheet(rows: [XLSXRow(cells: [.text("x"), .number(1)])]))
+        let data = try XLSXWriter.data(for: book)
 
-        XCTAssertEqual(url.lastPathComponent, "報表_場次-一.xlsx")
-        let reader = try XLSXTestReader(data: Data(contentsOf: url))
-        XCTAssertEqual(reader.sheetNames(), ["分頁"])
+        XCTAssertEqual(try XLSXTestReader(data: data).sheetNames(), ["分頁"])
+        XCTAssertEqual(try XLSXWriter.data(for: book), data, "同樣的輸入得到同樣的位元組")
     }
 
     func testWrappedTextColumnWrapsAndWideColumnsStayBounded() throws {
