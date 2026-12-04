@@ -38,7 +38,7 @@ struct POSView: View {
 **例外 2（場次工作區的共用資料源）：** 同一個場次底下的多個分頁（POS／庫存／報表）可以共用一個
 `EventDataSource`（`ObservableObject`），由場次工作區建立後往下傳，各分頁的 ViewModel 從它取資料。
 
-- **實作**：`Service/EventDataSource.swift`。由 `EventWorkspaceView.init` 建立一份，
+- **實作**：`Data/EventDataSource.swift`。由 `EventWorkspaceView.init` 建立一份，
   同時傳給 `InventoryViewModel` / `POSViewModel` / `ReportsViewModel`（三張報表子 VM 也共用同一份）；
   Repository 在容器的 `onAppear` 用 `attach(...)` 注入（`@EnvironmentObject` 在 `init` 取不到）。
 - **ViewModel 從它取資料的方式**：在自己的 `load*()` 裡呼叫 `dataSource.reload()` 再複製快照，
@@ -138,37 +138,37 @@ struct POSView: View {
 
 | 元件 | 位置 | 取代了什麼 | 不准再出現 |
 |------|------|-----------|-----------|
-| `TransactionIndex` | `Service/` | 5 個各自全表掃描的 `hasTransaction` | 自己寫迴圈找 `transaction.items` 判斷有沒有賣過 |
-| `TransactionVoidIndex` | `Service/` | 各處自己判斷交易有沒有作廢 | 在 VM／View 自己比對 `transactionId` 或另查作廢紀錄過濾（「交易是否作廢／有效交易」唯一來源） |
-| `EventDataSource`（進頁面用 `reloadIfNeeded()`，有存檔才重讀；`dataVersion` 讓畫面判斷要不要重算） | `Service/` | 各分頁自己 fetch products/transactions；每次進頁面都重讀並重算（上千筆時進報表頁約 0.5 秒） | 場次工作區內另外呼叫 Repository 讀資料；進頁面就無條件 `reload()`（寫入之後要立刻看到的地方才用 `reload()`） |
-| `DiscountCalculator`（`total`、`applied` 都要傳 `currency`） | `Service/` | 8 處 `switch discountType`；百分比折扣後的總額沒取整，客人付 50、帳上記 49.5（2026-12-03 改成折後金額先取整到幣別最小單位，折扣記差額） | `switch` 折扣型別；自己算 `value / 100`；折扣金額不取整就寫進交易 |
+| `TransactionIndex` | `Service/Transaction/` | 5 個各自全表掃描的 `hasTransaction` | 自己寫迴圈找 `transaction.items` 判斷有沒有賣過 |
+| `TransactionVoidIndex` | `Service/Transaction/` | 各處自己判斷交易有沒有作廢 | 在 VM／View 自己比對 `transactionId` 或另查作廢紀錄過濾（「交易是否作廢／有效交易」唯一來源） |
+| `EventDataSource`（進頁面用 `reloadIfNeeded()`，有存檔才重讀；`dataVersion` 讓畫面判斷要不要重算） | `Data/` | 各分頁自己 fetch products/transactions；每次進頁面都重讀並重算（上千筆時進報表頁約 0.5 秒） | 場次工作區內另外呼叫 Repository 讀資料；進頁面就無條件 `reload()`（寫入之後要立刻看到的地方才用 `reload()`） |
+| `DiscountCalculator`（`total`、`applied` 都要傳 `currency`） | `Service/Checkout/` | 8 處 `switch discountType`；百分比折扣後的總額沒取整，客人付 50、帳上記 49.5（2026-12-03 改成折後金額先取整到幣別最小單位，折扣記差額） | `switch` 折扣型別；自己算 `value / 100`；折扣金額不取整就寫進交易 |
 | `ReportCalculator`（`sales`、`products`、`qrCodeName`）＋ `ReportModels` | `Service/Analytics/ReportCalculator.swift`、`Model/Analytics/ReportModels.swift` | 報表所有數字的唯一計算（2026-12-02 第 3 批）：實收、付款方式（依收款碼 id 合併）、每日、每月、時段、商品、套餐／組合份數、類別、未售出；畫面與 Excel 都讀它的結果 | 在 ViewModel／View／Excel 自己累加報表數字；自己判斷作廢（一律走 `TransactionVoidIndex`）；自己組商品、類別、收款碼的顯示名稱 |
 | `SharePercentage`（`split`、`text`） | `Service/Analytics/SharePercentage.swift` | 報表占比一律最大餘數法，合計 100；有值但算出 0 顯示「<1%」（第 3 批） | `Int(x * 100 / total)` 捨去小數 |
-| `BundleServings`（`fixedServings`、`comboGroups`） | `Service/BundleServings.swift` | 套餐份數、組合組數的唯一實作，交易明細頁與報表共用（第 3 批） | 自己取成員 `quantity` 最小值；按列加總 `bundleGroupCount`（涵蓋列每列都帶同一個組數，會重複算） |
+| `BundleServings`（`fixedServings`、`comboGroups`） | `Service/Bundle/BundleServings.swift` | 套餐份數、組合組數的唯一實作，交易明細頁與報表共用（第 3 批） | 自己取成員 `quantity` 最小值；按列加總 `bundleGroupCount`（涵蓋列每列都帶同一個組數，會重複算） |
 | `XLSXWriter`／`ZipStoreWriter`／`ReportWorkbooks` | `Service/Export/` | 匯出只出 Excel（`.xlsx`，無第三方套件）：`XLSXWriter` 產生檔案、`ReportWorkbooks` 排四個檔案的分頁與欄位（交易明細、商品績效、銷售分析、庫存）。取代 `CSVExporter`（第 3 批） | 再做 CSV 匯出；在 ViewModel 自己組欄位或寫檔；用 `FileManager.default.temporaryDirectory` 自己寫匯出檔 |
-| `ProductModel.isAvailableForSale(in:)` | `Service/ProductAvailability.swift` | POS 的兩層停用判斷 | `categories.first(where:)?.isDisabled == false`（找不到時會靜默隱藏） |
+| `ProductModel.isAvailableForSale(in:)` | `Service/Inventory/ProductAvailability.swift` | POS 的兩層停用判斷 | `categories.first(where:)?.isDisabled == false`（找不到時會靜默隱藏） |
 | `[CategoryModel].active` / `.disabled` | 同上 | 5 處 `filter { !$0.isDisabled }.sorted { ... }` | 自己過濾＋排序類別 |
-| `[TransactionModel].summary` / `.total` | `Service/EventDataSource.swift` | 2 種不同的加總寫法 | `reduce { $0 + $1.totalAmount }`（原生 `+` 捨入可能不同） |
+| `[TransactionModel].summary` / `.total` | `Data/EventDataSource.swift` | 2 種不同的加總寫法 | `reduce { $0 + $1.totalAmount }`（原生 `+` 捨入可能不同） |
 | `[SummaryItemModel].subtotal` | `Model/Domain/SummaryItemModel.swift` | 3 處重複 reduce | 自己 reduce 算小計 |
-| `RevenueAllocator` | `Service/` | 報表端 3 處各自按比例攤提折扣（2026-10-08 第 4 批） | 報表裡用 `item.total / subtotal` 算比例；報表讀 `appliedDiscounts` 重算每項折扣 —— 一律讀 `item.actualRevenue`／`item.allocatedDiscount` |
-| `BundleValidator` | `Service/BundleValidator.swift` | （新）套餐／組合價格與欄位驗證；改價守衛（`bundlesViolated(byPrice:)`、`bundles(referencing:)`） | 在 Form VM／Repository 各自算「成員原價合計」或價格上限；各處自己判斷改價會不會讓套餐比原價還貴 |
-| `BundleDeletionImpact`（`impact(ofDeleting:bundles:activeProductIds:)`、`applied(to:)`、`confirmationMessage(for:)`）＋`SoftDeleteOps.applyBundleImpact` | `Service/BundleDeletionImpact.swift`、`Data/CoreData/SoftDelete.swift` | 刪除商品／類別對套餐、組合的影響（2026-11-13 第 1 批 Task 11）：套餐一併刪除；組合拿掉候選，剩下未刪除的候選（含已下架）不足 N 時一併刪除。確認視窗文字與 Repository 的連帶處理用同一份答案，與商品／類別軟刪除同一次存檔 | 在 VM／Repository 自己判斷「被套餐引用的商品／類別能不能刪」或自己改 `bundlesData`；在 View 自己組影響文字；存檔前就刪套餐照片 |
-| `BundleAvailability`（`check`、`isListedOnPOS`、`remainingStock`、`invalidLines`、`comboWarning`、`BundleUnavailableReason.displayText`） | `Service/BundleAvailability.swift` | （新）套餐可用性、收銀頁要不要列出（下架就藏、缺貨就灰）、購物車庫存雙向佔用、管理頁警告文字 | 在 View／VM 自己展開套餐成員算庫存或可售；自己判斷收銀頁要不要顯示套餐；自己寫「缺貨／已下架」文字（一律用 `displayText`）；**組合**列的 ⚠️ 用套餐規則（組合要看可賣候選庫存合計，一律走 `comboWarning`） |
-| `ComboApplier` | `Service/ComboApplier.swift` | （新）`.chooseAny` 自動套用 | 在 View／VM 自己算組合折抵、自己挑「最貴的 N 個」；自己排序比較「單價／N」（用 `MoneyHelper.multiply` 交叉相乘，不做除法） |
-| `CartPricing` | `Service/CartPricing.swift` | （新）購物車定價：套餐列、商品列、組合、整筆折扣、總計、`summaryItems` | 在 POS／結帳 VM 自己累加小計、總計或「省多少」（省 = 小計 − 總計）；自己把套餐展開成成員 `SummaryItemModel`；折扣基準自己重算（一律用 `CartPricing.discountBase`／`CartPricing.discountBase(subtotal:deductions:)`；收銀頁折扣上限提示與 `CheckoutRecorder` 也走它） |
-| `CheckoutRecorder` | `Service/CheckoutRecorder.swift` | 兩個付款 VM 各自攤提＋建交易＋算庫存異動 | 付款 VM 自己呼叫 `RevenueAllocator`、自己建 `TransactionModel`、**自己累加 `stockUpdates`**（同商品多筆要累加，曾因此少扣庫存）、自己建套餐的 `InventoryChange` |
-| `InventoryLedger`／`StockRecalculator` | `Service/InventoryLedger.swift`、`Data/CoreData/StockRecalculator.swift` | （新）庫存的唯一推導（2026-11-12 第 1 批）：`stock` = 該商品所有異動加總，可以是負數（超賣，只由結帳產生；手動編輯庫存只能填 0 以上，負數原值不動才可照存，`AddNewProductViewModel.isManualStockAllowed`）；`.voidRestock` 只計入有效作廢（`voidId` 等於 `TransactionVoidIndex` 查到的作廢 id）；`StockRecalculator` 不存檔，備份復原與合併和其他寫入同一次存檔 | 庫存一律由 `InventoryLedger` 推導：不准 `max(…, 0)` 夾庫存；不准在別處自己加總異動或重算 `stock`；重複作廢不准各自判斷要不要回補 |
+| `RevenueAllocator` | `Service/Checkout/` | 報表端 3 處各自按比例攤提折扣（2026-10-08 第 4 批） | 報表裡用 `item.total / subtotal` 算比例；報表讀 `appliedDiscounts` 重算每項折扣 —— 一律讀 `item.actualRevenue`／`item.allocatedDiscount` |
+| `BundleValidator` | `Service/Bundle/BundleValidator.swift` | （新）套餐／組合價格與欄位驗證；改價守衛（`bundlesViolated(byPrice:)`、`bundles(referencing:)`） | 在 Form VM／Repository 各自算「成員原價合計」或價格上限；各處自己判斷改價會不會讓套餐比原價還貴 |
+| `BundleDeletionImpact`（`impact(ofDeleting:bundles:activeProductIds:)`、`applied(to:)`、`confirmationMessage(for:)`）＋`SoftDeleteOps.applyBundleImpact` | `Service/Bundle/BundleDeletionImpact.swift`、`Data/CoreData/SoftDelete.swift` | 刪除商品／類別對套餐、組合的影響（2026-11-13 第 1 批 Task 11）：套餐一併刪除；組合拿掉候選，剩下未刪除的候選（含已下架）不足 N 時一併刪除。確認視窗文字與 Repository 的連帶處理用同一份答案，與商品／類別軟刪除同一次存檔 | 在 VM／Repository 自己判斷「被套餐引用的商品／類別能不能刪」或自己改 `bundlesData`；在 View 自己組影響文字；存檔前就刪套餐照片 |
+| `BundleAvailability`（`check`、`isListedOnPOS`、`remainingStock`、`invalidLines`、`comboWarning`、`BundleUnavailableReason.displayText`） | `Service/Bundle/BundleAvailability.swift` | （新）套餐可用性、收銀頁要不要列出（下架就藏、缺貨就灰）、購物車庫存雙向佔用、管理頁警告文字 | 在 View／VM 自己展開套餐成員算庫存或可售；自己判斷收銀頁要不要顯示套餐；自己寫「缺貨／已下架」文字（一律用 `displayText`）；**組合**列的 ⚠️ 用套餐規則（組合要看可賣候選庫存合計，一律走 `comboWarning`） |
+| `ComboApplier` | `Service/Bundle/ComboApplier.swift` | （新）`.chooseAny` 自動套用 | 在 View／VM 自己算組合折抵、自己挑「最貴的 N 個」；自己排序比較「單價／N」（用 `MoneyHelper.multiply` 交叉相乘，不做除法） |
+| `CartPricing` | `Service/Checkout/CartPricing.swift` | （新）購物車定價：套餐列、商品列、組合、整筆折扣、總計、`summaryItems` | 在 POS／結帳 VM 自己累加小計、總計或「省多少」（省 = 小計 − 總計）；自己把套餐展開成成員 `SummaryItemModel`；折扣基準自己重算（一律用 `CartPricing.discountBase`／`CartPricing.discountBase(subtotal:deductions:)`；收銀頁折扣上限提示與 `CheckoutRecorder` 也走它） |
+| `CheckoutRecorder` | `Service/Checkout/CheckoutRecorder.swift` | 兩個付款 VM 各自攤提＋建交易＋算庫存異動 | 付款 VM 自己呼叫 `RevenueAllocator`、自己建 `TransactionModel`、**自己累加 `stockUpdates`**（同商品多筆要累加，曾因此少扣庫存）、自己建套餐的 `InventoryChange` |
+| `InventoryLedger`／`StockRecalculator` | `Service/Inventory/InventoryLedger.swift`、`Data/CoreData/StockRecalculator.swift` | （新）庫存的唯一推導（2026-11-12 第 1 批）：`stock` = 該商品所有異動加總，可以是負數（超賣，只由結帳產生；手動編輯庫存只能填 0 以上，負數原值不動才可照存，`AddNewProductViewModel.isManualStockAllowed`）；`.voidRestock` 只計入有效作廢（`voidId` 等於 `TransactionVoidIndex` 查到的作廢 id）；`StockRecalculator` 不存檔，備份復原與合併和其他寫入同一次存檔 | 庫存一律由 `InventoryLedger` 推導：不准 `max(…, 0)` 夾庫存；不准在別處自己加總異動或重算 `stock`；重複作廢不准各自判斷要不要回補 |
 | `MoneyHelper.sanitizeInput(_:currency:maxIntegerDigits:)` | `Utilities/Helpers/MoneyHelper.swift` | 商品表單、套餐表單、現金收款 3 份各自的金額輸入整理（2026-10-29） | 在 VM 自己 `filter { $0.isNumber \|\| $0 == "." }`、自己截小數位 |
 | `joinedAsList()`／`joinedAsBundleMembers()` | `Extensions/Sequence+LocalizedJoin.swift` | 6 處寫死的全形「、」「＋」（2026-10-29） | `joined(separator: "、")`、`joined(separator: "＋")` 這類寫死的使用者可見分隔符（`print` 除外）；也不要用 `ListFormatter`（跟系統語言走，不跟 App 語言） |
 | `TagLabel` | `View/Components/TagLabel.swift` | 各畫面自己畫的小標籤（4px 圓角、垂直內距 2，不符 DESIGN.md）（2026-10-29） | 自己用 `RoundedRectangle(cornerRadius: 4)`／`.padding(.vertical, 2)` 畫「已下架／套餐／含組合」這類中性標籤。⚠️ View 裡的 helper **不可命名為 `tag`**：會被解析成 SwiftUI 的 `View.tag(_:)`，把整個 View 包進自己而無限遞迴閃退 |
-| `TransactionBreakdown` | `Service/TransactionBreakdown.swift` | （新）交易明細／摘要的顯示資料 | 歷史畫面（明細頁、卡片）從場次設定重算套餐價或組合折抵；自己 `reduce` 算明細小計。**只准讀交易快照**（`bundleDiscount`、`bundleKind`、`appliedDiscounts`） |
+| `TransactionBreakdown` | `Service/Transaction/TransactionBreakdown.swift` | （新）交易明細／摘要的顯示資料 | 歷史畫面（明細頁、卡片）從場次設定重算套餐價或組合折抵；自己 `reduce` 算明細小計。**只准讀交易快照**（`bundleDiscount`、`bundleKind`、`appliedDiscounts`） |
 | `SectionedScrollView`／`SectionChipRow`／`SectionHighlight`／`SectionScrollState`／`onUserScroll` | `View/Components/SectionedScrollView.swift`、`SectionChipRow.swift` | 管理商品頁自己畫的 chip 列與收銀頁私有的捲動收合（2026-11-04） | 頁面自己做區塊 chip 列或捲動追蹤（一律用 `SectionedScrollView`）；chip 的身分（`ForEach` id 或 `.id`）與區塊 id 相同（點 chip 會捲動 chip 列而不是商品列表）；`ScrollViewReader` 同時包住 chip 列與商品列表；自己寫偵測手指捲動的手勢 |
-| `PaymentQRCodePreference` | `Utilities/PaymentQRCodePreference.swift` | （新）收款碼的「這台」偏好（2026-11-12 第 1 批；2026-11-17 拿掉預設收款碼）：場次上次用的、`resolve`（場次上次用的 → 排序第一個，指到已刪除的就用排序第一個） | 在 VM／View 自己讀寫場次上次用的收款碼；把這些寫進 CoreData／場次資料；自己決定電子支付預設顯示哪一個 |
+| `PaymentQRCodePreference` | `Data/Local/PaymentQRCodePreference.swift` | （新）收款碼的「這台」偏好（2026-11-12 第 1 批；2026-11-17 拿掉預設收款碼）：場次上次用的、`resolve`（場次上次用的 → 排序第一個，指到已刪除的就用排序第一個） | 在 VM／View 自己讀寫場次上次用的收款碼；把這些寫進 CoreData／場次資料；自己決定電子支付預設顯示哪一個 |
 | `QuantityStepper` | `View/Components/QuantityStepper.swift` | 收銀頁列表／格狀卡片、套餐卡片各自的 `minus.circle.fill`／`plus.circle.fill` 增減列（2026-10-29） | 卡片或訂單摘要自己畫 ＋/− 按鈕列；自己管「哪一項展開」（一律用 `POSViewModel.expandedItem`／`increment`／`decrement`／`canIncrement`） |
 | `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動匯出各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
 | `DiscountBreakdownView` | `View/Components/DiscountBreakdownView.swift` | 交易明細頁與訂單摘要各自畫的「小計／組合／折扣／總計」（2026-10-29） | 自己排小計、組合優惠、折扣、總計與「共省」；自己寫 `"-" + 金額` 的折抵格式 |
 | `EventRepository.recordCheckout`／`recordVoid`、`ProductRepository.addProduct(initialChange:)`／`updateProduct(stockChange:)`（內部共用 `InventoryChangeRepository.insertChange`） | `Data/Repositories/` | 結帳、作廢、商品存檔把庫存、異動紀錄、交易／作廢紀錄分成多次存檔（2026-11-05） | 另外呼叫一次 `save` 寫異動或庫存；新增「只寫異動」「只改庫存」的公開 API。庫存異動一律跟著造成它的那筆寫入**同一次存檔**，失敗時全部撤回並回報 |
-| `DeviceName`（`current`／`set`／`showsDeviceNames`） | `Utilities/DeviceName.swift` | （新）收銀裝置名稱：預設裝置型號，Repository 寫入交易、作廢、庫存異動時用 `deviceName: String = DeviceName.current()` 記下快照（2026-11-12） | 自己讀 `UserDefaults` 的 `deviceName`；自己判斷「要不要顯示裝置名稱」（同場次兩個以上不同名稱才顯示） |
+| `DeviceName`（`current`／`set`／`showsDeviceNames`） | `Utilities/Identity/DeviceName.swift` | （新）收銀裝置名稱：預設裝置型號，Repository 寫入交易、作廢、庫存異動時用 `deviceName: String = DeviceName.current()` 記下快照（2026-11-12） | 自己讀 `UserDefaults` 的 `deviceName`；自己判斷「要不要顯示裝置名稱」（同場次兩個以上不同名稱才顯示） |
 | `SoftDelete`／`SoftDeleteOps` | `Data/CoreData/SoftDelete.swift` | （新）軟刪除的唯一實作（2026-11-12 第 1 批）：`SoftDelete.and(_:)` 是「未刪除」predicate；`SoftDeleteOps.deleteEvent`／`restoreEvent` 等只改 context、不存檔，由 Repository 存檔 | 查詢自己漏掉 `deletedAt == nil`；`context.delete` 場次、類別、商品；刪交易、作廢紀錄、庫存異動 |
 | `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | 場次內套餐、折扣 JSON 的讀取（`activeBundles`／`activeDiscounts`）；刪除時直接從 JSON 拿掉（2026-11-25） | 自己 decode `bundlesData`、`discountsData` |
 | `RecentlyDeleted` | `Service/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則：`isListed`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
@@ -177,9 +177,9 @@ struct POSView: View {
 | `BackupImporter`（`overwrite`／`overwriteEvent`／`mergeEvent`／`localOnlyCounts`／`localOnlyTransactionCount`） | `Data/Backup/BackupImporter.swift` | 備份匯入寫入的唯一實作：全部寫進 context → 一次 `save()`，失敗 `rollback` 並 throw `BackupError.writeFailed`；套餐照片檔、共用紀錄、擁有權本機紀錄、`localDataDidChange` 都在存檔成功後才處理；整個 App 只能覆蓋，且只能還原到同一個 Apple ID 的手機（`restoreCheck`），還原後這台的裝置 ID 換成備份裡的；單一場次合併依 `BackupMerger.adoptsIncoming` 整份採用一邊的設定，這台已有的場次與收款碼擁有者不變，流水帳取聯集 | 匯入時分多次存檔；存檔前就寫入／刪除套餐照片；合併時自己重算庫存（一律 `StockRecalculator`）；匯入後不發 `localDataDidChange`；新收款碼直接用檔案的 `sortOrder` |
 | `BackupCodec`（`encode`／`decode`／`decodeResult`／`parseDate`）、`ImportFileRequest.decoding` | `Service/Backup/BackupCodec.swift`、`Data/Backup/BackupFileIO.swift` | （新）`.tilli` 編解碼的唯一實作（2026-11-19 最終審查）：日期共用一個格式化器，本 App 寫出的固定格式日期直接算；要打開匯入流程的檔案一律在背景解碼成 `ImportFileRequest` | 每個日期建一個 `ISO8601DateFormatter`；在主執行緒（含 `StateObject` 的 init）解碼 `.tilli`；把原始 `Data` 交給匯入流程 |
 | `BackupStore`（`write(_:createdAt:deviceName:)`／`list`／`prune(keep:deviceName:)`／`parse(fileName:)`） | `Data/Backup/BackupStore.swift` | （新）備份資料夾：檔名 `Tilli-<裝置名稱>-yyyyMMdd-HHmmss.tilli`（舊格式無裝置名稱照樣列出）；iCloud 資料夾同一個 Apple ID 的裝置共用，清舊檔一律給 `deviceName` 只清這台的（R17） | 在 iCloud 資料夾用不帶 `deviceName` 的 `prune`（會刪到別台的備份）；自己拼或解析備份檔名 |
-| `SharedEventRegistry`（`markShared`／`lastSharedAt`／`isShared`） | `Utilities/SharedEventRegistry.swift` | （新）「共用中的場次」紀錄（spec §7.4）：場次 id → 最後一次匯出／匯入時間，只存 UserDefaults；共用中 = 有紀錄且今天 ≤ 結束日期（沒有結束日期 = 還沒結束） | 把共用紀錄寫進 CoreData／場次資料或放進備份；自己讀寫 UserDefaults 或自己判斷場次結束了沒 |
-| `Ownership`／`OwnershipLocalState`／`DeviceIdentity` | `Utilities/Ownership.swift`、`Utilities/DeviceIdentity.swift` | （新，2026-11-25；2026-11-26 管理權固定）場次與收款碼的擁有者（spec §9.2）：`isOwnedByThisDevice` 判斷能不能改設定；這台的裝置 ID 存 UserDefaults（快速開始會帶過去），整個 App 還原時 `adopt` 備份裡的；自己排過順序的紀錄只存 UserDefaults | 在 VM／View 自己比裝置 ID 或名稱；在還原以外的地方改裝置 ID 或擁有者；不是擁有者時還能寫入場次設定 |
-| `AccountIdentity`／`RestoreCheck` | `Utilities/AccountIdentity.swift` | （新，2026-11-26）整個 App 的備份綁 Apple ID（spec §9.2）：帳號代碼是 iCloud 鍵值儲存裡的一組（同步時合併，只增不減），匯出整個 App 時沒有才產生；`RestoreCheck` 判斷能不能還原（這台自己匯出的，或認得帳號代碼） | 把帳號代碼存成單一值（新手機還沒同步就產生會蓋掉原本的）；還原前備份產生代碼；不經 `RestoreCheck` 就還原整個 App |
+| `SharedEventRegistry`（`markShared`／`lastSharedAt`／`isShared`） | `Data/Local/SharedEventRegistry.swift` | （新）「共用中的場次」紀錄（spec §7.4）：場次 id → 最後一次匯出／匯入時間，只存 UserDefaults；共用中 = 有紀錄且今天 ≤ 結束日期（沒有結束日期 = 還沒結束） | 把共用紀錄寫進 CoreData／場次資料或放進備份；自己讀寫 UserDefaults 或自己判斷場次結束了沒 |
+| `Ownership`／`OwnershipLocalState`／`DeviceIdentity` | `Utilities/Identity/Ownership.swift`、`Utilities/Identity/DeviceIdentity.swift` | （新，2026-11-25；2026-11-26 管理權固定）場次與收款碼的擁有者（spec §9.2）：`isOwnedByThisDevice` 判斷能不能改設定；這台的裝置 ID 存 UserDefaults（快速開始會帶過去），整個 App 還原時 `adopt` 備份裡的；自己排過順序的紀錄只存 UserDefaults | 在 VM／View 自己比裝置 ID 或名稱；在還原以外的地方改裝置 ID 或擁有者；不是擁有者時還能寫入場次設定 |
+| `AccountIdentity`／`RestoreCheck` | `Utilities/Identity/AccountIdentity.swift` | （新，2026-11-26）整個 App 的備份綁 Apple ID（spec §9.2）：帳號代碼是 iCloud 鍵值儲存裡的一組（同步時合併，只增不減），匯出整個 App 時沒有才產生；`RestoreCheck` 判斷能不能還原（這台自己匯出的，或認得帳號代碼） | 把帳號代碼存成單一值（新手機還沒同步就產生會蓋掉原本的）；還原前備份產生代碼；不經 `RestoreCheck` 就還原整個 App |
 | `SuccessHUD` | `View/Components/SuccessHUD.swift` | （新）畫面正中間的成功方塊（綠勾＋標題＋金額），目前用於 POS「付款完成」（2026-11-05） | 自己畫置中的成功提示；綠色勾勾只用於結帳完成（DESIGN.md 市集綠規則） |
 
 ### 四條原則
@@ -441,42 +441,51 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 
 ## 檔案組織規範
 
-> 2026-09-12 全面整理過，以下是**實際結構**，新建檔案請照這裡放。
+> 2026-12-03 整理過，以下是**實際結構**，新建檔案請照這裡放。
 
 ```
 Tilli/
 ├── TilliApp.swift
 │
 ├── Data/                       資料層
-│   ├── CoreData/               Persistence、EventJSONRecords
+│   ├── EventDataSource         場次工作區的共用資料源
+│   ├── CoreData/               Persistence、SoftDelete、StockRecalculator、EventJSONRecords
 │   │   └── Entities/           CDxxxEntity+CoreDataClass / +CoreDataProperties
 │   ├── Repositories/           單一 entity 的 CRUD（Event / Product / InventoryChange /
 │   │                           Transaction / QRCode / User）
+│   ├── Local/                  CoreData 以外的本機儲存：BundleImageStore（照片檔）、
+│   │                           PaymentQRCodePreference、SharedEventRegistry（UserDefaults）
+│   └── Backup/                 備份與匯入的讀寫
 │
 ├── Model/
 │   ├── Domain/                 業務模型（EventModel、ProductModel…）
-│   └── Analytics/              報表的【輸出】結構（ProductPerformanceData…）
+│   └── Analytics/              報表的【輸出】結構（ReportModels）
 │
-├── Service/                    無狀態的計算單元
-│   └── Analytics/              報表的【計算】累加器（ProductSalesStats…）
+├── Service/                    無狀態的計算單元，依領域分資料夾
+│   ├── Bundle/                 套餐／組合
+│   ├── Checkout/               定價、折扣、攤提、結帳紀錄
+│   ├── Transaction/            交易索引、明細、作廢
+│   ├── Inventory/              庫存推導、可售判斷
+│   ├── Analytics/              報表的【計算】
+│   ├── Backup/                 備份格式與合併規則
+│   ├── Export/                 Excel 產生
+│   └── RecentlyDeleted         不屬於單一領域的放根目錄
 │
 ├── Utilities/
-│   ├── Helpers/                MoneyHelper、TextHelper、DateValidationHelper、
-│   │                           ImageProcessor、NetworkMonitor
-│   ├── DesignSystem.swift
-│   └── TestDataGenerator.swift
+│   ├── Identity/               DeviceIdentity、DeviceName、AccountIdentity、Ownership
+│   ├── Helpers/                MoneyHelper、TextHelper、DateValidationHelper、ImageProcessor
+│   └── DesignSystem.swift
 │
-├── Extensions/                 Bundle / DateFormatter / JSONEncoder / UIApplication
+├── Extensions/                 型別擴充
+├── Debug/                      測試用假資料
 │
 ├── View/
 │   ├── Root/                   RootTabView（App 根視圖）
-│   ├── Components/             跨頁面可重用元件（EntityImageView、EmptyStateView、
-│   │                           EventCardView、FloatingActionButton、CustomImagePicker、
-│   │                           ActivityViewController）
-│   ├── EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
+│   ├── Components/             跨頁面可重用元件
+│   └── EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
 │
 └── ViewModel/                  ⭐ 比照 View 分組，同名資料夾
-    └── EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
+    └── Root/  EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
 ```
 
 ### 放置判斷
@@ -484,8 +493,9 @@ Tilli/
 | 要放什麼 | 放哪 |
 |---------|------|
 | 某個 entity 的 CRUD | `Data/Repositories/` |
-| 跨 entity 的本機操作（清除、歸戶） | `Data/Local/` |
-| 無狀態的計算（折扣、攤提、索引） | `Service/` |
+| CoreData 以外的本機儲存（檔案、UserDefaults 紀錄） | `Data/Local/` |
+| 無狀態的計算（折扣、攤提、索引） | `Service/<領域>/`；沒有對應領域才放 `Service/` 根目錄 |
+| 裝置、帳號、擁有權 | `Utilities/Identity/` |
 | 報表的輸入／輸出結構 | `Model/Analytics/` |
 | 純函式工具（金額、文字、圖片、日期） | `Utilities/Helpers/` |
 | 只有一個頁面用的 View | `View/<該頁>Page/` |
@@ -555,3 +565,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-03 | 第 3 批：「共用計算元件」表新增 `ReportCalculator`、`SharePercentage`、`BundleServings`、`XLSXWriter`／`ReportWorkbooks`，移除 `CSVExporter`（匯出改成 Excel）；多語言規則 3、4 改成 Excel 的寫法 |
 | 2026-12-03 | 第 3 批：`DiscountCalculator` 的百分比折扣改成折後金額四捨五入到幣別最小單位（客人付多少帳上記多少）；`EventDataSource.reloadIfNeeded()`／`dataVersion`：有存檔才重讀、資料沒變報表不重算 |
 | 2026-12-03 | 多語言規範新增「套餐／組合用詞」：英文介面套餐為 Set、組合為 Combo，不使用 bundle；14 個英文字串由 Bundle 改為 Set |
+| 2026-12-03 | 資料夾整理（只搬檔、不改邏輯）：`Service/` 依領域分 `Bundle/`、`Checkout/`、`Transaction/`、`Inventory/`；`EventDataSource` 移到 `Data/`；`BundleImageStore`、`PaymentQRCodePreference`、`SharedEventRegistry` 移到 `Data/Local/`；身分與擁有權移到 `Utilities/Identity/`；檔案組織規範同步改寫 |

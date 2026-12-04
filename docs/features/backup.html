@@ -142,7 +142,7 @@ ol.steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 <div class="wrap">
   <h1>Tilli 備份功能導覽</h1>
   <p class="lede">第 2 批的備份與還原：整個 App 的備份、單一場次的匯出與合併、iCloud 自動備份，以及擁有者制。這頁依程式碼整理每個檔案做什麼，下方有三個可以操作的模擬。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-01（依 commit 83059f5 的程式碼）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-03（依 refactor/FolderStructure 分支的程式碼）</p>
 
   <nav class="toc" aria-label="目錄">
     <a href="#overview">全貌</a><a href="#layers">分層</a><a href="#files">檔案地圖</a><a href="#flows">流程</a><a href="#demo-merge">Demo：攤主與幫手</a><a href="#demo-auto">Demo：自動備份</a><a href="#demo-restore">Demo：整包還原</a><a href="#tests">測試</a>
@@ -287,9 +287,9 @@ const LAYERS = {
   entry: { name: "進入點", sub: "App 啟動與生命週期", cls: "lu" },
   view: { name: "View", sub: "畫面", cls: "lv" },
   vm: { name: "ViewModel", sub: "畫面狀態與流程", cls: "lm" },
-  data: { name: "Data/Backup", sub: "讀寫 CoreData 與檔案", cls: "ld" },
+  data: { name: "Data", sub: "讀寫 CoreData、檔案與本機紀錄", cls: "ld" },
   svc: { name: "Service/Backup", sub: "純規則，不碰 CoreData", cls: "ls" },
-  util: { name: "Utilities", sub: "身分與本機紀錄", cls: "lu" },
+  util: { name: "Utilities/Identity", sub: "裝置、帳號與擁有權", cls: "lu" },
 };
 const FILES = [
   { f: "TilliApp.swift", p: "Tilli/", l: "entry", d: [
@@ -371,19 +371,19 @@ const FILES = [
     "新併入的有效交易，快照單價跟目前價格不同就列出（同場次、同商品、同單價合成一列）",
     "「以 NT$60 賣出 3 件（目前 NT$70，差 NT$30）」，金額依場次幣別",
     "只提示，不改資料；只在擁有者那台顯示"] },
-  { f: "DeviceIdentity.swift", p: "Tilli/Utilities/", l: "util", d: [
+  { f: "DeviceIdentity.swift", p: "Tilli/Utilities/Identity/", l: "util", d: [
     "這台的裝置 ID，第一次用到時產生，存 UserDefaults",
     "整包還原時 <code>adopt</code> 換成備份裡的 → 新手機就是原本那台，場次照樣能管理"] },
-  { f: "AccountIdentity.swift", p: "Tilli/Utilities/", l: "util", d: [
+  { f: "AccountIdentity.swift", p: "Tilli/Utilities/Identity/", l: "util", d: [
     "帳號代碼：存在 iCloud 鍵值儲存的一組 UUID，同一個 Apple ID 的手機自動共享",
     "存一組不存一個：新手機還沒同步就產生自己的代碼時，同步後兩邊合併",
     "沒開 iCloud 雲碟就當作沒有代碼；本機 UserDefaults 也存一份，離線也比對得到",
     "<code>RestoreCheck</code>：allowed／differentAccount／thisDeviceUnverified／sourceHasNoAccount"] },
-  { f: "Ownership.swift", p: "Tilli/Utilities/", l: "util", d: [
+  { f: "Ownership.swift", p: "Tilli/Utilities/Identity/", l: "util", d: [
     "場次與收款碼的擁有者（裝置 ID、名稱、時間），管理權固定、不能轉移",
     "<code>isOwned(by:)</code>；沒有擁有者資料視為這台",
     "<code>OwnershipLocalState</code>：這台自己排過順序的場次（合併擁有者新版時保留幫手的排序）"] },
-  { f: "SharedEventRegistry.swift", p: "Tilli/Utilities/", l: "util", d: [
+  { f: "SharedEventRegistry.swift", p: "Tilli/Data/Local/", l: "data", d: [
     "共用中的場次：匯出或匯入過，而且場次還沒結束",
     "只存 UserDefaults，不進備份；擁有者改單價、套餐、折扣後提醒重新匯出"] },
 ];
