@@ -22,6 +22,8 @@ class AddNewProductViewModel: ObservableObject {
 
     // MARK: - 輸入 Event
     let event: EventModel
+    /// 場次未刪除的類別（依 sortOrder）
+    let categories: [CategoryModel]
 
     // MARK: - 編輯欄位狀態綁定
     @Published var name: String = ""
@@ -68,7 +70,7 @@ class AddNewProductViewModel: ObservableObject {
     
     // MARK: - 計算屬性
     var sortedCategories: [CategoryModel] {
-        event.categories.active
+        categories.active
     }
 
     var selectedCategory: CategoryModel? {
@@ -236,9 +238,11 @@ class AddNewProductViewModel: ObservableObject {
 
     // MARK: - 初始化
     init(event: EventModel,
+         categories: [CategoryModel] = [],
          productToEdit: ProductModel? = nil) {
 
         self.event = event
+        self.categories = categories
         self.editingProduct = productToEdit
         
         // 設置預設選中第一個啟用的類別

@@ -97,9 +97,9 @@ class InventoryViewModel: ObservableObject {
 
     // MARK: - Computed Properties
 
-    /// 從 event 取得類別列表（只顯示啟用的，按 sortOrder 排序）
+    /// 類別列表（只顯示啟用的，按 sortOrder 排序）
     var sortedCategories: [CategoryModel] {
-        event.categories.active
+        dataSource.categories.active
     }
 
     // MARK: - 區塊（chip 列與清單區塊的單一定義）

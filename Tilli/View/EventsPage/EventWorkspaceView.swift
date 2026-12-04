@@ -139,20 +139,22 @@ struct EventWorkspaceView: View {
         .navigationDestination(item: $inventoryFormTarget) { target in
             switch target {
             case .new:
-                AddNewProductView(event: event, onSave: {
+                AddNewProductView(event: event, categories: dataSource.categories, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             case .edit(let product):
-                AddNewProductView(event: event, productToEdit: product, onSave: {
+                AddNewProductView(event: event, categories: dataSource.categories, productToEdit: product, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             // 套餐／組合表單讀 dataSource 的最新快照（現有套餐、商品），不用進場時的 event
             case .newBundle(let kind):
-                BundleFormView(kind: kind, event: dataSource.event, products: dataSource.products, onSave: {
+                BundleFormView(kind: kind, event: dataSource.event, products: dataSource.products,
+                               categories: dataSource.categories, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             case .editBundle(let bundle):
-                BundleFormView(kind: bundle.kind, editing: bundle, event: dataSource.event, products: dataSource.products, onSave: {
+                BundleFormView(kind: bundle.kind, editing: bundle, event: dataSource.event, products: dataSource.products,
+                               categories: dataSource.categories, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             }

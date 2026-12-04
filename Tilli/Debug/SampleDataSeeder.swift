@@ -142,12 +142,11 @@ private struct Seeder {
             startDate: spec.start,
             endDate: spec.end,
             dateType: spec.type,
-            categories: categoryModels,
             createdAt: spec.start,
             currency: currency,
             discounts: discounts
         )
-        events.addEvent(eventModel)
+        events.addEvent(eventModel, categories: categoryModels)
 
         // 商品（初始庫存記成進貨入庫，和 App 新增商品一樣）
         var productModels: [ProductModel] = []
@@ -173,11 +172,6 @@ private struct Seeder {
         let productsById = Dictionary(uniqueKeysWithValues: productModels.map { ($0.id, $0) })
         let bundlesById = Dictionary(uniqueKeysWithValues: bundles.map { ($0.id, $0) })
         let categoryNames = Dictionary(uniqueKeysWithValues: categoryModels.map { ($0.id, $0.name) })
-        let pricingCategories = categoryModels.map { category -> CategoryModel in
-            var copy = category
-            copy.products = productModels.filter { $0.categoryId == category.id }
-            return copy
-        }
         let weights = productSpecs.map { spec -> (ProductModel, Int) in (byName[spec.name]!, spec.weight) }.filter { $0.1 > 0 }
         let fixedBundles = bundles.filter { $0.kind == .fixed }
         let combos = bundles.filter { $0.kind == .chooseAny }
@@ -204,7 +198,7 @@ private struct Seeder {
                                     productsById: productsById, rng: &rng)
                 let chosenDiscounts = chooseDiscounts(discounts, rng: &rng)
                 let pricing = CartPricing.price(cart: cart, products: productsById, bundles: bundlesById,
-                                                categories: pricingCategories, selectedDiscounts: chosenDiscounts,
+                                                categories: categoryModels, selectedDiscounts: chosenDiscounts,
                                                 currency: Currency(rawValue: currency) ?? .twd)
                 guard !pricing.bundleRows.isEmpty || !pricing.productRows.isEmpty else { continue }
                 let built = pricing.summaryItems(categoryName: { categoryNames[$0] ?? "" }, timestamp: occurred)

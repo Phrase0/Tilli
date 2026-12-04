@@ -34,7 +34,7 @@ final class CategoryDeletionImpactFreshnessTests: XCTestCase {
         category.name = "甜點"
         category.isDisabled = false
         category.sortOrder = 0
-        category.event = event
+        category.eventId = event.id
         for (index, name) in ["大福", "抹茶", "紅豆"].enumerated() {
             let product = CDProductEntity(context: context)
             product.id = UUID()
@@ -46,7 +46,7 @@ final class CategoryDeletionImpactFreshnessTests: XCTestCase {
             product.isDisabled = false
             product.sortOrder = Int16(index)
             product.createdAt = Date()
-            product.category = category
+            product.categoryId = category.id
             products[name] = product
         }
         let ids = ["大福", "抹茶", "紅豆"].map { products[$0]!.id }
@@ -68,13 +68,14 @@ final class CategoryDeletionImpactFreshnessTests: XCTestCase {
     func testCategoryImpactIgnoresBundleAlreadyDeletedWithProduct() throws {
         // 場次列表在刪商品之前就載入好的場次（編輯場次頁從列表拿到的就是這份）
         let snapshot = try XCTUnwrap(EventRepository(container: container).fetchEvent(by: event.id))
+        let categories = EventRepository(container: container).fetchCategories(forEventId: event.id)
         XCTAssertEqual(snapshot.bundles.count, 2)
 
         // 管理商品頁刪「大福」：套餐「下午茶套餐」一起刪除，組合「任選兩件」剩抹茶、紅豆
         let result = ProductRepository(container: container).deleteProduct(products["大福"]!.id)
         guard case .deleted = result else { return XCTFail("刪除失敗：\(result)") }
 
-        let viewModel = AddEventViewModel(eventToEdit: snapshot)
+        let viewModel = AddEventViewModel(eventToEdit: snapshot, categories: categories)
         viewModel.updateDataManagers(
             transactionDataManager: TransactionRepository(container: container),
             productRepository: ProductRepository(container: container)

@@ -45,7 +45,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         category.id = categoryId
         category.name = "甜點"
         category.isDisabled = false
-        category.event = event
+        category.eventId = event.id
 
         let product = CDProductEntity(context: context)
         product.id = productId
@@ -54,7 +54,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         product.name = "大福"
         product.price = 100
         product.stock = 10
-        product.category = category
+        product.categoryId = category.id
 
         try! context.save()
     }
@@ -117,10 +117,9 @@ final class AtomicLedgerWriteTests: XCTestCase {
         let checkout = checkoutRecord(quantity: 2)
         XCTAssertTrue(repository.recordCheckout(checkout, stockUpdates: [productId: 8]))
         // 初始庫存 10 不在異動裡：補一筆進貨 +10
-        let event = try! context.fetch(CDEventEntity.fetchRequest() as NSFetchRequest<CDEventEntity>).first!
         let purchase = InventoryChangeModel(productId: productId, change: 10, reason: .purchase,
                                             customReason: nil, timestamp: Date(timeIntervalSince1970: 1), eventId: eventId)
-        InventoryChangeRepository.insertChange(purchase, event: event, product: nil, at: Date(), in: context)
+        InventoryChangeRepository.insertChange(purchase, eventId: eventId, at: Date(), in: context)
         try! context.save()
 
         XCTAssertTrue(repository.recomputeStock(productIds: [productId]))
@@ -132,7 +131,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         let second = voidRecord(for: checkout, restock: true)
         _ = CDTransactionVoidEntity.make(from: second.void, in: context)
         for restock in second.inventoryChanges {
-            InventoryChangeRepository.insertChange(restock, event: event, product: nil, at: Date(), in: context)
+            InventoryChangeRepository.insertChange(restock, eventId: eventId, at: Date(), in: context)
         }
         try! context.save()
 
@@ -392,7 +391,7 @@ extension AtomicLedgerWriteTests {
         oversold.price = 50
         oversold.stock = -2
         let category = try! context.fetch(CDCategoryEntity.fetchRequest() as NSFetchRequest<CDCategoryEntity>).first!
-        oversold.category = category
+        oversold.categoryId = category.id
         try! context.save()
 
         let repository = EventRepository(container: container)
@@ -404,7 +403,7 @@ extension AtomicLedgerWriteTests {
         let products = try! context.fetch(CDProductEntity.fetchRequest() as NSFetchRequest<CDProductEntity>)
             .filter { $0.eventId == newEventId }
         let changes = try! context.fetch(CDInventoryChangeEntity.fetchRequest() as NSFetchRequest<CDInventoryChangeEntity>)
-            .filter { $0.event?.id == newEventId }
+            .filter { $0.eventId == newEventId }
 
         let copiedOversold = try! XCTUnwrap(products.first { $0.name == "超賣品" })
         XCTAssertEqual(copiedOversold.stock, 0)

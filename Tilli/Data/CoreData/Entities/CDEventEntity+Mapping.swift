@@ -3,8 +3,9 @@
 //  Tilli
 //
 //  CDEventEntity ↔ EventModel（唯一一份對應）。
-//  `update(from:)` 不寫 id、createdAt、刪除狀態、擁有者、關聯，也不寫 `bundlesData`：
+//  `update(from:)` 不寫 id、createdAt、刪除狀態、擁有者，也不寫 `bundlesData`：
 //  套餐只經 `EventRepository.saveBundles`（避免設定頁的舊快照覆蓋）與建立時的 `make(from:in:)` 寫入。
+//  類別不在 `EventModel` 內，依 `eventId` 另外查（`NSManagedObjectContext.fetchCategories(forEventId:)`）。
 //
 
 import Foundation
@@ -21,7 +22,6 @@ extension CDEventEntity {
         }
     }
 
-    /// 類別依 `sortOrder` 排序，只取未刪除的類別與商品
     func toModel() -> EventModel {
         EventModel(
             id: id,
@@ -29,9 +29,6 @@ extension CDEventEntity {
             startDate: startDate,
             endDate: endDate,
             dateType: EventDateType(rawValue: dateType) ?? .single,
-            categories: SoftDeleteOps.activeCategories(of: self)
-                .sorted { $0.sortOrder < $1.sortOrder }
-                .map { $0.toModel() },
             createdAt: createdAt,
             currency: currency,
             discounts: activeDiscounts,

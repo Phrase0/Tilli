@@ -147,8 +147,8 @@ class TransactionRepository: ObservableObject {
             endOfDay as NSDate
         )
 
-        // 已刪除場次的交易不出現在跨場次查詢（孤兒交易 event == nil 照舊包含）
-        let eventNotDeleted = NSPredicate(format: "event == nil OR event.deletedAt == nil")
+        // 已刪除場次的交易不出現在跨場次查詢（找不到場次的孤兒交易照舊包含）
+        let eventNotDeleted = NSPredicate(format: "NOT (eventId IN %@)", deletedEventIds())
 
         let request: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
         request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
@@ -170,6 +170,13 @@ class TransactionRepository: ObservableObject {
         }
     }
     
+    /// 已軟刪除的場次 id
+    private func deletedEventIds() -> [UUID] {
+        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "deletedAt != nil")
+        return ((try? context.fetch(request)) ?? []).map(\.id)
+    }
+
     /// 取得指定日期的交易記錄，按EventId分組
     func fetchTransactionsGroupedByEvent(for date: Date) -> [String: [TransactionModel]] {
         let transactions = fetchTransactions(for: date)

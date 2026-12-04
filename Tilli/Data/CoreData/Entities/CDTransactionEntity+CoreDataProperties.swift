@@ -25,7 +25,6 @@ extension CDTransactionEntity {
     @NSManaged public var timestamp: Date
     @NSManaged public var occurredAt: Date?           // 補記帳時的實際發生時間
     @NSManaged public var appliedDiscountsData: Data?  // [AppliedDiscount] 的 JSON
-    @NSManaged public var event: CDEventEntity?
 
     @NSManaged public var deviceName: String     // 收銀裝置名稱快照
     @NSManaged public var paymentQRCodeId: UUID?     // 收款碼 id（現金為 nil）

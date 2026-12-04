@@ -46,7 +46,7 @@
 
 ```
 程式碼      94 個 Swift 檔（排除 _Deprecated）、17341 行
-CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model 檔重新計算）
+CoreData    8 個 entity、77 個屬性、0 個關聯（2026-12-04 拿掉所有關聯，entity 之間只用 id 欄位參照）
 內嵌模型    2 個（SummaryItemModel、DiscountModel，以 JSON 存在 Binary 欄位內）
 ```
 
@@ -82,7 +82,7 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | 現況 | 問題 | 依準則的正解 |
 |------|------|-------------|
 | `EventRepository:581` 改場次名時更新所有交易的 `eventTitle` | 流水帳被更新了，而且沒設 `syncStatus` → 本機與雲端不一致 | **刪掉這個更新**。`eventTitle` 是 S |
-| `EventRepository:321` 改類別名時更新所有商品的 `categoryName` | 文件存了別人的快照 → 更新風暴 | **刪掉這個欄位**。文件不存快照，顯示時查 relationship |
+| `EventRepository:321` 改類別名時更新所有商品的 `categoryName` | 文件存了別人的快照 → 更新風暴 | **刪掉這個欄位**。文件不存快照，顯示時用 `categoryId` 現查 |
 
 ### 3.2 M 類的細分
 
@@ -98,6 +98,12 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 ## 4. 完整欄位分類表
 
 > ⚠️ **CoreData 的每一個屬性都必須在這裡有一列。** 由 §6 的腳本驗證。
+>
+> **沒有 CoreData relationship**（2026-12-04 重構第 1 批拿掉）。entity 之間只用 id 欄位參照（分類 R、說明寫「參照」），
+> 這些欄位都設 fetch index；查場次底下的類別、商品一律經 `NSManagedObjectContext.fetchCategories(forEventId:)`、
+> `fetchProductEntities(forEventId:)`／`(forCategoryId:)`（`Data/CoreData/EventScopedFetch.swift`）。
+> 每個寫入路徑（Repository、`BackupImporter`、`duplicateEvent`、`SampleDataSeeder`）都要寫好參照欄位；
+> 匯入時參照指到檔案與這台都沒有的場次／類別，整份不寫。
 >
 > `狀態` 欄：`現有` = 已存在　`新增` = 計畫加入　`刪除` = 計畫移除
 
@@ -132,7 +138,7 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `name` | L | 現有 | ⚠️ 改名只改這一列。商品透過 `categoryId` 現查名稱，沒有副本要同步（`Product.categoryName` 已於第 1 批刪除） |
 | `isDisabled` | L | 現有 | 停用。**語意純化：只代表「停用」，不再兼任偽刪除** |
 | `sortOrder` | L | 現有 | |
-| `eventId` | R | 現有 | 所屬場次（冗餘但必要，場次軟刪除或匯入時用 id 對應） |
+| `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（必填、有 index）。所屬場次；場次軟刪除、復原、匯入都用它找類別 |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
 | `deletedWithEvent` | M | 現有 | 是否因場次刪除而一併刪除（還原場次時依此連帶還原） |
 
@@ -147,8 +153,8 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | `price` | L | 現有 | 有交易後仍可改（交易存快照單價） |
 | `isDisabled` | L | 現有 | 下架。**語意純化：不再兼任偽刪除** |
 | `sortOrder` | L | 現有 | |
-| `categoryId` | R | 現有 | 有交易後不可編輯（UI 限制） |
-| `eventId` | R | 現有 | 冗餘但必要 |
+| `categoryId` | R | 現有 | 參照 → `CDCategoryEntity.id`（有 index）。有交易後不可編輯（UI 限制） |
+| `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（有 index）。場次軟刪除、復原用它找商品 |
 | `stock` | **D** | 現有→降級 | ⚠️ **改為推導值**：`Σ InventoryChange.change`。**停止上傳** |
 | `imageData` | **X** | 現有 | 本機圖 |
 | `createdAt` | R | 現有 | |
@@ -162,7 +168,7 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
 | `id` | R | 現有 | |
-| `eventId` | R | 現有 | |
+| `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（有 index）。場次刪除後交易照樣保留 |
 | `eventTitle` | **S** | 現有 | ⚠️ **快照，永不更新** → 刪掉 `EventRepository.updateRelatedTransactions` |
 | `currency` | S | 現有 | |
 | `itemsData` | S | 現有 | `[SummaryItemModel]` 的 JSON，整包都是 S。見 §5 |
@@ -182,28 +188,26 @@ CoreData    8 個 entity、81 個屬性、10 個關聯（2026-11-12 依 model �
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
 | `id` | R | 現有 | |
-| `productId` | R | 現有 | |
+| `productId` | R | 現有 | 參照 → `CDProductEntity.id`（有 index） |
 | `change` | S | 現有 | +10 進貨 / −3 銷售 |
 | `reason` | S | 現有 | |
 | `customReason` | S | 現有 | |
 | `transactionId` | R | 現有 | 銷售出庫與作廢回流時有值 |
 | `timestamp` | S | 現有 | |
-| `eventId` | R | 現有 | |
+| `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（必填、有 index） |
 | `bundleName` | S | 現有 | 組合名稱快照 |
 | `deviceName` | S | 現有 | 記錄此筆的收銀裝置名稱快照 |
 | `voidId` | R | 現有 | 由哪一筆作廢產生（作廢回補）；其他為 nil |
 
-> ⚠️ 另需新增 `product` relationship + inverse。現況有 `event` 卻沒有 `product`，不對稱。
-
 ### CDTransactionVoidEntity
 
-> 資料類型：**流水帳** —— 作廢紀錄，只新增；無 relationship，存 `eventId`，場次刪除後比照交易保留。一筆交易本機只寫一筆作廢紀錄（已存在就拒絕）；若同步後同一 `transactionId` 有兩筆，以 `voidedAt` 最早者為準（`TransactionVoidIndex`）
+> 資料類型：**流水帳** —— 作廢紀錄，只新增；存 `eventId`，場次刪除後比照交易保留。一筆交易本機只寫一筆作廢紀錄（已存在就拒絕）；若同步後同一 `transactionId` 有兩筆，以 `voidedAt` 最早者為準（`TransactionVoidIndex`）
 
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
 | `id` | R | 現有 | |
-| `transactionId` | R | 現有 | 被作廢的交易 |
-| `eventId` | R | 現有 | |
+| `transactionId` | R | 現有 | 參照 → `CDTransactionEntity.id`（有 index）。被作廢的交易 |
+| `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（有 index） |
 | `voidedAt` | S | 現有 | |
 | `reason` | S | 現有 | `VoidReason` |
 | `note` | S | 現有 | 空字串存 nil |
@@ -495,3 +499,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-11-12 | 第 1 批 Task 8：`CDQRCodeEntity` 改為集合（多個收款碼、軟刪除）；預設與場次上次用的只存 UserDefaults，不在 §4 |
 | 2026-11-25 | 場次擁有者制（spec §9.2–§9.7）：Event、QRCode 加 `ownerDeviceId`／`ownerDeviceName`／`ownerSince`；全部 entity 的 `updatedAt`、Category 與 UserProfile 的 `createdAt`、InventoryChange 的 `bundleId` 刪除；§5 `BundleModel`、`DiscountModel` 的 `updatedAt`、`deletedAt` 刪除（刪除直接從 JSON 拿掉） |
 | 2026-11-26 | 管理權固定（spec §9.2、§9.6）：`ownerSince` 不再拿來比先後；拿掉換機檔，manifest 的 `transferCode` 移除、加 `accountCode`（整個 App 的備份綁 Apple ID）；裝置 ID 改存 UserDefaults，整個 App 還原時換成備份裡的。同日曾短暫加過 `ownerGeneration`、`ownerFromCode`，已拿掉 |
+| 2026-12-04 | 重構第 1 批 Task 1.3：拿掉所有 CoreData relationship（Event↔Category↔Product、Event↔Transaction、Event／Product↔InventoryChange）。§2 關聯數改 0；§4 各 id 欄位寫明參照哪個 entity、設 fetch index；Category、InventoryChange 的 `eventId` 改為必填；刪除「另需新增 product relationship」的註記 |

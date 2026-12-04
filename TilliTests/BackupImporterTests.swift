@@ -67,7 +67,7 @@ final class BackupImporterTests: XCTestCase {
         c.name = name
         c.isDisabled = false
         c.sortOrder = sortOrder
-        c.event = event
+        c.eventId = event.id
         c.eventId = event.id
         c.deletedAt = deletedAt
         c.deletedWithEvent = deletedWithEvent
@@ -80,12 +80,12 @@ final class BackupImporterTests: XCTestCase {
                              deletedAt: Date? = nil, deletedWithEvent: Bool = false) -> CDProductEntity {
         let p = CDProductEntity(context: ctx)
         p.id = UUID()
-        p.eventId = category.event.id
+        p.eventId = category.eventId!
         p.name = name
         p.price = NSDecimalNumber(decimal: price)
         p.stock = stock
         p.categoryId = category.id
-        p.category = category
+        p.categoryId = category.id
         p.isDisabled = false
         p.sortOrder = 0
         p.createdAt = t0
@@ -99,7 +99,7 @@ final class BackupImporterTests: XCTestCase {
                                  quantity: Int = 1, price: Decimal = 70) -> CDTransactionEntity {
         let tx = CDTransactionEntity.make(from: transactionModel(eventId: event.id, productId: product.id, categoryId: product.categoryId,
                                          quantity: quantity, price: price), in: ctx)
-        tx.event = event
+        tx.eventId = event.id
         return tx
     }
 
@@ -109,8 +109,8 @@ final class BackupImporterTests: XCTestCase {
         let c = CDInventoryChangeEntity.make(from: InventoryChangeModel(productId: product.id, change: delta, reason: reason,
                                             transactionId: transactionId, timestamp: t(5),
                                             eventId: product.eventId), in: ctx)
-        c.event = product.category.event
-        c.product = product
+        c.eventId = product.eventId
+        c.productId = product.id
         return c
     }
 
@@ -627,7 +627,7 @@ final class BackupImporterTests: XCTestCase {
 
         XCTAssertEqual(Set(try fetch(CDEventEntity.self).map(\.id)), [other.id, e.id])
         XCTAssertEqual(try product(p.id)?.stock, 4)
-        XCTAssertEqual(try product(p.id)?.category.event.id, e.id)
+        XCTAssertEqual(try product(p.id)?.eventId, e.id)
     }
 
     func testEventOverwriteWithSameFileTwiceIsStable() throws {
@@ -745,7 +745,7 @@ final class BackupImporterTests: XCTestCase {
         saveImage([1], for: keptBundle.id)
         try context.save()
 
-        // 商品指到不存在的類別：必填的 category relationship 為 nil，存檔驗證失敗
+        // 商品指到不存在的類別：匯入時參照檢查失敗，整份不寫
         let newBundle = BundleModel.fixedMock(name: "新套餐")
         bundleImageIds.append(newBundle.id)
         var broken = try export(context)

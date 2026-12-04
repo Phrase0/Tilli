@@ -63,7 +63,7 @@ final class POSQuantityControlTests: XCTestCase {
         category.name = "甜點"
         category.isDisabled = false
         category.sortOrder = 0
-        category.event = event
+        category.eventId = event.id
 
         func makeProduct(name: String, price: Int, stock: Int32, sortOrder: Int16) -> UUID {
             let product = CDProductEntity(context: context)
@@ -76,7 +76,7 @@ final class POSQuantityControlTests: XCTestCase {
             product.isDisabled = false
             product.sortOrder = sortOrder
             product.createdAt = Date(timeIntervalSince1970: TimeInterval(sortOrder))
-            product.category = category
+            product.categoryId = category.id
             return product.id
         }
 

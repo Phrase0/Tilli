@@ -74,7 +74,7 @@ final class ReportRevenueConsistencyTests: XCTestCase {
             entity.occurredAt = occurredAt
             entity.items = RevenueAllocator.allocate(items, discounts: applied, currency: "TWD")
             entity.appliedDiscounts = applied
-            entity.event = event
+            entity.eventId = event.id
         }
 
         addTransaction([a, b, c], discounts: [])
@@ -133,7 +133,7 @@ final class ReportRevenueConsistencyTests: XCTestCase {
         entity.timestamp = transaction.timestamp
         entity.items = transaction.items
         entity.appliedDiscounts = transaction.appliedDiscounts
-        entity.event = event
+        entity.eventId = event.id
     }
 
     private var reportInput: ReportInput {

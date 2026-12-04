@@ -51,7 +51,7 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
             transaction.paymentMethod = method.rawValue
             transaction.timestamp = date
             transaction.items = []
-            transaction.event = event
+            transaction.eventId = event.id
         }
         try context.save()
 

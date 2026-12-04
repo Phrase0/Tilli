@@ -84,7 +84,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 | 批 | 內容 | 需重裝 App | 狀態 |
 |----|------|:---:|------|
-| 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 進行中（1.1 完成） |
+| 1 | CoreData 統一、拿掉關聯、刪死碼 | ✅ | 進行中（1.1–1.3 完成） |
 | 2 | 套餐正式資料表、備份格式 | ✅ | 未開始 |
 | 3 | 拆 `EventRepository`（場次／流水帳寫入／複製場次） | | 未開始 |
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 未開始 |
@@ -424,6 +424,17 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 1.2 | 測試 `testTransactionWithCorruptItemsDecodesToEmptyAndLogs` | 測試名為 `testTransactionWithCorruptItemsDecodesToEmpty`，只驗證回傳空陣列，不驗證 log 內容 | `Logger` 輸出無法在單元測試中直接斷言 |
 | 1.1 | — | 商品圖片：若既有圖片位元組無法解碼成 `UIImage`，編輯後存檔會清掉圖片（原本保留） | Model 是唯一真相的必然結果；正常存入的圖片都可解碼 |
 | 1.1 | — | 既有類別存檔時也寫 `eventId`（原本為 nil 的會補上） | 經 `update(from:)`；讀出結果相同 |
+| 1.3 | 各 Repository 內提供 `fetchCategories(forEventId:includeDeleted:) -> [CDCategoryEntity]`、`fetchProductEntities(forEventId:includeDeleted:)` | entity 層的查詢放在 `NSManagedObjectContext` extension（`Data/CoreData/EventScopedFetch.swift`，另有 `fetchProductEntities(forCategoryId:)`）；`EventRepository.fetchCategories(forEventId:includeDeleted:)` 回傳 `[CategoryModel]`；沒有新增 `CategoryRepository` | `SoftDeleteOps`、`BackupExporter`、各 Repository 都要用同一份查詢，放在 context 上才只有一份實作 |
+| 1.3 | `SoftDeleteOps` 改成收 `eventId:context:` | `deleteEvent`／`restoreEvent` 原本就是這個簽名，改成依 id 查；`deleteCategory` 多 `in context:`；`activeProductIds(of:)` 改 `activeProductIds(forEventId:in:)`；`activeCategories(of:)`、`activeProducts(of:)` 刪除（改用上一列的查詢） | 關聯拿掉後只能用 id 查 |
+| 1.3 | 保留／補齊 id 屬性並設 index | `CDCategoryEntity.eventId`、`CDInventoryChangeEntity.eventId` 由 optional 改必填；fetch index 設在 Category.eventId、Product.eventId／categoryId、InventoryChange.eventId／productId、Transaction.eventId、TransactionVoid.eventId／transactionId | 取代原本必填關聯的保證（沒寫到 `eventId` 存檔就失敗）；Swift 屬性維持 `UUID?`（model 的 `eventId` 可為 nil，未存檔的 entity 讀到 nil 不會閃退）。⚠️ 舊資料庫無法輕量移轉，裝著舊版的 App／模擬器啟動會閃退，**必須刪 App 重裝** |
+| 1.3 | — | `update(from:)` 遇到 model 的 `eventId` 為 nil 時不寫（類別、庫存異動）；`addEvent`／`updateEvent` 新增類別時一律寫入場次 id | 設定頁新增的類別還沒有 `eventId`，由 Repository 補；model 的 nil 不能寫進必填欄位 |
+| 1.3 | `EventModel` 不再內嵌 `categories` | `addEvent(_:categories:)`、`updateEvent(_:categories:now:)`（`categories` 必填）；`AddEventView.onSave` 帶 `(EventModel, [CategoryModel])`；`AddEventViewModel(eventToEdit:categories:)` 由 `EventsViewModel.categories(for:)` 取得；`AddNewProductView`／`BundleFormView` 收 `dataSource.categories`；`EventDataSource.reload` 用 `EventRepository.fetchCategories` | 類別不在場次快照裡，每個需要類別的入口改成明確傳入。新增商品頁原本讀進工作區時的場次快照，現在讀 `dataSource.categories`（工作區內無法改類別，內容相同） |
+| 1.3 | `BackupImporter` 拿掉關聯 | `Writer` 寫類別、商品、庫存異動前檢查參照：類別的 `eventId`、庫存異動的 `eventId` 要有場次，商品的 `categoryId` 要有類別，否則 throw（整份不寫，結果是 `BackupError.writeFailed`） | 原本由必填關聯在存檔時驗證失敗；改成明確檢查，行為相同（`BackupImporterTests` 的孤兒商品測試照樣通過） |
+| 1.3 | — | `ProductRepository.addProduct` 寫入 `categoryId` = 找到的類別 id（原本關聯接到參數的類別、`categoryId` 來自 model） | 兩者原本應一致；只留一個欄位就以找到的類別為準 |
+| 1.3 | — | `TransactionRepository.fetchTransactions(for:)` 排除已刪除場次改成 `NOT (eventId IN 已刪除場次 id)` | 原本用 `event.deletedAt` 關聯路徑；找不到場次的交易照舊包含 |
+| 1.3 | 更新 `ARCHITECTURE.md` §5 關係圖 | §5 是內嵌模型表，沒有關係圖；關係圖是 `build_docs.py` 產生的資料結構分頁，改成依 `xxxId` 欄位畫參照線 | 沒有 relationship 後原本的圖沒有連線 |
+| 1.3 | 新增 `EventIdQueryTests`（`testFetchCategoriesForEventIgnoresOtherEvents`） | 另加 `testFetchProductEntitiesForEventIgnoresOtherEventsAndDeleted`；`testSoftDeleteEventMarksChildrenByEventId` 放在 `SoftDeleteTests` | 商品查詢也是新介面 |
+| 1.3 | 跑全部測試 | 在新建的模擬器（`Tilli-Test-1.3`）上跑；原本的 iPhone 17 模擬器裝著舊資料庫，測試宿主 App 啟動即閃退 | 見上方必填 `eventId` 那列；使用者的模擬器需刪 App 重裝 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">179 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">180 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -776,9 +776,7 @@ a { color: var(--accent); }
   ExportEventViewModel --&gt; BackupSnapshot
   ExportEventViewModel --&gt; Persistence
   ExportEventViewModel --&gt; SharedEventRegistry
-  InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
-  InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   InventoryViewModel --&gt; BundleAvailability
@@ -826,6 +824,7 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionBreakdown --&gt; BundleServings
+  TransactionRepository --&gt; CDEventEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -940,9 +939,7 @@ a { color: var(--accent); }
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
-  InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
-  InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   POSBundleSection --&gt; POSView
@@ -977,6 +974,7 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionBreakdown --&gt; BundleServings
+  TransactionRepository --&gt; CDEventEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -1085,9 +1083,7 @@ a { color: var(--accent); }
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
-  InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
-  InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   InventoryProductCard --&gt; InventoryViewModel
@@ -1138,6 +1134,7 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  TransactionRepository --&gt; CDEventEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -1237,9 +1234,7 @@ a { color: var(--accent); }
   EventRepository --&gt; SoftDelete
   EventRepository --&gt; StockRecalculator
   EventRepository --&gt; TransactionRepository
-  InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
-  InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   PriceMismatchFinder --&gt; BackupSnapshot
@@ -1299,6 +1294,7 @@ a { color: var(--accent); }
   TransactionHistoryView --&gt; TransactionHistoryViewModel
   TransactionHistoryViewModel --&gt; EventDataSource
   TransactionHistoryViewModel --&gt; TransactionBreakdown
+  TransactionRepository --&gt; CDEventEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -1456,9 +1452,7 @@ a { color: var(--accent); }
   ImportFlowViewModel --&gt; CDTransactionEntity_CoreDataClass
   ImportFlowViewModel --&gt; Persistence
   ImportFlowViewModel --&gt; PriceMismatchFinder
-  InventoryChangeRepository --&gt; CDEventEntity_CoreDataClass
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
-  InventoryChangeRepository --&gt; CDProductEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   MyView --&gt; BackupView
@@ -1496,6 +1490,7 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionBreakdown --&gt; BundleServings
+  TransactionRepository --&gt; CDEventEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
   TransactionRepository --&gt; Persistence
@@ -1510,6 +1505,7 @@ a { color: var(--accent); }
 │   ├── EventDataSource
 │   ├── CoreData/         資料庫本體
 │   │   ├── EventJSONRecords
+│   │   ├── EventScopedFetch
 │   │   ├── JSONFieldCodec
 │   │   ├── Persistence
 │   │   ├── SoftDelete
@@ -1577,7 +1573,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>資料庫本體</h3><code class="type">Data/CoreData/</code></header>
   <div class="desc"><p>CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場次裡 JSON 欄位的編解碼。</p></div>
-  <div class="files"><code>EventJSONRecords</code> <code>JSONFieldCodec</code> <code>Persistence</code> <code>SoftDelete</code> <code>StockRecalculator</code></div>
+  <div class="files"><code>EventJSONRecords</code> <code>EventScopedFetch</code> <code>JSONFieldCodec</code> <code>Persistence</code> <code>SoftDelete</code> <code>StockRecalculator</code></div>
 </article>
 <article class="card">
   <header><h3>資料庫表格定義</h3><code class="type">Data/CoreData/Entities/</code></header>
@@ -1756,18 +1752,22 @@ a { color: var(--accent); }
 </article></div></section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>
-    <p class="muted">連線標籤是 relationship 名稱與刪除規則（Cascade 會連帶刪除、Nullify 只清掉關聯）。欄位分類以 ARCHITECTURE.md §4 為準。</p>
+    <p class="muted">沒有 CoreData relationship：連線是 id 欄位參照，標籤是參照欄位名稱（依欄位名稱自動畫出）。欄位分類以 ARCHITECTURE.md §4 為準。</p>
     <div class="diagram wide"><pre class="mermaid">erDiagram
-  CDCategoryEntity ||--o{ CDProductEntity : &quot;products (Nullify)&quot;
-  CDCategoryEntity }o--|| CDEventEntity : &quot;event (Nullify)&quot;
-  CDInventoryChangeEntity }o--|| CDEventEntity : &quot;event (Nullify)&quot;
-  CDInventoryChangeEntity }o--o| CDProductEntity : &quot;product (Nullify)&quot;
-  CDEventEntity |o--o{ CDTransactionEntity : &quot;transactions (Nullify)&quot;
+  CDEventEntity ||--o{ CDCategoryEntity : &quot;eventId&quot;
+  CDProductEntity ||--o{ CDInventoryChangeEntity : &quot;productId&quot;
+  CDEventEntity ||--o{ CDInventoryChangeEntity : &quot;eventId&quot;
+  CDTransactionEntity |o--o{ CDInventoryChangeEntity : &quot;transactionId&quot;
+  CDCategoryEntity ||--o{ CDProductEntity : &quot;categoryId&quot;
+  CDEventEntity ||--o{ CDProductEntity : &quot;eventId&quot;
+  CDEventEntity ||--o{ CDTransactionEntity : &quot;eventId&quot;
+  CDEventEntity ||--o{ CDTransactionVoidEntity : &quot;eventId&quot;
+  CDTransactionEntity ||--o{ CDTransactionVoidEntity : &quot;transactionId&quot;
   CDCategoryEntity {
     UUID id
     Bool isDisabled
     String name
-    UUID eventId &quot;optional&quot;
+    UUID eventId
     Int16 sortOrder
     Date deletedAt &quot;optional&quot;
     Bool deletedWithEvent
@@ -1779,7 +1779,7 @@ a { color: var(--accent); }
     UUID id
     UUID productId
     String reason
-    UUID eventId &quot;optional&quot;
+    UUID eventId
     Date timestamp
     UUID transactionId &quot;optional&quot;
     String deviceName
@@ -1968,13 +1968,14 @@ a { color: var(--accent); }
     EventsView-&gt;&gt;EventWorkspaceView: 推入工作區
     EventWorkspaceView-&gt;&gt;EventDataSource: 建立一份（建立時就 reload）
     EventDataSource-&gt;&gt;EventRepository: fetchEvent（找不到 → isEventDeleted）
+    EventDataSource-&gt;&gt;EventRepository: fetchCategories(forEventId)（類別不在 EventModel 內，依 eventId 另外查）
     EventDataSource-&gt;&gt;ProductRepository: fetchProducts
     EventDataSource-&gt;&gt;TransactionRepository: fetchTransactions、fetchVoids
     EventDataSource-&gt;&gt;InventoryChangeRepository: fetchChanges
     EventDataSource-&gt;&gt;EventDataSource: 建 TransactionVoidIndex、TransactionIndex
     EventWorkspaceView-&gt;&gt;EventWorkspaceView: 同一份資料源交給 Inventory／POS／Reports 三個 ViewModel
     Note over EventWorkspaceView,EventDataSource: 場次被刪除時 isEventDeleted 變 true，工作區自動退回列表
-</pre></div></section><section class="seq" id="seq-05-delete-event"><h2>刪除場次（軟刪除）</h2><p>場次、底下尚未刪除的類別與商品只標 <code>deletedAt</code>（類別、商品另標 <code>deletedWithEvent</code>），不從資料庫移除。 交易、作廢紀錄、庫存異動、商品圖片與套餐照片檔都不動（照片檔與圖片保留 30 天，之後由啟動清理處理）； 有交易的場次也可以刪。所有畫面與報表查詢排除 <code>deletedAt != nil</code> 的資料。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-05-delete-event"><h2>刪除場次（軟刪除）</h2><p>場次、同 <code>eventId</code> 尚未刪除的類別與商品只標 <code>deletedAt</code>（類別、商品另標 <code>deletedWithEvent</code>），不從資料庫移除。 交易、作廢紀錄、庫存異動、商品圖片與套餐照片檔都不動（照片檔與圖片保留 30 天，之後由啟動清理處理）； 有交易的場次也可以刪。所有畫面與報表查詢排除 <code>deletedAt != nil</code> 的資料。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant EventsView
     participant EventsViewModel
@@ -1987,7 +1988,8 @@ a { color: var(--accent); }
     loop 每個選取的場次
         EventsViewModel-&gt;&gt;EventRepository: deleteEvent(id)
         EventRepository-&gt;&gt;SoftDeleteOps: deleteEvent(id, now)
-        SoftDeleteOps-&gt;&gt;DB: 場次、未刪除的類別與商品標 deletedAt
+        SoftDeleteOps-&gt;&gt;DB: fetchCategories／fetchProductEntities(forEventId)：依 eventId 找未刪除的類別與商品
+        SoftDeleteOps-&gt;&gt;DB: 場次、這些類別與商品標 deletedAt
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
         EventRepository-&gt;&gt;DB: 存檔
     end

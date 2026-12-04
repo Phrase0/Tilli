@@ -130,14 +130,19 @@ class EventsViewModel: ObservableObject {
         }
     }
 
-    func addEvent(_ newEvent: EventModel) {
-        eventRepository?.addEvent(newEvent)
+    func addEvent(_ newEvent: EventModel, categories: [CategoryModel]) {
+        eventRepository?.addEvent(newEvent, categories: categories)
         load()
     }
 
-    func updateEvent(_ updatedEvent: EventModel) {
-        eventRepository?.updateEvent(updatedEvent)
+    func updateEvent(_ updatedEvent: EventModel, categories: [CategoryModel]) {
+        eventRepository?.updateEvent(updatedEvent, categories: categories)
         load()
+    }
+
+    /// 場次目前未刪除的類別（依 sortOrder），給場次設定頁編輯用
+    func categories(for event: EventModel) -> [CategoryModel] {
+        eventRepository?.fetchCategories(forEventId: event.id) ?? []
     }
 
     func deleteEvent(_ event: EventModel) {

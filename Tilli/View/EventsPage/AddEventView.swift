@@ -10,7 +10,8 @@ import SwiftUI
 struct AddEventView: View {
 
     @StateObject private var viewModel: AddEventViewModel
-    var onSave: (EventModel) -> Void
+    /// 存檔：場次與編輯後的完整類別清單
+    var onSave: (EventModel, [CategoryModel]) -> Void
     /// 存檔後需要改價提醒時呼叫（表單隨即關閉，提醒由場次列表顯示）
     var onRepriceReminder: ((EventModel) -> Void)?
 
@@ -28,10 +29,11 @@ struct AddEventView: View {
 
     @FocusState private var focusedField: FocusField?
 
-    init(eventToEdit: EventModel? = nil, onSave: @escaping (EventModel) -> Void,
+    init(eventToEdit: EventModel? = nil, categories: [CategoryModel] = [],
+         onSave: @escaping (EventModel, [CategoryModel]) -> Void,
          onRepriceReminder: ((EventModel) -> Void)? = nil) {
         self.onRepriceReminder = onRepriceReminder
-        self._viewModel = StateObject(wrappedValue: AddEventViewModel(eventToEdit: eventToEdit))
+        self._viewModel = StateObject(wrappedValue: AddEventViewModel(eventToEdit: eventToEdit, categories: categories))
         self.onSave = onSave
     }
 
@@ -309,7 +311,7 @@ struct AddEventView: View {
                     switch viewModel.validateSave() {
                     case .success:
                         let event = viewModel.save()
-                        onSave(event)
+                        onSave(event, viewModel.categories)
                         if viewModel.showsRepriceReminder { onRepriceReminder?(event) }
                         dismiss()
                     case .failure(let error):

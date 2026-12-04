@@ -16,7 +16,6 @@ extension EventModel {
         startDate: Date = Date(),
         endDate: Date? = nil,
         dateType: EventDateType = .single,
-        categories: [CategoryModel] = [],
         createdAt: Date = Date(),
         currency: String = "TWD",
         discounts: [DiscountModel] = []
@@ -27,7 +26,6 @@ extension EventModel {
             startDate: startDate,
             endDate: endDate,
             dateType: dateType,
-            categories: categories,
             createdAt: createdAt,
             currency: currency,
             discounts: discounts
@@ -65,14 +63,12 @@ extension CategoryModel {
     static func mock(
         id: UUID = UUID(),
         name: String = "測試類別",
-        products: [ProductModel] = [],
         isDisabled: Bool = false,
         sortOrder: Int = 0
     ) -> CategoryModel {
         CategoryModel(
             id: id,
             name: name,
-            products: products,
             isDisabled: isDisabled,
             sortOrder: sortOrder
         )

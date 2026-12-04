@@ -26,12 +26,14 @@ struct AddNewProductView: View {
     var onRepriceReminder: (() -> Void)?
 
     init(event: EventModel,
+         categories: [CategoryModel],
          productToEdit: ProductModel? = nil,
          onSave: (() -> Void)? = nil,
          onRepriceReminder: (() -> Void)? = nil) {
 
         _viewModel = StateObject(wrappedValue: AddNewProductViewModel(
             event: event,
+            categories: categories,
             productToEdit: productToEdit
         ))
         self.onSave = onSave

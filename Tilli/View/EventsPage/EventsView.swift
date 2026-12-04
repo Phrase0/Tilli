@@ -137,8 +137,8 @@ struct EventsView: View {
         }
         .sheet(isPresented: $showAddEventSheet) {
             NavigationStack {
-                AddEventView(onSave: { newEvent in
-                    eventsVM.addEvent(newEvent)
+                AddEventView(onSave: { newEvent, categories in
+                    eventsVM.addEvent(newEvent, categories: categories)
                     showAddEventSheet = false
                 })
             }
@@ -152,8 +152,8 @@ struct EventsView: View {
             }
         }) { event in
             NavigationStack {
-                AddEventView(eventToEdit: event, onSave: { updateEvent in
-                    eventsVM.updateEvent(updateEvent)
+                AddEventView(eventToEdit: event, categories: eventsVM.categories(for: event), onSave: { updateEvent, categories in
+                    eventsVM.updateEvent(updateEvent, categories: categories)
                     editingEvent = nil
                 }, onRepriceReminder: { updated in
                     pendingRepriceEvent = updated

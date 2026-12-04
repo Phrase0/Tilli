@@ -23,7 +23,7 @@ enum SoftDelete {
 /// 守衛（有交易）不在這裡，留在 Repository。
 enum SoftDeleteOps {
 
-    /// 場次、底下尚未刪除的類別與商品都標上 `deletedAt = now`（類別與商品另標 `deletedWithEvent = true`）。
+    /// 場次、同 `eventId` 尚未刪除的類別與商品都標上 `deletedAt = now`（類別與商品另標 `deletedWithEvent = true`）。
     /// 先前已單獨刪除的類別、商品原樣不動。圖片、套餐照片、交易、異動、作廢紀錄都不動。
     /// 找不到場次回傳 false。
     @discardableResult
@@ -35,11 +35,11 @@ enum SoftDeleteOps {
         // 已刪除的場次不重標，否則會重新起算 30 天
         guard event.deletedAt == nil else { return true }
 
-        for category in activeCategories(of: event) {
-            for product in activeProducts(of: category) {
-                product.deletedAt = now
-                product.deletedWithEvent = true
-            }
+        for product in context.fetchProductEntities(forEventId: eventId) {
+            product.deletedAt = now
+            product.deletedWithEvent = true
+        }
+        for category in context.fetchCategories(forEventId: eventId) {
             category.deletedAt = now
             category.deletedWithEvent = true
         }
@@ -60,17 +60,16 @@ enum SoftDeleteOps {
         guard let event = (try? context.fetch(request))?.first, event.deletedAt != nil, event.purgedAt == nil else { return false }
 
         var restoredProductIds = Set<UUID>()
-        for category in event.categories as? Set<CDCategoryEntity> ?? [] {
-            if category.deletedAt != nil, category.deletedWithEvent {
-                category.deletedAt = nil
-                category.deletedWithEvent = false
-            }
-            for product in category.products as? Set<CDProductEntity> ?? []
-            where product.deletedAt != nil && product.deletedWithEvent {
-                product.deletedAt = nil
-                product.deletedWithEvent = false
-                restoredProductIds.insert(product.id)
-            }
+        for category in context.fetchCategories(forEventId: eventId, includeDeleted: true)
+        where category.deletedAt != nil && category.deletedWithEvent {
+            category.deletedAt = nil
+            category.deletedWithEvent = false
+        }
+        for product in context.fetchProductEntities(forEventId: eventId, includeDeleted: true)
+        where product.deletedAt != nil && product.deletedWithEvent {
+            product.deletedAt = nil
+            product.deletedWithEvent = false
+            restoredProductIds.insert(product.id)
         }
 
         event.deletedAt = nil
@@ -80,8 +79,8 @@ enum SoftDeleteOps {
 
     /// 類別與底下尚未刪除的商品標上 `deletedAt = now`（單獨刪除，`deletedWithEvent` 維持 false）。
     /// 商品圖片立刻清掉；庫存異動保留。
-    static func deleteCategory(_ entity: CDCategoryEntity, now: Date) {
-        for product in activeProducts(of: entity) {
+    static func deleteCategory(_ entity: CDCategoryEntity, now: Date, in context: NSManagedObjectContext) {
+        for product in context.fetchProductEntities(forCategoryId: entity.id) {
             deleteProduct(product, now: now)
         }
         entity.deletedAt = now
@@ -105,15 +104,7 @@ enum SoftDeleteOps {
     }
 
     /// 場次內未刪除的商品 id（含已下架），`BundleDeletionImpact` 判斷組合剩下的候選用
-    static func activeProductIds(of event: CDEventEntity) -> Set<UUID> {
-        Set(activeCategories(of: event).flatMap { activeProducts(of: $0) }.map(\.id))
-    }
-
-    static func activeCategories(of event: CDEventEntity) -> [CDCategoryEntity] {
-        (event.categories as? Set<CDCategoryEntity> ?? []).filter { $0.deletedAt == nil }
-    }
-
-    static func activeProducts(of category: CDCategoryEntity) -> [CDProductEntity] {
-        (category.products as? Set<CDProductEntity> ?? []).filter { $0.deletedAt == nil }
+    static func activeProductIds(forEventId eventId: UUID, in context: NSManagedObjectContext) -> Set<UUID> {
+        Set(context.fetchProductEntities(forEventId: eventId).map(\.id))
     }
 }

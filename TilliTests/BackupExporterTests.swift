@@ -66,7 +66,7 @@ final class BackupExporterTests: XCTestCase {
         category.name = "類別"
         category.isDisabled = true
         category.sortOrder = 2
-        category.event = event
+        category.eventId = event.id
         category.eventId = event.id
         category.deletedAt = now
         category.deletedWithEvent = true
@@ -82,7 +82,7 @@ final class BackupExporterTests: XCTestCase {
         product.sortOrder = 3
         product.createdAt = now
         product.imageData = Data(imageBytes)
-        product.category = category
+        product.categoryId = category.id
         product.deletedAt = now
         product.deletedWithEvent = true
 
@@ -97,7 +97,7 @@ final class BackupExporterTests: XCTestCase {
         transaction.occurredAt = now
         transaction.items = [.mock(productId: product.id, categoryId: category.id, quantity: 1)]
         transaction.appliedDiscountsData = try? JSONEncoder().encode([AppliedDiscount.mock()])
-        transaction.event = event
+        transaction.eventId = event.id
         transaction.deviceName = "iPhone A"
         transaction.paymentQRCodeId = UUID()
         transaction.paymentQRCodeName = "碼"
@@ -121,8 +121,8 @@ final class BackupExporterTests: XCTestCase {
         change.transactionId = transaction.id
         change.timestamp = now
         change.bundleName = "套餐"
-        change.event = event
-        change.product = product
+        change.eventId = event.id
+        change.productId = product.id
         change.eventId = event.id
         change.deviceName = "iPhone A"
         change.voidId = void.id

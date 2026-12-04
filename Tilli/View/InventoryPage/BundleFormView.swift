@@ -22,9 +22,9 @@ struct BundleFormView: View {
     var onRepriceReminder: (() -> Void)?
 
     init(kind: BundleKind, editing: BundleModel? = nil, event: EventModel, products: [ProductModel],
-         onSave: (() -> Void)? = nil, onRepriceReminder: (() -> Void)? = nil) {
+         categories: [CategoryModel], onSave: (() -> Void)? = nil, onRepriceReminder: (() -> Void)? = nil) {
         _viewModel = StateObject(wrappedValue: BundleFormViewModel(
-            kind: kind, editing: editing, event: event, products: products
+            kind: kind, editing: editing, event: event, products: products, categories: categories
         ))
         self.onSave = onSave
         self.onRepriceReminder = onRepriceReminder

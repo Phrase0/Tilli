@@ -43,7 +43,7 @@ struct SectionFixture {
             category.name = categoryName
             category.isDisabled = false
             category.sortOrder = Int16(order)
-            category.event = event
+            category.eventId = event.id
             categoryIds[categoryName] = category.id
             for (index, name) in products.enumerated() {
                 let product = CDProductEntity(context: context)
@@ -56,7 +56,7 @@ struct SectionFixture {
                 product.isDisabled = false
                 product.sortOrder = Int16(index)
                 product.createdAt = Date(timeIntervalSince1970: TimeInterval(index))
-                product.category = category
+                product.categoryId = category.id
                 productIds[name] = product.id
             }
         }

@@ -116,7 +116,7 @@ final class InventoryReorderViewModel: ObservableObject {
         return ReorderDraft(
             combos: bundles.filter { $0.kind == .chooseAny }.sortedForDisplay(),
             fixed: bundles.filter { $0.kind == .fixed }.sortedForDisplay(),
-            categories: dataSource.event.categories.active.compactMap { category in
+            categories: dataSource.categories.active.compactMap { category in
                 let products = dataSource.products
                     .filter { $0.categoryId == category.id }
                     .sorted { $0.sortOrder < $1.sortOrder }

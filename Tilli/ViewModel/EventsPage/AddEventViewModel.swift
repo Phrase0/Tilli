@@ -123,12 +123,13 @@ class AddEventViewModel: ObservableObject {
         return minEndDate...maxEndDate
     }
 
-    init(eventToEdit: EventModel? = nil) {
+    /// `categories`：編輯既有場次時，場次目前未刪除的類別（依 sortOrder）
+    init(eventToEdit: EventModel? = nil, categories: [CategoryModel] = []) {
         self.editingEvent = eventToEdit
         self.eventName = eventToEdit?.title ?? ""
         self.eventDate = eventToEdit?.startDate ?? Date()
         self.selectedCurrency = eventToEdit?.currency ?? "TWD"
-        self.categories = eventToEdit?.categories ?? []
+        self.categories = categories
         self.discounts = eventToEdit?.discounts ?? []
 
         // 初始化場次類型和結束日期
@@ -765,7 +766,6 @@ class AddEventViewModel: ObservableObject {
             startDate: Date(),
             endDate: Date(),
             dateType: .single,
-            categories: [],
             createdAt: Date()
         )
 
@@ -786,7 +786,6 @@ class AddEventViewModel: ObservableObject {
             startDate: eventDate,
             endDate: finalEndDate,
             dateType: dateType,
-            categories: categories,
             createdAt: baseEvent.createdAt,
             currency: selectedCurrency,
             // ⭐ 排序在這裡做，不在新增時做（見 tryAddDiscount）

@@ -68,7 +68,6 @@ final class EventDataSource: ObservableObject {
 
     init(event: EventModel) {
         self.event = event
-        self.categories = event.categories
         let flag = staleFlag
         saveObserver = NotificationCenter.default.addObserver(forName: .NSManagedObjectContextDidSave, object: nil, queue: nil) { _ in
             flag.mark()
@@ -116,7 +115,7 @@ final class EventDataSource: ObservableObject {
     /// 重新載入全部資料。匯入（`localDataDidChange`）後也會自動呼叫。
     ///
     /// ⭐ `event`、`categories`、`products` 一定一起更新：
-    /// 不可以只重載商品而讓類別留在舊的 `event` 快照上。
+    /// 不可以只重載商品而讓類別留在舊的快照上。
     func reload() {
         guard let productRepository, let transactionRepository, let inventoryChangeRepository else { return }
         staleFlag.clear()   // 先清再讀：讀的途中又有存檔，下次還會重新讀
@@ -129,7 +128,7 @@ final class EventDataSource: ObservableObject {
                 return
             }
         }
-        categories = event.categories
+        categories = eventRepository?.fetchCategories(forEventId: event.id) ?? categories
         products = productRepository.fetchProducts(forEventId: event.id)
         allTransactions = transactionRepository.fetchTransactions(forEventId: event.id)
         voidIndex = TransactionVoidIndex(voids: transactionRepository.fetchVoids(forEventId: event.id))

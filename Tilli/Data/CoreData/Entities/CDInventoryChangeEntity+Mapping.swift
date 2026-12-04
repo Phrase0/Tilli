@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  CDInventoryChangeEntity ↔ InventoryChangeModel（唯一一份對應）。庫存異動是流水帳，建立後不再更新。
-//  `update(from:)` 不寫 id、關聯。
+//  `update(from:)` 不寫 id；`model.eventId` 為 nil 時不寫（`eventId` 必填，沒寫到的存檔時驗證失敗）。
 //
 
 import Foundation
@@ -20,7 +20,7 @@ extension CDInventoryChangeEntity {
             customReason: customReason,
             transactionId: transactionId,
             timestamp: timestamp,
-            eventId: eventId ?? event?.id,
+            eventId: eventId,
             bundleName: bundleName,
             deviceName: deviceName,
             voidId: voidId
@@ -34,7 +34,7 @@ extension CDInventoryChangeEntity {
         customReason = model.customReason
         transactionId = model.transactionId
         timestamp = model.timestamp
-        eventId = model.eventId
+        if let eventId = model.eventId { self.eventId = eventId }
         bundleName = model.bundleName
         deviceName = model.deviceName
         voidId = model.voidId

@@ -13,7 +13,6 @@ struct EventModel: Identifiable, Codable, Hashable {
     var startDate: Date                 // 場次開始日期（必填）
     var endDate: Date?                  // 場次結束日期（可選，nil 表示無限期）
     var dateType: EventDateType       // 場次類型：單日/多日/無限期
-    var categories: [CategoryModel]     // 類別選單，用於過濾商品或報表
     var createdAt: Date                 // 場次建立時間
     var currency: String = "TWD"        // 場次使用的幣別，預設為台幣
     var discounts: [DiscountModel] = [] // 場次可用的折扣選項

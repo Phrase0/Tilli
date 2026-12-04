@@ -31,17 +31,21 @@ final class BundleFormViewModel: ObservableObject {
 
     private let event: EventModel
     private let products: [ProductModel]
+    /// 場次未刪除的類別（排序、判斷類別停用用）
+    private let categories: [CategoryModel]
     private let productsById: [UUID: ProductModel]
     /// 新增時預先決定 id 與建立時間，讓照片與資料寫到同一個 id
     private let bundleId: UUID
     private let createdAt: Date
     private var imageChanged = false
 
-    init(kind: BundleKind, editing: BundleModel?, event: EventModel, products: [ProductModel]) {
+    init(kind: BundleKind, editing: BundleModel?, event: EventModel, products: [ProductModel],
+         categories: [CategoryModel] = []) {
         self.kind = kind
         self.editing = editing
         self.event = event
         self.products = products
+        self.categories = categories
         self.productsById = Dictionary(products.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         self.bundleId = editing?.id ?? UUID()
         self.createdAt = editing?.createdAt ?? Date()
@@ -70,7 +74,7 @@ final class BundleFormViewModel: ObservableObject {
 
     /// 勾選清單：依類別順序、類別內依商品順序（含已下架者）
     var selectableProducts: [ProductModel] {
-        let categoryOrder = Dictionary(event.categories.map { ($0.id, $0.sortOrder) }, uniquingKeysWith: { first, _ in first })
+        let categoryOrder = Dictionary(categories.map { ($0.id, $0.sortOrder) }, uniquingKeysWith: { first, _ in first })
         return products.sorted { lhs, rhs in
             let l = categoryOrder[lhs.categoryId] ?? Int.max
             let r = categoryOrder[rhs.categoryId] ?? Int.max
@@ -82,7 +86,7 @@ final class BundleFormViewModel: ObservableObject {
 
     /// 已下架或類別停用：可勾選，但灰色並標示
     func isUnavailable(_ product: ProductModel) -> Bool {
-        product.saleAvailability(in: event.categories) != .available
+        product.saleAvailability(in: categories) != .available
     }
 
     func isSelected(_ productId: UUID) -> Bool {

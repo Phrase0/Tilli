@@ -78,10 +78,10 @@ final class ReportWorkbooksTests: XCTestCase {
             TransactionVoidModel(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, transactionId: t5.id, eventId: eventId,
                                  voidedAt: at(1, 16, 30), reason: .inputError, note: nil, restocked: true, deviceName: "主機 iPhone")
         ]
-        var event = EventModel.mock(id: eventId, title: "週末市集", startDate: at(0, 0), endDate: at(2, 0), dateType: .multi,
-                                    categories: [CategoryModel.mock(id: dessertId, name: "甜點", sortOrder: 0), CategoryModel.mock(id: drinkId, name: "飲品", sortOrder: 1)])
+        var event = EventModel.mock(id: eventId, title: "週末市集", startDate: at(0, 0), endDate: at(2, 0), dateType: .multi)
+        let categories = [CategoryModel.mock(id: dessertId, name: "甜點", sortOrder: 0), CategoryModel.mock(id: drinkId, name: "飲品", sortOrder: 1)]
         event.bundles = [setBundle, comboBundle, unsoldBundle]
-        input = ReportInput(event: event, products: [daifuku, bean, roll, coffee, tea, sticker], categories: event.categories,
+        input = ReportInput(event: event, products: [daifuku, bean, roll, coffee, tea, sticker], categories: categories,
                             transactions: [t1, t2, t3, t4, t5, t6, t7], voidIndex: TransactionVoidIndex(voids: voids),
                             qrCodes: [QRCodeModel(id: lineId, name: "LINE Pay", sortOrder: 0), QRCodeModel(id: jkoId, name: "街口支付", sortOrder: 1, deletedAt: at(2, 22))],
                             range: ReportTimeRange(event: event, type: .all))

@@ -23,17 +23,14 @@ class InventoryChangeRepository: ObservableObject {
     /// 異動一律跟著結帳、作廢或商品存檔一起寫入，由呼叫端的 Repository 和其他變更在同一次 save 完成。
     static func insertChange(
         _ change: InventoryChangeModel,
-        event: CDEventEntity,
-        product: CDProductEntity?,
+        eventId: UUID,
         deviceName: String = DeviceName.current(),
         at date: Date,
         in context: NSManagedObjectContext
     ) {
         let entity = CDInventoryChangeEntity.make(from: change, in: context)
         entity.deviceName = deviceName
-        entity.event = event
-        entity.eventId = event.id
-        entity.product = product
+        entity.eventId = eventId
     }
 
     // MARK: - Read
@@ -56,7 +53,7 @@ class InventoryChangeRepository: ObservableObject {
     /// 取得指定場次的所有異動紀錄
     func fetchChanges(forEventId eventId: UUID) -> [InventoryChangeModel] {
         let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "event.id == %@", eventId as CVarArg)
+        request.predicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
         request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
 
         do {
@@ -72,7 +69,7 @@ class InventoryChangeRepository: ObservableObject {
     func fetchChanges(forEventId eventId: UUID, in dateInterval: DateInterval) -> [InventoryChangeModel] {
         let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
         request.predicate = NSPredicate(
-            format: "event.id == %@ AND timestamp >= %@ AND timestamp < %@",
+            format: "eventId == %@ AND timestamp >= %@ AND timestamp < %@",
             eventId as CVarArg,
             dateInterval.start as CVarArg,
             dateInterval.end as CVarArg

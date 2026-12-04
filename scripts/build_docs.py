@@ -326,6 +326,18 @@ def er_mermaid():
             right = cardinality(r, left=False)
             label = f'{r.get("name")} ({r.get("deletionRule")})'
             lines.append(f'  {name} {left}--{right} {dest} : "{label}"')
+    # 沒有 relationship 時以 id 欄位參照：`xxxId` 對到 `CDXxxEntity` 就畫一條線（optional 的畫成 0..1）
+    names = {e.get("name") for e in entities}
+    for e in entities:
+        for a in e.findall("attribute"):
+            attr = a.get("name")
+            if not attr.endswith("Id") or attr == "id":
+                continue
+            dest = f"CD{attr[0].upper()}{attr[1:-2]}Entity"
+            if dest not in names:
+                continue
+            left = "|o" if a.get("optional") == "YES" else "||"
+            lines.append(f'  {dest} {left}--o{{ {e.get("name")} : "{attr}"')
     for e in entities:
         lines.append(f"  {e.get('name')} {{")
         for a in e.findall("attribute"):
@@ -713,7 +725,7 @@ a {{ color: var(--accent); }}
   <section class="tab" id="tab-folders">{folders}</section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>
-    <p class="muted">連線標籤是 relationship 名稱與刪除規則（Cascade 會連帶刪除、Nullify 只清掉關聯）。欄位分類以 ARCHITECTURE.md §4 為準。</p>
+    <p class="muted">沒有 CoreData relationship：連線是 id 欄位參照，標籤是參照欄位名稱（依欄位名稱自動畫出）。欄位分類以 ARCHITECTURE.md §4 為準。</p>
     {er}
   </section>
   <section class="tab" id="tab-seq">

@@ -72,7 +72,7 @@ final class EventDataSourceTransactionRangeTests: XCTestCase {
             transaction.timestamp = timestamp
             transaction.occurredAt = occurredAt
             transaction.items = []
-            transaction.event = event
+            transaction.eventId = event.id
             return transaction.id
         }
 

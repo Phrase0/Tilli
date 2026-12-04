@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  CDTransactionEntity ↔ TransactionModel（唯一一份對應）。交易是流水帳，建立後不再更新。
-//  `update(from:)` 不寫 id、關聯。
+//  `update(from:)` 不寫 id。
 //
 
 import Foundation

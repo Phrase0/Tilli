@@ -83,7 +83,7 @@ final class HelperRoundTripTests: XCTestCase {
         category.name = "甜點"
         category.isDisabled = false
         category.sortOrder = 0
-        category.event = event
+        category.eventId = event.id
         category.eventId = event.id
 
         let product = CDProductEntity(context: ctx)
@@ -93,7 +93,7 @@ final class HelperRoundTripTests: XCTestCase {
         product.price = NSDecimalNumber(decimal: 70)
         product.stock = 0
         product.categoryId = category.id
-        product.category = category
+        product.categoryId = category.id
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = t0
@@ -114,8 +114,8 @@ final class HelperRoundTripTests: XCTestCase {
                                             transactionId: transactionId, timestamp: date,
                                             eventId: product.eventId), in: ctx)
         c.voidId = voidId
-        c.event = product.category.event
-        c.product = product
+        c.eventId = product.eventId
+        c.productId = product.id
         return c
     }
 
@@ -130,7 +130,7 @@ final class HelperRoundTripTests: XCTestCase {
                                           totalAmount: MoneyHelper.multiply(price, Decimal(quantity)),
                                           timestamp: date)
         let tx = CDTransactionEntity.make(from: model, in: ctx)
-        tx.event = product.category.event
+        tx.eventId = product.eventId
         addChange(ctx, product: product, delta: -quantity, reason: .salesOut, transactionId: model.id, at: date)
         return tx
     }

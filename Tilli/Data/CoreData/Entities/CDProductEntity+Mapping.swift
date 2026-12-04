@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  CDProductEntity ↔ ProductModel（唯一一份對應）。
-//  `update(from:)` 不寫 id、createdAt、刪除狀態、關聯；`imageData` 照 model 寫（nil 就清掉）。
+//  `update(from:)` 不寫 id、createdAt、刪除狀態；`imageData` 照 model 寫（nil 就清掉）。
 //
 
 import Foundation

@@ -61,7 +61,7 @@ enum BackupExporter {
         }
 
         snapshot.categories = try fetchScoped(CDCategoryEntity.fetchRequest(), scope: scope, eventIds: eventIds,
-                                              format: "eventId IN %@ OR event.id IN %@", context: context)
+                                              format: "eventId IN %@", context: context)
             .sorted { ($0.sortOrder, $0.id.uuidString) < ($1.sortOrder, $1.id.uuidString) }
             .map(categoryRecord)
         snapshot.products = try fetchScoped(CDProductEntity.fetchRequest(), scope: scope, eventIds: eventIds,
@@ -77,7 +77,7 @@ enum BackupExporter {
             .sorted { $0.voidedAt < $1.voidedAt }
             .map { $0.toModel() }
         snapshot.inventoryChanges = try fetchScoped(CDInventoryChangeEntity.fetchRequest(), scope: scope, eventIds: eventIds,
-                                                    format: "eventId IN %@ OR event.id IN %@", context: context)
+                                                    format: "eventId IN %@", context: context)
             .sorted { $0.timestamp < $1.timestamp }
             .map { $0.toModel() }
 
@@ -137,7 +137,7 @@ enum BackupExporter {
 
     private static func categoryRecord(_ c: CDCategoryEntity) -> CategoryRecord {
         CategoryRecord(id: c.id, name: c.name,
-                       eventId: c.eventId ?? c.event.id, isDisabled: c.isDisabled,
+                       eventId: c.eventId, isDisabled: c.isDisabled,
                        sortOrder: Int(c.sortOrder),
                        deletedAt: c.deletedAt, deletedWithEvent: c.deletedWithEvent)
     }

@@ -63,7 +63,7 @@ final class OwnershipTests: XCTestCase {
         c.name = "甜點"
         c.isDisabled = false
         c.sortOrder = 0
-        c.event = event
+        c.eventId = event.id
         c.eventId = event.id
         let p = CDProductEntity(context: context)
         p.id = UUID()
@@ -71,7 +71,7 @@ final class OwnershipTests: XCTestCase {
         p.name = "抹茶大福"
         p.price = NSDecimalNumber(decimal: price)
         p.categoryId = c.id
-        p.category = c
+        p.categoryId = c.id
         p.isDisabled = false
         p.sortOrder = 0
         p.stock = 0
@@ -83,7 +83,7 @@ final class OwnershipTests: XCTestCase {
 
     func testNewEventAndQRCodeOwnedByThisDevice() throws {
         let repository = EventRepository(container: container)
-        let event = EventModel(title: "新場次", startDate: t0, endDate: nil, dateType: .single, categories: [],
+        let event = EventModel(title: "新場次", startDate: t0, endDate: nil, dateType: .single,
                                createdAt: t0)
         repository.addEvent(event)
         let stored = try XCTUnwrap(try context.fetch(CDEventEntity.fetchRequest()).first)
@@ -126,7 +126,7 @@ final class OwnershipTests: XCTestCase {
         XCTAssertFalse(events.saveBundles([renamed], forEventId: event.id))
         var model = event.toModel()
         model.title = "亂改"
-        events.updateEvent(model)
+        events.updateEvent(model, categories: events.fetchCategories(forEventId: event.id))
         XCTAssertEqual(event.title, "南港")
     }
 
@@ -309,7 +309,7 @@ final class OwnershipTests: XCTestCase {
                                              timestamp: t0.addingTimeInterval(seconds))
             let tx = CDTransactionEntity.make(from: TransactionModel.mock(eventId: event.id, eventTitle: "南港", items: [item],
                                                   totalAmount: 70, timestamp: t0.addingTimeInterval(seconds)), in: context)
-            tx.event = event
+            tx.eventId = event.id
         }
         sale(at: 10)
         sale(at: 30)

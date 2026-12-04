@@ -40,7 +40,7 @@ final class ProductEditLockTests: XCTestCase {
         daifuku.isDisabled = false
         daifuku.sortOrder = 0
         daifuku.createdAt = Date()
-        daifuku.category = dessert
+        daifuku.categoryId = dessert.id
     }
 
     override func tearDown() {
@@ -58,7 +58,7 @@ final class ProductEditLockTests: XCTestCase {
         category.name = name
         category.isDisabled = false
         category.sortOrder = sortOrder
-        category.event = event
+        category.eventId = event.id
         return category
     }
 
@@ -72,13 +72,15 @@ final class ProductEditLockTests: XCTestCase {
         transaction.paymentMethod = PaymentMethod.cash.rawValue
         transaction.timestamp = Date()
         transaction.items = [.mock(productId: daifuku.id, categoryId: dessert.id, quantity: 1)]
-        transaction.event = event
+        transaction.eventId = event.id
     }
 
     /// 開啟編輯表單，把名稱、價格、類別都改掉
     private func editEverything() throws -> AddNewProductViewModel {
         try context.save()
-        let viewModel = AddNewProductViewModel(event: event.toModel(), productToEdit: daifuku.toModel())
+        let viewModel = AddNewProductViewModel(event: event.toModel(),
+                                               categories: [dessert.toModel(), drink.toModel()],
+                                               productToEdit: daifuku.toModel())
         viewModel.updateDataManagers(transactionDataManager: TransactionRepository(container: container))
         viewModel.name = "改名大福"
         viewModel.price = "70"

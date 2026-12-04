@@ -66,7 +66,7 @@ final class InventoryOversoldTests: XCTestCase {
     private func oversoldEditor() -> AddNewProductViewModel {
         let category = CategoryModel.mock()
         let product = ProductModel.mock(stock: -1, categoryId: category.id)
-        return AddNewProductViewModel(event: .mock(categories: [category]), productToEdit: product)
+        return AddNewProductViewModel(event: .mock(), categories: [category], productToEdit: product)
     }
 
     func testEditingOversoldProductCannotSaveMoreNegativeStock() {

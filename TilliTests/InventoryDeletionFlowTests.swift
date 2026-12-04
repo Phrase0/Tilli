@@ -34,7 +34,7 @@ final class InventoryDeletionFlowTests: XCTestCase {
         category.name = "甜點"
         category.isDisabled = false
         category.sortOrder = 0
-        category.event = event
+        category.eventId = event.id
         for (index, name) in ["大福", "抹茶", "紅豆"].enumerated() {
             let product = CDProductEntity(context: context)
             product.id = UUID()
@@ -46,7 +46,7 @@ final class InventoryDeletionFlowTests: XCTestCase {
             product.isDisabled = false
             product.sortOrder = Int16(index)
             product.createdAt = Date()
-            product.category = category
+            product.categoryId = category.id
             products[name] = product
         }
         let ids = ["大福", "抹茶", "紅豆"].map { products[$0]!.id }
@@ -92,7 +92,7 @@ final class InventoryDeletionFlowTests: XCTestCase {
         transaction.paymentMethod = PaymentMethod.cash.rawValue
         transaction.timestamp = Date()
         transaction.items = [.mock(productId: product.id, categoryId: category.id, quantity: 1)]
-        transaction.event = event
+        transaction.eventId = event.id
         try context.save()
     }
 

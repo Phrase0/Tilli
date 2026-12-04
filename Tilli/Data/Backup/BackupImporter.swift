@@ -109,18 +109,16 @@ enum BackupImporter {
         try commit(context) {
             let single = NSPredicate(format: "id == %@", eventId as CVarArg)
             let byEventId = NSPredicate(format: "eventId == %@", eventId as CVarArg)
-            let byEventIdOrRelation = NSPredicate(format: "eventId == %@ OR event.id == %@",
-                                                  eventId as CVarArg, eventId as CVarArg)
             let events = try fetch(CDEventEntity.self, single, context)
             oldBundleIds = events.flatMap { $0.activeBundles.map(\.id) }
             // 管理權固定：這台已有這個場次時，擁有者維持這台記的
             let keptOwner = events.first?.ownership
             let doomed: [NSManagedObject] = events
-                + (try fetch(CDCategoryEntity.self, byEventIdOrRelation, context))
+                + (try fetch(CDCategoryEntity.self, byEventId, context))
                 + (try fetch(CDProductEntity.self, byEventId, context))
                 + (try fetch(CDTransactionEntity.self, byEventId, context))
                 + (try fetch(CDTransactionVoidEntity.self, byEventId, context))
-                + (try fetch(CDInventoryChangeEntity.self, byEventIdOrRelation, context))
+                + (try fetch(CDInventoryChangeEntity.self, byEventId, context))
             for object in doomed { context.delete(object) }
 
             let writer = try Writer(context: context, loadExisting: true, fileDeviceId: s.manifest.deviceId)
@@ -322,11 +320,11 @@ private final class Writer {
     /// `settingsOnlyIfMissing`：場次、類別、商品只補這台沒有的，已有的不動（合併時採用這台的設定）
     func write(_ s: BackupSnapshot, settingsOnlyIfMissing: Bool = false) throws {
         for record in s.events where !(settingsOnlyIfMissing && events[record.id] != nil) { try upsert(record) }
-        for record in s.categories where !(settingsOnlyIfMissing && categories[record.id] != nil) { upsert(record) }
-        for record in s.products where !(settingsOnlyIfMissing && products[record.id] != nil) { upsert(record) }
+        for record in s.categories where !(settingsOnlyIfMissing && categories[record.id] != nil) { try upsert(record) }
+        for record in s.products where !(settingsOnlyIfMissing && products[record.id] != nil) { try upsert(record) }
         for model in s.transactions { insert(model) }
         for model in s.voids { insert(model) }
-        for model in s.inventoryChanges { insert(model) }
+        for model in s.inventoryChanges { try insert(model) }
         if !settingsOnlyIfMissing {
             for model in s.qrCodes { upsert(model) }
         }
@@ -334,7 +332,7 @@ private final class Writer {
 
     func sortOrders(eventId: UUID) -> SortOrders {
         var order = SortOrders()
-        for c in categories.values where (c.eventId ?? c.event.id) == eventId { order.categories[c.id] = c.sortOrder }
+        for c in categories.values where c.eventId == eventId { order.categories[c.id] = c.sortOrder }
         for p in products.values where p.eventId == eventId { order.products[p.id] = p.sortOrder }
         for b in events[eventId]?.activeBundles ?? [] { order.bundles[b.id] = b.sortOrder }
         return order
@@ -354,7 +352,7 @@ private final class Writer {
 
     private func upsert(_ r: EventRecord) throws {
         let model = EventModel(id: r.id, title: r.title, startDate: r.startDate, endDate: r.endDate,
-                               dateType: EventDateType(rawValue: r.dateType) ?? .single, categories: [],
+                               dateType: EventDateType(rawValue: r.dateType) ?? .single,
                                createdAt: r.createdAt ?? r.startDate, currency: r.currency,
                                discounts: r.discounts, bundles: r.bundles)
         let e = events[r.id] ?? CDEventEntity(context: context)
@@ -369,18 +367,25 @@ private final class Writer {
         events[r.id] = e
     }
 
-    private func upsert(_ r: CategoryRecord) {
+    /// 類別指到不存在的場次、商品指到不存在的類別、庫存異動指到不存在的場次：整份不寫
+    struct MissingReference: Error {
+        let entity: String
+        let id: UUID
+    }
+
+    private func upsert(_ r: CategoryRecord) throws {
+        guard let eventId = r.eventId, events[eventId] != nil else { throw MissingReference(entity: "category", id: r.id) }
         let c = categories[r.id] ?? CDCategoryEntity(context: context)
         c.update(from: CategoryModel(id: r.id, name: r.name, isDisabled: r.isDisabled,
                                      sortOrder: r.sortOrder, eventId: r.eventId))
         c.id = r.id
         c.deletedAt = r.deletedAt
         c.deletedWithEvent = r.deletedWithEvent
-        c.setValue(r.eventId.flatMap { events[$0] }, forKey: "event")
         categories[r.id] = c
     }
 
-    private func upsert(_ r: ProductRecord) {
+    private func upsert(_ r: ProductRecord) throws {
+        guard categories[r.categoryId] != nil else { throw MissingReference(entity: "product", id: r.id) }
         let p = products[r.id] ?? CDProductEntity(context: context)
         p.update(from: ProductModel(id: r.id, eventId: r.eventId, name: r.name, price: r.price, stock: r.stock,
                                     categoryId: r.categoryId, imageData: r.imageData, isDisabled: r.isDisabled,
@@ -389,7 +394,6 @@ private final class Writer {
         p.createdAt = r.createdAt ?? Date(timeIntervalSince1970: 0)
         p.deletedAt = r.deletedAt
         p.deletedWithEvent = r.deletedWithEvent
-        p.setValue(categories[r.categoryId], forKey: "category")
         products[r.id] = p
     }
 
@@ -440,8 +444,7 @@ private final class Writer {
 
     private func insert(_ model: TransactionModel) {
         guard transactionIds.insert(model.id).inserted else { return }
-        let t = CDTransactionEntity.make(from: model, in: context)
-        t.event = events[model.eventId]
+        _ = CDTransactionEntity.make(from: model, in: context)
     }
 
     private func insert(_ model: TransactionVoidModel) {
@@ -449,11 +452,12 @@ private final class Writer {
         _ = CDTransactionVoidEntity.make(from: model, in: context)
     }
 
-    private func insert(_ model: InventoryChangeModel) {
+    private func insert(_ model: InventoryChangeModel) throws {
         guard changeIds.insert(model.id).inserted else { return }
-        let c = CDInventoryChangeEntity.make(from: model, in: context)
-        c.event = model.eventId.flatMap { events[$0] }
-        c.product = products[model.productId]
+        guard let eventId = model.eventId, events[eventId] != nil else {
+            throw MissingReference(entity: "inventoryChange", id: model.id)
+        }
+        _ = CDInventoryChangeEntity.make(from: model, in: context)
     }
 
     // MARK: 合併結果

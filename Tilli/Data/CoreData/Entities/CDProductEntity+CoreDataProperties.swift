@@ -22,8 +22,6 @@ extension CDProductEntity {
     @NSManaged public var price: NSDecimalNumber
     @NSManaged public var stock: Int32
     @NSManaged public var imageData: Data?
-    @NSManaged public var category: CDCategoryEntity
-    @NSManaged public var inventoryChanges: NSSet?
     @NSManaged public var isDisabled: Bool
     @NSManaged public var sortOrder: Int16
 

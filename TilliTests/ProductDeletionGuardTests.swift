@@ -50,7 +50,7 @@ final class ProductDeletionGuardTests: XCTestCase {
         category.name = "測試類別"
         category.isDisabled = false
         category.sortOrder = 0
-        category.event = event
+        category.eventId = event.id
         return category
     }
 
@@ -65,7 +65,7 @@ final class ProductDeletionGuardTests: XCTestCase {
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = Date()
-        product.category = category
+        product.categoryId = category.id
         return product
     }
 
@@ -85,7 +85,7 @@ final class ProductDeletionGuardTests: XCTestCase {
         transaction.items = [
             .mock(productId: product.id, categoryId: category.id, quantity: 1)
         ]
-        transaction.event = event
+        transaction.eventId = event.id
     }
 
     // MARK: - ⭐ 守衛只拒絕，不偷偷做別的事
@@ -174,8 +174,8 @@ final class ProductDeletionGuardTests: XCTestCase {
         change.change = 10
         change.reason = InventoryChangeReason.purchase.rawValue
         change.timestamp = Date()
-        change.event = event
-        change.product = product
+        change.eventId = event.id
+        change.productId = product.id
         try context.save()
 
         _ = repository.deleteProduct(product.id)

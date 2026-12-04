@@ -21,6 +21,7 @@ sequenceDiagram
     EventsView->>EventWorkspaceView: 推入工作區
     EventWorkspaceView->>EventDataSource: 建立一份（建立時就 reload）
     EventDataSource->>EventRepository: fetchEvent（找不到 → isEventDeleted）
+    EventDataSource->>EventRepository: fetchCategories(forEventId)（類別不在 EventModel 內，依 eventId 另外查）
     EventDataSource->>ProductRepository: fetchProducts
     EventDataSource->>TransactionRepository: fetchTransactions、fetchVoids
     EventDataSource->>InventoryChangeRepository: fetchChanges

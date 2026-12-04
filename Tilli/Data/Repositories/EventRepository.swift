@@ -44,14 +44,11 @@ class EventRepository: ObservableObject {
 
     // MARK: - Event CRUD Operations
     
-    /// 取得所有 Event，包含完整的 Category、Product、Transaction
+    /// 取得所有未刪除的 Event（類別另外用 `fetchCategories(forEventId:)` 取）
     func fetchEvents() {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = SoftDelete.notDeleted
         request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: false)]
-        
-        // 預先載入相關資料，避免多次查詢
-        request.relationshipKeyPathsForPrefetching = ["categories", "categories.products", "transactions"]
 
         do {
             let result = try context.fetch(request)
@@ -66,7 +63,6 @@ class EventRepository: ObservableObject {
     func fetchEvent(by id: UUID) -> EventModel? {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", id as CVarArg))
-        request.relationshipKeyPathsForPrefetching = ["categories", "categories.products", "transactions"]
 
         do {
             if let entity = try context.fetch(request).first {
@@ -78,8 +74,13 @@ class EventRepository: ObservableObject {
         return nil
     }
 
-    /// 新增 Event（僅處理 Event 層級）
-    func addEvent(_ model: EventModel) {
+    /// 場次的類別，依 `sortOrder` 排序；預設排除已刪除的
+    func fetchCategories(forEventId eventId: UUID, includeDeleted: Bool = false) -> [CategoryModel] {
+        context.fetchCategories(forEventId: eventId, includeDeleted: includeDeleted).map { $0.toModel() }
+    }
+
+    /// 新增 Event 與它的類別（類別的 `eventId` 一律設成這個場次）
+    func addEvent(_ model: EventModel, categories: [CategoryModel] = []) {
         // 驗證場次資料
         let validationResult = validateEvent(model)
         guard validationResult.isValid else {
@@ -90,15 +91,9 @@ class EventRepository: ObservableObject {
         let entity = CDEventEntity.make(from: model, in: context)
         entity.ownership = .thisDevice(since: Date(), deviceName: DeviceName.current())
 
-        // 創建 Categories 和 Products
-        for categoryModel in model.categories {
+        for categoryModel in categories {
             let categoryEntity = CDCategoryEntity.make(from: categoryModel, in: context)
-            categoryEntity.event = entity
-
-            for productModel in categoryModel.products {
-                let productEntity = CDProductEntity.make(from: productModel, in: context)
-                productEntity.category = categoryEntity
-            }
+            categoryEntity.eventId = entity.id
         }
 
         if saveContext() {
@@ -143,8 +138,8 @@ class EventRepository: ObservableObject {
         return true
     }
 
-    /// 更新 Event（包含 Category 的變更處理）
-    func updateEvent(_ model: EventModel, now: Date = Date()) {
+    /// 更新 Event 與它的類別：`categories` 是編輯後的完整類別清單（不在清單內的類別會被刪除）
+    func updateEvent(_ model: EventModel, categories: [CategoryModel], now: Date = Date()) {
         // 驗證場次資料
         let validationResult = validateEvent(model)
         guard validationResult.isValid else {
@@ -154,7 +149,6 @@ class EventRepository: ObservableObject {
 
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", model.id as CVarArg))
-        request.relationshipKeyPathsForPrefetching = ["categories", "categories.products"]
 
         do {
             guard let entity = try context.fetch(request).first else {
@@ -171,7 +165,7 @@ class EventRepository: ObservableObject {
             entity.update(from: model)
 
             // 處理 Categories 的變更（移除類別會連帶處理套餐／組合）
-            let deletedBundleIds = updateCategoriesForEvent(entity: entity, newCategories: model.categories, now: now)
+            let deletedBundleIds = updateCategoriesForEvent(entity: entity, newCategories: categories, now: now)
 
             if saveContext() {
                 deletedBundleIds.forEach { BundleImageStore.delete(for: $0) }
@@ -184,10 +178,10 @@ class EventRepository: ObservableObject {
     
     /// 更新 Event 的 Categories（不存檔）。回傳連帶刪除的套餐／組合 id，存檔成功後才刪照片檔。
     private func updateCategoriesForEvent(entity: CDEventEntity, newCategories: [CategoryModel], now: Date) -> [UUID] {
-        let existingCategories = Set(SoftDeleteOps.activeCategories(of: entity))
+        let existingCategories = Set(context.fetchCategories(forEventId: entity.id))
         let existingCategoryIds = Set(existingCategories.map { $0.id })
-        // 已刪除的類別 id 也算「存在」：過期的 EventModel 帶著它時不可再建一個同 id 的類別
-        let allCategoryIds = Set((entity.categories as? Set<CDCategoryEntity> ?? []).map { $0.id })
+        // 已刪除的類別 id 也算「存在」：過期的類別清單帶著它時不可再建一個同 id 的類別
+        let allCategoryIds = Set(context.fetchCategories(forEventId: entity.id, includeDeleted: true).map { $0.id })
         let newCategoryIds = Set(newCategories.map { $0.id })
 
         // 找出需要刪除的 categories
@@ -210,7 +204,7 @@ class EventRepository: ObservableObject {
         // （規則見 `BundleDeletionImpact`，設定頁的確認視窗已先列出同一份影響）。
         let index = transactionIndex(forEventId: entity.id)
         let removable = categoriesToDelete.filter { categoryEntity in
-            let productIds = SoftDeleteOps.activeProducts(of: categoryEntity).map(\.id)
+            let productIds = context.fetchProductEntities(forCategoryId: categoryEntity.id).map(\.id)
             guard let index, !index.hasTransaction(anyOf: productIds) else {
                 print("🔴 類別「\(categoryEntity.name)」底下有賣過的商品（或索引建立失敗），不予刪除")
                 return false
@@ -219,16 +213,16 @@ class EventRepository: ObservableObject {
         }
         var deletedBundleIds: [UUID] = []
         if !removable.isEmpty {
-            let productIds = Set(removable.flatMap { SoftDeleteOps.activeProducts(of: $0) }.map(\.id))
+            let productIds = Set(removable.flatMap { context.fetchProductEntities(forCategoryId: $0.id) }.map(\.id))
             let impact = BundleDeletionImpact.impact(
                 ofDeleting: productIds,
                 bundles: entity.activeBundles,
-                activeProductIds: SoftDeleteOps.activeProductIds(of: entity)
+                activeProductIds: SoftDeleteOps.activeProductIds(forEventId: entity.id, in: context)
             )
             if let ids = SoftDeleteOps.applyBundleImpact(impact, to: entity, now: now) {
                 deletedBundleIds = ids
                 for categoryEntity in removable {
-                    SoftDeleteOps.deleteCategory(categoryEntity, now: now)
+                    SoftDeleteOps.deleteCategory(categoryEntity, now: now, in: context)
                 }
             } else {
                 print("🔴 套餐資料編碼失敗，類別不予刪除")
@@ -238,15 +232,7 @@ class EventRepository: ObservableObject {
         // 新增新的 categories
         for categoryModel in categoriesToAdd {
             let categoryEntity = CDCategoryEntity.make(from: categoryModel, in: context)
-            categoryEntity.event = entity
-            entity.addToCategories(categoryEntity)
-
-            // 新增該 category 下的 products
-            for productModel in categoryModel.products {
-                let productEntity = CDProductEntity.make(from: productModel, in: context)
-                productEntity.category = categoryEntity
-                categoryEntity.addToProducts(productEntity)
-            }
+            categoryEntity.eventId = entity.id
         }
 
         // 更新現有的 categories
@@ -368,10 +354,9 @@ class EventRepository: ObservableObject {
 
         let transaction = CDTransactionEntity.make(from: record.transaction, in: context)
         transaction.deviceName = deviceName
-        eventEntity.addToTransactions(transaction)
 
         insertLedgerChanges(record.inventoryChanges, stockUpdates: stockUpdates,
-                            event: eventEntity, deviceName: deviceName, at: now)
+                            eventId: eventEntity.id, deviceName: deviceName, at: now)
 
         guard saveContext() else { return false }
         TransactionRepository.shared.notifyTransactionsChanged()
@@ -401,7 +386,7 @@ class EventRepository: ObservableObject {
                 return false
             }
             insertLedgerChanges(record.inventoryChanges, stockUpdates: stockUpdates,
-                                event: eventEntity, deviceName: deviceName, at: now)
+                                eventId: eventEntity.id, deviceName: deviceName, at: now)
         }
 
         let void = CDTransactionVoidEntity.make(from: record.void, in: context)
@@ -416,7 +401,7 @@ class EventRepository: ObservableObject {
     private func insertLedgerChanges(
         _ changes: [InventoryChangeModel],
         stockUpdates: [UUID: Int],
-        event: CDEventEntity,
+        eventId: UUID,
         deviceName: String,
         at date: Date
     ) {
@@ -425,8 +410,7 @@ class EventRepository: ObservableObject {
 
         for change in changes {
             InventoryChangeRepository.insertChange(
-                change, event: event, product: products[change.productId],
-                deviceName: deviceName, at: date, in: context
+                change, eventId: eventId, deviceName: deviceName, at: date, in: context
             )
         }
         for (productId, newStock) in stockUpdates {
@@ -466,7 +450,6 @@ class EventRepository: ObservableObject {
     ) -> EventModel? {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", originalEventId as CVarArg))
-        request.relationshipKeyPathsForPrefetching = ["categories", "categories.products"]
 
         do {
             guard let originalEntity = try context.fetch(request).first else {
@@ -480,7 +463,6 @@ class EventRepository: ObservableObject {
                 startDate: newStartDate,
                 endDate: newEndDate,
                 dateType: newDateType,
-                categories: [],
                 createdAt: Date(),
                 currency: originalEntity.currency,
                 discounts: originalEntity.activeDiscounts
@@ -490,17 +472,14 @@ class EventRepository: ObservableObject {
             // 複製所有 Categories 和 Products（按 sortOrder 排序以保持順序）
             var productIdMap: [UUID: UUID] = [:]   // 舊商品 id → 新商品 id（套餐成員重對應用）
 
-            let originalCategories = SoftDeleteOps.activeCategories(of: originalEntity)
-            let sortedCategories = originalCategories.sorted { $0.sortOrder < $1.sortOrder }
-            for originalCategory in sortedCategories {
+            for originalCategory in context.fetchCategories(forEventId: originalEntity.id) {
                 var categoryModel = originalCategory.toModel()
                 categoryModel.id = UUID()
                 categoryModel.eventId = newEventEntity.id
                 let newCategoryEntity = CDCategoryEntity.make(from: categoryModel, in: context)
-                newCategoryEntity.event = newEventEntity
 
                 // 複製該 Category 下的所有 Products
-                for originalProduct in SoftDeleteOps.activeProducts(of: originalCategory) {
+                for originalProduct in context.fetchProductEntities(forCategoryId: originalCategory.id) {
                     var productModel = originalProduct.toModel()
                     productModel.id = UUID()
                     productModel.eventId = newEventEntity.id
@@ -510,7 +489,6 @@ class EventRepository: ObservableObject {
                     productModel.stock = max(productModel.stock, 0)
                     let newProductEntity = CDProductEntity.make(from: productModel, in: context)
                     productIdMap[originalProduct.id] = newProductEntity.id
-                    newProductEntity.category = newCategoryEntity
 
                     // 若有庫存，建立「進貨入庫」記錄
                     if originalProduct.stock > 0 {
@@ -524,7 +502,7 @@ class EventRepository: ObservableObject {
                                 timestamp: now,
                                 eventId: newEventEntity.id
                             ),
-                            event: newEventEntity, product: newProductEntity, at: now, in: context
+                            eventId: newEventEntity.id, at: now, in: context
                         )
                     }
                 }

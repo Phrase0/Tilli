@@ -53,7 +53,7 @@ final class TransactionHistoryFilterTests: XCTestCase {
         entity.paymentQRCodeName = qr?.1
         entity.timestamp = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date())!
         entity.items = []
-        entity.event = event
+        entity.eventId = event.id
         if voided {
             let void = CDTransactionVoidEntity(context: context)
             void.id = UUID()

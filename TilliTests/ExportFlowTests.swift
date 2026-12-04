@@ -33,18 +33,18 @@ final class ExportFlowTests: XCTestCase {
         event.currency = "TWD"
         event.dateType = EventDateType.multi.rawValue
         let category = CDCategoryEntity(context: context)
-        category.id = UUID(); category.name = "甜點"; category.isDisabled = false; category.sortOrder = 0; category.event = event
+        category.id = UUID(); category.name = "甜點"; category.isDisabled = false; category.sortOrder = 0; category.eventId = event.id
         let product = CDProductEntity(context: context)
         product.id = UUID(); product.eventId = eventId; product.name = "大福"; product.price = NSDecimalNumber(value: 60)
         product.stock = 10; product.categoryId = category.id; product.isDisabled = false; product.sortOrder = 0
-        product.createdAt = Date(); product.category = category
+        product.createdAt = Date(); product.categoryId = category.id
         for offset in [-2, -1] {
             let transaction = CDTransactionEntity(context: context)
             transaction.id = UUID(); transaction.eventId = eventId; transaction.eventTitle = "週末市集"; transaction.currency = "TWD"
             transaction.totalAmount = NSDecimalNumber(value: 60); transaction.paymentMethod = PaymentMethod.cash.rawValue
             transaction.timestamp = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: calendar.date(byAdding: .day, value: offset, to: today)!)!
             transaction.items = [.mock(productId: product.id, name: "大福", price: 60, categoryId: category.id, category: "甜點")]
-            transaction.event = event
+            transaction.eventId = event.id
         }
         try context.save()
 

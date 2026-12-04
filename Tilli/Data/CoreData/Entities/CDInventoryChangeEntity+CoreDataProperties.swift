@@ -22,10 +22,8 @@ extension CDInventoryChangeEntity {
     @NSManaged public var transactionId: UUID?
     @NSManaged public var timestamp: Date
     @NSManaged public var bundleName: String?    // 組合名稱快照
-    @NSManaged public var event: CDEventEntity?
-    @NSManaged public var product: CDProductEntity?
 
-    @NSManaged public var eventId: UUID?         // 所屬場次
+    @NSManaged public var eventId: UUID?         // 所屬場次（參照；model 檔為必填，只有存檔前可能是 nil）
     @NSManaged public var deviceName: String     // 記錄此筆的收銀裝置名稱
     @NSManaged public var voidId: UUID?          // 由哪一筆作廢產生（回補）
 }

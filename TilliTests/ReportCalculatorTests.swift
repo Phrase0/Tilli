@@ -92,19 +92,17 @@ final class ReportCalculatorTests: XCTestCase {
             TransactionVoidModel(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, transactionId: t5.id, eventId: eventId,
                                  voidedAt: at(1, 16, 30), reason: .inputError, note: nil, restocked: true, deviceName: "主機 iPhone")
         ]
-        let event = EventModel.mock(
-            id: eventId, startDate: at(0, 0), endDate: at(2, 0), dateType: .multi,
-            categories: [CategoryModel.mock(id: dessertId, name: "甜點", sortOrder: 0),
-                         CategoryModel.mock(id: drinkId, name: "飲品", sortOrder: 1),
-                         CategoryModel.mock(id: craftId, name: "文創", sortOrder: 2)]
-        )
+        let event = EventModel.mock(id: eventId, startDate: at(0, 0), endDate: at(2, 0), dateType: .multi)
+        let categories = [CategoryModel.mock(id: dessertId, name: "甜點", sortOrder: 0),
+                          CategoryModel.mock(id: drinkId, name: "飲品", sortOrder: 1),
+                          CategoryModel.mock(id: craftId, name: "文創", sortOrder: 2)]
         var eventWithBundles = event
         eventWithBundles.bundles = [setBundle, comboBundle, unsoldBundle]
 
         input = ReportInput(
             event: eventWithBundles,
             products: [daifuku, bean, roll, coffee, tea, sticker, gift],   // 帆布袋已刪除，不在清單裡
-            categories: eventWithBundles.categories,
+            categories: categories,
             transactions: [t1, t2, t3, t4, t5, t6, t7],
             voidIndex: TransactionVoidIndex(voids: voids),
             qrCodes: [QRCodeModel(id: lineId, name: "LINE Pay", sortOrder: 0),

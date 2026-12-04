@@ -51,7 +51,7 @@ final class ProductPerformanceViewModelTests: XCTestCase {
             category.name = name
             category.isDisabled = false
             category.sortOrder = order
-            category.event = event
+            category.eventId = event.id
             if deleted { category.deletedAt = Date() }
             return category
         }
@@ -66,7 +66,7 @@ final class ProductPerformanceViewModelTests: XCTestCase {
             product.isDisabled = disabled
             product.sortOrder = order
             product.createdAt = Date()
-            product.category = category
+            product.categoryId = category.id
             if deleted { product.deletedAt = Date() }
             return product
         }
@@ -89,7 +89,7 @@ final class ProductPerformanceViewModelTests: XCTestCase {
             transaction.paymentMethod = PaymentMethod.cash.rawValue
             transaction.timestamp = Date()
             transaction.items = items
-            transaction.event = event
+            transaction.eventId = event.id
         }
         makeTransaction([.mock(productId: cookie.id, name: "餅乾", price: 10, categoryId: dessert.id, category: "甜點", quantity: 5)], total: 50)
         makeTransaction([.mock(productId: coffee.id, name: "咖啡", price: 100, categoryId: drink.id, category: "飲品", quantity: 1)], total: 100)

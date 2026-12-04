@@ -170,7 +170,8 @@ struct POSView: View {
 | `EventRepository.recordCheckout`／`recordVoid`、`ProductRepository.addProduct(initialChange:)`／`updateProduct(stockChange:)`（內部共用 `InventoryChangeRepository.insertChange`） | `Data/Repositories/` | 結帳、作廢、商品存檔把庫存、異動紀錄、交易／作廢紀錄分成多次存檔（2026-11-05） | 另外呼叫一次 `save` 寫異動或庫存；新增「只寫異動」「只改庫存」的公開 API。庫存異動一律跟著造成它的那筆寫入**同一次存檔**，失敗時全部撤回並回報 |
 | `DeviceName`（`current`／`set`／`showsDeviceNames`） | `Utilities/Identity/DeviceName.swift` | （新）收銀裝置名稱：預設裝置型號，Repository 寫入交易、作廢、庫存異動時用 `deviceName: String = DeviceName.current()` 記下快照（2026-11-12） | 自己讀 `UserDefaults` 的 `deviceName`；自己判斷「要不要顯示裝置名稱」（同場次兩個以上不同名稱才顯示） |
 | `SoftDelete`／`SoftDeleteOps` | `Data/CoreData/SoftDelete.swift` | （新）軟刪除的唯一實作（2026-11-12 第 1 批）：`SoftDelete.and(_:)` 是「未刪除」predicate；`SoftDeleteOps.deleteEvent`／`restoreEvent` 等只改 context、不存檔，由 Repository 存檔 | 查詢自己漏掉 `deletedAt == nil`；`context.delete` 場次、類別、商品；刪交易、作廢紀錄、庫存異動 |
-| `CDxxxEntity+Mapping`（`toModel()`／`update(from:)`／`make(from:in:)`） | `Data/CoreData/Entities/` | （2026-12-04 重構第 1 批）Entity 與 Model 的唯一欄位對應：`update(from:)` 寫所有可編輯欄位（不寫 id、`createdAt`、`deletedAt`／`deletedWithEvent`／`purgedAt`、擁有者、關聯）；新增一律 `make(from:in:)`（另寫 id、`createdAt`）；刪除狀態、擁有者只由專用操作寫 | Model 上的 `init(entity:)`；Repository／匯入逐欄手寫 `entity.x = model.x`；Domain Model 引用 CoreData 型別 |
+| `CDxxxEntity+Mapping`（`toModel()`／`update(from:)`／`make(from:in:)`） | `Data/CoreData/Entities/` | （2026-12-04 重構第 1 批）Entity 與 Model 的唯一欄位對應：`update(from:)` 寫所有可編輯欄位（不寫 id、`createdAt`、`deletedAt`／`deletedWithEvent`／`purgedAt`、擁有者）；新增一律 `make(from:in:)`（另寫 id、`createdAt`）；刪除狀態、擁有者只由專用操作寫 | Model 上的 `init(entity:)`；Repository／匯入逐欄手寫 `entity.x = model.x`；Domain Model 引用 CoreData 型別 |
+| `NSManagedObjectContext.fetchCategories(forEventId:includeDeleted:)`／`fetchProductEntities(forEventId:includeDeleted:)`／`fetchProductEntities(forCategoryId:includeDeleted:)`；Model 層用 `EventRepository.fetchCategories(forEventId:includeDeleted:)` | `Data/CoreData/EventScopedFetch.swift`、`Data/Repositories/EventRepository.swift` | （2026-12-04 重構第 1 批）CoreData **沒有 relationship**，場次底下的類別、商品一律依 `eventId`／`categoryId` 查；類別依 `sortOrder` 排序，預設排除已刪除。`EventModel` 不帶類別，需要類別的頁面從 `EventDataSource.categories`（工作區）或 `EventRepository.fetchCategories`（場次設定頁）取 | 在 model 檔加 relationship；述詞或預取用 `event.id`、`category.id` 這類關聯路徑；另寫一份「場次的類別」查詢；把類別塞回 `EventModel` |
 | `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | 場次內套餐、折扣 JSON 的讀取（`activeBundles`／`activeDiscounts`）；刪除時直接從 JSON 拿掉（2026-11-25） | 自己 decode `bundlesData`、`discountsData` |
 | `JSONFieldCodec`（`decode`／`encode`） | `Data/CoreData/JSONFieldCodec.swift` | （2026-12-04 重構第 1 批）CoreData JSON 欄位的唯一編解碼：解碼失敗用 `Logger` 記欄位名並回傳 nil（呼叫端用空值）；編碼失敗回傳 nil，寫入端 `if let data = … { entity.x = data }`，不覆蓋原值 | 對 CoreData 的 `xxxData` 欄位直接 `try? JSONEncoder().encode`／`try? JSONDecoder().decode` |
 | `RecentlyDeleted` | `Service/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則：`isListed`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
@@ -210,7 +211,7 @@ struct POSView: View {
 | 類型 | 例子 | 規則 |
 |------|------|------|
 | **歷史快照** | `Transaction.eventTitle`、`SummaryItem.name` / `.price` / `.category` | **永不回頭更新**。它記錄「交易當下」的事實，場次改名不該改變舊交易 |
-| **冗餘欄位** | 原 `Product.categoryName`（已刪除） | **不該存在**。顯示時從 relationship 現查；留著就得維護，改一次類別名會讓該類別所有商品重新標記 pending |
+| **冗餘欄位** | 原 `Product.categoryName`（已刪除） | **不該存在**。顯示時用 `categoryId` 現查；留著就得維護，改一次類別名會讓該類別所有商品重新標記 pending |
 
 「這個類別曾經賣過東西嗎」一律用 `SummaryItem.categoryId` **快照**判斷
 （`TransactionIndex.hasTransaction(categoryId:)`），不要用「該類別目前的商品清單」推算 ——

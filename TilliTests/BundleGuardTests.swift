@@ -47,7 +47,7 @@ final class BundleGuardTests: XCTestCase {
         category.name = "測試類別"
         category.isDisabled = false
         category.sortOrder = 0
-        category.event = event
+        category.eventId = event.id
         return category
     }
 
@@ -63,7 +63,7 @@ final class BundleGuardTests: XCTestCase {
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = Date()
-        product.category = category
+        product.categoryId = category.id
         return product
     }
 

@@ -35,7 +35,7 @@ final class TransactionHistoryVoidTests: XCTestCase {
         category.name = "甜點"
         category.isDisabled = false
         category.sortOrder = 0
-        category.event = event
+        category.eventId = event.id
 
         let product = CDProductEntity(context: context)
         product.id = UUID()
@@ -48,7 +48,7 @@ final class TransactionHistoryVoidTests: XCTestCase {
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = Date()
-        product.category = category
+        product.categoryId = category.id
         try context.save()
     }
 
@@ -84,7 +84,7 @@ final class TransactionHistoryVoidTests: XCTestCase {
         entity.timestamp = Date()
         entity.items = RevenueAllocator.allocate(items, discounts: [], currency: "TWD")
         entity.appliedDiscounts = []
-        entity.event = event
+        entity.eventId = event.id
 
         if voided {
             let void = CDTransactionVoidEntity(context: context)

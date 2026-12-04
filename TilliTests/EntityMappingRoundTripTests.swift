@@ -28,7 +28,7 @@ final class EntityMappingRoundTripTests: XCTestCase {
     func testEventRoundTripKeepsAllEditableFields() {
         let original = EventModel(
             id: UUID(), title: "花博市集", startDate: t0, endDate: t1, dateType: .multi,
-            categories: [], createdAt: t2, currency: "USD",
+            createdAt: t2, currency: "USD",
             discounts: [DiscountModel(type: .percentage, value: 10), DiscountModel(type: .amount, value: 30)],
             bundles: [BundleModel(name: "雙拼", price: 150, mode: .chooseAny(count: 2),
                                   productIds: [UUID(), UUID()], isDisabled: true, createdAt: t1,
@@ -39,7 +39,7 @@ final class EntityMappingRoundTripTests: XCTestCase {
     }
 
     func testCategoryRoundTripKeepsAllEditableFields() {
-        let original = CategoryModel(id: UUID(), name: "飲料", products: [], isDisabled: true,
+        let original = CategoryModel(id: UUID(), name: "飲料", isDisabled: true,
                                      sortOrder: 4, eventId: UUID())
         let entity = CDCategoryEntity.make(from: original, in: context)
         XCTAssertEqual(entity.toModel(), original)
@@ -100,7 +100,7 @@ final class EntityMappingRoundTripTests: XCTestCase {
     // MARK: - update(from:) 只寫可編輯欄位
 
     func testEventUpdateLeavesIdCreatedAtDeletionAndOwnerAlone() {
-        let event = EventModel(title: "原本", startDate: t0, dateType: .single, categories: [], createdAt: t0)
+        let event = EventModel(title: "原本", startDate: t0, dateType: .single, createdAt: t0)
         let entity = CDEventEntity.make(from: event, in: context)
         let owner = Ownership(deviceId: UUID(), deviceName: "老闆", since: t0)
         entity.ownership = owner

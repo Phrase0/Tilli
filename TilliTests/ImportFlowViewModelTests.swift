@@ -74,7 +74,7 @@ final class ImportFlowViewModelTests: XCTestCase {
         c.name = "甜點"
         c.isDisabled = false
         c.sortOrder = 0
-        c.event = event
+        c.eventId = event.id
         c.eventId = event.id
 
         let p = CDProductEntity(context: ctx)
@@ -84,7 +84,7 @@ final class ImportFlowViewModelTests: XCTestCase {
         p.price = NSDecimalNumber(decimal: price)
         p.stock = 0
         p.categoryId = c.id
-        p.category = c
+        p.categoryId = c.id
         p.isDisabled = false
         p.sortOrder = 0
         p.createdAt = t0
@@ -103,7 +103,7 @@ final class ImportFlowViewModelTests: XCTestCase {
     private func makeTransaction(_ ctx: NSManagedObjectContext, event: CDEventEntity,
                                  product: CDProductEntity) -> CDTransactionEntity {
         let tx = CDTransactionEntity.make(from: transactionModel(eventId: event.id, product: product), in: ctx)
-        tx.event = event
+        tx.eventId = event.id
         return tx
     }
 

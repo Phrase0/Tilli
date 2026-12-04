@@ -35,12 +35,12 @@ class ProductRepository: ObservableObject {
             print("找不到對應 category，無法加入 product")
             return false
         }
-        guard isEditable(eventId: categoryEntity.eventId ?? categoryEntity.event.id) else { return false }
+        guard let eventId = categoryEntity.eventId, isEditable(eventId: eventId) else { return false }
         let now = Date()
 
         let productEntity = CDProductEntity.make(from: productModel, in: context)
         productEntity.sortOrder = Int16(nextProductSortOrder(forCategoryId: categoryId))
-        productEntity.category = categoryEntity
+        productEntity.categoryId = categoryEntity.id
 
         if let initialChange {
             guard let eventEntity = fetchEventEntity(by: productModel.eventId) else {
@@ -49,7 +49,7 @@ class ProductRepository: ObservableObject {
                 return false
             }
             InventoryChangeRepository.insertChange(
-                initialChange, event: eventEntity, product: productEntity,
+                initialChange, eventId: eventEntity.id,
                 deviceName: deviceName, at: now, in: context
             )
         }
@@ -150,7 +150,7 @@ class ProductRepository: ObservableObject {
                         return .failed(String.localized("productSaveFailed"))
                     }
                     InventoryChangeRepository.insertChange(
-                        stockChange, event: eventEntity, product: entity,
+                        stockChange, eventId: eventEntity.id,
                         deviceName: deviceName, at: now, in: context
                     )
                 }
@@ -231,7 +231,7 @@ class ProductRepository: ObservableObject {
                 let impact = BundleDeletionImpact.impact(
                     ofDeleting: [productId],
                     bundles: eventEntity.activeBundles,
-                    activeProductIds: SoftDeleteOps.activeProductIds(of: eventEntity)
+                    activeProductIds: SoftDeleteOps.activeProductIds(forEventId: eventEntity.id, in: context)
                 )
                 guard let ids = SoftDeleteOps.applyBundleImpact(impact, to: eventEntity, now: now) else {
                     return .failed(String.localized("productSaveFailed"))
@@ -286,7 +286,7 @@ class ProductRepository: ObservableObject {
     /// 取得指定 Category 下的所有 Product
     func fetchProducts(forCategoryId categoryId: UUID) -> [ProductModel] {
         let request: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-        request.predicate = SoftDelete.and(NSPredicate(format: "category.id == %@", categoryId as CVarArg))
+        request.predicate = SoftDelete.and(NSPredicate(format: "categoryId == %@", categoryId as CVarArg))
         request.sortDescriptors = [NSSortDescriptor(key: "sortOrder", ascending: true)]
 
         do {
