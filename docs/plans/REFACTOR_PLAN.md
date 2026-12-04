@@ -417,6 +417,9 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 1.1 | — | 複製場次：新類別寫入 `eventId`（原本只接關聯）、新商品 `createdAt` 寫複製當下（原本留空） | 經 `make(from:in:)` 建立；讀出結果與原本相同 |
 | 1.1 | 刪死碼放在其他 Task | `updateCategoriesForEvent` 的 `nameChanged` 等旗標與空 `if`、`ProductRepository.updateStockWithBusinessLogic` 在本 Task 一併刪除 | 改呼叫 `update(from:)` 後這兩段沒有用處 |
 | 1.1 | `Ownership` 的 CoreData extension 移到 `Entities/` | 併入 `CDEventEntity+Mapping.swift`、`CDQRCodeEntity+Mapping.swift`，`Ownership.swift` 不再 import CoreData | 擁有者欄位的對應也是 entity↔model 對應的一部分 |
+| 1.1 | — | `updateProduct` 經 `update(from:)` 也寫入 `isDisabled`、`sortOrder`、`eventId`（來自編輯頁開啟時的快照） | 編輯頁是全螢幕、開啟時資料剛重新載入，同一台在編輯中無法停用或排序；只有編輯中恰好匯入備份才可能被舊值蓋掉 |
+| 1.1 | — | 商品圖片：若既有圖片位元組無法解碼成 `UIImage`，編輯後存檔會清掉圖片（原本保留） | Model 是唯一真相的必然結果；正常存入的圖片都可解碼 |
+| 1.1 | — | 既有類別存檔時也寫 `eventId`（原本為 nil 的會補上） | 經 `update(from:)`；讀出結果相同 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄
