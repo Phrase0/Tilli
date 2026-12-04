@@ -2,7 +2,8 @@
 //  BundleModel.swift
 //  Tilli
 //
-//  組合與套餐。存於 `CDEventEntity.bundlesData`（JSON）。
+//  組合與套餐。目前存於 `CDEventEntity.bundlesData`（JSON）；`CDBundleEntity` 的對應見 `CDBundleEntity+Mapping.swift`。
+//  `imageData`、`deletedAt` 只在 `CDBundleEntity` 有，不寫進 JSON。
 //
 
 import Foundation
@@ -30,6 +31,10 @@ struct BundleModel: Identifiable, Codable, Hashable {
     var sortOrder: Int = 0
     /// 照片最後一次更換的時間；`BundleImageView` 靠它在換照片後重讀檔
     var imageUpdatedAt: Date?
+    /// 套餐照片（`CDBundleEntity.imageData`）。不寫進 JSON
+    var imageData: Data? = nil
+    /// 軟刪除時間，nil = 未刪除（`CDBundleEntity.deletedAt`，只由 `BundleRepository.softDelete` 寫）。不寫進 JSON
+    var deletedAt: Date? = nil
 
     /// 由 mode 推導，不另外存
     var kind: BundleKind {
@@ -65,6 +70,8 @@ extension BundleModel {
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
         sortOrder = try c.decodeIfPresent(Int.self, forKey: .sortOrder) ?? 0
         imageUpdatedAt = try c.decodeIfPresent(Date.self, forKey: .imageUpdatedAt)
+        imageData = nil
+        deletedAt = nil
     }
 }
 

@@ -2,8 +2,8 @@
 //  EventScopedFetch.swift
 //  Tilli
 //
-//  依 id 欄位查場次底下的類別與商品（唯一一份）。CoreData 沒有關聯：
-//  類別記 `eventId`，商品記 `eventId`、`categoryId`，庫存異動記 `eventId`、`productId`，交易與作廢記 `eventId`。
+//  依 id 欄位查場次底下的類別、商品與套餐（唯一一份）。CoreData 沒有關聯：
+//  類別記 `eventId`，商品記 `eventId`、`categoryId`，套餐記 `eventId`，庫存異動記 `eventId`、`productId`，交易與作廢記 `eventId`。
 //
 
 import CoreData
@@ -37,6 +37,15 @@ extension NSManagedObjectContext {
         let byCategory = NSPredicate(format: "categoryId == %@", categoryId as CVarArg)
         request.predicate = includeDeleted ? byCategory : SoftDelete.and(byCategory)
         return try fetchOrLog(request, "products for category")
+    }
+
+    /// 場次的套餐／組合（依 `eventId`），依 `sortOrder` 排序；`includeDeleted` 為 false 時排除已軟刪除的。查詢失敗記錄後 throw。
+    func fetchBundleEntities(forEventId eventId: UUID, includeDeleted: Bool = false) throws -> [CDBundleEntity] {
+        let request: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
+        let byEvent = NSPredicate(format: "eventId == %@", eventId as CVarArg)
+        request.predicate = includeDeleted ? byEvent : SoftDelete.and(byEvent)
+        request.sortDescriptors = [NSSortDescriptor(key: "sortOrder", ascending: true)]
+        return try fetchOrLog(request, "bundles for event")
     }
 
     private func fetchOrLog<T>(_ request: NSFetchRequest<T>, _ label: String) throws -> [T] {

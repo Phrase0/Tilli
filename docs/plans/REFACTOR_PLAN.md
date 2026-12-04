@@ -450,6 +450,14 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 1.4 | — | `ProductDeletionResult.deleted` 拿掉字串 payload 後，`InventoryViewModel.removeProduct` 原本 `print` 該字串的那行一併刪除 | payload 只用來 `print` |
 | 1.4 | 新增 `testSaveOrRollbackDiscardsChangesOnFailure`、`testDateRangeFetchExcludesEndInstant` | 放在新檔 `RepositorySupportTests`，另加 `testSaveOrRollbackReturnsTrueOnSuccess`、`testFetchOneFindsEntityById`；範圍測試的情境是「記錄時間在範圍內、實際發生時間正好等於 end」（只有這種情況會被原本的 `<=` 誤收） | 述詞已是半開區間，`<=` 只在 displayDate 篩選這一步出錯 |
 | 1.4 | 刪 App 重裝、手動走查（建場次→加商品→結帳→作廢→備份→還原） | 未執行 | 實作子代理無法操作實機；請使用者自行確認 |
+| 2.1 | Files：刪 `CDEventEntity.bundlesData` | 本 Task 只新增 `CDBundleEntity`、`BundleRepository`；`bundlesData` 保留到 Task 2.2（§4 標「刪除」），呼叫端仍讀寫 `bundlesData` | 控制端指示：2.2 一次改完所有呼叫端再刪，避免中間狀態兩邊都要寫 |
+| 2.1 | `BundleModel` 加 `imageData`、`isDisabled`、`deletedAt`、`createdAt` | `isDisabled`、`createdAt` 原本就有；只加 `imageData`、`deletedAt`（預設 nil）。兩者不在 `CodingKeys`，`bundlesData` 的 JSON 格式不變 | 2.2 之前套餐仍存 JSON；照片不能塞進 JSON |
+| 2.1 | `make(from:in:)` | `CDBundleEntity.make(from:eventId:in:)` 多一個 `eventId` 參數；`update(from:)` 不寫 `eventId` | `BundleModel` 沒有 `eventId`（場次由 Repository 指定） |
+| 2.1 | `softDelete(_ id: UUID) -> Bool` | `softDelete(_:now:)`（`now` 有預設值）；同商品清掉 `imageData` | 測試可指定時間；軟刪除規則同商品 |
+| 2.1 | — | `BundleRepository` 帶擁有者守衛：不是擁有者時 `save` 只接受排序變更（新增、改內容拒絕），`softDelete` 拒絕，`updateOrder` 允許並記為這台排過；`save` 遇到屬於別的場次的 id 拒絕 | 與現行 `EventRepository.saveBundles`、`ProductRepository` 規則一致，2.2 改呼叫端時行為不變 |
+| 2.1 | — | 新增 `NSManagedObjectContext.fetchBundleEntities(forEventId:includeDeleted:)`（`EventScopedFetch.swift`） | 依場次查 entity 只留一份，2.2／2.3 的軟刪除也要用 |
+| 2.1 | — | `BackupExporterTests.testEveryCoreDataAttributeIsCoveredByBackup` 暫時略過 `CDBundleEntity` | 備份格式在 Task 2.4 才改；目前套餐仍隨場次的 `bundles` 匯出 |
+| 2.1 | TilliApp 注入、VM 在 `updateDataManagers()` 取得 | 只在 `TilliApp` 注入 `@EnvironmentObject`；VM 取得留給 2.2 | 2.2 才切換呼叫端 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

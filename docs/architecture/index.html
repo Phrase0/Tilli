@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">181 個 Swift 檔、30 個畫面、8 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">185 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -1491,10 +1491,10 @@ a { color: var(--accent); }
 │   │   ├── Persistence
 │   │   ├── SoftDelete
 │   │   ├── StockRecalculator
-│   │   └── Entities/           24 個檔案
-│   ├── Repositories/     EventRepository、InventoryChangeRepository、ProductRepository
-│   │                     QRCodeRepository、RepositorySupport、TransactionRepository
-│   │                     UserRepository
+│   │   └── Entities/           27 個檔案
+│   ├── Repositories/     BundleRepository、EventRepository、InventoryChangeRepository
+│   │                     ProductRepository、QRCodeRepository、RepositorySupport
+│   │                     TransactionRepository、UserRepository
 │   ├── Local/            BundleImageStore、PaymentQRCodePreference、SharedEventRegistry
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore
@@ -1560,12 +1560,12 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>資料庫表格定義</h3><code class="type">Data/CoreData/Entities/</code></header>
   <div class="desc"><p>每個 CoreData entity 三個檔案：<code>+CoreDataClass</code>（空類別）、<code>+CoreDataProperties</code>（只放 <code>@NSManaged</code> 屬性）、<code>+Mapping</code>（<code>toModel()</code>／<code>update(from:)</code>／<code>make(from:in:)</code>，Model 與資料庫之間唯一一份欄位對應；場次與收款碼的 <code>ownership</code> 讀寫也在這裡）。</p></div>
-  <div class="files"><code>CDCategoryEntity+CoreDataClass</code> <code>CDCategoryEntity+CoreDataProperties</code> <code>CDCategoryEntity+Mapping</code> <code>CDEventEntity+CoreDataClass</code> <code>CDEventEntity+CoreDataProperties</code> <code>CDEventEntity+Mapping</code> <code>CDInventoryChangeEntity+CoreDataClass</code> <code>CDInventoryChangeEntity+CoreDataProperties</code> <code>CDInventoryChangeEntity+Mapping</code> <code>CDProductEntity+CoreDataClass</code> <code>CDProductEntity+CoreDataProperties</code> <code>CDProductEntity+Mapping</code> <code>CDQRCodeEntity+CoreDataClass</code> <code>CDQRCodeEntity+CoreDataProperties</code> <code>CDQRCodeEntity+Mapping</code> <code>CDTransactionEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataProperties</code> <code>CDTransactionEntity+Mapping</code> <code>CDTransactionVoidEntity+CoreDataClass</code> <code>CDTransactionVoidEntity+CoreDataProperties</code> <code>CDTransactionVoidEntity+Mapping</code> <code>CDUserProfileEntity+CoreDataClass</code> <code>CDUserProfileEntity+CoreDataProperties</code> <code>CDUserProfileEntity+Mapping</code></div>
+  <div class="files"><code>CDBundleEntity+CoreDataClass</code> <code>CDBundleEntity+CoreDataProperties</code> <code>CDBundleEntity+Mapping</code> <code>CDCategoryEntity+CoreDataClass</code> <code>CDCategoryEntity+CoreDataProperties</code> <code>CDCategoryEntity+Mapping</code> <code>CDEventEntity+CoreDataClass</code> <code>CDEventEntity+CoreDataProperties</code> <code>CDEventEntity+Mapping</code> <code>CDInventoryChangeEntity+CoreDataClass</code> <code>CDInventoryChangeEntity+CoreDataProperties</code> <code>CDInventoryChangeEntity+Mapping</code> <code>CDProductEntity+CoreDataClass</code> <code>CDProductEntity+CoreDataProperties</code> <code>CDProductEntity+Mapping</code> <code>CDQRCodeEntity+CoreDataClass</code> <code>CDQRCodeEntity+CoreDataProperties</code> <code>CDQRCodeEntity+Mapping</code> <code>CDTransactionEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataProperties</code> <code>CDTransactionEntity+Mapping</code> <code>CDTransactionVoidEntity+CoreDataClass</code> <code>CDTransactionVoidEntity+CoreDataProperties</code> <code>CDTransactionVoidEntity+Mapping</code> <code>CDUserProfileEntity+CoreDataClass</code> <code>CDUserProfileEntity+CoreDataProperties</code> <code>CDUserProfileEntity+Mapping</code></div>
 </article>
 <article class="card">
   <header><h3>單一資料的增刪查改</h3><code class="type">Data/Repositories/</code></header>
   <div class="desc"><p>一個 entity 一個 Repository，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。寫入方法一律回傳結果；依 id 取一筆、存檔失敗撤回這些共用操作在 <code>RepositorySupport.swift</code>。</p></div>
-  <div class="files"><code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RepositorySupport</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
+  <div class="files"><code>BundleRepository</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RepositorySupport</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
 </article>
 <article class="card">
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
@@ -1736,6 +1736,7 @@ a { color: var(--accent); }
     <h2>CoreData 資料結構</h2>
     <p class="muted">沒有 CoreData relationship：連線是 id 欄位參照，標籤是參照欄位名稱（依欄位名稱自動畫出）。欄位分類以 ARCHITECTURE.md §4 為準。</p>
     <div class="diagram wide"><pre class="mermaid">erDiagram
+  CDEventEntity ||--o{ CDBundleEntity : &quot;eventId&quot;
   CDEventEntity ||--o{ CDCategoryEntity : &quot;eventId&quot;
   CDProductEntity ||--o{ CDInventoryChangeEntity : &quot;productId&quot;
   CDEventEntity ||--o{ CDInventoryChangeEntity : &quot;eventId&quot;
@@ -1745,6 +1746,22 @@ a { color: var(--accent); }
   CDEventEntity ||--o{ CDTransactionEntity : &quot;eventId&quot;
   CDEventEntity ||--o{ CDTransactionVoidEntity : &quot;eventId&quot;
   CDTransactionEntity ||--o{ CDTransactionVoidEntity : &quot;transactionId&quot;
+  CDBundleEntity {
+    UUID id
+    UUID eventId
+    String name
+    Decimal price
+    String kind
+    Int16 requiredCount
+    Binary productIdsData &quot;optional&quot;
+    Bool isDisabled
+    Int16 sortOrder
+    Date createdAt
+    Date deletedAt &quot;optional&quot;
+    Bool deletedWithEvent
+    Binary imageData &quot;optional&quot;
+    Date imageUpdatedAt &quot;optional&quot;
+  }
   CDCategoryEntity {
     UUID id
     Bool isDisabled

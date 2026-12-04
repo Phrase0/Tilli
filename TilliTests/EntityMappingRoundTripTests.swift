@@ -53,6 +53,49 @@ final class EntityMappingRoundTripTests: XCTestCase {
         XCTAssertEqual(entity.toModel(), original)
     }
 
+    func testBundleRoundTripKeepsAllEditableFields() {
+        let product = UUID()
+        let combo = BundleModel(id: UUID(), name: "雙拼", price: 150, mode: .chooseAny(count: 2),
+                                productIds: [UUID(), UUID(), UUID()], isDisabled: true, createdAt: t1,
+                                sortOrder: 3, imageUpdatedAt: t2, imageData: Data([4, 5]))
+        let fixed = BundleModel(id: UUID(), name: "兩個大福", price: 80, mode: .fixed,
+                                productIds: [product, product], createdAt: t0, sortOrder: 1)
+        let eventId = UUID()
+        for original in [combo, fixed] {
+            let entity = CDBundleEntity.make(from: original, eventId: eventId, in: context)
+            XCTAssertEqual(entity.toModel(), original)
+            XCTAssertEqual(entity.eventId, eventId)
+        }
+    }
+
+    func testBundleUpdateLeavesIdCreatedAtDeletionAndEventAlone() {
+        let eventId = UUID()
+        let bundle = BundleModel(name: "套餐", price: 100, mode: .fixed, productIds: [UUID()],
+                                 createdAt: t0, imageData: Data([1]))
+        let entity = CDBundleEntity.make(from: bundle, eventId: eventId, in: context)
+        entity.deletedAt = t1
+        entity.deletedWithEvent = true
+
+        var edited = bundle
+        edited.id = UUID()
+        edited.name = "改名"
+        edited.mode = .chooseAny(count: 1)
+        edited.createdAt = t2
+        edited.deletedAt = nil
+        edited.imageData = nil
+        entity.update(from: edited)
+
+        XCTAssertEqual(entity.id, bundle.id)
+        XCTAssertEqual(entity.eventId, eventId)
+        XCTAssertEqual(entity.name, "改名")
+        XCTAssertEqual(entity.kind, "chooseAny")
+        XCTAssertEqual(entity.requiredCount, 1)
+        XCTAssertNil(entity.imageData)
+        XCTAssertEqual(entity.createdAt, t0)
+        XCTAssertEqual(entity.deletedAt, t1)
+        XCTAssertTrue(entity.deletedWithEvent)
+    }
+
     func testTransactionRoundTripKeepsAllEditableFields() {
         let item = SummaryItemModel(productId: UUID(), name: "大福", price: 45, categoryId: UUID(),
                                     category: "甜點", quantity: 2, timestamp: t0, allocatedDiscount: 5,

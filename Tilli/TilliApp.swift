@@ -13,6 +13,7 @@ struct TilliApp: App {
     @StateObject private var eventDataManager = EventRepository()
     @StateObject private var transactionDataManager = TransactionRepository()
     @StateObject private var productRepository = ProductRepository()
+    @StateObject private var bundleRepository = BundleRepository()
     @StateObject private var inventoryChangeRepository = InventoryChangeRepository()
     @StateObject private var qRCodeDataManager = QRCodeRepository()
 
@@ -47,6 +48,7 @@ struct TilliApp: App {
                 .environmentObject(eventDataManager)
                 .environmentObject(transactionDataManager)
                 .environmentObject(productRepository)
+                .environmentObject(bundleRepository)
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
                 .task { eventDataManager.purgeExpiredDeletedImages() }
