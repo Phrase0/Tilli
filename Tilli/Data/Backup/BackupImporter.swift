@@ -60,7 +60,7 @@ struct BackupImporter {
         self.context = context
     }
 
-    // MARK: - 用這個 importer 的 context（規則同下方 static 版）
+    // MARK: - 用這個 importer 的 context（實作在下方 private static 版）
 
     func overwrite(with s: BackupSnapshot, now: Date, defaults: UserDefaults = .standard) throws {
         try Self.overwrite(with: s, context: context, now: now, defaults: defaults)
@@ -102,8 +102,8 @@ struct BackupImporter {
     // MARK: - 覆蓋（整個 App）
 
     /// 不是同一個 Apple ID 等不能還原時 throw `BackupError.restoreNotAllowed`，什麼都不寫。
-    static func overwrite(with s: BackupSnapshot, context: NSManagedObjectContext,
-                          now: Date = Date(), defaults: UserDefaults = .standard) throws {
+    private static func overwrite(with s: BackupSnapshot, context: NSManagedObjectContext,
+                                  now: Date, defaults: UserDefaults) throws {
         let check = restoreCheck(s, defaults: defaults)
         guard check == .allowed else { throw BackupError.restoreNotAllowed(check) }
         try commit(context) {
@@ -128,7 +128,7 @@ struct BackupImporter {
     }
 
     /// 整個 App 覆蓋的確認視窗：這台有、檔案沒有的未刪除場次數與交易筆數
-    static func localOnlyCounts(comparedWith s: BackupSnapshot, context: NSManagedObjectContext) -> LocalOnlyCounts {
+    private static func localOnlyCounts(comparedWith s: BackupSnapshot, context: NSManagedObjectContext) -> LocalOnlyCounts {
         let fileEventIds = Set(s.events.map(\.id))
         let fileTransactionIds = Set(s.transactions.map(\.id))
         let events = (try? fetch(CDEventEntity.self, SoftDelete.notDeleted, context)) ?? []
@@ -140,9 +140,9 @@ struct BackupImporter {
     // MARK: - 覆蓋（單一場次）
 
     /// 檔案裡沒有 `eventId` 這個場次 → throw `BackupError.eventNotInFile`，什麼都不寫。
-    static func overwriteEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
-                               context: NSManagedObjectContext, now: Date,
-                               defaults: UserDefaults = .standard) throws {
+    private static func overwriteEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
+                                       context: NSManagedObjectContext, now: Date,
+                                       defaults: UserDefaults) throws {
         guard let record = s.events.first(where: { $0.id == eventId }) else {
             throw BackupError.eventNotInFile
         }
@@ -175,8 +175,8 @@ struct BackupImporter {
     }
 
     /// 單一場次覆蓋的確認視窗：這台這個場次有、檔案裡沒有的交易筆數（覆蓋後會消失）
-    static func localOnlyTransactionCount(eventId: UUID, comparedWith s: BackupSnapshot,
-                                          context: NSManagedObjectContext) -> Int {
+    private static func localOnlyTransactionCount(eventId: UUID, comparedWith s: BackupSnapshot,
+                                                  context: NSManagedObjectContext) -> Int {
         let fileIds = Set(s.transactions.map(\.id))
         let predicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
         let local = (try? fetch(CDTransactionEntity.self, predicate, context)) ?? []
@@ -187,9 +187,9 @@ struct BackupImporter {
 
     /// 檔案裡沒有 `eventId` 這個場次 → throw `BackupError.eventNotInFile`，什麼都不寫。
     /// 成功後標記「共用中」，並把勾選的第一個收款碼設成這個場次上次用的。
-    static func mergeEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
-                           context: NSManagedObjectContext, now: Date,
-                           defaults: UserDefaults = .standard) throws -> MergeReport {
+    private static func mergeEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
+                                   context: NSManagedObjectContext, now: Date,
+                                   defaults: UserDefaults) throws -> MergeReport {
         guard let record = s.events.first(where: { $0.id == eventId }) else {
             throw BackupError.eventNotInFile
         }

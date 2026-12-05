@@ -149,8 +149,8 @@ final class HelperRoundTripTests: XCTestCase {
     private func ship(from phone: Phone, scope: BackupScope, now: Date, qrCodeIds: [UUID] = []) throws -> BackupSnapshot {
         DeviceIdentity.override = phone.deviceId
         if phone.context.hasChanges { try phone.context.save() }
-        let exported = try BackupExporter.snapshot(scope: scope, qrCodeIds: qrCodeIds, context: phone.context,
-                                                   deviceName: phone.name, appVersion: "1.0", now: now)
+        let exported = try BackupExporter(context: phone.context).snapshot(scope: scope, qrCodeIds: qrCodeIds,
+                                                                           deviceName: phone.name, appVersion: "1.0", now: now)
         return try BackupCodec.decode(BackupCodec.encode(exported))
     }
 
@@ -159,8 +159,7 @@ final class HelperRoundTripTests: XCTestCase {
     private func merge(_ file: BackupSnapshot, into phone: Phone, now: Date) throws -> MergeReport {
         DeviceIdentity.override = phone.deviceId
         guard case .event(let id) = file.manifest.scope else { throw BackupError.eventNotInFile }
-        return try BackupImporter.mergeEvent(with: file, eventId: id, incomingQRCodeIds: [],
-                                             context: phone.context, now: now, defaults: phone.defaults)
+        return try BackupImporter(context: phone.context).mergeEvent(with: file, eventId: id, incomingQRCodeIds: [], now: now, defaults: phone.defaults)
     }
 
     // MARK: - 讀取

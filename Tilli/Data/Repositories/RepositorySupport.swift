@@ -14,13 +14,17 @@ extension NSManagedObjectContext {
 
     /// 依 `id` 取一筆（不排除已軟刪除的）。找不到回傳 nil；查詢失敗記錄後回傳 nil。
     func fetchOne<T: NSManagedObject>(_ type: T.Type, id: UUID) -> T? {
-        let request = NSFetchRequest<T>(entityName: String(describing: type))
+        guard let entityName = type.entity().name else {
+            logger.error("fetchOne failed: no entity name for \(String(describing: type), privacy: .public)")
+            return nil
+        }
+        let request = NSFetchRequest<T>(entityName: entityName)
         request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
         request.fetchLimit = 1
         do {
             return try fetch(request).first
         } catch {
-            logger.error("fetchOne failed: \(String(describing: type), privacy: .public) error=\(String(describing: error), privacy: .public)")
+            logger.error("fetchOne failed: \(entityName, privacy: .public) error=\(String(describing: error), privacy: .public)")
             return nil
         }
     }

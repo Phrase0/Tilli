@@ -59,9 +59,6 @@ final class BundleRepositoryTests: XCTestCase {
         XCTAssertEqual(fetched.map(\.id), [second.id, first.id])
         XCTAssertEqual(fetched.last, first)
         XCTAssertEqual(fetched.last?.imageData, Data([1, 2, 3]))
-
-        XCTAssertTrue(repository.updateOrder([first.id, second.id]))
-        XCTAssertEqual(repository.fetchBundles(forEventId: eventId).map(\.id), [first.id, second.id])
     }
 
     func testSaveUpdatesExistingBundleInsteadOfDuplicating() {
@@ -179,7 +176,6 @@ final class BundleRepositoryTests: XCTestCase {
         secondFirst.sortOrder = 0
         reordered.sortOrder = 1
         XCTAssertTrue(repository.save([secondFirst, reordered], forEventId: eventId), "全部送來、只改排序：放行")
-        XCTAssertTrue(repository.updateOrder([second.id, first.id]))
 
         let fetched = repository.fetchBundles(forEventId: eventId)
         XCTAssertEqual(fetched.map(\.id), [second.id, first.id])

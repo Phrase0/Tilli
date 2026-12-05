@@ -43,19 +43,19 @@ final class ProductPerformanceViewModel: ObservableObject {
 
     /// 重新計算。沒傳範圍時用「全部」。
     func loadData(timeRange: ReportTimeRange? = nil) {
-        let now = now()
-        let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: now)
+        let current = now()
+        let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: current)
         currentTimeRange = range
         report = ReportCalculator.products(ReportInput(
             event: dataSource.event,
             products: dataSource.products,
             categories: dataSource.categories,
             bundles: dataSource.bundles,
-            transactions: dataSource.allTransactions(in: range.dateInterval(now: now)),
+            transactions: dataSource.allTransactions(in: range.dateInterval(now: current)),
             voidIndex: dataSource.voidIndex,
             qrCodes: dataSource.qrCodes,
             range: range,
-            now: now
+            now: current
         ))
     }
 

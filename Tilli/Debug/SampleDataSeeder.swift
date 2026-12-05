@@ -11,6 +11,9 @@
 
 #if DEBUG
 import Foundation
+import os
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "SampleDataSeeder")
 
 @MainActor
 enum SampleDataSeeder {
@@ -32,7 +35,10 @@ enum SampleDataSeeder {
         let seeder = Seeder(events: eventRepository, ledger: ledgerWriter, products: productRepository, bundles: bundleRepository,
                             qrCodes: qrCodeRepository)
 
-        let qr = seeder.makeQRCodes()
+        guard let qr = seeder.makeQRCodes() else {
+            logger.error("seed aborted: adding QR codes failed")
+            return
+        }
         let today = Calendar.current.startOfDay(for: Date())
         func day(_ offset: Int) -> Date { Calendar.current.date(byAdding: .day, value: -offset, to: today)! }
 
@@ -113,12 +119,12 @@ private struct Seeder {
 
     // MARK: 收款碼
 
-    func makeQRCodes() -> QRSet {
-        QRSet(
-            linePay: qrCodes.add(name: "LINE Pay", imageData: nil)!,
-            jkoPay: qrCodes.add(name: "街口", imageData: nil)!,
-            easyWallet: qrCodes.add(name: "悠遊付", imageData: nil)!
-        )
+    /// 任何一個收款碼新增失敗回傳 nil
+    func makeQRCodes() -> QRSet? {
+        guard let linePay = qrCodes.add(name: "LINE Pay", imageData: nil),
+              let jkoPay = qrCodes.add(name: "街口", imageData: nil),
+              let easyWallet = qrCodes.add(name: "悠遊付", imageData: nil) else { return nil }
+        return QRSet(linePay: linePay, jkoPay: jkoPay, easyWallet: easyWallet)
     }
 
     func finishQRCodes(_ qr: QRSet) {
@@ -177,7 +183,13 @@ private struct Seeder {
         let productsById = Dictionary(uniqueKeysWithValues: productModels.map { ($0.id, $0) })
         let bundlesById = Dictionary(uniqueKeysWithValues: bundles.map { ($0.id, $0) })
         let categoryNames = Dictionary(uniqueKeysWithValues: categoryModels.map { ($0.id, $0.name) })
-        let weights = productSpecs.map { spec -> (ProductModel, Int) in (byName[spec.name]!, spec.weight) }.filter { $0.1 > 0 }
+        let weights = productSpecs.compactMap { spec -> (ProductModel, Int)? in
+            byName[spec.name].map { ($0, spec.weight) }
+        }.filter { $0.1 > 0 }
+        guard !weights.isEmpty else {
+            logger.error("seed skipped transactions for \(spec.title, privacy: .public): no sellable products")
+            return
+        }
         let fixedBundles = bundles.filter { $0.kind == .fixed }
         let combos = bundles.filter { $0.kind == .chooseAny }
 
@@ -378,8 +390,8 @@ private struct Seeder {
         let total = hourWeights.values.reduce(0, +)
         var roll = Int.random(in: 0..<total, using: &rng)
         var hour = 12
-        for key in hourWeights.keys.sorted() {
-            roll -= hourWeights[key]!
+        for (key, weight) in hourWeights.sorted(by: { $0.key < $1.key }) {
+            roll -= weight
             if roll < 0 { hour = key; break }
         }
         return Calendar.current.date(bySettingHour: hour, minute: Int.random(in: 0..<60, using: &rng),

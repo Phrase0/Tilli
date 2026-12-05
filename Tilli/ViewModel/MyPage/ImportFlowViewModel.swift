@@ -64,12 +64,12 @@ final class ImportFlowViewModel: ObservableObject {
     init(decoded: Result<BackupSnapshot, BackupError>,
          sourceFileName: String? = nil,
          importer: BackupImporter = BackupImporter(),
-         exporter: BackupExporter = BackupExporter(),
          preRestoreStore: BackupStore = .local(),
          defaults: UserDefaults = .standard,
          now: @escaping () -> Date = Date.init) {
         self.importer = importer
-        self.preRestoreBackup = PreRestoreBackup(exporter: exporter, store: preRestoreStore, defaults: defaults)
+        self.preRestoreBackup = PreRestoreBackup(exporter: BackupExporter(context: importer.context),
+                                                 store: preRestoreStore, defaults: defaults)
         self.sourceFileName = sourceFileName
         self.defaults = defaults
         self.now = now

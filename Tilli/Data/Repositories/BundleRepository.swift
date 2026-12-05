@@ -104,29 +104,6 @@ final class BundleRepository: ObservableObject {
         }
     }
 
-    /// 依排序畫面拖曳後的順序，把 sortOrder 重新編號 0…n-1（已刪除或找不到的 id 略過）。
-    /// 不是擁有者時排序只存這台（記為這台排過）。查詢或存檔失敗回傳 false
-    func updateOrder(_ ids: [UUID]) -> Bool {
-        guard !ids.isEmpty else { return true }
-        let request: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
-        request.predicate = SoftDelete.and(NSPredicate(format: "id IN %@", ids))
-        do {
-            let entities = try context.fetch(request)
-            let byId = Dictionary(entities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-            for (index, id) in ids.enumerated() {
-                byId[id]?.sortOrder = Int16(clamping: index)
-            }
-            guard context.saveOrRollback("BundleRepository.updateOrder") else { return false }
-            for eventId in Set(entities.map(\.eventId)) where !isEditable(eventId: eventId) {
-                OwnershipLocalState.markLocallyOrdered(eventId)
-            }
-            return true
-        } catch {
-            logger.error("updateOrder fetch failed: \(String(describing: error), privacy: .public)")
-            return false
-        }
-    }
-
     // MARK: - Helpers
 
     /// 比較內容時忽略的欄位：排序（不是擁有者也能改）
@@ -142,10 +119,5 @@ final class BundleRepository: ObservableObject {
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", eventId as CVarArg))
         request.fetchLimit = 1
         return try? context.fetch(request).first
-    }
-
-    /// 這台是不是這個場次的擁有者（找不到場次資料時視為這台）
-    private func isEditable(eventId: UUID) -> Bool {
-        context.fetchOne(CDEventEntity.self, id: eventId)?.ownership.isOwnedByThisDevice ?? true
     }
 }

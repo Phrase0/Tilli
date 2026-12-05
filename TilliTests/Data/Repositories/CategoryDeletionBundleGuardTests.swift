@@ -131,8 +131,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         let dessertId = fixture.dessert.id
         let categories = repository.fetchCategories(forEventId: fixture.event.id).filter { $0.id != dessertId }
 
-        _ = repository.updateEvent(fixture.event.toModel(), categories: categories, now: now)
-
+        XCTAssertTrue(repository.updateEvent(fixture.event.toModel(), categories: categories, now: now))
         XCTAssertFalse(context.hasChanges, "類別、商品、套餐同一次存檔")
         XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 0, "類別刪除")
         XCTAssertEqual(try count(CDProductEntity.self, id: fixture.daifukuId), 0, "類別內商品刪除")
@@ -149,8 +148,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         try context.save()
         let categories = repository.fetchCategories(forEventId: fixture.event.id).filter { $0.id != dessertId }
 
-        _ = repository.updateEvent(fixture.event.toModel(), categories: categories, now: now)
-
+        XCTAssertTrue(repository.updateEvent(fixture.event.toModel(), categories: categories, now: now))
         XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 1, "底下還有賣過的商品就擋住")
         XCTAssertEqual(try count(CDProductEntity.self, id: fixture.daifukuId), 1)
         XCTAssertEqual(Set(try fixture.event.storedBundles()), [fixture.teaSet, fixture.combo], "套餐不動")
@@ -165,8 +163,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         try context.save()
         let categories = repository.fetchCategories(forEventId: fixture.event.id).filter { $0.id != dessertId }
 
-        _ = repository.updateEvent(fixture.event.toModel(), categories: categories, now: now)
-
+        XCTAssertTrue(repository.updateEvent(fixture.event.toModel(), categories: categories, now: now))
         XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 1, "下架的商品還在，照樣擋住")
     }
 
@@ -178,8 +175,7 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         markDeletedByOwnerBeforeSalesArrived(fixture)
         let categories = repository.fetchCategories(forEventId: fixture.event.id).filter { $0.id != dessertId }
 
-        _ = repository.updateEvent(fixture.event.toModel(), categories: categories, now: now)
-
+        XCTAssertTrue(repository.updateEvent(fixture.event.toModel(), categories: categories, now: now))
         XCTAssertEqual(try count(CDCategoryEntity.self, id: dessertId), 0, "賣過的商品已刪除，類別可以刪")
         XCTAssertEqual(TransactionRepository(container: container).fetchTransactions(forEventId: fixture.event.id).count, 1,
                        "交易還在")

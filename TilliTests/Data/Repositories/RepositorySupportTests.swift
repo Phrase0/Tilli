@@ -2,8 +2,7 @@
 //  RepositorySupportTests.swift
 //  TilliTests
 //
-//  Repository 共用件：`fetchOne` 依 id 取一筆、`saveOrRollback` 存檔失敗時撤回；
-//  `TransactionRepository.fetchTransactions(forEventId:dateRange:)` 的範圍是半開區間（與 `TransactionIndex` 一致）。
+//  Repository 共用件：`fetchOne` 依 id 取一筆、`saveOrRollback` 存檔失敗時撤回。
 //
 
 import XCTest
@@ -65,36 +64,5 @@ final class RepositorySupportTests: XCTestCase {
 
         XCTAssertEqual(context.fetchOne(CDEventEntity.self, id: event.id), event)
         XCTAssertNil(context.fetchOne(CDEventEntity.self, id: UUID()))
-    }
-
-    // MARK: - 日期範圍查詢
-
-    func testDateRangeFetchExcludesEndInstant() throws {
-        let event = makeEvent()
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
-        let range = DateInterval(start: start, duration: 3600)
-
-        func makeTransaction(timestamp: Date, occurredAt: Date?) -> UUID {
-            let transaction = CDTransactionEntity(context: context)
-            transaction.id = UUID()
-            transaction.eventId = event.id
-            transaction.eventTitle = event.title
-            transaction.currency = "TWD"
-            transaction.totalAmount = NSDecimalNumber(value: 100)
-            transaction.paymentMethod = PaymentMethod.cash.rawValue
-            transaction.timestamp = timestamp
-            transaction.occurredAt = occurredAt
-            transaction.items = []
-            return transaction.id
-        }
-
-        // 記錄時間在範圍內、實際發生時間正好落在 end：displayDate == end，不算在範圍內
-        _ = makeTransaction(timestamp: start.addingTimeInterval(60), occurredAt: range.end)
-        let atStart = makeTransaction(timestamp: start, occurredAt: nil)
-        try context.save()
-
-        let fetched = TransactionRepository(container: container).fetchTransactions(forEventId: event.id, dateRange: range)
-
-        XCTAssertEqual(fetched.map(\.id), [atStart])
     }
 }

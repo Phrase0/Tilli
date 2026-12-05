@@ -179,6 +179,7 @@ final class CheckoutSubmitterTests: XCTestCase {
 
         XCTAssertFalse(viewModel.performCheckout(paymentQRCode: qrCode, defaults: defaults))
         XCTAssertTrue(viewModel.alerts.showCheckoutFailed)
+        XCTAssertFalse(viewModel.alerts.showDateWarning)
         XCTAssertTrue(transactions(in: container).isEmpty)
         XCTAssertNil(PaymentQRCodePreference.lastUsedId(eventId: eventId, defaults: defaults), "沒寫入就不記上次用的收款碼")
     }

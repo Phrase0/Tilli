@@ -84,7 +84,7 @@ final class ReportWorkbooksTests: XCTestCase {
                             bundles: [setBundle, comboBundle, unsoldBundle],
                             transactions: [t1, t2, t3, t4, t5, t6, t7], voidIndex: TransactionVoidIndex(voids: voids),
                             qrCodes: [QRCodeModel(id: lineId, name: "LINE Pay", sortOrder: 0), QRCodeModel(id: jkoId, name: "街口支付", sortOrder: 1, deletedAt: at(2, 22))],
-                            range: ReportTimeRange(event: event, type: .all, now: Date()))
+                            range: ReportTimeRange(event: event, type: .all, now: at(2, 23)), now: at(2, 23))
         context = WorkbookContext(event: event, range: input.range, exportedAt: at(2, 23))
     }
 
@@ -286,16 +286,17 @@ final class ReportWorkbooksTests: XCTestCase {
         var permanent = input.event
         permanent.dateType = .permanent
         permanent.endDate = nil
-        let today = calendar.startOfDay(for: Date())
+        let now = Date()
+        let today = calendar.startOfDay(for: now)
         permanent.startDate = calendar.date(byAdding: .day, value: -300, to: today)!
-        var range = ReportTimeRange(event: permanent, type: .custom, now: Date())
+        var range = ReportTimeRange(event: permanent, type: .custom, now: now)
         range.customStart = calendar.date(byAdding: .day, value: -60, to: today)!
         range.customEnd = today
         let longInput = ReportInput(event: permanent, products: input.products, categories: input.categories, bundles: input.bundles, transactions: input.transactions,
-                                    voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: range)
+                                    voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: range, now: now)
         let exported = ReportWorkbooks.sales(longInput, context: WorkbookContext(event: permanent, range: range, exportedAt: at(2, 23)))
 
-        XCTAssertTrue(range.exceedsSixtyDays(now: Date()))
+        XCTAssertTrue(range.exceedsSixtyDays(now: now))
         XCTAssertEqual(exported.workbook.sheets.map(\.name).filter { $0 == String.localized("xlSheetMonthly") }.count, 1)
     }
 
@@ -370,10 +371,10 @@ final class ReportWorkbooksTests: XCTestCase {
         for (code, places) in [("JPY", 0), ("USD", 2)] {
             var event = input.event
             event.currency = code
-            let range = ReportTimeRange(event: event, type: .all, now: Date())
+            let range = ReportTimeRange(event: event, type: .all, now: input.now)
             let exported = ReportWorkbooks.sales(
                 ReportInput(event: event, products: input.products, categories: input.categories, bundles: input.bundles, transactions: input.transactions,
-                            voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: range),
+                            voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: range, now: input.now),
                 context: WorkbookContext(event: event, range: range, exportedAt: at(2, 23)))
             let daily = sheet(exported, "xlSheetDaily")
             let column = try XCTUnwrap(daily.columns.first { $0.header == "\(String.localized("xlNetAmount"))(\(code))" })

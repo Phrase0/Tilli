@@ -24,7 +24,7 @@ struct BackupExporter {
         self.context = context
     }
 
-    /// 用這個 exporter 的 context 讀成快照（規則同 static 版）
+    /// 用這個 exporter 的 context 讀成快照
     func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [], deviceName: String,
                   appVersion: String, now: Date,
                   accountCode: @autoclosure () -> UUID? = AccountIdentity.exportCode()) throws -> BackupSnapshot {
@@ -32,10 +32,10 @@ struct BackupExporter {
                           appVersion: appVersion, now: now, accountCode: accountCode())
     }
 
-    static func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [],
-                         context: NSManagedObjectContext, deviceName: String,
-                         appVersion: String, now: Date,
-                         accountCode: @autoclosure () -> UUID? = AccountIdentity.exportCode()) throws -> BackupSnapshot {
+    private static func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [],
+                                 context: NSManagedObjectContext, deviceName: String,
+                                 appVersion: String, now: Date,
+                                 accountCode: @autoclosure () -> UUID? = AccountIdentity.exportCode()) throws -> BackupSnapshot {
         let device = DeviceIdentity.current
         let isFull = scope == .full
         let manifest = BackupManifest(appVersion: appVersion, createdAt: now,
@@ -76,12 +76,18 @@ struct BackupExporter {
             .sorted { ($0.sortOrder, $0.id.uuidString) < ($1.sortOrder, $1.id.uuidString) }
             .map(productRecord)
         // 套餐：未刪除的，加上跟著場次一起刪除的（`deletedWithEvent`）；單獨刪除的不帶
-        snapshot.bundles = try fetchScoped(CDBundleEntity.fetchRequest(), scope: scope, eventIds: eventIds,
-                                           format: "eventId IN %@", context: context)
+        // 依場次 id 分組，組內照顯示順序（`sortedForDisplay`）
+        let bundleEntities = try fetchScoped(CDBundleEntity.fetchRequest(), scope: scope, eventIds: eventIds,
+                                             format: "eventId IN %@", context: context)
             .filter { $0.deletedAt == nil || $0.deletedWithEvent }
-            .map(bundleRecord)
-            .sorted { ($0.eventId.uuidString, $0.sortOrder, $0.createdAt, $0.id.uuidString)
-                    < ($1.eventId.uuidString, $1.sortOrder, $1.createdAt, $1.id.uuidString) }
+        let deletedWithEvent = Set(bundleEntities.filter(\.deletedWithEvent).map(\.id))
+        snapshot.bundles = Dictionary(grouping: bundleEntities, by: \.eventId)
+            .sorted { $0.key.uuidString < $1.key.uuidString }
+            .flatMap { eventId, entities in
+                entities.map { $0.toModel() }.sortedForDisplay().map {
+                    BundleRecord($0, eventId: eventId, deletedWithEvent: deletedWithEvent.contains($0.id))
+                }
+            }
         snapshot.transactions = try fetchScoped(CDTransactionEntity.fetchRequest(), scope: scope, eventIds: eventIds,
                                                 format: "eventId IN %@", context: context)
             .sorted { $0.timestamp < $1.timestamp }

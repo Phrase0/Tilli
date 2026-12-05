@@ -56,8 +56,8 @@ final class SalesAnalyticsViewModel: ObservableObject {
 
     /// 重新計算。時間範圍和上次不同就清掉長條與日期的選取。沒傳範圍時用「全部」。
     func loadData(timeRange: ReportTimeRange? = nil) {
-        let now = now()
-        let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: now)
+        let current = now()
+        let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: current)
         if range != currentTimeRange {
             selectedHour = nil
             selectedDay = nil
@@ -68,11 +68,11 @@ final class SalesAnalyticsViewModel: ObservableObject {
             products: dataSource.products,
             categories: dataSource.categories,
             bundles: dataSource.bundles,
-            transactions: dataSource.allTransactions(in: range.dateInterval(now: now)),
+            transactions: dataSource.allTransactions(in: range.dateInterval(now: current)),
             voidIndex: dataSource.voidIndex,
             qrCodes: dataSource.qrCodes,
             range: range,
-            now: now
+            now: current
         ))
     }
 

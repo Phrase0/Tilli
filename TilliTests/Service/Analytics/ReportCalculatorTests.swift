@@ -105,7 +105,8 @@ final class ReportCalculatorTests: XCTestCase {
             voidIndex: TransactionVoidIndex(voids: voids),
             qrCodes: [QRCodeModel(id: lineId, name: "LINE Pay", sortOrder: 0),
                       QRCodeModel(id: jkoId, name: "街口支付", sortOrder: 1, deletedAt: at(2, 22))],
-            range: ReportTimeRange(event: event, type: .all, now: Date())
+            range: ReportTimeRange(event: event, type: .all, now: at(2, 23)),
+            now: at(2, 23)
         )
     }
 
@@ -156,7 +157,7 @@ final class ReportCalculatorTests: XCTestCase {
                 tx(at(2, 12), [item(tea, quantity: 1)], total: 70, method: .ePayment, qr: (orphanId, "舊收款碼")),
                 tx(at(2, 13), [item(tea, quantity: 1)], total: 70, method: .ePayment, qr: nil)
             ],
-            voidIndex: extra.voidIndex, qrCodes: extra.qrCodes, range: extra.range)
+            voidIndex: extra.voidIndex, qrCodes: extra.qrCodes, range: extra.range, now: extra.now)
 
         let rows = ReportCalculator.sales(extra).payments.filter { $0.method == .ePayment }
 
@@ -180,7 +181,7 @@ final class ReportCalculatorTests: XCTestCase {
         var quiet = input!
         quiet = ReportInput(event: quiet.event, products: quiet.products, categories: quiet.categories, bundles: quiet.bundles,
                             transactions: quiet.transactions.filter { $0.displayDate < at(1, 0) || $0.displayDate >= at(2, 0) },
-                            voidIndex: quiet.voidIndex, qrCodes: quiet.qrCodes, range: quiet.range)
+                            voidIndex: quiet.voidIndex, qrCodes: quiet.qrCodes, range: quiet.range, now: quiet.now)
         let report = ReportCalculator.sales(quiet)
         XCTAssertEqual(report.daily.count, 2, "d1 沒有任何交易，清單不列")
         XCTAssertEqual(report.dailySeries.count, 3)
@@ -202,7 +203,7 @@ final class ReportCalculatorTests: XCTestCase {
         tied = ReportInput(event: tied.event, products: tied.products, categories: tied.categories, bundles: tied.bundles,
                            transactions: [tx(at(0, 15), [item(tea, quantity: 1)], total: 100),
                                           tx(at(1, 10), [item(tea, quantity: 1)], total: 100)],
-                           voidIndex: .empty, qrCodes: [], range: tied.range)
+                           voidIndex: .empty, qrCodes: [], range: tied.range, now: tied.now)
         let sales = ReportCalculator.sales(tied)
 
         XCTAssertEqual(sales.peakHour?.hour, 10, "金額相同取較早的小時")
@@ -214,7 +215,7 @@ final class ReportCalculatorTests: XCTestCase {
         let nextMonth = calendar.date(byAdding: .month, value: 1, to: at(0, 12))!
         spanning = ReportInput(event: spanning.event, products: spanning.products, categories: spanning.categories, bundles: spanning.bundles,
                                transactions: spanning.transactions + [tx(nextMonth, [item(tea, quantity: 1)], total: 70)],
-                               voidIndex: spanning.voidIndex, qrCodes: spanning.qrCodes, range: spanning.range)
+                               voidIndex: spanning.voidIndex, qrCodes: spanning.qrCodes, range: spanning.range, now: spanning.now)
         let sales = ReportCalculator.sales(spanning)
 
         XCTAssertEqual(sales.monthly.count, 2)
@@ -283,7 +284,7 @@ final class ReportCalculatorTests: XCTestCase {
         removed = ReportInput(event: removed.event, products: removed.products, categories: removed.categories,
                               bundles: [comboBundle, unsoldBundle],   // 午茶套餐已從設定刪除
                               transactions: removed.transactions, voidIndex: removed.voidIndex, qrCodes: removed.qrCodes,
-                              range: removed.range)
+                              range: removed.range, now: removed.now)
 
         let set = ReportCalculator.products(removed).bundles.first { $0.id == self.setBundle.id }
 
@@ -304,7 +305,7 @@ final class ReportCalculatorTests: XCTestCase {
     func testEmptyRangeReturnsZerosWithoutDividingByZero() {
         let empty = ReportInput(event: input.event, products: input.products, categories: input.categories,
                                 bundles: input.bundles, transactions: [],
-                                voidIndex: .empty, qrCodes: input.qrCodes, range: input.range)
+                                voidIndex: .empty, qrCodes: input.qrCodes, range: input.range, now: input.now)
         let sales = ReportCalculator.sales(empty)
         let products = ReportCalculator.products(empty)
 
@@ -316,7 +317,7 @@ final class ReportCalculatorTests: XCTestCase {
 
     func testOnlyVoidedTransactionsLeaveZeroNetButKeepVoidCount() {
         let onlyVoid = ReportInput(event: input.event, products: input.products, categories: input.categories, bundles: input.bundles,
-                                   transactions: [t5], voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: input.range)
+                                   transactions: [t5], voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: input.range, now: input.now)
         let sales = ReportCalculator.sales(onlyVoid)
 
         XCTAssertEqual(sales.net, 0); XCTAssertEqual(sales.count, 0)
@@ -328,7 +329,7 @@ final class ReportCalculatorTests: XCTestCase {
         var jpyEvent = input.event
         jpyEvent.currency = "JPY"
         let jpy = ReportInput(event: jpyEvent, products: input.products, categories: input.categories, bundles: input.bundles,
-                              transactions: input.transactions, voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: input.range)
+                              transactions: input.transactions, voidIndex: input.voidIndex, qrCodes: input.qrCodes, range: input.range, now: input.now)
 
         XCTAssertEqual(ReportCalculator.sales(jpy).net, 790)
         XCTAssertEqual(ReportCalculator.products(jpy).products.map(\.net).reduce(0, +), 790)

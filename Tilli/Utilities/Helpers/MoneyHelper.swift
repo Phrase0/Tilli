@@ -208,7 +208,6 @@ enum MoneyHelper {
         NSDecimalNumber(decimal: value).doubleValue
     }
 
-
     /// 將 Decimal 轉換為可編輯的字串格式（避免精度丟失）
     static func toEditableString(_ value: Decimal, currency: Currency) -> String {
         let formatter = NumberFormatter()
@@ -219,7 +218,6 @@ enum MoneyHelper {
         
         return formatter.string(from: NSDecimalNumber(decimal: value)) ?? "0"
     }
-
 
     // MARK: - Advanced Helper Methods
 

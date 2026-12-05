@@ -156,8 +156,8 @@ final class BackupExporterTests: XCTestCase {
 
     private func snapshot(_ scope: BackupScope, qr: [UUID] = []) throws -> BackupSnapshot {
         try context.save()
-        return try BackupExporter.snapshot(scope: scope, qrCodeIds: qr, context: context,
-                                           deviceName: "我的 iPhone", appVersion: "1.0", now: now)
+        return try BackupExporter(context: context).snapshot(scope: scope, qrCodeIds: qr,
+                                                             deviceName: "我的 iPhone", appVersion: "1.0", now: now)
     }
 
     // MARK: - Tests

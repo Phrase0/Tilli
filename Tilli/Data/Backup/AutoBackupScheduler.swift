@@ -48,9 +48,9 @@ enum AutoBackupScheduler {
 
         let encoded: (data: Data, hash: String)? = await context.perform {
             do {
-                let snapshot = try BackupExporter.snapshot(scope: .full, qrCodeIds: [], context: context,
-                                                           deviceName: deviceName,
-                                                           appVersion: appVersion, now: now)
+                let snapshot = try BackupExporter(context: context).snapshot(scope: .full, qrCodeIds: [],
+                                                                             deviceName: deviceName,
+                                                                             appVersion: appVersion, now: now)
                 let hash = try contentHash(of: snapshot)
                 guard AutoBackupPolicy.hasChanged(contentHash: hash, lastContentHash: lastHash) else { return nil }
                 return (try BackupCodec.encode(snapshot), hash)

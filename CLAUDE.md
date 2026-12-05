@@ -46,7 +46,7 @@ python3 scripts/build_docs.py --check
 git config core.hooksPath .githooks
 ```
 
-`TilliTests/` 是 file-system-synchronized group，新測試檔放進去即自動納入，不用改 `project.pbxproj`。
+`TilliTests/` 是 file-system-synchronized group，新測試檔放進去即自動納入，不用改 `project.pbxproj`。測試檔照 App 的資料夾放（`Data/…`、`Model/Domain/`、`Service/<領域>/`、`Utilities/…`、`View/<頁>/`、`ViewModel/<頁>/`，放主要被測對象所在的那一層）；`TestHelpers.swift` 等共用工具留在根目錄。
 
 ## 架構重點
 

@@ -241,8 +241,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
         try context.save()
-        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day)))
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         XCTAssertNil(event.deletedAt)
@@ -260,8 +259,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let earlier = now.addingTimeInterval(-50 * day)
         gone.deletedAt = earlier
         try context.save()
-        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day)))
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         XCTAssertEqual(gone.deletedAt, earlier, "先前單獨刪除且沒交易的維持刪除")
@@ -277,8 +275,7 @@ final class RecentlyDeletedTests: XCTestCase {
         sold.deletedAt = earlier
         category.deletedAt = earlier
         try context.save()
-        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day)))
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         XCTAssertEqual(sold.deletedAt, earlier, "單獨刪掉的商品就算有交易也維持刪除")
@@ -293,8 +290,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let disabled = makeProduct(in: category, event: event, name: "下架", disabled: true)
         let enabled = makeProduct(in: category, event: event, name: "上架", disabled: false)
         try context.save()
-        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day)))
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         XCTAssertTrue(disabled.isDisabled)
@@ -318,8 +314,7 @@ final class RecentlyDeletedTests: XCTestCase {
             change.productId = product.id
         }
         try context.save()
-        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day)))
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         XCTAssertEqual(product.stock, 7)
@@ -339,8 +334,7 @@ final class RecentlyDeletedTests: XCTestCase {
         try context.save()
         let repository = TransactionRepository(container: container)
         let before = repository.effectiveSummary(forEventId: event.id)
-        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day))
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day)))
         XCTAssertTrue(eventRepository.restoreEvent(event.id))
 
         let after = repository.effectiveSummary(forEventId: event.id)
@@ -356,7 +350,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
         try context.save()
-        _ = eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-TimeInterval(daysAgo) * day))
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-TimeInterval(daysAgo) * day)))
         return (product, event)
     }
 

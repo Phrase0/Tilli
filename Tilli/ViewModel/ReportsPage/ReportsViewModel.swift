@@ -132,20 +132,20 @@ class ReportsViewModel: ObservableObject {
         isExporting = true
         defer { isExporting = false }
 
-        let now = now()
-        let range = currentTimeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: now)
+        let current = now()
+        let range = currentTimeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: current)
         let input = ReportInput(
             event: dataSource.event,
             products: dataSource.products,
             categories: dataSource.categories,
             bundles: dataSource.bundles,
-            transactions: dataSource.allTransactions(in: range.dateInterval(now: now)),
+            transactions: dataSource.allTransactions(in: range.dateInterval(now: current)),
             voidIndex: dataSource.voidIndex,
             qrCodes: dataSource.qrCodes,
             range: range,
-            now: now
+            now: current
         )
-        let context = WorkbookContext(event: dataSource.event, range: range, exportedAt: now)
+        let context = WorkbookContext(event: dataSource.event, range: range, exportedAt: current)
         let tab = selectedTab
         let url = try? await Task.detached(priority: .userInitiated) { () -> URL in
             let exported: ExportedWorkbook

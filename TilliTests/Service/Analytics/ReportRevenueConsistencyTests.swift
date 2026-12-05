@@ -138,10 +138,12 @@ final class ReportRevenueConsistencyTests: XCTestCase {
     }
 
     private var reportInput: ReportInput {
-        ReportInput(
+        let now = Date()
+        return ReportInput(
             event: dataSource.event, products: dataSource.products, categories: dataSource.categories,
             bundles: dataSource.bundles, transactions: dataSource.allTransactions, voidIndex: dataSource.voidIndex, qrCodes: dataSource.qrCodes,
-            range: ReportTimeRange(event: dataSource.event, type: .all, now: Date())
+            range: ReportTimeRange(event: dataSource.event, type: .all, now: now),
+            now: now
         )
     }
 

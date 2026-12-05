@@ -155,8 +155,7 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertEqual(productRepository.updateProduct(product.id, productModel: moved), .updated)
 
         let remaining = eventRepository.fetchCategories(forEventId: event.id).filter { $0.id != oldCategory.id }
-        _ = eventRepository.updateEvent(event.toModel(), categories: remaining, now: now)
-
+        XCTAssertTrue(eventRepository.updateEvent(event.toModel(), categories: remaining, now: now))
         XCTAssertEqual(oldCategory.deletedAt, now, "舊類別刪除")
         XCTAssertNil(product.deletedAt, "商品已移到新類別，不跟著舊類別刪除")
 
@@ -214,8 +213,7 @@ final class SoftDeleteTests: XCTestCase {
         try context.save()
 
         let categories = eventRepository.fetchCategories(forEventId: event.id).filter { $0.id != category.id }
-        _ = eventRepository.updateEvent(event.toModel(), categories: categories)
-
+        XCTAssertTrue(eventRepository.updateEvent(event.toModel(), categories: categories))
         XCTAssertNotNil(category.deletedAt)
         XCTAssertFalse(category.deletedWithEvent)
         XCTAssertNotNil(product.deletedAt)
@@ -238,8 +236,7 @@ final class SoftDeleteTests: XCTestCase {
         earlierCategory.deletedAt = earlier
         try context.save()
 
-        _ = eventRepository.deleteEvent(event.id, now: now)
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now))
         XCTAssertEqual(event.deletedAt, now)
         XCTAssertEqual(category.deletedAt, now)
         XCTAssertTrue(category.deletedWithEvent)
@@ -261,8 +258,7 @@ final class SoftDeleteTests: XCTestCase {
         makeChange(for: b, in: event)
         try context.save()
 
-        _ = eventRepository.deleteEvent(event.id, now: now)
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now))
         XCTAssertEqual(try count(CDInventoryChangeEntity.self), 3)
         XCTAssertEqual(try count(CDProductEntity.self), 2)
         XCTAssertEqual(try count(CDCategoryEntity.self), 1)
@@ -278,8 +274,7 @@ final class SoftDeleteTests: XCTestCase {
         makeChange(for: product, in: event)
         try context.save()
 
-        _ = eventRepository.deleteEvent(event.id, now: now)
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now))
         XCTAssertEqual(event.deletedAt, now)
         XCTAssertEqual(try count(CDTransactionEntity.self), 1)
         XCTAssertEqual(try count(CDTransactionVoidEntity.self), 1)
@@ -293,19 +288,17 @@ final class SoftDeleteTests: XCTestCase {
         let product = makeProduct(in: category, event: event)
         try context.save()
 
-        _ = eventRepository.deleteEvent(event.id, now: now)
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now))
         XCTAssertNotNil(product.imageData, "跟著場次刪除的圖片保留 30 天")
     }
 
     func testDeletingAlreadyDeletedEventKeepsOriginalDeletedAt() throws {
         let event = try makeEvent()
         try context.save()
-        _ = eventRepository.deleteEvent(event.id, now: now)
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now))
         let later = now.addingTimeInterval(10 * 86400)
 
-        _ = eventRepository.deleteEvent(event.id, now: later)
-
+        XCTAssertTrue(eventRepository.deleteEvent(event.id, now: later))
         XCTAssertEqual(event.deletedAt, now, "重複刪除不重新起算 30 天")
     }
 
@@ -318,8 +311,7 @@ final class SoftDeleteTests: XCTestCase {
         category.deletedAt = now
         try context.save()
 
-        _ = eventRepository.updateEvent(stale, categories: staleCategories)
-
+        XCTAssertTrue(eventRepository.updateEvent(stale, categories: staleCategories))
         XCTAssertEqual(try count(CDCategoryEntity.self), 1, "不可為已刪除的類別再建同 id 的新類別")
         XCTAssertNotNil(category.deletedAt)
     }
@@ -494,8 +486,7 @@ final class SoftDeleteTests: XCTestCase {
         ghost.deletedAt = now
         try context.save()
 
-        _ = eventRepository.updateEvent(event.toModel(), categories: [])
-
+        XCTAssertTrue(eventRepository.updateEvent(event.toModel(), categories: []))
         XCTAssertNotNil(category.deletedAt, "已刪除的商品不擋類別刪除")
     }
 
@@ -527,7 +518,7 @@ final class SoftDeleteTests: XCTestCase {
         XCTAssertEqual(a.price.decimalValue, 10)
         if case .failed = productRepository.deleteProduct(a.id) { XCTFail("已刪除的套餐不該擋刪商品") }
         XCTAssertNotNil(a.deletedAt)
-        _ = eventRepository.updateEvent(event.toModel(), categories: [])
+        XCTAssertTrue(eventRepository.updateEvent(event.toModel(), categories: []))
         XCTAssertNotNil(category.deletedAt, "已刪除的套餐不該擋類別移除")
         XCTAssertTrue((try event.storedBundles()).isEmpty)
     }

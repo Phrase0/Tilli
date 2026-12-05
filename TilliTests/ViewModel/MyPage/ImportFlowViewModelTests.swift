@@ -45,7 +45,7 @@ final class ImportFlowViewModelTests: XCTestCase {
         let fixedNow = now
         return ImportFlowViewModel(decoded: BackupCodec.decodeResult(data), sourceFileName: sourceFileName,
                                    importer: BackupImporter(context: context),
-                                   exporter: BackupExporter(context: context), preRestoreStore: BackupStore(directory: localDir),
+                                   preRestoreStore: BackupStore(directory: localDir),
                                    defaults: defaults, now: { fixedNow })
     }
 
@@ -116,8 +116,8 @@ final class ImportFlowViewModelTests: XCTestCase {
 
     private func export(_ scope: BackupScope = .full) throws -> BackupSnapshot {
         if context.hasChanges { try context.save() }
-        return try BackupExporter.snapshot(scope: scope, qrCodeIds: [], context: context,
-                                           deviceName: "另一台", appVersion: "1.0", now: t(10))
+        return try BackupExporter(context: context).snapshot(scope: scope, qrCodeIds: [],
+                                                             deviceName: "另一台", appVersion: "1.0", now: t(10))
     }
 
     private func fetch<T: NSManagedObject>(_ type: T.Type) throws -> [T] {

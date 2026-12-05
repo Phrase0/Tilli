@@ -12,10 +12,11 @@ final class ExportFileStoreTests: XCTestCase {
 
     func testWriteTemporaryUsesSanitizedNameAndKeepsBytes() throws {
         let data = Data([1, 2, 3])
-        let url = try ExportFileStore.writeTemporary(data, fileName: "報表_場次/一:二.xlsx")
+        let unique = UUID().uuidString
+        let url = try ExportFileStore.writeTemporary(data, fileName: "報表_場次/一:二-\(unique).xlsx")
         defer { ExportFileStore.remove(url) }
 
-        XCTAssertEqual(url.lastPathComponent, "報表_場次-一-二.xlsx")
+        XCTAssertEqual(url.lastPathComponent, "報表_場次-一-二-\(unique).xlsx")
         XCTAssertEqual(url.deletingLastPathComponent().standardizedFileURL,
                        FileManager.default.temporaryDirectory.standardizedFileURL)
         XCTAssertEqual(try Data(contentsOf: url), data)

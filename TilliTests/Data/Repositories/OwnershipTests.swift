@@ -63,13 +63,11 @@ final class OwnershipTests: XCTestCase {
         c.isDisabled = false
         c.sortOrder = 0
         c.eventId = event.id
-        c.eventId = event.id
         let p = CDProductEntity(context: context)
         p.id = UUID()
         p.eventId = event.id
         p.name = "抹茶大福"
         p.price = NSDecimalNumber(decimal: price)
-        p.categoryId = c.id
         p.categoryId = c.id
         p.isDisabled = false
         p.sortOrder = 0
@@ -185,8 +183,8 @@ final class OwnershipTests: XCTestCase {
         let qr = CDQRCodeEntity.make(from: QRCodeModel(name: "碼", imageData: Data([1]), createdAt: t0), in: source)
         qr.ownership = Ownership(deviceId: other, deviceName: "舊手機", since: t0)
         try source.save()
-        let file = try BackupExporter.snapshot(scope: .full, context: source, deviceName: "舊手機",
-                                               appVersion: "1", now: t0, accountCode: accountCode)
+        let file = try BackupExporter(context: source).snapshot(scope: .full, deviceName: "舊手機",
+                                                                appVersion: "1", now: t0, accountCode: accountCode)
         DeviceIdentity.override = me
         return (file, e.id)
     }
@@ -212,7 +210,7 @@ final class OwnershipTests: XCTestCase {
         defer { AccountIdentity.override = [] }
         let (file, eventId) = try exportOldPhoneBackup(accountCode: account)
 
-        try BackupImporter.overwrite(with: file, context: context, now: t0, defaults: defaults)
+        try BackupImporter(context: context).overwrite(with: file, now: t0, defaults: defaults)
 
         XCTAssertEqual(DeviceIdentity.current, other, "這台變成備份那台")
         XCTAssertTrue(try storedEvent(eventId).ownership.isOwnedByThisDevice, "不用回答問題就能改")
@@ -232,7 +230,7 @@ final class OwnershipTests: XCTestCase {
         for c in cases {
             AccountIdentity.override = c.here
             let (file, _) = try exportOldPhoneBackup(accountCode: c.file)
-            XCTAssertThrowsError(try BackupImporter.overwrite(with: file, context: context, now: t0, defaults: defaults)) {
+            XCTAssertThrowsError(try BackupImporter(context: context).overwrite(with: file, now: t0, defaults: defaults)) {
                 XCTAssertEqual($0 as? BackupError, .restoreNotAllowed(c.expected))
             }
             XCTAssertEqual(DeviceIdentity.current, me, "裝置 ID 不變")
@@ -244,9 +242,9 @@ final class OwnershipTests: XCTestCase {
     func testOwnBackupRestorableWithoutAccount() throws {
         _ = makeEvent(owner: me)
         try context.save()
-        let file = try BackupExporter.snapshot(scope: .full, context: context, deviceName: "我",
-                                               appVersion: "1", now: t0, accountCode: nil)
-        XCTAssertNoThrow(try BackupImporter.overwrite(with: file, context: context, now: t0, defaults: defaults))
+        let file = try BackupExporter(context: context).snapshot(scope: .full, deviceName: "我",
+                                                                 appVersion: "1", now: t0, accountCode: nil)
+        XCTAssertNoThrow(try BackupImporter(context: context).overwrite(with: file, now: t0, defaults: defaults))
     }
 
     /// 單一場次覆蓋：這台已有這個場次時，擁有者維持這台記的（管理權固定，114）
@@ -254,15 +252,15 @@ final class OwnershipTests: XCTestCase {
         for localOwner in [me, other] {
             let eventId = makeEvent(owner: localOwner).id
             try context.save()
-            var file = try BackupExporter.snapshot(scope: .event(eventId), context: context, deviceName: "x",
-                                                   appVersion: "1", now: t0)
+            var file = try BackupExporter(context: context).snapshot(scope: .event(eventId), deviceName: "x",
+                                                                     appVersion: "1", now: t0)
             let forger = UUID()
             file.events[0].owner = Ownership(deviceId: forger, deviceName: "幫手", since: t0)
             file.events[0].title = "改過"
             file.manifest.deviceId = forger
 
-            try BackupImporter.overwriteEvent(with: file, eventId: eventId, incomingQRCodeIds: [], context: context,
-                                              now: t0, defaults: defaults)
+            try BackupImporter(context: context).overwriteEvent(with: file, eventId: eventId, incomingQRCodeIds: [],
+                                                                now: t0, defaults: defaults)
             let stored = try storedEvent(eventId)
             XCTAssertEqual(stored.title, "改過")
             XCTAssertEqual(stored.ownerDeviceId, localOwner)
@@ -281,15 +279,15 @@ final class OwnershipTests: XCTestCase {
         event.createdAt = t0
         event.currency = "TWD"
         try source.save()
-        let file = try BackupExporter.snapshot(scope: .event(event.id), context: source, deviceName: "老闆",
-                                               appVersion: "1", now: t0)
+        let file = try BackupExporter(context: source).snapshot(scope: .event(event.id), deviceName: "老闆",
+                                                                appVersion: "1", now: t0)
 
         DeviceIdentity.override = me
-        _ = try BackupImporter.mergeEvent(with: file, eventId: event.id, incomingQRCodeIds: [], context: context,
-                                          now: t0, defaults: defaults)
+        _ = try BackupImporter(context: context).mergeEvent(with: file, eventId: event.id, incomingQRCodeIds: [],
+                                                            now: t0, defaults: defaults)
         let vm = EventsViewModel(defaults: defaults)
         vm.updateDataManagers(eventRepository: EventRepository(container: container),
-                                                transactionDataManager: TransactionRepository(container: container),
+                              transactionDataManager: TransactionRepository(container: container),
                               productRepository: ProductRepository(container: container),
                               qrCodeRepository: QRCodeRepository(container: container))
         vm.load()
@@ -308,7 +306,7 @@ final class OwnershipTests: XCTestCase {
                                              categoryId: product.categoryId, quantity: 1,
                                              timestamp: t0.addingTimeInterval(seconds))
             let tx = CDTransactionEntity.make(from: TransactionModel.mock(eventId: event.id, eventTitle: "南港", items: [item],
-                                                  totalAmount: 70, timestamp: t0.addingTimeInterval(seconds)), in: context)
+                                                                          totalAmount: 70, timestamp: t0.addingTimeInterval(seconds)), in: context)
             tx.eventId = event.id
         }
         sale(at: 10)
@@ -318,7 +316,7 @@ final class OwnershipTests: XCTestCase {
 
         let vm = EventsViewModel(defaults: defaults)
         vm.updateDataManagers(eventRepository: EventRepository(container: container),
-                                                transactionDataManager: TransactionRepository(container: container),
+                              transactionDataManager: TransactionRepository(container: container),
                               productRepository: ProductRepository(container: container),
                               qrCodeRepository: QRCodeRepository(container: container))
         vm.load()

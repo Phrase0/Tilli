@@ -90,7 +90,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 4 | 分層歸位（Service 不存狀態、Model 不碰 UI、Helper 收斂） | | 完成（2026-12-04） |
 | 5 | MVVM 小修（body 副作用、View 內邏輯、重複的 VM 程式） | | 完成（2026-12-05）：5.1–5.2 表單 body 無副作用、日期範圍快取；5.3a／5.3b View 內計算與狀態移到 VM；5.4 現金／電子支付共用 `CheckoutSubmitter` |
 | 6 | 拆大檔 | | 完成（2026-12-05）：6a ViewModel 拆值型別（`CategoryEditor`、`DiscountEditor`、`POSCart`、`POSDiscountSelection`、`InventoryBundleSummary`、`StockChangeEditor`）、三頁提醒視窗改 `AlertKind`、改價提醒收斂成 `RepriceReminder`、`EventRepository` 確認已拆；6b 複製場次拆成 `DuplicateEventSheet`＋`DuplicateEventViewModel`、批次刪除一次存檔（`EventRepository.deleteEvents`）、場次列表交易摘要一次查完（`TransactionRepository.effectiveSummaries`）、`POSView` 拆 `POSProductCard`／`POSGridCard`／`OutOfStockBadge`／`POSCheckoutFooter`、`AddEventView` 拆日期／類別／折扣三區 |
-| 7 | 測試分資料夾、文件總整理 | | 未開始 |
+| 7 | 測試分資料夾、文件總整理 | | 進行中：7.1 完成（2026-12-05）測試照 `Tilli/` 的資料夾分、`TilliSmokeTests` 從 `#filePath` 找專案根目錄，併入前幾批審查帶過來的小修；7.2 未開始 |
 
 ---
 
@@ -390,8 +390,8 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 **Files:** `TilliTests/` 依 `Data/`、`Service/<領域>/`、`ViewModel/<Page>/`、`Model/` 分；`TilliSmokeTests` 用 `#filePath` 推算專案根目錄（不再寫死相對路徑）；`TestHelpers.swift` 留根目錄。
 
-- [ ] **Step 1: 搬檔（file-system-synchronized group，不改 pbxproj）。**
-- [ ] **Step 2: 全部測試，數量與搬前相同。**
+- [x] **Step 1: 搬檔（file-system-synchronized group，不改 pbxproj）。**
+- [x] **Step 2: 全部測試，數量與搬前相同。**
 
 #### Task 7.2：文件總整理
 
@@ -568,6 +568,13 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 6b | `AddEventView` 日期區、類別區、折扣區三個子 View | `AddEventDateSection`、`AddEventCategorySection`、`AddEventDiscountSection`（`View/EventsPage/`）。日期區含類型選擇；類別區含已停用類別；子 View 收 `@Binding`（`CategoryEditor`／`DiscountEditor`／日期欄位）、`FocusState` binding、值與 closure，不持有 VM；新增後游標移回輸入欄的動作隨區塊搬入 | 名稱用 `Section` 結尾（不是 `View`），不算畫面，`pages.md` 不加段落；`AddEventView` 509 → 216 行 |
 | 6b | （6a 審查帶過來的小修） | `InventoryViewModel.fixedBundles`／`comboBundles` 改呼叫 `InventoryBundleSummary.listed(_:kind:searchText:)`（static），不再每次存取都建整個摘要與商品字典；`bundleList` 只在 `InventoryView` 畫區塊時建一次 | 輸出相同 |
 | 6b | 拆完單檔 ≤ 400 行 | `EventsView` 494 → 416 行 | 剩下的是列表、選取列、各種 sheet／alert 的接線，再拆要新增計畫外的子 View |
+| 7.1 | 依 `Data/`、`Service/<領域>/`、`ViewModel/<Page>/`、`Model/` 分 | 另外用到 `Utilities/Helpers/`、`Utilities/Identity/`、`View/Components/`、`View/POSPage/`、`View/ReportsPage/`（排版、互動、金額工具、裝置名稱的測試），資料夾名稱與 `Tilli/` 完全相同；跨好幾頁的 VM 測試（`AddFormLoadTests`、`PageRefreshAfterImportTests`、`ReportsAndMyPageViewLogicTests`）放 `ViewModel/` 根目錄；`OwnershipTests` 放 `Data/Repositories/`（測的是各 Repository 與匯入的擁有者守衛）；共用工具 `SectionFixture`、`InteractionHarness`、`XLSXTestReader` 與 `TilliSmokeTests` 留根目錄 | 照「主要被測對象所在的資料夾」放；規則寫進 `CONVENTIONS.md`「測試規範」與 `CLAUDE.md` |
+| 7.1 | `TilliSmokeTests` 用 `#filePath` 推算根目錄 | 從 `#filePath` 往上找第一個含 `Tilli.xcodeproj` 的資料夾；另外斷言找得到 `.swift` 檔（路徑錯時不會變成「沒有檔案所以通過」） | 測試檔放哪一層都適用 |
+| 7.1 | （審查帶過來的小修） | `BackupExporter.snapshot(…context:)` 與 `BackupImporter` 收 context 的 `overwrite`／`overwriteEvent`／`mergeEvent`／`localOnlyCounts`／`localOnlyTransactionCount` 改 `private static`，外部一律用實例 API（`AutoBackupScheduler` 與測試改用 `BackupExporter(context:)`／`BackupImporter(context:)`）；`ImportFlowViewModel` 不再收 `exporter`，還原前備份用 `BackupExporter(context: importer.context)` | 讀寫同一個 context 不會被呼叫端拆開 |
+| 7.1 | （審查帶過來的小修） | `ReportInput.now` 拿掉 `= Date()` 預設值（Model 不讀時鐘），測試一律傳入固定的 `now`；三個報表 VM 的 `let now = now()` 改名 `current`（`ProductPerformanceViewModel` 同樣寫法一併改） | 避免遮蔽 `now` 屬性 |
+| 7.1 | （審查帶過來的小修） | `TransactionRepository.effectiveSummary(forEventId:)` 改呼叫 `effectiveSummaries(forEventIds:)`（唯一實作）；`fetchOne` 的 entity 名稱改用 `type.entity().name`；`BackupExporter` 的套餐排序改用 `sortedForDisplay()`（依場次 id 分組後組內排序，順序與原本相同） | 單一實作 |
+| 7.1 | （審查帶過來的小修） | 刪死碼 `TransactionRepository.fetchTransactions(forEventId:dateRange:)` 與 `BundleRepository.updateOrder`（連同只剩它用的 `isEditable(eventId:)`），兩者都沒有正式程式呼叫；刪除只測它的 `RepositorySupportTests.testDateRangeFetchExcludesEndInstant`，`BundleRepositoryTests` 拿掉呼叫 `updateOrder` 的兩行 | 測試總數 968 → 967（搬檔本身前後相同，差的 1 個是刪掉的死碼測試）；半開區間規則仍由 `TransactionIndex` 與 `EventDataSourceTransactionRangeTests` 驗證 |
+| 7.1 | （審查帶過來的小修） | DEBUG 種子資料：新增收款碼失敗時記錄並停止、找不到商品時跳過交易，不再強制解包（`Calendar` 日期運算與 `Decimal(string:)` 字面值的解包保留）；測試裡丟掉 `updateEvent`／`deleteEvent` 結果的地方改成斷言；電子支付「沒有寫入元件」測試補斷言 `showDateWarning == false`；`MoneyHelper` 多餘空行、`OwnershipTests` 對齊與重複的兩行賦值 | 外觀整理，行為不變 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄

@@ -182,7 +182,7 @@ struct POSView: View {
 | `NSManagedObjectContext.fetchCategories(forEventId:includeDeleted:)`／`fetchProductEntities(forEventId:includeDeleted:)`／`fetchProductEntities(forCategoryId:includeDeleted:)`；Model 層用 `EventRepository.fetchCategories(forEventId:includeDeleted:)` | `Data/CoreData/EventScopedFetch.swift`、`Data/Repositories/EventRepository.swift` | （2026-12-04 重構第 1 批）CoreData **沒有 relationship**，場次底下的類別、商品一律依 `eventId`／`categoryId` 查；類別依 `sortOrder` 排序，預設排除已刪除；查詢失敗記錄後 throw，守衛與刪除遇到失敗一律拒絕，商品歸屬以 `categoryId` 為準。`EventModel` 不帶類別，需要類別的頁面從 `EventDataSource.categories`（工作區）或 `EventRepository.fetchCategories`（場次設定頁）取 | 在 model 檔加 relationship；述詞或預取用 `event.id`、`category.id` 這類關聯路徑；另寫一份「場次的類別」查詢；把類別塞回 `EventModel` |
 | `NSManagedObjectContext.fetchOne(_:id:)`／`saveOrRollback(_:)`／`transactionIndex(forEventId:)` | `Data/Repositories/RepositorySupport.swift` | （2026-12-04 重構第 1 批）各 Repository 各自的 `fetchEventEntity`、`saveContext`、`transactionIndex`：依 id 取一筆（不排除已刪除）；存檔失敗用 `Logger` 記錄、`rollback()` 並回傳 false；刪除守衛用的交易索引，查詢失敗回傳 nil。Repository 寫入方法一律回傳結果（`Bool`／`Result`／enum），不回傳 `Void` | 在 Repository 自己寫 `do { try context.save() } catch { … }`、自己 fetch 單筆 entity、自己建交易索引；寫入失敗只 `print` 不回報；在 `Data/` 用 `print`（一律 `os.Logger`，subsystem 為 bundle id、category 為型別名） |
 | `EventJSONRecords` | `Data/CoreData/EventJSONRecords.swift` | 場次內折扣 JSON 的讀取（`CDEventEntity.discounts`）；刪除時直接從 JSON 拿掉（2026-11-25）。套餐改存 `CDBundleEntity`（2026-12-04） | 自己 decode `discountsData` |
-| `BundleRepository` | `Data/Repositories/BundleRepository.swift` | 套餐／組合的讀寫（2026-12-04 重構第 2 批）：依 `eventId` 查、`save` 以 id 新增或更新（不是擁有者時只能送全部未刪除的套餐、只改排序）、`softDelete` 標刪除並清照片、`updateOrder`。照片存 `imageData`。場次工作區讀 `EventDataSource.bundles` | 把套餐存回場次 JSON 或另存照片檔；VM 拿 View 組出的 model 覆蓋照片（`editing` 必須是從 Repository 讀出、帶著 `imageData` 的 model） |
+| `BundleRepository` | `Data/Repositories/BundleRepository.swift` | 套餐／組合的讀寫（2026-12-04 重構第 2 批）：依 `eventId` 查、`save` 以 id 新增或更新（不是擁有者時只能送全部未刪除的套餐、只改排序）、`softDelete` 標刪除並清照片。照片存 `imageData`。場次工作區讀 `EventDataSource.bundles` | 把套餐存回場次 JSON 或另存照片檔；VM 拿 View 組出的 model 覆蓋照片（`editing` 必須是從 Repository 讀出、帶著 `imageData` 的 model） |
 | `EventDateRules`（`validate`、`validateTransactionDate`、`defaultEndDate`）＋`EventDateViolation.message(for:)` | `Service/Event/EventDateRules.swift` | 場次日期規則三份實作（2026-12-04 重構 Task 3.2）：`EventRepository.validateEvent`（寫死中文）、`DateValidationHelper`（收銀交易日期）、`AddEventViewModel` 的 `sharedDatesViolation`／`validateDates`。多日 2～31 天、要包含已有交易、永久場次不早於第一筆交易、傳給過別台的只能延長；`EventRepository` 寫入守衛也問它（不檢查交易範圍）。切換到多日的預設結束日 = 開始日隔天 | 在 VM／View／Repository 自己比 `startOfDay`、自己判斷多日天數或交易範圍；`Calendar.date(byAdding: .day, value: 1…)` 自己算預設結束日；違規原因帶寫死文字（一律回傳 `EventDateViolation`，文字用 `message(for:)` 從 xcstrings 取） |
 | `EventDuplicator.duplicate` | `Data/Repositories/EventDuplicator.swift` | `EventRepository.duplicateEvent`（2026-12-04 重構 Task 3.2）：複製場次設定、未刪除的類別與商品（只帶正庫存並建進貨異動）、套餐與組合（新 id、成員換新商品 id、照片），一次存檔；`DuplicateEventViewModel` 由 `updateDuplicator` 取得 | 在 `EventRepository` 或 VM 另寫複製流程 |
 | `JSONFieldCodec`（`decode`／`encode`） | `Data/CoreData/JSONFieldCodec.swift` | （2026-12-04 重構第 1 批）CoreData JSON 欄位的唯一編解碼：解碼失敗用 `Logger` 記欄位名並回傳 nil（呼叫端用空值）；編碼失敗回傳 nil，寫入端 `if let data = … { entity.x = data }`，不覆蓋原值 | 對 CoreData 的 `xxxData` 欄位直接 `try? JSONEncoder().encode`／`try? JSONDecoder().decode` |
@@ -238,7 +238,13 @@ struct POSView: View {
 ## 測試規範
 
 `TilliTests` 是 file-system-synchronized group —— **新檔案丟進 `TilliTests/` 就會自動納入測試目標**，
-不需要改 `project.pbxproj`。測試目標有 `TEST_HOST`，所以 `Bundle.main` 是 App 本體，
+不需要改 `project.pbxproj`。
+
+測試檔照 App 的資料夾結構放，資料夾名稱與 `Tilli/` 完全相同：`Data/`（`Backup/`、`CoreData/`、`Local/`、`Repositories/`）、
+`Model/Domain/`、`Service/<領域>/`、`Utilities/<Helpers|Identity>/`、`View/<頁>/`（排版與互動測試）、`ViewModel/<頁>/`。
+一個測試檔涵蓋好幾層時，放**主要被測對象**所在的資料夾；跨好幾頁的 ViewModel 測試放 `ViewModel/` 根目錄。
+共用工具（`TestHelpers.swift`〔含 `TestStore`〕、`SectionFixture`、`InteractionHarness`、`XLSXTestReader`）與 `TilliSmokeTests` 留在 `TilliTests/` 根目錄。
+需要專案路徑的測試從 `#filePath` 往上找含 `Tilli.xcodeproj` 的資料夾，不寫死相對層數。測試目標有 `TEST_HOST`，所以 `Bundle.main` 是 App 本體，
 CoreData model 與 `Localizable.xcstrings` 都可正常載入。
 
 ### 什麼該寫單元測試
@@ -606,3 +612,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-05 | 重構第 5 批：MVVM 規則新增第 7 條「`body` 沒有副作用、View 不算資料」；「共用計算元件」表新增 `CheckoutSubmitter`／`CheckoutAlerts`（結帳送出的唯一路徑，日期檢查用補記帳日期） |
 | 2026-12-05 | 重構 Task 6a：「共用計算元件」表新增 `RepriceReminder`；放置判斷新增「只有一個 VM 用的值型別放在該 VM 旁、以 `@Published var` 持有」；`AddEventViewModel`／`POSViewModel`／`InventoryViewModel` 的提醒視窗改成 `@Published var alert: <頁>AlertKind?`，`Alert` 由 View 依它產生 |
 | 2026-12-05 | 重構 Task 6b：ViewModel 對應表加 `DuplicateEventSheet`↔`DuplicateEventViewModel` 與場次設定、收銀頁拆出的子 View；放置判斷註明子區塊只收 binding／值／closure |
+| 2026-12-05 | 重構 Task 7.1：「測試規範」新增測試檔的資料夾放置規則（照 `Tilli/` 的資料夾，共用工具留根目錄）；`BundleRepository` 列拿掉已刪除的 `updateOrder` |

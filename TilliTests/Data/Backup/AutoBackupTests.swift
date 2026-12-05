@@ -83,8 +83,8 @@ final class AutoBackupTests: XCTestCase {
         try seedQR(container)
         let context = container.viewContext
         func hash(at date: Date) throws -> String {
-            try AutoBackupScheduler.contentHash(of: BackupExporter.snapshot(
-                scope: .full, context: context, deviceName: "x", appVersion: "1", now: date))
+            try AutoBackupScheduler.contentHash(of: BackupExporter(context: context).snapshot(
+                scope: .full, deviceName: "x", appVersion: "1", now: date))
         }
         let before = try hash(at: now)
         XCTAssertEqual(before, try hash(at: now.addingTimeInterval(999)), "只差匯出時間：相同")
@@ -107,8 +107,8 @@ final class AutoBackupTests: XCTestCase {
         let bundle = event.insertBundles([BundleModel.fixedMock(name: "套餐")])[0]
         try context.save()
         func hash() throws -> String {
-            try AutoBackupScheduler.contentHash(of: BackupExporter.snapshot(
-                scope: .full, context: context, deviceName: "x", appVersion: "1", now: now))
+            try AutoBackupScheduler.contentHash(of: BackupExporter(context: context).snapshot(
+                scope: .full, deviceName: "x", appVersion: "1", now: now))
         }
         let original = try hash()
 

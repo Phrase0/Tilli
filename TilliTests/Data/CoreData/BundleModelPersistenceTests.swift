@@ -93,8 +93,7 @@ final class BundleModelPersistenceTests: XCTestCase {
 
         var edited = event.toModel()
         edited.title = "改名後"
-        _ = repository.updateEvent(edited, categories: repository.fetchCategories(forEventId: edited.id))
-
+        XCTAssertTrue(repository.updateEvent(edited, categories: repository.fetchCategories(forEventId: edited.id)))
         XCTAssertEqual(event.title, "改名後", "updateEvent 必須真的執行過，否則這個測試沒意義")
         XCTAssertEqual(try event.storedBundles(), [original])
     }

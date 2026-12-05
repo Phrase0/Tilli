@@ -156,8 +156,8 @@ final class BackupImporterTests: XCTestCase {
     private func export(_ ctx: NSManagedObjectContext, _ scope: BackupScope = .full,
                         qr: [UUID] = []) throws -> BackupSnapshot {
         if ctx.hasChanges { try ctx.save() }
-        return try BackupExporter.snapshot(scope: scope, qrCodeIds: qr, context: ctx, deviceName: "我的 iPhone",
-                                           appVersion: "1.0", now: now)
+        return try BackupExporter(context: ctx).snapshot(scope: scope, qrCodeIds: qr, deviceName: "我的 iPhone",
+                                                         appVersion: "1.0", now: now)
     }
 
     private func fetch<T: NSManagedObject>(_ type: T.Type, _ ctx: NSManagedObjectContext? = nil) throws -> [T] {
@@ -174,8 +174,8 @@ final class BackupImporterTests: XCTestCase {
 
     /// 單一場次合併進 `context`
     private func merge(_ incoming: BackupSnapshot, eventId: UUID, qrIds: [UUID] = []) throws -> MergeReport {
-        try BackupImporter.mergeEvent(with: incoming, eventId: eventId, incomingQRCodeIds: qrIds, context: context,
-                                      now: now, defaults: defaults)
+        try BackupImporter(context: context).mergeEvent(with: incoming, eventId: eventId, incomingQRCodeIds: qrIds,
+                                                        now: now, defaults: defaults)
     }
 
     /// 把檔案改成另一台（擁有者）匯出的：manifest 與場次的擁有者都是 `device`
@@ -233,7 +233,7 @@ final class BackupImporterTests: XCTestCase {
         let file = try BackupCodec.encode(export(source))
         let incoming = try BackupCodec.decode(file)
 
-        try BackupImporter.overwrite(with: incoming, context: context, now: now, defaults: defaults)
+        try BackupImporter(context: context).overwrite(with: incoming, now: now, defaults: defaults)
 
         var again = try export(context)
         again.manifest = incoming.manifest
@@ -257,7 +257,7 @@ final class BackupImporterTests: XCTestCase {
         makeCategory(source, event: newEvent, name: "新類別")
         let incoming = try export(source)
 
-        try BackupImporter.overwrite(with: incoming, context: context, now: now, defaults: defaults)
+        try BackupImporter(context: context).overwrite(with: incoming, now: now, defaults: defaults)
 
         XCTAssertEqual(try fetch(CDEventEntity.self).map(\.title), ["新場次"])
         XCTAssertEqual(try fetch(CDCategoryEntity.self).map(\.name), ["新類別"])
@@ -276,7 +276,7 @@ final class BackupImporterTests: XCTestCase {
         makeProfile(source, name: "備份的我")
         let incoming = try export(source)
 
-        XCTAssertNoThrow(try BackupImporter.overwrite(with: incoming, context: context, now: now, defaults: defaults))
+        XCTAssertNoThrow(try BackupImporter(context: context).overwrite(with: incoming, now: now, defaults: defaults))
 
         XCTAssertEqual(try fetch(CDEventEntity.self).map(\.title), ["備份裡的場次"])
         XCTAssertEqual(try fetch(CDQRCodeEntity.self).map(\.name), ["備份碼"])
@@ -412,7 +412,7 @@ final class BackupImporterTests: XCTestCase {
 
         let incoming = try BackupCodec.decode(try BackupCodec.encode(export(source)))
         XCTAssertEqual(incoming.bundles.count, 3)
-        try BackupImporter.overwrite(with: incoming, context: context, now: now, defaults: defaults)
+        try BackupImporter(context: context).overwrite(with: incoming, now: now, defaults: defaults)
 
         let stored = try fetch(CDBundleEntity.self).map { BackupExporter.bundleRecord($0) }.sorted { $0.name < $1.name }
         XCTAssertEqual(stored, expected)
@@ -674,13 +674,13 @@ final class BackupImporterTests: XCTestCase {
 
         let overwrite = expectation(forNotification: .localDataDidChange, object: nil)
         overwrite.assertForOverFulfill = false
-        try BackupImporter.overwrite(with: full, context: context, now: now, defaults: defaults)
+        try BackupImporter(context: context).overwrite(with: full, now: now, defaults: defaults)
         wait(for: [overwrite], timeout: 1)
 
         let eventOverwrite = expectation(forNotification: .localDataDidChange, object: nil)
         eventOverwrite.assertForOverFulfill = false
-        try BackupImporter.overwriteEvent(with: single, eventId: e.id, incomingQRCodeIds: [], context: context,
-                                          now: now, defaults: defaults)
+        try BackupImporter(context: context).overwriteEvent(with: single, eventId: e.id, incomingQRCodeIds: [],
+                                                            now: now, defaults: defaults)
         wait(for: [eventOverwrite], timeout: 1)
 
         let merged = expectation(forNotification: .localDataDidChange, object: nil)
@@ -729,11 +729,9 @@ final class BackupImporterTests: XCTestCase {
                                      timestamp: t(5), eventId: nangangId),
             ],
             qrCodes: [helperQR])
-        XCTAssertEqual(BackupImporter.localOnlyTransactionCount(eventId: nangangId, comparedWith: incoming,
-                                                                context: context), 1)
+        XCTAssertEqual(BackupImporter(context: context).localOnlyTransactionCount(eventId: nangangId, comparedWith: incoming), 1)
 
-        try BackupImporter.overwriteEvent(with: incoming, eventId: nangangId, incomingQRCodeIds: [helperQR.id],
-                                          context: context, now: now, defaults: defaults)
+        try BackupImporter(context: context).overwriteEvent(with: incoming, eventId: nangangId, incomingQRCodeIds: [helperQR.id], now: now, defaults: defaults)
 
         XCTAssertEqual(try event(nangangId)?.title, "南港改")
         XCTAssertNil(try product(oldProductId), "舊商品移除")
@@ -765,8 +763,8 @@ final class BackupImporterTests: XCTestCase {
             events: [EventRecord(id: eventId, title: "南港", currency: "TWD", dateType: "single",
                                  startDate: t0, createdAt: t0)])
 
-        try BackupImporter.overwriteEvent(with: incoming, eventId: eventId, incomingQRCodeIds: [], context: context,
-                                          now: now, defaults: defaults)
+        try BackupImporter(context: context).overwriteEvent(with: incoming, eventId: eventId, incomingQRCodeIds: [],
+                                                            now: now, defaults: defaults)
 
         XCTAssertEqual(try fetch(CDEventEntity.self).count, 1)
         XCTAssertNil(try event(eventId)?.deletedAt)
@@ -784,10 +782,9 @@ final class BackupImporterTests: XCTestCase {
         makeChange(source, product: p, delta: 4, reason: .purchase)
         let incoming = try export(source, .event(e.id))
 
-        XCTAssertEqual(BackupImporter.localOnlyTransactionCount(eventId: e.id, comparedWith: incoming,
-                                                                context: context), 0)
-        try BackupImporter.overwriteEvent(with: incoming, eventId: e.id, incomingQRCodeIds: [], context: context,
-                                          now: now, defaults: defaults)
+        XCTAssertEqual(BackupImporter(context: context).localOnlyTransactionCount(eventId: e.id, comparedWith: incoming), 0)
+        try BackupImporter(context: context).overwriteEvent(with: incoming, eventId: e.id, incomingQRCodeIds: [],
+                                                            now: now, defaults: defaults)
 
         XCTAssertEqual(Set(try fetch(CDEventEntity.self).map(\.id)), [other.id, e.id])
         XCTAssertEqual(try product(p.id)?.stock, 4)
@@ -805,8 +802,8 @@ final class BackupImporterTests: XCTestCase {
         let eventId = e.id, productId = p.id
 
         for _ in 0..<2 {
-            try BackupImporter.overwriteEvent(with: incoming, eventId: eventId, incomingQRCodeIds: [], context: context,
-                                              now: now, defaults: defaults)
+            try BackupImporter(context: context).overwriteEvent(with: incoming, eventId: eventId, incomingQRCodeIds: [],
+                                                                now: now, defaults: defaults)
         }
 
         XCTAssertEqual(try fetch(CDEventEntity.self).count, 1)
@@ -822,8 +819,7 @@ final class BackupImporterTests: XCTestCase {
         try context.save()
         let empty = BackupSnapshot(manifest: BackupManifest(scope: .event(e.id)))
 
-        XCTAssertThrowsError(try BackupImporter.overwriteEvent(with: empty, eventId: e.id, incomingQRCodeIds: [],
-                                                               context: context, now: now, defaults: defaults)) {
+        XCTAssertThrowsError(try BackupImporter(context: context).overwriteEvent(with: empty, eventId: e.id, incomingQRCodeIds: [], now: now, defaults: defaults)) {
             XCTAssertEqual($0 as? BackupError, .eventNotInFile)
         }
         XCTAssertNotNil(try event(e.id), "什麼都不刪")
@@ -844,8 +840,7 @@ final class BackupImporterTests: XCTestCase {
             manifest: BackupManifest(scope: .event(e.id)),
             transactions: [shared.toModel(), transactionModel(eventId: e.id, productId: p.id)])
 
-        XCTAssertEqual(BackupImporter.localOnlyTransactionCount(eventId: e.id, comparedWith: incoming,
-                                                                context: context), 2)
+        XCTAssertEqual(BackupImporter(context: context).localOnlyTransactionCount(eventId: e.id, comparedWith: incoming), 2)
     }
 
     // MARK: - 單一場次覆蓋的收款碼
@@ -891,8 +886,8 @@ final class BackupImporterTests: XCTestCase {
             QRCodeModel(name: "幫手的 0", imageData: Data([1]), sortOrder: 0, createdAt: t0),
             QRCodeModel(name: "幫手的 1", imageData: Data([2]), sortOrder: 1, createdAt: t0),
         ]
-        try BackupImporter.overwriteEvent(with: incoming, eventId: e.id, incomingQRCodeIds: [], context: context,
-                                          now: now, defaults: defaults)
+        try BackupImporter(context: context).overwriteEvent(with: incoming, eventId: e.id, incomingQRCodeIds: [],
+                                                            now: now, defaults: defaults)
 
         let order = Dictionary(uniqueKeysWithValues: try fetch(CDQRCodeEntity.self).map { ($0.name, $0.sortOrder) })
         XCTAssertEqual(order, ["我的 0": 0, "我的 1": 1, "幫手的 0": 2, "幫手的 1": 3])
@@ -935,14 +930,14 @@ final class BackupImporterTests: XCTestCase {
             XCTAssertNil(SharedEventRegistry.lastSharedAt(brokenEventId, defaults: defaults), label)
         }
 
-        XCTAssertThrowsError(try BackupImporter.overwrite(with: broken, context: context, now: now, defaults: defaults)) {
+        XCTAssertThrowsError(try BackupImporter(context: context).overwrite(with: broken, now: now, defaults: defaults)) {
             XCTAssertEqual($0 as? BackupError, .writeFailed)
         }
         try assertUnchanged("overwrite")
 
-        XCTAssertThrowsError(try BackupImporter.overwriteEvent(with: broken, eventId: brokenEventId,
-                                                               incomingQRCodeIds: [], context: context,
-                                                               now: now, defaults: defaults)) {
+        XCTAssertThrowsError(try BackupImporter(context: context).overwriteEvent(with: broken, eventId: brokenEventId,
+                                                                                 incomingQRCodeIds: [],
+                                                                                 now: now, defaults: defaults)) {
             XCTAssertEqual($0 as? BackupError, .writeFailed)
         }
         try assertUnchanged("overwriteEvent")
