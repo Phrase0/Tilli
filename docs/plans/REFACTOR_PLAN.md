@@ -167,7 +167,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - [x] **Step 1: 測試** `testSaveOrRollbackDiscardsChangesOnFailure`（違反非 optional 欄位 → 回 false、`hasChanges == false`）。
 - [x] **Step 2: 實作並替換。**
 - [x] **Step 3: 全部測試；`grep -rn 'import SwiftUI' Tilli/Data` 應為空。**
-- [ ] **Step 4: 刪 App 重裝，手動走一遍：建場次→加商品→結帳→作廢→備份→還原。**（手動，待使用者：刪 App 重裝走一遍）
+- [x] **Step 4: 刪 App 重裝，手動走一遍：建場次→加商品→結帳→作廢→備份→還原。**（2026-12-07 使用者手動測試通過）
 - [x] **Step 5: 更新 §3、§4，請使用者確認後 commit。**
 
 ---
@@ -221,7 +221,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - [x] **Step 1: 測試** `testBackupRoundTripKeepsBundlesAndImages`、`testImportRejectsPreviousFormatVersion`、`testMergeImportUnionsBundlesByOwnerRule`。
 - [x] **Step 2: 實作。**
 - [x] **Step 3: 全部測試、`check_field_classification.py`。**
-- [ ] **Step 4: 更新 `ARCHITECTURE.md` §4/§5、`backup.html`（格式、「最後更新」）、`sequences/`（商品存檔、刪除場次）；刪 App 重裝手動驗證套餐新增／照片／作廢／備份還原。**（文件已更新；刪 App 重裝手動驗證待使用者）
+- [x] **Step 4: 更新 `ARCHITECTURE.md` §4/§5、`backup.html`（格式、「最後更新」）、`sequences/`（商品存檔、刪除場次）；刪 App 重裝手動驗證套餐新增／照片／作廢／備份還原。**（文件已更新；2026-12-07 使用者手動測試通過）
 - [x] **Step 5: 更新 §3、§4，請使用者確認後 commit。**
 
 ---
@@ -346,7 +346,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 - [x] **Step 1: 每個移到 VM 的計算寫一個測試**（例如 `testEventsGroupedByStatusInDisplayOrder`、`testHourRowsFillGapsWithZero`、`testAllowedEndRangeForPermanentIsCappedAt89Days`、`testWorkspaceChildrenSeeImportedEventChanges`）。
 - [x] **Step 2: 逐列搬移，每搬完一個頁面跑該頁測試。**
-- [ ] **Step 3: 全部測試；手動檢查：切語言、匯入覆蓋後工作區各頁顯示新資料。**（全部測試已完成；手動檢查未執行，待使用者，見 §4 5.3b）
+- [x] **Step 3: 全部測試；手動檢查：切語言、匯入覆蓋後工作區各頁顯示新資料。**（全部測試已完成；2026-12-07 使用者手動測試通過）
 
 #### Task 5.4：結帳 VM 去重
 
@@ -606,6 +606,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 12 | 付款頁過了場次最後一天午夜就不能結帳 | 不改（使用者 2026-12-07 確認） | —（不改） |
 | 13 | 批次刪除場次只要有一個刪不了就全部不刪 | 不改（使用者 2026-12-07 確認） | —（不改） |
 | 14 | `seedSampleData` 預設開啟 | 維持（使用者 2026-12-07 確認） | —（不改） |
+| 15 | 進已結束場次的查看分析，畫面出現後約 0.2～0.8 秒閃一下（背景預先算好商品績效、銷售分析時，翻頁元件裡的頁面被重畫；交易明細本身只畫一次。推測，未在實機證實） | 已知、暫不修（使用者 2026-12-07：沒有好解方、不影響使用）。可能的方向：進頁面三頁都當下算（交易多時進頁面變慢）、或找出單頁更新牽動整個翻頁元件的原因 | —（不改） |
 | 9 | 非正向照片裁切到左上角（`ImageProcessor.centerSquare`） | 不改 | —（不改） |
 
 **實作與結論的差異**（2026-12-07）：
@@ -638,3 +639,4 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2026-12-07 | §4b 重構後追加修正 1–7、10 完成（8、9 不改）；§3 逐項對照 commit 與測試打勾，手動檢查與 `seedSampleData` 維持不勾；§4b 補狀態與實作差異 |
 | 2026-12-07 | §4b 第二輪：3 改回重構前寫法（撤回背景計算）；10 改在背景刪除；11 存檔失敗提示；記下 12–14 不改；審查小問題（文件用詞、字串註解、整機還原清場次紀錄、這台還有的場次不算已永久刪除、補測試、MARK 順序） |
 | 2026-12-07 | §4b-3 第三次：查到真正原因（12-03 db8a509 切頁才算），改成進報表頁時在背景預先算其他分頁 |
+| 2026-12-07 | 最近刪除確認按鈕修正；§4b 補 15（已知閃一下、暫不修）；手動測試全部通過，§3 手動步驟打勾 |
