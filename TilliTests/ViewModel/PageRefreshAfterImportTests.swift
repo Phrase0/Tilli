@@ -141,7 +141,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
     }
 
     /// 停在別的分頁時匯入，切到該分頁才算，而且用的是匯入後的資料
-    func testSwitchingTabAfterImportShowsTheImportedData() throws {
+    func testSwitchingTabAfterImportShowsTheImportedData() async throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
         let range = ReportTimeRange(event: dataSource.event, now: Date())
         viewModel.timeRange = range
@@ -151,6 +151,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
         NotificationCenter.default.post(name: .localDataDidChange, object: nil)
         waitUntil { !viewModel.transactionViewModel.transactions.isEmpty }
         viewModel.selectedTab = .analytics
+        await viewModel.waitForTabLoad()
 
         XCTAssertEqual(viewModel.salesAnalyticsViewModel.report?.count, 1)
     }

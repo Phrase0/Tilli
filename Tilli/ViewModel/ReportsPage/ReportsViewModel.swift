@@ -49,8 +49,10 @@ class ReportsViewModel: ObservableObject {
     @Published var selectedTab: ReportsTab = .transactions {
         didSet { loadSelectedTabIfNeeded() }
     }
-    /// 目前時間範圍與資料下，已經算過的分頁
+    /// 目前時間範圍與資料下，已經算過（或正在背景算）的分頁
     private var loadedTabs: Set<ReportsTab> = []
+    /// 最近一次在背景算的分頁（測試用來等它算完）
+    private(set) var tabLoadTask: Task<Void, Never>?
     /// 上次計算用的資料版本（`EventDataSource.dataVersion`）
     private var loadedDataVersion = -1
     /// 上次計算用的實際起訖（半開區間）
@@ -97,25 +99,46 @@ class ReportsViewModel: ObservableObject {
         loadSelectedTabIfNeeded()
     }
 
+    /// 交易明細只在記憶體篩選，當下就載入；商品績效、銷售分析在背景算（`tabLoadTask`），
+    /// 算完再更新匯出按鈕。切頁當下不做重的計算，滑動切頁不會卡在一半。
     private func loadSelectedTabIfNeeded() {
-        defer { refreshExportDisabled() }
-        guard let range = currentTimeRange, !loadedTabs.contains(selectedTab) else { return }
-        switch selectedTab {
-        case .transactions: transactionViewModel.loadData(timeRange: range)
-        case .performance: productPerformanceViewModel.loadData(timeRange: range)
-        case .analytics: salesAnalyticsViewModel.loadData(timeRange: range)
+        guard let range = currentTimeRange, !loadedTabs.contains(selectedTab) else {
+            refreshExportDisabled()
+            return
         }
         loadedTabs.insert(selectedTab)
-    }
-
-    private func refreshExportDisabled() {
         switch selectedTab {
         case .transactions:
-            isCurrentTabExportDisabled = transactionViewModel.transactions.isEmpty
+            transactionViewModel.loadData(timeRange: range)
+            refreshExportDisabled()
         case .performance:
-            isCurrentTabExportDisabled = productPerformanceViewModel.isExportDisabled
+            refreshExportDisabled()
+            tabLoadTask = Task { [weak self] in
+                await self?.productPerformanceViewModel.loadData(timeRange: range)
+                self?.refreshExportDisabled()
+            }
         case .analytics:
-            isCurrentTabExportDisabled = salesAnalyticsViewModel.isExportDisabled
+            refreshExportDisabled()
+            tabLoadTask = Task { [weak self] in
+                await self?.salesAnalyticsViewModel.loadData(timeRange: range)
+                self?.refreshExportDisabled()
+            }
+        }
+    }
+
+    /// 值有變才寫入：切頁時不多觸發一次整頁重畫
+    private func refreshExportDisabled() {
+        let disabled: Bool
+        switch selectedTab {
+        case .transactions:
+            disabled = transactionViewModel.transactions.isEmpty
+        case .performance:
+            disabled = productPerformanceViewModel.isExportDisabled
+        case .analytics:
+            disabled = salesAnalyticsViewModel.isExportDisabled
+        }
+        if disabled != isCurrentTabExportDisabled {
+            isCurrentTabExportDisabled = disabled
         }
     }
 

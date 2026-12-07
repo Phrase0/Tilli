@@ -291,3 +291,13 @@ extension CDEventEntity {
         }
     }
 }
+
+extension ReportsViewModel {
+    /// 等背景算的分頁算完（期間又開始新的計算也一起等）
+    func waitForTabLoad() async {
+        while let task = tabLoadTask {
+            await task.value
+            if task == tabLoadTask { return }
+        }
+    }
+}

@@ -23,8 +23,9 @@ struct ProductPerformanceView: View {
     var body: some View {
         Group {
             if viewModel.report == nil {
-                // 還沒算（切到這一頁時才算）：不閃空狀態
-                Color.clear
+                // 還沒算完（切到這一頁時才在背景算）：顯示載入中，不閃空狀態
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if !viewModel.hasSalesInRange {
                 ScrollView {
                     EmptyStateView(
@@ -50,7 +51,7 @@ struct ProductPerformanceView: View {
             }
         }
         .refreshable {
-            viewModel.loadData(timeRange: timeRange)
+            await viewModel.loadData(timeRange: timeRange)
         }
         .background(DesignSystem.ColorToken.paper)
     }

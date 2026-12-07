@@ -568,7 +568,9 @@ final class BackupImporterTests: XCTestCase {
         let viewModel = ReportsViewModel(dataSource: dataSource)
         viewModel.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: Date())
         viewModel.reloadAllData()
-        let sales = try XCTUnwrap(viewModel.salesAnalyticsViewModel.report ?? { viewModel.selectedTab = .analytics; return viewModel.salesAnalyticsViewModel.report }())
+        viewModel.selectedTab = .analytics
+        await viewModel.waitForTabLoad()
+        let sales = try XCTUnwrap(viewModel.salesAnalyticsViewModel.report)
         XCTAssertEqual(sales.count, 2)
         XCTAssertEqual(sales.net, 120)
         XCTAssertEqual(sales.voidCount, 2)

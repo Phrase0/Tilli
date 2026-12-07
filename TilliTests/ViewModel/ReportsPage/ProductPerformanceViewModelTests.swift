@@ -33,7 +33,7 @@ final class ProductPerformanceViewModelTests: XCTestCase {
     /// `bundleConfigured`：場次有一個套餐設定；`bundleSold`：另有一筆套餐交易（餅乾＋咖啡各 1，優惠 10）。
     private func makeViewModel(bundleConfigured: Bool = false, bundleSold: Bool = false,
                                cookieName: String = "餅乾", cookieDeleted: Bool = false,
-                               dessertName: String = "甜點", dessertDeleted: Bool = false) throws -> ProductPerformanceViewModel {
+                               dessertName: String = "甜點", dessertDeleted: Bool = false) async throws -> ProductPerformanceViewModel {
         let context = container.viewContext
         let event = CDEventEntity(context: context)
         eventId = UUID()
@@ -113,14 +113,14 @@ final class ProductPerformanceViewModelTests: XCTestCase {
             bundleRepository: BundleRepository(container: container)
         )
         let viewModel = ProductPerformanceViewModel(dataSource: dataSource)
-        viewModel.loadData()
+        await viewModel.loadData()
         return viewModel
     }
 
     // MARK: - 排行與占比
 
-    func testRankingSortsByChosenMetricAndRecomputesPercentages() throws {
-        let vm = try makeViewModel()
+    func testRankingSortsByChosenMetricAndRecomputesPercentages() async throws {
+        let vm = try await makeViewModel()
 
         XCTAssertEqual(vm.rankedProducts.map(\.name), ["咖啡", "餅乾"])
         XCTAssertEqual(vm.rankingPercentages(), [67, 33])
@@ -130,8 +130,8 @@ final class ProductPerformanceViewModelTests: XCTestCase {
         XCTAssertEqual(vm.rankingPercentages(), [83, 17])
     }
 
-    func testBarFractionIsRelativeToTheTopProductForTheChosenMetric() throws {
-        let vm = try makeViewModel()
+    func testBarFractionIsRelativeToTheTopProductForTheChosenMetric() async throws {
+        let vm = try await makeViewModel()
 
         for metric in [ReportMetric.amount, .count] {
             vm.rankingMetric = metric
@@ -146,8 +146,8 @@ final class ProductPerformanceViewModelTests: XCTestCase {
         XCTAssertLessThan(vm.barFraction(for: vm.rankedProducts[1]), 1)
     }
 
-    func testRankingPercentagesAlwaysSumToHundred() throws {
-        let vm = try makeViewModel(bundleSold: true)
+    func testRankingPercentagesAlwaysSumToHundred() async throws {
+        let vm = try await makeViewModel(bundleSold: true)
 
         for metric in [ReportMetric.amount, .count] {
             vm.rankingMetric = metric
@@ -155,8 +155,8 @@ final class ProductPerformanceViewModelTests: XCTestCase {
         }
     }
 
-    func testCategoryMetricSwitchReordersAndRecomputesPercentages() throws {
-        let vm = try makeViewModel()
+    func testCategoryMetricSwitchReordersAndRecomputesPercentages() async throws {
+        let vm = try await makeViewModel()
 
         XCTAssertEqual(vm.rankedCategories.map(\.name), ["飲品", "甜點"])
         XCTAssertEqual(vm.categoryPercentages(), [67, 33])
@@ -166,32 +166,34 @@ final class ProductPerformanceViewModelTests: XCTestCase {
         XCTAssertEqual(vm.categoryPercentages(), [83, 17])
     }
 
-    func testTotalQuantityCountsEveryUnitSold() throws {
-        XCTAssertEqual(try makeViewModel().totalQuantity, 6)
-        XCTAssertEqual(try makeViewModel(bundleSold: true).totalQuantity, 8)
+    func testTotalQuantityCountsEveryUnitSold() async throws {
+        let q6 = try await makeViewModel().totalQuantity
+        XCTAssertEqual(q6, 6)
+        let q8 = try await makeViewModel(bundleSold: true).totalQuantity
+        XCTAssertEqual(q8, 8)
     }
 
     // MARK: - 套餐／組合與未售出
 
-    func testBundleSectionHiddenWhenEventHasNoBundles() throws {
-        let vm = try makeViewModel()
+    func testBundleSectionHiddenWhenEventHasNoBundles() async throws {
+        let vm = try await makeViewModel()
 
         XCTAssertFalse(vm.showsBundleSection)
         XCTAssertFalse(vm.report?.unsold.contains { $0.isBundle } ?? true)
     }
 
-    func testBundleSectionShowsOnlyBundlesThatSold() throws {
-        let unsold = try makeViewModel(bundleConfigured: true)
+    func testBundleSectionShowsOnlyBundlesThatSold() async throws {
+        let unsold = try await makeViewModel(bundleConfigured: true)
         XCTAssertFalse(unsold.showsBundleSection, "設定了但沒賣出，不顯示成效區")
 
-        let sold = try makeViewModel(bundleConfigured: true, bundleSold: true)
+        let sold = try await makeViewModel(bundleConfigured: true, bundleSold: true)
         XCTAssertTrue(sold.showsBundleSection)
         XCTAssertEqual(sold.visibleBundles.first?.count, 1)
         XCTAssertEqual(sold.visibleBundles.first?.net, 100)
     }
 
-    func testUnsoldListIncludesBundlesAndDisabledFlag() throws {
-        let vm = try makeViewModel(bundleConfigured: true)
+    func testUnsoldListIncludesBundlesAndDisabledFlag() async throws {
+        let vm = try await makeViewModel(bundleConfigured: true)
         let unsold = try XCTUnwrap(vm.report?.unsold)
 
         XCTAssertEqual(Set(unsold.map(\.name)), ["貼紙", "舊商品", "午茶套餐"])
@@ -200,8 +202,8 @@ final class ProductPerformanceViewModelTests: XCTestCase {
         XCTAssertEqual(unsold.map(\.name), ["貼紙", "舊商品", "午茶套餐"], "商品依商品排序，套餐排在後面")
     }
 
-    func testSoldAndUnsoldProductsTogetherCoverAllProducts() throws {
-        let vm = try makeViewModel()
+    func testSoldAndUnsoldProductsTogetherCoverAllProducts() async throws {
+        let vm = try await makeViewModel()
         let report = try XCTUnwrap(vm.report)
 
         XCTAssertEqual(report.products.count + report.unsold.filter { !$0.isBundle }.count, 4,
@@ -210,15 +212,15 @@ final class ProductPerformanceViewModelTests: XCTestCase {
 
     // MARK: - 空狀態
 
-    func testEmptyStateWhenNoSalesInRange() throws {
-        let vm = try makeViewModel()
+    func testEmptyStateWhenNoSalesInRange() async throws {
+        let vm = try await makeViewModel()
         XCTAssertTrue(vm.hasSalesInRange)
         XCTAssertFalse(vm.isExportDisabled)
 
         var longAgo = ReportTimeRange(event: vm.event, type: .custom, now: Date())
         longAgo.customStart = Date(timeIntervalSince1970: 0)
         longAgo.customEnd = Date(timeIntervalSince1970: 1)
-        vm.loadData(timeRange: longAgo)
+        await vm.loadData(timeRange: longAgo)
 
         XCTAssertFalse(vm.hasSalesInRange)
         XCTAssertTrue(vm.isExportDisabled)
@@ -226,8 +228,8 @@ final class ProductPerformanceViewModelTests: XCTestCase {
         XCTAssertEqual(vm.report?.unsold.count, 4, "沒有交易時所有商品都是未售出")
     }
 
-    func testToggleExpansionKeepsRowsIndependent() throws {
-        let vm = try makeViewModel()
+    func testToggleExpansionKeepsRowsIndependent() async throws {
+        let vm = try await makeViewModel()
 
         vm.toggleExpansion("a")
         vm.toggleExpansion("b")
@@ -238,20 +240,22 @@ final class ProductPerformanceViewModelTests: XCTestCase {
 
     // MARK: - 目前名稱
 
-    func testRankingShowsCurrentProductNameAfterRename() throws {
-        let vm = try makeViewModel(cookieName: "巧克力餅乾")
+    func testRankingShowsCurrentProductNameAfterRename() async throws {
+        let vm = try await makeViewModel(cookieName: "巧克力餅乾")
 
         XCTAssertEqual(vm.rankedProducts.first { $0.productId == cookieId }?.name, "巧克力餅乾")
     }
 
-    func testRankingShowsSnapshotNameForDeletedProduct() throws {
-        let vm = try makeViewModel(cookieName: "巧克力餅乾", cookieDeleted: true)
+    func testRankingShowsSnapshotNameForDeletedProduct() async throws {
+        let vm = try await makeViewModel(cookieName: "巧克力餅乾", cookieDeleted: true)
 
         XCTAssertEqual(vm.rankedProducts.first { $0.productId == cookieId }?.name, "餅乾")
     }
 
-    func testCategoriesShowCurrentNameOrSnapshotWhenDeleted() throws {
-        XCTAssertEqual(try makeViewModel(dessertName: "和菓子").rankedCategories.map(\.name).sorted(), ["和菓子", "飲品"])
-        XCTAssertEqual(try makeViewModel(dessertName: "和菓子", dessertDeleted: true).rankedCategories.map(\.name).sorted(), ["甜點", "飲品"])
+    func testCategoriesShowCurrentNameOrSnapshotWhenDeleted() async throws {
+        let renamed = try await makeViewModel(dessertName: "和菓子")
+        XCTAssertEqual(renamed.rankedCategories.map(\.name).sorted(), ["和菓子", "飲品"])
+        let deleted = try await makeViewModel(dessertName: "和菓子", dessertDeleted: true)
+        XCTAssertEqual(deleted.rankedCategories.map(\.name).sorted(), ["甜點", "飲品"])
     }
 }

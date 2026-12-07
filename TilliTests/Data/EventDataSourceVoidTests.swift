@@ -100,16 +100,16 @@ final class EventDataSourceVoidTests: XCTestCase {
         XCTAssertEqual(dataSource.transactions(in: interval).count, 1)
     }
 
-    func testSalesAnalyticsRevenueExcludesVoided() {
+    func testSalesAnalyticsRevenueExcludesVoided() async {
         let sales = SalesAnalyticsViewModel(dataSource: dataSource)
-        sales.loadData()
+        await sales.loadData()
         XCTAssertEqual(sales.report?.net, 100)
         XCTAssertEqual(sales.report?.net, dataSource.transactions.total)
     }
 
-    func testProductPerformanceExcludesVoided() {
+    func testProductPerformanceExcludesVoided() async {
         let performance = ProductPerformanceViewModel(dataSource: dataSource)
-        performance.loadData()
+        await performance.loadData()
         XCTAssertEqual(performance.rankedProducts.first { $0.productId == keptProductId }?.quantity, 1)
         XCTAssertNil(performance.rankedProducts.first { $0.productId == voidedOnlyProductId })
     }

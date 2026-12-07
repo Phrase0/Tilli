@@ -129,7 +129,7 @@ final class ReportsTimeRangeTests: XCTestCase {
         XCTAssertEqual(viewModel.transactionViewModel.transactions.count, 1)
     }
 
-    func testExportDisabledFollowsTheLoadedTab() throws {
+    func testExportDisabledFollowsTheLoadedTab() async throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
         viewModel.reloadAllData()
         XCTAssertTrue(viewModel.isCurrentTabExportDisabled)
@@ -138,7 +138,25 @@ final class ReportsTimeRangeTests: XCTestCase {
         viewModel.reloadAllData()
         XCTAssertFalse(viewModel.isCurrentTabExportDisabled)
         viewModel.selectedTab = .analytics
+        await viewModel.waitForTabLoad()
         XCTAssertFalse(viewModel.isCurrentTabExportDisabled)
+    }
+
+    /// 切到商品績效、銷售分析時當下不算（滑動切頁不卡），在背景算完才有結果
+    func testSwitchingToAReportTabComputesInTheBackground() async throws {
+        try saveTransaction()
+        let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.reloadAllData()
+
+        viewModel.selectedTab = .performance
+        XCTAssertNil(viewModel.productPerformanceViewModel.report, "切頁當下還沒算完")
+        await viewModel.waitForTabLoad()
+        XCTAssertNotNil(viewModel.productPerformanceViewModel.report)
+
+        viewModel.selectedTab = .analytics
+        XCTAssertNil(viewModel.salesAnalyticsViewModel.report, "切頁當下還沒算完")
+        await viewModel.waitForTabLoad()
+        XCTAssertEqual(viewModel.salesAnalyticsViewModel.report?.count, 1)
     }
 
     /// 還沒進過報表頁時，匯入後不算（停在別的分頁不浪費時間）
