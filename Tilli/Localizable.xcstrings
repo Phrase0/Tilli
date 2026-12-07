@@ -11179,6 +11179,74 @@
           }
         }
       }
+    },
+    "inventoryBundleSellable" : {
+      "comment" : "可以賣",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以賣"
+          }
+        }
+      }
+    },
+    "inventoryBundleMembers" : {
+      "comment" : "內容（點商品可看庫存）",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Items (tap to see stock)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內容（點商品可看庫存）"
+          }
+        }
+      }
+    },
+    "inventoryComboCandidates" : {
+      "comment" : "候選商品（點商品可看庫存）",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choices (tap to see stock)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候選商品（點商品可看庫存）"
+          }
+        }
+      }
+    },
+    "inventoryBundlePriceLabel" : {
+      "comment" : "價格",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Price"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "價格"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
