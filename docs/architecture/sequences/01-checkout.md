@@ -32,12 +32,15 @@ sequenceDiagram
     alt 補記帳日期（沒有就用現在）不在場次期間
         CheckoutSubmitter-->>CashPaymentViewModel: dateRejected（什麼都不寫）
         CashPaymentViewModel-->>U: 「無法新增交易」提示，留在付款頁
+    else 沒有注入寫入點（LedgerWriter 或 ProductRepository）
+        CheckoutSubmitter-->>CashPaymentViewModel: saveFailed（不呼叫 LedgerWriter，什麼都不寫）
+        CashPaymentViewModel-->>U: 「結帳失敗」，留在付款頁
     end
     CheckoutSubmitter->>CheckoutRecorder: stockUpdates（ProductRepository 目前庫存 → 結帳後各商品庫存）
     CheckoutSubmitter->>CheckoutRecorder: makeRecord（RevenueAllocator 攤提折扣）
     CheckoutSubmitter->>LedgerWriter: recordCheckout(交易, 庫存)
     LedgerWriter->>DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()；庫存不夾 0，可為負數）
-    alt 存檔失敗或沒有寫入點
+    alt 存檔失敗
         LedgerWriter-->>CheckoutSubmitter: false
         CheckoutSubmitter-->>CashPaymentViewModel: saveFailed
         CashPaymentViewModel-->>U: 「結帳失敗」，留在付款頁

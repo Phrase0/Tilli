@@ -197,4 +197,28 @@ final class PaymentQRCodeTests: XCTestCase {
         XCTAssertEqual(repository.qrCodes.first?.name, "Line Pay")
         XCTAssertEqual(repository.qrCodes.first?.imageData, Data([1]))
     }
+
+    /// 新增時存檔失敗（`add` 回傳 nil）
+    private final class FailingAddRepository: QRCodeRepository {
+        override func add(name: String, imageData: Data?, now: Date = Date()) -> QRCodeModel? { nil }
+    }
+
+    func testEditSaveReturnsFalseWhenAddingFails() {
+        let vm = QRCodeEditViewModel(code: nil)
+        vm.updateDataManagers(qrCodeRepository: FailingAddRepository(container: container))
+        vm.name = "街口"
+        vm.selectedImage = image()
+
+        XCTAssertFalse(vm.save(), "存檔失敗時編輯頁不關")
+    }
+
+    func testEditSaveReturnsFalseWhenTheCodeCannotBeUpdated() throws {
+        let existing = try XCTUnwrap(repository.add(name: "A", imageData: Data([1]), now: now))
+        XCTAssertTrue(repository.delete(existing.id, now: now))
+        let vm = QRCodeEditViewModel(code: existing)
+        vm.updateDataManagers(qrCodeRepository: repository)
+        vm.name = "Line Pay"
+
+        XCTAssertFalse(vm.save(), "找不到要改的收款碼時編輯頁不關")
+    }
 }

@@ -63,7 +63,6 @@ final class BundleGuardTests: XCTestCase {
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = Date()
-        product.categoryId = category.id
         return product
     }
 
@@ -85,7 +84,7 @@ final class BundleGuardTests: XCTestCase {
             return XCTFail("被套餐引用的商品確認後可刪除，實際為 \(result)")
         }
         XCTAssertNotNil(product.deletedAt)
-        XCTAssertTrue((try event.storedBundles()).isEmpty, "套餐一併刪除（從 JSON 拿掉）")
+        XCTAssertTrue((try event.storedBundles()).isEmpty, "套餐一併刪除")
     }
 
     func testDeletingUnreferencedProductWithoutTransactionsStillSucceeds() throws {
@@ -143,5 +142,25 @@ final class BundleGuardTests: XCTestCase {
 
         XCTAssertEqual(result, .updated)
         XCTAssertEqual(productA.price, NSDecimalNumber(value: 60))
+    }
+
+    func testPriceChangeIsRejectedWhenProductQueryFails() throws {
+        let (productA, _) = try makeFixedBundleFixture()
+        let failing = TestStore.makeFetchFailingContainer(sharing: container)
+        failing.context.shouldFail = { request in
+            request.entityName == "CDProductEntity"
+                && (request.predicate?.predicateFormat.contains("eventId") ?? false)
+        }
+        let guarded = ProductRepository(container: failing.container)
+        var edited = productA.toModel()
+        edited.price = 60   // 規則上可以改，但查不到場次商品就不能判斷
+
+        let result = guarded.updateProduct(productA.id, productModel: edited)
+
+        guard case .failed = result else {
+            return XCTFail("場次商品查詢失敗時應拒絕改價，實際為 \(result)")
+        }
+        context.refreshAllObjects()
+        XCTAssertEqual(productA.price, NSDecimalNumber(value: 100), "價格不可被寫入")
     }
 }

@@ -2,8 +2,8 @@
 //  AddFormLoadTests.swift
 //  TilliTests
 //
-//  場次表單、商品表單：載入只做一次（`updateDataManagers` 重複呼叫不重查），
-//  日期驗證讀載入時存下的交易日期範圍、不查資料庫。
+//  場次表單：載入只做一次（`updateDataManagers` 重複呼叫不重查），日期驗證讀載入時存下的交易日期範圍、不查資料庫。
+//  商品表單：名稱與類別的鎖定讀傳入的交易索引（場次工作區 `EventDataSource` 的快照），不查資料庫。
 //
 
 import XCTest
@@ -81,14 +81,19 @@ final class AddFormLoadTests: XCTestCase {
         XCTAssertEqual(viewModel.loadCount, 1)
     }
 
-    func testProductFormUpdateDataManagersIsIdempotent() {
-        let transactions = CountingTransactionRepository(container: container)
-        let viewModel = AddNewProductViewModel(event: event, categories: [])
+    func testProductFormLockReadsTheGivenTransactionIndex() {
+        let sold = ProductModel.mock(name: "大福")
+        let soldIndex = TransactionIndex(transactions: [
+            .mock(items: [.mock(productId: sold.id, categoryId: sold.categoryId, quantity: 1)])
+        ])
 
-        viewModel.updateDataManagers(transactionDataManager: transactions)
-        viewModel.updateDataManagers(transactionDataManager: transactions)
+        let locked = AddNewProductViewModel(event: event, products: [sold], transactionIndex: soldIndex,
+                                            productToEdit: sold)
+        let unlocked = AddNewProductViewModel(event: event, products: [sold], transactionIndex: .empty,
+                                              productToEdit: sold)
 
-        XCTAssertEqual(transactions.fetchCount, 1)
+        XCTAssertTrue(locked.isNameAndCategoryLocked)
+        XCTAssertFalse(unlocked.isNameAndCategoryLocked)
     }
 
     func testValidateDatesDoesNotFetchTransactions() {
@@ -129,12 +134,5 @@ final class AddFormLoadTests: XCTestCase {
 
         XCTAssertGreaterThan(fired, 0)
         cancellable.cancel()
-
-        let productViewModel = AddNewProductViewModel(event: event, categories: [])
-        var productFired = 0
-        let productCancellable = productViewModel.objectWillChange.sink { productFired += 1 }
-        productViewModel.updateDataManagers(transactionDataManager: TransactionRepository(container: container))
-        XCTAssertGreaterThan(productFired, 0)
-        productCancellable.cancel()
     }
 }

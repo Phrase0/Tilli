@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  實機測試用的假資料（只存在 Debug 建置）。開關在 `TilliApp.seedSampleData`。
-//  走真實的結帳、作廢、商品寫入流程（CartPricing → CheckoutRecorder → EventRepository），
+//  走真實的結帳、作廢、商品寫入流程（CartPricing → CheckoutRecorder → LedgerWriter），
 //  所以快照、庫存異動、折扣攤提都和真的用 App 收銀一樣。
 //
 //  已經有「【範例】」開頭的場次就不再產生；要重來請刪掉那些場次（或刪 App 重裝）。

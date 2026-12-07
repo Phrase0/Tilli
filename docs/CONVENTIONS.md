@@ -286,7 +286,7 @@ CoreData model 與 `Localizable.xcstrings` 都可正常載入。
 
 UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single source of truth），本文件不再重複維護 token 表、元件樣式或禁止事項，避免兩份文件對同一規則寫出不同版本而互相衝突。
 
-新建頁面／重構頁面一律對照 `DESIGN.md` 實作；舊頁面（`AddNewProductView`、`CheckoutFlowView` 等；`DESIGN.md` 提到的 `InventoryChangeView` 已不存在，庫存異動紀錄併入管理商品頁的商品卡片）暫不改動，處理原則見 `DESIGN.md` 開頭「總覽」段落。
+新建頁面／重構頁面一律對照 `DESIGN.md` 實作；舊頁面（`AddNewProductView`、`CheckoutFlowView` 等）暫不改動，處理原則見 `DESIGN.md` 開頭「總覽」段落。
 
 ---
 
@@ -319,7 +319,7 @@ UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single
 4. **格式化字串盡量由 ViewModel 提供成品字串**：例如金額格式化、庫存不足文案，讓 ViewModel 暴露 `totalAmountText: String` 這類已經算好的欄位，View 直接顯示，避免商業規則（貨幣符號、四捨五入方式）散落在多個 View 裡。
 5. **一個頁面一個 ViewModel，檔名一一對應**（`XxxView` ↔ `XxxViewModel`）：獨立推入或彈出的頁面不借用別頁的 ViewModel（例如排序畫面不用管理頁的、交易明細頁不用交易紀錄列表的）；別頁需要的資料經 `EventDataSource` 取得，寫入後用 callback 通知原頁重新載入。頁面放在自己的檔案，不寫在別頁的檔案裡。
 6. **ViewModel 不碰儲存細節**：不持有 `NSManagedObjectContext`（備份頁、匯入流程、匯出場次注入 `BackupExporter`／`BackupImporter` 實例）、不直接讀寫 UserDefaults key（經 `Data/Local` 的 `AutoBackupSettings`、`SharedEventRegistry`、`PaymentQRCodePreference`、`POSLayoutPreference`，與 `Utilities/Identity` 的 `DeviceName`）、不用 `FileManager`（暫存檔經 `ExportFileStore`、`BackupFileIO`）。ViewModel 可以收一個 `defaults: UserDefaults` 參數，只轉交給這些 helper，讓測試傳入獨立的 suite。
-7. **`body` 沒有副作用、View 不算資料**：`body` 裡不呼叫 `updateDataManagers`、不寫 `let _ = ...` 觸發載入，也不查 Repository；注入與載入放 `onAppear`，VM 自己保證重複呼叫只載入一次（`AddEventViewModel`、`AddNewProductViewModel` 的 `loadCount`）。分組、排序、比例、日期範圍、「現在」都由 VM 提供（VM 用可注入的 `now`／`today`），View 只讀結果、轉發輸入。現金與電子支付的付款 VM 只差付款方式與收款碼，共用的送出流程在 `CheckoutSubmitter`，不在兩個 VM 各寫一份。
+7. **`body` 沒有副作用、View 不算資料**：`body` 裡不呼叫 `updateDataManagers`、不寫 `let _ = ...` 觸發載入，也不查 Repository；注入與載入放 `onAppear`，VM 自己保證重複呼叫只載入一次（`AddEventViewModel` 的 `loadCount`；場次工作區裡的商品表單 `AddNewProductViewModel` 不查 Repository，商品與交易索引由工作區從 `EventDataSource` 傳入）。分組、排序、比例、日期範圍、「現在」都由 VM 提供（VM 用可注入的 `now`／`today`），View 只讀結果、轉發輸入。現金與電子支付的付款 VM 只差付款方式與收款碼，共用的送出流程在 `CheckoutSubmitter`，不在兩個 VM 各寫一份。
 
 ### 例外
 

@@ -217,7 +217,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>AddNewProductViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>ProductRepository</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code> <code>TransactionRepository</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>ProductRepository</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code></dd>
     
   </dl>
 </article>
@@ -551,6 +551,7 @@ a { color: var(--accent); }
   View_EventsPage --&gt; ViewModel_ReportsPage
   View_InventoryPage --&gt; Data
   View_InventoryPage --&gt; Data_Repositories
+  View_InventoryPage --&gt; Service_Transaction
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; View_ReportsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
@@ -1116,13 +1117,12 @@ a { color: var(--accent); }
   end
   AddNewProductView --&gt; AddNewProductViewModel
   AddNewProductView --&gt; ProductRepository
-  AddNewProductView --&gt; TransactionRepository
+  AddNewProductView --&gt; TransactionIndex
   AddNewProductViewModel --&gt; ProductRepository
   AddNewProductViewModel --&gt; RepriceReminder
   AddNewProductViewModel --&gt; SharedEventRegistry
   AddNewProductViewModel --&gt; StockChangeEditor
   AddNewProductViewModel --&gt; TransactionIndex
-  AddNewProductViewModel --&gt; TransactionRepository
   BackupCodec --&gt; BackupSnapshot
   BackupSnapshot --&gt; BackupCodec
   BundleFormView --&gt; BundleFormViewModel
@@ -1965,12 +1965,15 @@ a { color: var(--accent); }
     alt 補記帳日期（沒有就用現在）不在場次期間
         CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: dateRejected（什麼都不寫）
         CashPaymentViewModel--&gt;&gt;U: 「無法新增交易」提示，留在付款頁
+    else 沒有注入寫入點（LedgerWriter 或 ProductRepository）
+        CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: saveFailed（不呼叫 LedgerWriter，什麼都不寫）
+        CashPaymentViewModel--&gt;&gt;U: 「結帳失敗」，留在付款頁
     end
     CheckoutSubmitter-&gt;&gt;CheckoutRecorder: stockUpdates（ProductRepository 目前庫存 → 結帳後各商品庫存）
     CheckoutSubmitter-&gt;&gt;CheckoutRecorder: makeRecord（RevenueAllocator 攤提折扣）
     CheckoutSubmitter-&gt;&gt;LedgerWriter: recordCheckout(交易, 庫存)
     LedgerWriter-&gt;&gt;DB: 交易＋銷售異動＋商品庫存，同一次存檔（交易與異動都記下 DeviceName.current()；庫存不夾 0，可為負數）
-    alt 存檔失敗或沒有寫入點
+    alt 存檔失敗
         LedgerWriter--&gt;&gt;CheckoutSubmitter: false
         CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: saveFailed
         CashPaymentViewModel--&gt;&gt;U: 「結帳失敗」，留在付款頁
@@ -1994,17 +1997,29 @@ a { color: var(--accent); }
     TransactionDetailView-&gt;&gt;VoidTransactionView: 打開作廢視窗
     U-&gt;&gt;VoidTransactionView: 選原因、選回流與否、按「作廢」並確認
     VoidTransactionView-&gt;&gt;VoidTransactionViewModel: performVoid
-    VoidTransactionViewModel-&gt;&gt;VoidRecorder: makeRecord（已作廢、沒選原因或回流 → 拒絕）
-    VoidTransactionViewModel-&gt;&gt;VoidRecorder: stockUpdates（回流後各商品庫存）
-    VoidTransactionViewModel-&gt;&gt;LedgerWriter: recordVoid(作廢紀錄, 庫存)
-    LedgerWriter-&gt;&gt;DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()；回流異動帶 voidId）
-    alt 存檔失敗或沒有寫入點（沒注入 LedgerWriter）
-        LedgerWriter--&gt;&gt;VoidTransactionViewModel: false
-        VoidTransactionViewModel--&gt;&gt;U: 「作廢失敗」，留在視窗
-    else 成功（或已被作廢而拒絕）
-        VoidTransactionViewModel-&gt;&gt;VoidTransactionViewModel: EventDataSource.reload
-        VoidTransactionView-&gt;&gt;TransactionDetailView: 關閉視窗
-        TransactionDetailView-&gt;&gt;TransactionDetailView: refreshVoidState，顯示作廢卡片
+    VoidTransactionViewModel-&gt;&gt;VoidTransactionViewModel: EventDataSource.reload（作廢判斷與目前庫存用最新資料）
+    VoidTransactionViewModel-&gt;&gt;VoidRecorder: makeRecord
+    alt 已作廢、沒選原因或回流
+        VoidRecorder--&gt;&gt;VoidTransactionViewModel: 拒絕
+        VoidTransactionViewModel--&gt;&gt;VoidTransactionView: rejected（什麼都不寫）
+        VoidTransactionView-&gt;&gt;TransactionDetailView: 關閉視窗，明細頁重新讀取
+    else 可以作廢
+        VoidTransactionViewModel-&gt;&gt;VoidRecorder: stockUpdates（回流後各商品庫存）
+        alt 沒有寫入點（沒注入 LedgerWriter）
+            VoidTransactionViewModel--&gt;&gt;U: voidFailed：「作廢失敗」，留在視窗（不呼叫 LedgerWriter）
+        else 有寫入點
+            VoidTransactionViewModel-&gt;&gt;LedgerWriter: recordVoid(作廢紀錄, 庫存)
+            LedgerWriter-&gt;&gt;DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()；回流異動帶 voidId）
+            alt 已有作廢紀錄或存檔失敗
+                LedgerWriter--&gt;&gt;VoidTransactionViewModel: false
+                VoidTransactionViewModel--&gt;&gt;U: voidFailed：「作廢失敗」，留在視窗
+            else 成功
+                LedgerWriter--&gt;&gt;VoidTransactionViewModel: true
+                VoidTransactionViewModel-&gt;&gt;VoidTransactionViewModel: EventDataSource.reload
+                VoidTransactionView-&gt;&gt;TransactionDetailView: 關閉視窗
+                TransactionDetailView-&gt;&gt;TransactionDetailView: refreshVoidState，顯示作廢卡片
+            end
+        end
     end
 </pre></div></section><section class="seq" id="seq-03-save-product"><h2>新增／編輯商品</h2><p>商品與庫存異動（新增時的初始庫存、編輯時的庫存調整）在同一次存檔完成。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
@@ -2020,10 +2035,10 @@ a { color: var(--accent); }
 
     U-&gt;&gt;InventoryView: 新增商品，或點商品編輯
     InventoryView-&gt;&gt;EventWorkspaceView: 設定要開的表單
-    EventWorkspaceView-&gt;&gt;AddNewProductView: 推入商品表單（帶存檔成功的回呼）
+    EventWorkspaceView-&gt;&gt;AddNewProductView: 推入商品表單（帶 EventDataSource 的場次、類別、商品、交易索引快照與存檔成功的回呼）
     U-&gt;&gt;AddNewProductView: 填圖片、名稱、類別、價格、庫存，按儲存
     AddNewProductView-&gt;&gt;AddNewProductViewModel: save
-    AddNewProductViewModel-&gt;&gt;AddNewProductViewModel: 驗證欄位（庫存要 ≥ 0，超賣原值沒動可照存）、同類別同名檢查
+    AddNewProductViewModel-&gt;&gt;AddNewProductViewModel: 同類別同名檢查（比對傳入的商品快照）、驗證欄位（庫存要 ≥ 0，超賣原值沒動可照存）
     AddNewProductViewModel-&gt;&gt;StockChangeEditor: change（新增：初始庫存記進貨入庫；編輯：與原庫存的差額）
     alt 新增
         AddNewProductViewModel-&gt;&gt;ProductRepository: addProduct(商品, initialChange: 初始庫存異動)

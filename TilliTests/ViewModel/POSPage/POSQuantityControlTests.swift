@@ -77,7 +77,6 @@ final class POSQuantityControlTests: XCTestCase {
             product.isDisabled = false
             product.sortOrder = sortOrder
             product.createdAt = Date(timeIntervalSince1970: TimeInterval(sortOrder))
-            product.categoryId = category.id
             return product.id
         }
 

@@ -72,7 +72,6 @@ final class EventDataSourceVoidTests: XCTestCase {
             entity.timestamp = Date()
             entity.items = RevenueAllocator.allocate(items, discounts: [], currency: "TWD")
             entity.appliedDiscounts = []
-            entity.eventId = event.id
         }
 
         addTransaction(id: keptTransactionId, productId: keptProductId, price: 100)

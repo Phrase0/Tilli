@@ -35,7 +35,7 @@ final class RepriceReminderTests: XCTestCase {
     }
 
     private func productVM(event: EventModel, product: ProductModel) -> AddNewProductViewModel {
-        let vm = AddNewProductViewModel(event: event, productToEdit: product)
+        let vm = AddNewProductViewModel(event: event, products: [], transactionIndex: .empty, productToEdit: product)
         vm.sharedDefaults = defaults
         vm.today = { self.now }
         return vm
@@ -67,7 +67,7 @@ final class RepriceReminderTests: XCTestCase {
 
     func testNewProductOnSharedEventDoesNotShowReminder() {
         let event = sharedEvent()
-        let vm = AddNewProductViewModel(event: event)
+        let vm = AddNewProductViewModel(event: event, products: [], transactionIndex: .empty)
         vm.sharedDefaults = defaults
         vm.today = { self.now }
 

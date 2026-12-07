@@ -3,7 +3,7 @@
 //  TilliTests
 //
 //  場次頁的批次操作：批次刪除同一次存檔（全部成功或全部不刪、每個場次的類別／商品／套餐都跟著標記），
-//  `load()` 一次查完所有場次的交易摘要（結果與逐場次查詢相同）。
+//  `load()` 一次查完所有場次的交易摘要（結果與逐場次查詢相同）；開啟場次設定時類別只讀一次。
 //
 
 import XCTest
@@ -228,5 +228,27 @@ final class EventsBatchOperationsTests: XCTestCase {
             XCTAssertEqual(viewModel.summary(for: event), EventSummary(count: single.count, total: single.total))
         }
         XCTAssertEqual(viewModel.events.count, 2)
+    }
+
+    // MARK: - 編輯場次
+
+    func testStartEditingLoadsTheEventsCategoriesOnce() throws {
+        let event = makeEvent("市集")
+        try context.save()
+        let viewModel = makeViewModel()
+
+        viewModel.startEditing(event.toModel())
+        let loaded = viewModel.editingCategories
+
+        let extra = CDCategoryEntity(context: context)
+        extra.id = UUID()
+        extra.name = "飲料"
+        extra.isDisabled = false
+        extra.sortOrder = 1
+        extra.eventId = event.id
+        try context.save()
+
+        XCTAssertEqual(loaded.map(\.name), ["甜點"])
+        XCTAssertEqual(viewModel.editingCategories.map(\.name), ["甜點"], "表單開著時不重查")
     }
 }

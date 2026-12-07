@@ -286,7 +286,7 @@ final class ReportWorkbooksTests: XCTestCase {
         var permanent = input.event
         permanent.dateType = .permanent
         permanent.endDate = nil
-        let now = Date()
+        let now = at(2, 23)
         let today = calendar.startOfDay(for: now)
         permanent.startDate = calendar.date(byAdding: .day, value: -300, to: today)!
         var range = ReportTimeRange(event: permanent, type: .custom, now: now)
@@ -391,10 +391,11 @@ final class ReportWorkbooksTests: XCTestCase {
         single.dateType = .single
         single.endDate = single.startDate
         single.title = "場次/一:二\\三"
-        let oneDay = ReportTimeRange(event: single, type: .all, now: Date())
+        let now = at(2, 23)
+        let oneDay = ReportTimeRange(event: single, type: .all, now: now)
         let name = ReportWorkbooks.products(input, context: WorkbookContext(event: single, range: oneDay, exportedAt: at(2, 23))).fileName
 
-        XCTAssertTrue(name.hasSuffix("_場次-一-二-三_\(compact(oneDay.actualStart(now: Date()))).xlsx"), name)
+        XCTAssertTrue(name.hasSuffix("_場次-一-二-三_\(compact(oneDay.actualStart(now: now))).xlsx"), name)
         XCTAssertFalse(name.contains("/"))
     }
 

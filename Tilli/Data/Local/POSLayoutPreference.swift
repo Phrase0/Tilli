@@ -7,6 +7,12 @@
 
 import Foundation
 
+/// 收銀頁商品的排列方式；`rawValue` 就是存進 UserDefaults 的值
+enum ProductLayoutMode: String, Codable {
+    case list
+    case grid
+}
+
 enum POSLayoutPreference {
     static let key = "ProductLayoutMode"
 

@@ -79,7 +79,6 @@ final class RecentlyDeletedTests: XCTestCase {
         product.isDisabled = disabled
         product.createdAt = Date()
         product.imageData = Data([1, 2, 3])
-        product.categoryId = category.id
         return product
     }
 
@@ -95,7 +94,6 @@ final class RecentlyDeletedTests: XCTestCase {
         transaction.paymentMethod = PaymentMethod.cash.rawValue
         transaction.timestamp = Date()
         transaction.items = [.mock(productId: product.id, categoryId: category.id, quantity: 1)]
-        transaction.eventId = event.id
         return transaction
     }
 
@@ -310,8 +308,6 @@ final class RecentlyDeletedTests: XCTestCase {
             change.change = Int32(amount)
             change.reason = reason.rawValue
             change.timestamp = Date()
-            change.eventId = event.id
-            change.productId = product.id
         }
         try context.save()
         XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-day)))

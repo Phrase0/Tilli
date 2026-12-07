@@ -66,7 +66,6 @@ final class ProductPerformanceViewModelTests: XCTestCase {
             product.isDisabled = disabled
             product.sortOrder = order
             product.createdAt = Date()
-            product.categoryId = category.id
             if deleted { product.deletedAt = Date() }
             return product
         }

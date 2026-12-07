@@ -64,7 +64,6 @@ final class TransactionDetailViewModelTests: XCTestCase {
         entity.timestamp = Date()
         entity.items = []
         entity.appliedDiscounts = []
-        entity.eventId = event.id
 
         let void = CDTransactionVoidEntity(context: context)
         void.id = UUID()
@@ -85,7 +84,6 @@ final class TransactionDetailViewModelTests: XCTestCase {
         restockedEntity.timestamp = Date()
         restockedEntity.items = []
         restockedEntity.appliedDiscounts = []
-        restockedEntity.eventId = event.id
 
         let restockedVoid = CDTransactionVoidEntity(context: context)
         restockedVoid.id = UUID()
@@ -102,7 +100,6 @@ final class TransactionDetailViewModelTests: XCTestCase {
         restockChange.reason = InventoryChangeReason.voidRestock.rawValue
         restockChange.transactionId = restockedTransactionId
         restockChange.timestamp = Date()
-        restockChange.eventId = event.id
         restockChange.eventId = event.id
 
         try context.save()

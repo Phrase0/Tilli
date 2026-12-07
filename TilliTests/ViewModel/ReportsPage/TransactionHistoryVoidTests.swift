@@ -48,7 +48,6 @@ final class TransactionHistoryVoidTests: XCTestCase {
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = Date()
-        product.categoryId = category.id
         try context.save()
     }
 

@@ -107,7 +107,7 @@ final class AddNewProductCategoryLabelTests: XCTestCase {
         var disabled = CategoryModel(id: UUID(), name: "停用")
         disabled.isDisabled = true
         let drinks = CategoryModel(id: UUID(), name: "飲料")
-        let vm = AddNewProductViewModel(event: .mock(), categories: [drinks, disabled])
+        let vm = AddNewProductViewModel(event: .mock(), categories: [drinks, disabled], products: [], transactionIndex: .empty)
 
         XCTAssertEqual(vm.selectedCategoryLabel, "飲料")
         vm.selectedCategoryID = nil

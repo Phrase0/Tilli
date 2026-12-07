@@ -36,6 +36,8 @@ class EventsViewModel: ObservableObject {
     /// 未刪除的場次（Repository 讀出的順序）
     @Published private(set) var events: [EventModel] = []
     @Published private(set) var summaries: [UUID: EventSummary] = [:]
+    /// 場次設定頁正在編輯的場次的類別（`startEditing` 時讀一次，表單開著時不再查）
+    @Published private(set) var editingCategories: [CategoryModel] = []
 
     // MARK: - 批次選取相關狀態
     @Published var isSelectionMode = false
@@ -157,9 +159,9 @@ class EventsViewModel: ObservableObject {
         load()
     }
 
-    /// 場次目前未刪除的類別（依 sortOrder），給場次設定頁編輯用
-    func categories(for event: EventModel) -> [CategoryModel] {
-        eventRepository?.fetchCategories(forEventId: event.id) ?? []
+    /// 開啟場次設定頁前呼叫：讀一次場次目前未刪除的類別（依 sortOrder）存進 `editingCategories`
+    func startEditing(_ event: EventModel) {
+        editingCategories = eventRepository?.fetchCategories(forEventId: event.id) ?? []
     }
 
     func deleteEvent(_ event: EventModel) {

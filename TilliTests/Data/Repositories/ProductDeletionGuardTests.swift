@@ -65,7 +65,6 @@ final class ProductDeletionGuardTests: XCTestCase {
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = Date()
-        product.categoryId = category.id
         return product
     }
 
@@ -85,7 +84,6 @@ final class ProductDeletionGuardTests: XCTestCase {
         transaction.items = [
             .mock(productId: product.id, categoryId: category.id, quantity: 1)
         ]
-        transaction.eventId = event.id
     }
 
     // MARK: - ⭐ 守衛只拒絕，不偷偷做別的事
@@ -175,7 +173,6 @@ final class ProductDeletionGuardTests: XCTestCase {
         change.reason = InventoryChangeReason.purchase.rawValue
         change.timestamp = Date()
         change.eventId = event.id
-        change.productId = product.id
         try context.save()
 
         _ = repository.deleteProduct(product.id)

@@ -138,11 +138,14 @@ struct EventWorkspaceView: View {
         .navigationDestination(item: $inventoryFormTarget) { target in
             switch target {
             case .new:
-                AddNewProductView(event: dataSource.event, categories: dataSource.categories, onSave: {
+                AddNewProductView(event: dataSource.event, categories: dataSource.categories,
+                                  products: dataSource.products, transactionIndex: dataSource.transactionIndex, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             case .edit(let product):
-                AddNewProductView(event: dataSource.event, categories: dataSource.categories, productToEdit: product, onSave: {
+                AddNewProductView(event: dataSource.event, categories: dataSource.categories,
+                                  products: dataSource.products, transactionIndex: dataSource.transactionIndex,
+                                  productToEdit: product, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             // 套餐／組合表單讀 dataSource 的最新快照（現有套餐、商品），不用進場時的 event

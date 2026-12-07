@@ -2,7 +2,7 @@
 //  ReportsAndMyPageViewLogicTests.swift
 //  TilliTests
 //
-//  報表頁、收銀頁、「我的」頁原本在 View 裡的計算與狀態，現在由 ViewModel／Model 提供：
+//  報表頁、收銀頁、「我的」頁由 ViewModel／Model 提供的計算與狀態：
 //  時間範圍的可選日期與重算時機、套餐成員名稱、付款快照、收銀裝置名稱、個人資料、收款碼清單、
 //  交易日期分組、低庫存門檻。
 //
@@ -331,6 +331,22 @@ final class ProfileSharedViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.profile?.name, "王小明")
         XCTAssertEqual(viewModel.nameInitials, "王小")
+    }
+
+    func testFailedSaveReturnsFalseAndKeepsTheSavedProfile() {
+        let store = TestStore.makeInMemoryContainer()
+        XCTAssertTrue(UserRepository(container: store).saveProfile(UserProfileModel(id: UUID(), name: "王小明", imageData: nil)))
+        let failing = TestStore.makeFetchFailingContainer(sharing: store)
+        let viewModel = ProfileEditViewModel()
+        viewModel.updateDataManagers(userRepository: UserRepository(container: failing.container))
+        viewModel.load()
+        failing.context.shouldFail = { $0.entityName == "CDUserProfileEntity" }
+
+        viewModel.name = "林大華"
+
+        XCTAssertFalse(viewModel.saveProfile(), "存檔失敗時編輯頁不關")
+        XCTAssertEqual(viewModel.profile?.name, "王小明", "不把沒存進去的內容當成已儲存")
+        XCTAssertFalse(viewModel.isSaving)
     }
 
     func testReturningToMyPageDropsAnUnsavedPhoto() {

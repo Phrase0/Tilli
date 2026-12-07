@@ -17,16 +17,28 @@ sequenceDiagram
     TransactionDetailView->>VoidTransactionView: 打開作廢視窗
     U->>VoidTransactionView: 選原因、選回流與否、按「作廢」並確認
     VoidTransactionView->>VoidTransactionViewModel: performVoid
-    VoidTransactionViewModel->>VoidRecorder: makeRecord（已作廢、沒選原因或回流 → 拒絕）
-    VoidTransactionViewModel->>VoidRecorder: stockUpdates（回流後各商品庫存）
-    VoidTransactionViewModel->>LedgerWriter: recordVoid(作廢紀錄, 庫存)
-    LedgerWriter->>DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()；回流異動帶 voidId）
-    alt 存檔失敗或沒有寫入點（沒注入 LedgerWriter）
-        LedgerWriter-->>VoidTransactionViewModel: false
-        VoidTransactionViewModel-->>U: 「作廢失敗」，留在視窗
-    else 成功（或已被作廢而拒絕）
-        VoidTransactionViewModel->>VoidTransactionViewModel: EventDataSource.reload
-        VoidTransactionView->>TransactionDetailView: 關閉視窗
-        TransactionDetailView->>TransactionDetailView: refreshVoidState，顯示作廢卡片
+    VoidTransactionViewModel->>VoidTransactionViewModel: EventDataSource.reload（作廢判斷與目前庫存用最新資料）
+    VoidTransactionViewModel->>VoidRecorder: makeRecord
+    alt 已作廢、沒選原因或回流
+        VoidRecorder-->>VoidTransactionViewModel: 拒絕
+        VoidTransactionViewModel-->>VoidTransactionView: rejected（什麼都不寫）
+        VoidTransactionView->>TransactionDetailView: 關閉視窗，明細頁重新讀取
+    else 可以作廢
+        VoidTransactionViewModel->>VoidRecorder: stockUpdates（回流後各商品庫存）
+        alt 沒有寫入點（沒注入 LedgerWriter）
+            VoidTransactionViewModel-->>U: voidFailed：「作廢失敗」，留在視窗（不呼叫 LedgerWriter）
+        else 有寫入點
+            VoidTransactionViewModel->>LedgerWriter: recordVoid(作廢紀錄, 庫存)
+            LedgerWriter->>DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()；回流異動帶 voidId）
+            alt 已有作廢紀錄或存檔失敗
+                LedgerWriter-->>VoidTransactionViewModel: false
+                VoidTransactionViewModel-->>U: voidFailed：「作廢失敗」，留在視窗
+            else 成功
+                LedgerWriter-->>VoidTransactionViewModel: true
+                VoidTransactionViewModel->>VoidTransactionViewModel: EventDataSource.reload
+                VoidTransactionView->>TransactionDetailView: 關閉視窗
+                TransactionDetailView->>TransactionDetailView: refreshVoidState，顯示作廢卡片
+            end
+        end
     end
 ```

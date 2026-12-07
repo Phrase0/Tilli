@@ -579,6 +579,14 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 7.2 | 5.3 Step 3 已勾選 | 改回未勾，註明「手動檢查未執行，待使用者」；其他含手動檢查的步驟（1.4 Step 4、2.4 Step 4）本來就未勾 | 該步驟的手動檢查實際沒做（§4 5.3b 已記錄） |
 | 7.2 | 只改文件 | 另外修正程式註解：`ImageProcessor.ImageType`、`ProductModel`／`QRCodeModel`／`UserProfileModel` 的 `imageData` 註解把「200x200px／512x512px」改成「200×200pt／512×512pt（×螢幕倍率）」；`UIGraphicsImageRenderer` 用螢幕倍率輸出，實際像素是點數乘倍率。另修 5 個檔案標頭的檔名（`TransactionRepository`、`TransactionHistoryViewModel`、`InventoryViewModel`、`TransactionModel`、`SummaryItemModel` 原本寫舊名或 `Untitled.swift`）。程式行為不變 | 註解寫錯單位或檔名（CONVENTIONS 檔案標頭規範） |
 | 7.2 | `oversold-stock.html` 測試數、「最後更新」 | 規則與 `StockChangeEditor` 一致，6a 已更新成 2026-12-05；這頁沒有測試數區塊，未改 | 內容已是最新 |
+| 最終審查 | §1「圖片欄位 `imageData` 開 Allows External Storage」 | 第 2 批只有 `CDBundleEntity.imageData` 開了；最終審查補開 `CDProductEntity`、`CDQRCodeEntity`、`CDUserProfileEntity` 的 `imageData`，四個圖片欄位設定一致（ARCHITECTURE §4 說明欄、§8 記錄） | 照 §1 決策；App 未上架，不做遷移（需刪 App 重裝） |
+| 最終審查 | §4 2.2「改價守衛查詢失敗時拒絕」 | 原本只有套餐查詢失敗會拒絕，商品查詢用的是失敗時回傳 `[]` 的 `fetchProducts(forEventId:)`（等於沒有違規、放行）；改用會 throw 的 `fetchProductEntities(forEventId:)`，失敗時回傳 `.failed`、不寫入。新增 `BundleGuardTests.testPriceChangeIsRejectedWhenProductQueryFails`；測試輔助新增 `FetchFailingContext`／`TestStore.makeFetchFailingContainer`（指定的查詢會 throw） | 守衛只准拒絕 |
+| 最終審查 | `EventDuplicator` 只靠 VM 擋空白名稱與日期 | `duplicate` 開頭檢查名稱空白與 `EventDateRules.validate`（新場次沒有交易），不合就回傳 nil、不寫入（`DuplicateEventViewModel` 原本就忽略回傳值、照樣重新載入；合法輸入的行為不變）。新增 `EventDuplicatorTests` | 寫入邊界與 `EventRepository.isWritable` 一致 |
+| 最終審查 | `ProductLayoutMode` 定義在 `POSViewModel.swift` | 移到 `Data/Local/POSLayoutPreference.swift`（偏好本身的值型別），Data 層不再依賴 ViewModel | 分層方向 Data → Model → Service → ViewModel |
+| 最終審查 | 商品表單（場次工作區內）自己查 Repository | `AddNewProductViewModel` 不再收 `TransactionRepository`（刪 `updateDataManagers`、`loadCount`），交易索引與同名檢查用的商品改由 `EventWorkspaceView` 從 `EventDataSource`（`transactionIndex`、`products`）在開表單時傳入，同 `BundleFormView`；`checkDuplicateName()` 不再收 Repository；`save(using:)` 仍收 `ProductRepository` 寫入。兩個參數必填（沒有預設值）。同名檢查的資料改成開表單時的快照（原本按儲存時查 DB）：開表單期間只有匯入會改到商品，差別可忽略 | CLAUDE.md「場次工作區內的資料一律經 `EventDataSource`」 |
+| 最終審查 | 個人資料、收款碼存檔失敗仍回傳成功 | `ProfileEditViewModel.saveProfile` 存檔失敗回傳 false、`profile` 不換成沒存進去的內容；`QRCodeEditViewModel.save` 回傳 `add != nil`／`update` 的結果。畫面照舊：失敗時頁面不關（沒有新增錯誤文字） | 寫入方法回傳結果；失敗不能當成功 |
+| 最終審查 | 場次設定 sheet 每次重畫都查類別 | `EventsViewModel.categories(for:)` 改成 `startEditing(_:)`：點「編輯」時讀一次存進 `@Published editingCategories`，sheet 只讀這份。`EventsView` 416 → 418 行 | MVVM 規則 7：`body` 不查 Repository |
+| 最終審查 | （測試整理） | `ReportTimeRangeTests` 全部改用固定的 `fixedNow`；`ReportTimeRangeSelectorLayoutTests`、`ReportWorkbooksTests` 兩個測試同樣改固定時間；`XCTAssertEqual(range, range)` 換成檢查今天範圍的起點；拿掉關聯時留下的重複賦值（約 40 行，分布在 20 個測試檔）；「從 JSON 拿掉」「原本在 View 裡」等註解改寫成目前行為。其他讀時鐘的測試（`ReportsAndMyPageViewLogicTests`、`SalesAnalyticsViewModelTests`、`ExportFlowTests`、`CheckoutSubmitterTests`、`EventDateRulesTests`）沒有改：要先讓這些 VM 的時間全部可注入 | 跨午夜跑測試不會偶發失敗；其餘需要改 VM，留待之後 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
 ## 5. 版本記錄
@@ -590,3 +598,4 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2026-12-05 | 第 6 批 6b：複製場次視窗與 VM、批次刪除一次存檔、場次摘要一次查完、收銀與場次設定拆子 View；第 6 批完成；§4 補 6b 差異 |
 | 2026-12-05 | 第 7 批 7.1：測試分資料夾、`TilliSmokeTests` 用 `#filePath`、審查帶過來的小修；§4 補 7.1 差異 |
 | 2026-12-05 | 第 7 批 7.2：文件總整理；§3 第 7 批完成；5.3 Step 3 改回未勾（手動檢查待使用者）；§4 補 6b 摘要查詢失敗的行為差異與 7.2 差異 |
+| 2026-12-07 | 最終整支分支審查修正：圖片欄位外部儲存、改價守衛查詢失敗拒絕、複製場次寫入邊界、`ProductLayoutMode` 分層、商品表單經 `EventDataSource`、個人資料／收款碼存檔結果、場次設定類別只讀一次、測試固定時鐘與整理、循序圖 01／02 失敗分支、DESIGN.md 過時名稱；§4 補最終審查差異 |

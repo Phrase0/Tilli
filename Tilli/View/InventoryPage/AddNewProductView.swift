@@ -9,7 +9,6 @@ import SwiftUI
 struct AddNewProductView: View {
 
     @EnvironmentObject var productRepository: ProductRepository
-    @EnvironmentObject var transactionDataManager: TransactionRepository
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: AddNewProductViewModel
 
@@ -25,8 +24,11 @@ struct AddNewProductView: View {
     /// 存檔成功且需要改價提醒時呼叫（表單隨即關閉，提醒由上一頁顯示）
     var onRepriceReminder: (() -> Void)?
 
+    /// `event`、`categories`、`products`、`transactionIndex` 都由場次工作區從 `EventDataSource` 傳入
     init(event: EventModel,
          categories: [CategoryModel],
+         products: [ProductModel],
+         transactionIndex: TransactionIndex,
          productToEdit: ProductModel? = nil,
          onSave: (() -> Void)? = nil,
          onRepriceReminder: (() -> Void)? = nil) {
@@ -34,6 +36,8 @@ struct AddNewProductView: View {
         _viewModel = StateObject(wrappedValue: AddNewProductViewModel(
             event: event,
             categories: categories,
+            products: products,
+            transactionIndex: transactionIndex,
             productToEdit: productToEdit
         ))
         self.onSave = onSave
@@ -262,7 +266,6 @@ struct AddNewProductView: View {
             CustomImagePicker(image: $viewModel.image, isPresented: $viewModel.showImagePicker)
         }
         .onAppear {
-            viewModel.updateDataManagers(transactionDataManager: transactionDataManager)
             viewModel.ensureValidCategorySelection()
             viewModel.clearImageTempState()
 

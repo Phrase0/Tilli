@@ -73,7 +73,7 @@ class ProfileEditViewModel: ObservableObject {
         load()
     }
 
-    /// 儲存個人資料（沒有就建立，有就更新同一筆）
+    /// 儲存個人資料（沒有就建立，有就更新同一筆）。存檔失敗回傳 false，`profile` 維持已儲存的內容，編輯頁留著
     @discardableResult
     @MainActor
     func saveProfile() -> Bool {
@@ -88,10 +88,10 @@ class ProfileEditViewModel: ObservableObject {
         if let selectedImage {
             updated.imageData = ImageProcessor.processForLocal(selectedImage, type: .thumbnail)
         }
-        _ = repository.saveProfile(updated)
-        profile = updated
+        let saved = repository.saveProfile(updated)
+        if saved { profile = updated }
 
         isSaving = false
-        return true
+        return saved
     }
 }

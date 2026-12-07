@@ -164,7 +164,7 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
         XCTAssertNil(vm.selectedDay)
     }
 
-    // MARK: - 畫面用的衍生數值（原本在 View 裡算）
+    // MARK: - 畫面用的衍生數值
 
     private func at(_ hour: Int, _ dayOffset: Int = 0) -> Date {
         calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day(dayOffset))!

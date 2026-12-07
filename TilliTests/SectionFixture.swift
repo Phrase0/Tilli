@@ -56,7 +56,6 @@ struct SectionFixture {
                 product.isDisabled = false
                 product.sortOrder = Int16(index)
                 product.createdAt = Date(timeIntervalSince1970: TimeInterval(index))
-                product.categoryId = category.id
                 productIds[name] = product.id
             }
         }

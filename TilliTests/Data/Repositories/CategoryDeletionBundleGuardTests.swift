@@ -64,7 +64,6 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = Date()
-        product.categoryId = category.id
         return product
     }
 
@@ -114,7 +113,6 @@ final class CategoryDeletionBundleGuardTests: XCTestCase {
         transaction.paymentMethod = PaymentMethod.cash.rawValue
         transaction.timestamp = Date()
         transaction.items = [.mock(productId: productId, categoryId: categoryId, quantity: 1)]
-        transaction.eventId = event.id
     }
 
     /// 擁有者沒賣過時刪了大福，幫手賣過的交易之後才合併進來：大福維持刪除，但有交易

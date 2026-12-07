@@ -68,7 +68,6 @@ final class SoftDeleteTests: XCTestCase {
         product.sortOrder = 0
         product.createdAt = Date()
         product.imageData = Data([1, 2, 3])
-        product.categoryId = category.id
         return product
     }
 
@@ -81,8 +80,6 @@ final class SoftDeleteTests: XCTestCase {
         change.change = 10
         change.reason = InventoryChangeReason.purchase.rawValue
         change.timestamp = Date()
-        change.eventId = event.id
-        change.productId = product.id
         return change
     }
 
@@ -100,7 +97,6 @@ final class SoftDeleteTests: XCTestCase {
         transaction.paymentMethod = PaymentMethod.cash.rawValue
         transaction.timestamp = date
         transaction.items = [.mock(productId: product.id, categoryId: category.id, quantity: 1)]
-        transaction.eventId = event.id
         return transaction
     }
 
@@ -353,20 +349,27 @@ final class SoftDeleteTests: XCTestCase {
 
     // MARK: - 同名檢查
 
+    @MainActor
     func testSameNameAllowedAfterProductDeleted() throws {
         let event = try makeEvent()
         let category = makeCategory(in: event)
         let matcha = makeProduct(name: "抹茶", in: category, event: event)
         try context.save()
 
-        let viewModel = AddNewProductViewModel(event: event.toModel(),
-                                               categories: eventRepository.fetchCategories(forEventId: event.id))
-        viewModel.name = "抹茶"
-        XCTAssertTrue(viewModel.checkDuplicateName(using: productRepository), "刪除前同名會被偵測到")
+        let dataSource = EventDataSource.attached(event.toModel(), container: container)
+        func openForm() -> AddNewProductViewModel {
+            let viewModel = AddNewProductViewModel(event: dataSource.event, categories: dataSource.categories,
+                                                   products: dataSource.products,
+                                                   transactionIndex: dataSource.transactionIndex)
+            viewModel.name = "抹茶"
+            return viewModel
+        }
+        XCTAssertTrue(openForm().checkDuplicateName(), "刪除前同名會被偵測到")
 
         _ = productRepository.deleteProduct(matcha.id, now: now)
+        dataSource.reload()
 
-        XCTAssertFalse(viewModel.checkDuplicateName(using: productRepository), "已刪除的商品不佔用名稱")
+        XCTAssertFalse(openForm().checkDuplicateName(), "已刪除的商品不佔用名稱")
     }
 
     // MARK: - 複製場次
@@ -510,7 +513,7 @@ final class SoftDeleteTests: XCTestCase {
         )
         XCTAssertEqual(a.price.decimalValue, 100)
 
-        // 套餐刪除（從 JSON 拿掉）後：改價放行；刪商品、移除類別都放行
+        // 套餐刪除後：改價放行；刪商品、移除類別都放行
         try event.removeAllBundles()
         try context.save()
 

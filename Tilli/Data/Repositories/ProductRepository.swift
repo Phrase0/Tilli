@@ -108,7 +108,8 @@ class ProductRepository: ObservableObject {
 
     /// 更新 Product（允許修改名稱、價格、庫存等屬性，遵循原有業務邏輯）
     ///
-    /// 價格有變且會讓場次內的套餐／組合比原價還貴時**拒絕並不寫入任何欄位**（只拒絕，不改做別的事）。
+    /// 價格有變且會讓場次內的套餐／組合比原價還貴時**拒絕並不寫入任何欄位**（只拒絕，不改做別的事）；
+    /// 檢查用的套餐或商品查詢失敗時同樣拒絕。
     /// 商品與庫存異動（`stockChange`）在**同一次存檔**完成；找不到商品、場次或存檔失敗回傳 `.failed`，都不留。
     @discardableResult
     func updateProduct(
@@ -128,7 +129,8 @@ class ProductRepository: ObservableObject {
                 if entity.price.decimalValue != productModel.price {
                     let bundles = try context.fetchBundleEntities(forEventId: entity.eventId).map { $0.toModel() }
                     let products = Dictionary(
-                        uniqueKeysWithValues: fetchProducts(forEventId: entity.eventId).map { ($0.id, $0) }
+                        uniqueKeysWithValues: try context.fetchProductEntities(forEventId: entity.eventId)
+                            .map { ($0.id, $0.toModel()) }
                     )
                     let violated = BundleValidator.bundlesViolated(
                         byPrice: productModel.price, of: productId, bundles: bundles, products: products

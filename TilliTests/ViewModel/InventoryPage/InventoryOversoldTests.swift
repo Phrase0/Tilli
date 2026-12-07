@@ -36,7 +36,7 @@ final class InventoryOversoldTests: XCTestCase {
 
     func testEditingNegativeStockComputesPositiveDelta() {
         let product = ProductModel.mock(stock: -2)
-        let viewModel = AddNewProductViewModel(event: .mock(), productToEdit: product)
+        let viewModel = AddNewProductViewModel(event: .mock(), products: [], transactionIndex: .empty, productToEdit: product)
         XCTAssertEqual(viewModel.stockEditor.quantity, "-2")
         viewModel.stockEditor.quantity = "5"
         XCTAssertEqual(viewModel.stockEditor.stockDelta, 7)
@@ -44,14 +44,14 @@ final class InventoryOversoldTests: XCTestCase {
     }
 
     func testQuantityInputKeepsOnlyUntouchedOversoldValue() {
-        let negative = AddNewProductViewModel(event: .mock(), productToEdit: .mock(stock: -2))
+        let negative = AddNewProductViewModel(event: .mock(), products: [], transactionIndex: .empty, productToEdit: .mock(stock: -2))
         XCTAssertEqual(negative.stockEditor.formatQuantity("-2"), "-2")
         XCTAssertEqual(negative.stockEditor.formatQuantity("-"), "")
         XCTAssertEqual(negative.stockEditor.formatQuantity("-3"), "3")
         XCTAssertEqual(negative.stockEditor.formatQuantity("-22"), "22")
         XCTAssertEqual(negative.stockEditor.formatQuantity("1-2"), "12")
 
-        let normal = AddNewProductViewModel(event: .mock(), productToEdit: .mock(stock: 3))
+        let normal = AddNewProductViewModel(event: .mock(), products: [], transactionIndex: .empty, productToEdit: .mock(stock: 3))
         XCTAssertEqual(normal.stockEditor.formatQuantity("-2"), "2")
     }
 
@@ -66,7 +66,7 @@ final class InventoryOversoldTests: XCTestCase {
     private func oversoldEditor() -> AddNewProductViewModel {
         let category = CategoryModel.mock()
         let product = ProductModel.mock(stock: -1, categoryId: category.id)
-        return AddNewProductViewModel(event: .mock(), categories: [category], productToEdit: product)
+        return AddNewProductViewModel(event: .mock(), categories: [category], products: [], transactionIndex: .empty, productToEdit: product)
     }
 
     func testEditingOversoldProductCannotSaveMoreNegativeStock() {
@@ -87,14 +87,14 @@ final class InventoryOversoldTests: XCTestCase {
     }
 
     func testEditingOversoldProductWithoutTouchingStockKeepsValueAndNoChange() {
-        let viewModel = AddNewProductViewModel(event: .mock(), productToEdit: .mock(stock: -1))
+        let viewModel = AddNewProductViewModel(event: .mock(), products: [], transactionIndex: .empty, productToEdit: .mock(stock: -1))
         XCTAssertTrue(viewModel.stockEditor.shouldShowOversoldHint)
         XCTAssertEqual(viewModel.stockEditor.stockDelta, 0)
         XCTAssertFalse(viewModel.stockEditor.shouldShowReasonPicker)
     }
 
     func testOversoldHintHiddenForNormalStock() {
-        let viewModel = AddNewProductViewModel(event: .mock(), productToEdit: .mock(stock: 3))
+        let viewModel = AddNewProductViewModel(event: .mock(), products: [], transactionIndex: .empty, productToEdit: .mock(stock: 3))
         XCTAssertFalse(viewModel.stockEditor.shouldShowOversoldHint)
     }
 

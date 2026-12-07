@@ -75,7 +75,6 @@ final class ImportFlowViewModelTests: XCTestCase {
         c.isDisabled = false
         c.sortOrder = 0
         c.eventId = event.id
-        c.eventId = event.id
 
         let p = CDProductEntity(context: ctx)
         p.id = UUID()
@@ -83,7 +82,6 @@ final class ImportFlowViewModelTests: XCTestCase {
         p.name = name
         p.price = NSDecimalNumber(decimal: price)
         p.stock = 0
-        p.categoryId = c.id
         p.categoryId = c.id
         p.isDisabled = false
         p.sortOrder = 0

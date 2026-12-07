@@ -38,18 +38,16 @@ class QRCodeEditViewModel: ObservableObject {
 
     var canSave: Bool { isEditable && hasImage && !trimmedName.isEmpty }
 
-    /// 儲存：新增或改名、換圖。不符合 `canSave`（或還沒注入 repository）時不寫入並回傳 false
+    /// 儲存：新增或改名、換圖。不符合 `canSave`（或還沒注入 repository）時不寫入並回傳 false；存檔失敗也回傳 false
     @discardableResult
     func save() -> Bool {
         guard canSave, let repository else { return false }
         var model = code ?? QRCodeModel()
         if let selectedImage { model.imageData = ImageProcessor.processForLocal(selectedImage, type: .qrCode) }
         if code == nil {
-            _ = repository.add(name: trimmedName, imageData: model.imageData)
-        } else {
-            model.name = trimmedName
-            _ = repository.update(model)
+            return repository.add(name: trimmedName, imageData: model.imageData) != nil
         }
-        return true
+        model.name = trimmedName
+        return repository.update(model)
     }
 }

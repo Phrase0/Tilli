@@ -157,7 +157,7 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `categoryId` | R | 現有 | 參照 → `CDCategoryEntity.id`（有 index）。有交易後不可編輯（UI 限制） |
 | `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（有 index）。場次軟刪除、復原用它找商品 |
 | `stock` | **D** | 現有→降級 | ⚠️ **改為推導值**：`Σ InventoryChange.change`。**停止上傳** |
-| `imageData` | **X** | 現有 | 本機圖 |
+| `imageData` | **X** | 現有 | 本機圖（Allows External Storage） |
 | `createdAt` | R | 現有 | |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
 | `deletedWithEvent` | M | 現有 | 是否因場次刪除而一併刪除（還原場次時依此連帶還原） |
@@ -246,7 +246,7 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `id` | R | 現有 | 查找一律用 `id` |
 | `name` | L | 現有 | 使用者自訂：「Line Pay」「街口」 |
 | `sortOrder` | L | 現有 | 清單順序；電子支付沒有其他偏好時顯示第一個 |
-| `imageData` | **X** | 現有 | 型別為 optional |
+| `imageData` | **X** | 現有 | 型別為 optional（Allows External Storage） |
 | `createdAt` | R | 現有 | |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。刪除時 `imageData` 立刻清掉 |
 | `ownerDeviceId` | M | 現有 | 擁有者（建立它的那台）的裝置 ID（2026-11-25，spec §9.3b）。nil = 沒有擁有者資料，視為這台（只有測試資料）。收款碼不會交給別人管理 |
@@ -261,7 +261,7 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 |------|------|------|------|
 | `id` | R | 現有 | 主鍵（UUID，首次儲存時自產） |
 | `name` | L | 現有 | |
-| `imageData` | **X** | 現有 | 本機頭貼 |
+| `imageData` | **X** | 現有 | 本機頭貼（Allows External Storage） |
 
 ---
 
@@ -535,3 +535,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-12-04 | 重構第 2 批 Task 2.2：刪除 `CDEventEntity.bundlesData`（§2 屬性數 91 → 90）；套餐照片改存 `CDBundleEntity.imageData`，`BundleImageStore` 照片檔刪除；§5 `BundleModel` 改寫存放位置、補 `imageData`／`deletedAt` 列 |
 | 2026-12-04 | 重構第 2 批 Task 2.4：備份格式版本 1 → 2。套餐改成備份檔頂層 `bundles`（`BundleRecord`，欄位同 `CDBundleEntity`，照片在 record 內），刪除 `EventRecord.bundles` 與 `bundleImages`；`BundleModel` 不再 Codable。不改 CoreData schema 與 §4 |
 | 2026-12-05 | 重構 Task 7.2 文件總整理：§1 文件表補 `plans/`、`architecture/`、`features/`；§2 掃描基準重算（210 檔、3 個內嵌模型）；§3.1 兩個 bug 標已修；`dateType` 註明 Pro 限制尚未實作；§5 `AppliedDiscount` 狀態改「現有」；§6 數字校驗改 90；§7、§8.5 標為歷史。不改 CoreData schema 與 §4 欄位 |
+| 2026-12-07 | 重構最終審查修正：`CDProductEntity`、`CDQRCodeEntity`、`CDUserProfileEntity` 的 `imageData` 開 Allows External Storage（與 `CDBundleEntity` 一致，照計畫 §1「圖片欄位」決策）。不改欄位與分類 |

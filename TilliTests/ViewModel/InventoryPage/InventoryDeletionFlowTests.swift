@@ -46,7 +46,6 @@ final class InventoryDeletionFlowTests: XCTestCase {
             product.isDisabled = false
             product.sortOrder = Int16(index)
             product.createdAt = Date()
-            product.categoryId = category.id
             products[name] = product
         }
         let ids = ["大福", "抹茶", "紅豆"].map { products[$0]!.id }
@@ -93,7 +92,6 @@ final class InventoryDeletionFlowTests: XCTestCase {
         transaction.paymentMethod = PaymentMethod.cash.rawValue
         transaction.timestamp = Date()
         transaction.items = [.mock(productId: product.id, categoryId: category.id, quantity: 1)]
-        transaction.eventId = event.id
         try context.save()
     }
 

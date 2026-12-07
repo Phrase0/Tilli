@@ -158,6 +158,55 @@ enum TestStore {
         AccountIdentity.override = []
         return PersistenceController(inMemory: true).container
     }
+
+    /// 用來測「查詢失敗」：回傳的 container 與 `store` 共用同一個儲存區，
+    /// 但 `viewContext` 是 `FetchFailingContext`，`shouldFail` 為 true 的查詢會 throw
+    static func makeFetchFailingContainer(
+        sharing store: NSPersistentContainer
+    ) -> (container: NSPersistentContainer, context: FetchFailingContext) {
+        let context = FetchFailingContext(concurrencyType: .mainQueueConcurrencyType)
+        context.persistentStoreCoordinator = store.persistentStoreCoordinator
+        return (ContextOverridingContainer(sharing: store, viewContext: context), context)
+    }
+}
+
+extension EventDataSource {
+    /// 接上 `container` 的各 Repository 並載入一次（場次工作區 `onAppear` 做的事）
+    static func attached(_ event: EventModel, container: NSPersistentContainer) -> EventDataSource {
+        let dataSource = EventDataSource(event: event)
+        dataSource.attach(
+            eventRepository: EventRepository(container: container),
+            productRepository: ProductRepository(container: container),
+            transactionRepository: TransactionRepository(container: container),
+            inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
+        )
+        return dataSource
+    }
+}
+
+/// 符合 `shouldFail` 的查詢一律 throw，其餘照常
+final class FetchFailingContext: NSManagedObjectContext {
+    var shouldFail: (NSFetchRequest<NSFetchRequestResult>) -> Bool = { _ in false }
+
+    override func __execute(_ request: NSFetchRequest<NSFetchRequestResult>) throws -> [Any] {
+        if shouldFail(request) {
+            throw NSError(domain: "TilliTests.FetchFailingContext", code: 1)
+        }
+        return try super.__execute(request)
+    }
+}
+
+/// `viewContext` 換成指定 context 的 container（只給 Repository 拿 context 用，不另外載入儲存區）
+final class ContextOverridingContainer: NSPersistentContainer {
+    private let overriddenContext: NSManagedObjectContext
+
+    init(sharing store: NSPersistentContainer, viewContext: NSManagedObjectContext) {
+        overriddenContext = viewContext
+        super.init(name: store.name, managedObjectModel: store.managedObjectModel)
+    }
+
+    override var viewContext: NSManagedObjectContext { overriddenContext }
 }
 
 extension AppliedDiscount {

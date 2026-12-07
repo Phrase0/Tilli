@@ -16,10 +16,14 @@ class AddNewProductViewModel: ObservableObject {
     /// 價格提示顯示門檻（整數位數）
     static let priceWarningThreshold = 10
 
-    // MARK: - 輸入 Event
+    // MARK: - 輸入（都來自場次工作區的 `EventDataSource`，表單開啟時的快照）
     let event: EventModel
     /// 場次未刪除的類別（依 sortOrder）
     let categories: [CategoryModel]
+    /// 場次未刪除的商品（同名檢查用）
+    let products: [ProductModel]
+    /// 場次的交易索引（含作廢的交易；決定名稱、類別能不能改）
+    let transactionIndex: TransactionIndex
 
     // MARK: - 編輯欄位狀態綁定
     @Published var name: String = ""
@@ -48,9 +52,6 @@ class AddNewProductViewModel: ObservableObject {
 
     var editingProduct: ProductModel?
 
-    /// 交易索引（建立一次，之後都是 Set.contains）
-    @Published private(set) var transactionIndex: TransactionIndex = .empty
-    
     // MARK: - 計算屬性
     var sortedCategories: [CategoryModel] {
         categories.active
@@ -158,10 +159,14 @@ class AddNewProductViewModel: ObservableObject {
     // MARK: - 初始化
     init(event: EventModel,
          categories: [CategoryModel] = [],
+         products: [ProductModel],
+         transactionIndex: TransactionIndex,
          productToEdit: ProductModel? = nil) {
 
         self.event = event
         self.categories = categories
+        self.products = products
+        self.transactionIndex = transactionIndex
         self.editingProduct = productToEdit
         self.stockEditor = StockChangeEditor(editing: productToEdit)
 
@@ -180,20 +185,6 @@ class AddNewProductViewModel: ObservableObject {
         }
     }
 
-    // MARK: - 更新 DataManager 引用
-    /// 表單載入次數（交易索引只建一次）
-    private(set) var loadCount = 0
-
-    /// 建立一次交易索引（決定名稱、類別能不能改）；已建立過就不重做
-    func updateDataManagers(transactionDataManager: TransactionRepository) {
-        guard loadCount == 0 else { return }
-        loadCount += 1
-        self.transactionIndex = TransactionIndex(
-            transactions: transactionDataManager.fetchTransactions(forEventId: event.id)
-        )
-    }
-
-    
     // MARK: - 確保選中的類別是有效的
     func ensureValidCategorySelection() {
         if selectedCategory == nil {
@@ -256,7 +247,8 @@ class AddNewProductViewModel: ObservableObject {
     }
 
     // MARK: - 檢查產品名稱重複
-    func checkDuplicateName(using productRepository: ProductRepository) -> Bool {
+    /// 同一類別內有同名的未刪除商品（編輯時排除自己）就跳出提醒並回傳 true
+    func checkDuplicateName() -> Bool {
         guard let selectedCategory = selectedCategory,
               !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return false
@@ -265,11 +257,8 @@ class AddNewProductViewModel: ObservableObject {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let excludingId = editingProduct?.id // 編輯模式時排除自己
         
-        // 取得該 Event 下所有產品
-        let allProducts = productRepository.fetchProducts(forEventId: event.id)
-        
         // 檢查同一個 Category 內是否有同名產品
-        let isDuplicate = allProducts.contains { product in
+        let isDuplicate = products.contains { product in
             product.categoryId == selectedCategory.id &&
             product.name == trimmedName &&
             product.id != excludingId
@@ -288,7 +277,7 @@ class AddNewProductViewModel: ObservableObject {
     /// 商品與庫存異動在同一次存檔完成（由 `ProductRepository` 負責）；失敗時都不留，跳出「儲存失敗」並留在頁面。
     func save(using productRepository: ProductRepository) -> Bool {
         // 先檢查名稱重複
-        if checkDuplicateName(using: productRepository) {
+        if checkDuplicateName() {
             return false
         }
 

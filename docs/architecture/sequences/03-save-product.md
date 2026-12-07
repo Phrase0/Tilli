@@ -17,10 +17,10 @@ sequenceDiagram
 
     U->>InventoryView: 新增商品，或點商品編輯
     InventoryView->>EventWorkspaceView: 設定要開的表單
-    EventWorkspaceView->>AddNewProductView: 推入商品表單（帶存檔成功的回呼）
+    EventWorkspaceView->>AddNewProductView: 推入商品表單（帶 EventDataSource 的場次、類別、商品、交易索引快照與存檔成功的回呼）
     U->>AddNewProductView: 填圖片、名稱、類別、價格、庫存，按儲存
     AddNewProductView->>AddNewProductViewModel: save
-    AddNewProductViewModel->>AddNewProductViewModel: 驗證欄位（庫存要 ≥ 0，超賣原值沒動可照存）、同類別同名檢查
+    AddNewProductViewModel->>AddNewProductViewModel: 同類別同名檢查（比對傳入的商品快照）、驗證欄位（庫存要 ≥ 0，超賣原值沒動可照存）
     AddNewProductViewModel->>StockChangeEditor: change（新增：初始庫存記進貨入庫；編輯：與原庫存的差額）
     alt 新增
         AddNewProductViewModel->>ProductRepository: addProduct(商品, initialChange: 初始庫存異動)

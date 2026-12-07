@@ -8,10 +8,11 @@ final class ReportTimeRangeSelectorLayoutTests: XCTestCase {
 
     func testCustomRangeFitsPhoneWidths() {
         let event = EventModel.mock(dateType: .permanent)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
         let selector = ReportTimeRangeSelector(
             event: event,
-            now: Date(),
-            selectedRange: .constant(ReportTimeRange(event: event, type: .custom, now: Date()))
+            now: now,
+            selectedRange: .constant(ReportTimeRange(event: event, type: .custom, now: now))
         )
         .padding(.horizontal, DesignSystem.Spacing.md)
         let host = UIHostingController(rootView: selector)

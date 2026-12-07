@@ -83,7 +83,6 @@ final class HelperRoundTripTests: XCTestCase {
         category.isDisabled = false
         category.sortOrder = 0
         category.eventId = event.id
-        category.eventId = event.id
 
         let product = CDProductEntity(context: ctx)
         product.id = UUID()
@@ -91,7 +90,6 @@ final class HelperRoundTripTests: XCTestCase {
         product.name = "抹茶大福"
         product.price = NSDecimalNumber(decimal: 70)
         product.stock = 0
-        product.categoryId = category.id
         product.categoryId = category.id
         product.isDisabled = false
         product.sortOrder = 0

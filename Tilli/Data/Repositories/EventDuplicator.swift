@@ -17,7 +17,8 @@ final class EventDuplicator: ObservableObject {
     }
 
     /// 複製場次（包含所有未刪除的類別、商品與套餐，但不包含交易記錄）。
-    /// 找不到場次、查詢或存檔失敗回傳 nil，什麼都不留。呼叫端自己重新讀場次列表。
+    /// 名稱空白、日期不合 `EventDateRules`（新場次沒有交易）、找不到場次、查詢或存檔失敗回傳 nil，什麼都不留。
+    /// 呼叫端自己重新讀場次列表。
     func duplicate(
         originalEventId: UUID,
         newTitle: String,
@@ -25,6 +26,19 @@ final class EventDuplicator: ObservableObject {
         newEndDate: Date?,
         newDateType: EventDateType
     ) -> EventModel? {
+        guard !newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            logger.error("duplicate rejected: empty title")
+            return nil
+        }
+        let draft = EventModel(
+            title: newTitle, startDate: newStartDate, endDate: newEndDate,
+            dateType: newDateType, createdAt: Date()
+        )
+        if let violation = EventDateRules.validate(draft, transactionRange: nil) {
+            logger.error("duplicate rejected: \(String(describing: violation), privacy: .public)")
+            return nil
+        }
+
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = SoftDelete.and(NSPredicate(format: "id == %@", originalEventId as CVarArg))
 

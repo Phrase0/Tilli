@@ -10,9 +10,7 @@ import CoreData
 import Combine
 import os
 
-/// TransactionDataManager: 專門用於查詢 Transaction 數據
-/// 注意：Transaction 的 CRUD 操作已移至 EventDataManager
-/// 這個 class 主要用於查詢和統計用途
+/// 交易紀錄的查詢與統計（只讀）。交易與作廢的寫入在 `LedgerWriter`。
 class TransactionRepository: ObservableObject {
     private let context: NSManagedObjectContext
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "TransactionRepository")
@@ -21,7 +19,7 @@ class TransactionRepository: ObservableObject {
         self.context = container.viewContext
     }
 
-    // MARK: - Read Operations Only (Transaction CRUD moved to EventDataManager)
+    // MARK: - Read Operations Only（寫入在 LedgerWriter）
 
     /// 取得指定 Event 的交易記錄
     /// 按 displayDate（優先 occurredAt，否則 timestamp）排序

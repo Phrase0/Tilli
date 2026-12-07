@@ -9,6 +9,7 @@ import XCTest
 import CoreData
 @testable import Tilli
 
+@MainActor
 final class ProductEditLockTests: XCTestCase {
 
     private var container: NSPersistentContainer!
@@ -40,7 +41,6 @@ final class ProductEditLockTests: XCTestCase {
         daifuku.isDisabled = false
         daifuku.sortOrder = 0
         daifuku.createdAt = Date()
-        daifuku.categoryId = dessert.id
     }
 
     override func tearDown() {
@@ -72,16 +72,17 @@ final class ProductEditLockTests: XCTestCase {
         transaction.paymentMethod = PaymentMethod.cash.rawValue
         transaction.timestamp = Date()
         transaction.items = [.mock(productId: daifuku.id, categoryId: dessert.id, quantity: 1)]
-        transaction.eventId = event.id
     }
 
     /// 開啟編輯表單，把名稱、價格、類別都改掉
     private func editEverything() throws -> AddNewProductViewModel {
         try context.save()
-        let viewModel = AddNewProductViewModel(event: event.toModel(),
-                                               categories: [dessert.toModel(), drink.toModel()],
+        let dataSource = EventDataSource.attached(event.toModel(), container: container)
+        let viewModel = AddNewProductViewModel(event: dataSource.event,
+                                               categories: dataSource.categories,
+                                               products: dataSource.products,
+                                               transactionIndex: dataSource.transactionIndex,
                                                productToEdit: daifuku.toModel())
-        viewModel.updateDataManagers(transactionDataManager: TransactionRepository(container: container))
         viewModel.name = "改名大福"
         viewModel.price = "70"
         viewModel.selectedCategoryID = drink.id

@@ -58,6 +58,7 @@ struct EventsView: View {
                             duplicateVM.start(event)
                         },
                         onEdit: { event in
+                            eventsVM.startEditing(event)
                             editingEvent = event
                         },
                         onDelete: { event in
@@ -141,7 +142,7 @@ struct EventsView: View {
             }
         }) { event in
             NavigationStack {
-                AddEventView(eventToEdit: event, categories: eventsVM.categories(for: event), onSave: { updateEvent, categories in
+                AddEventView(eventToEdit: event, categories: eventsVM.editingCategories, onSave: { updateEvent, categories in
                     eventsVM.updateEvent(updateEvent, categories: categories)
                     editingEvent = nil
                 }, onRepriceReminder: { updated in
@@ -392,6 +393,7 @@ struct EventsView: View {
                 },
                 onEdit: {
                     isSearchFocused = false
+                    eventsVM.startEditing(event)
                     editingEvent = event
                 },
                 onDelete: {

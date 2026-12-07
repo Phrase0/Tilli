@@ -9,11 +9,6 @@ import SwiftUI
 import Foundation
 import Combine
 
-enum ProductLayoutMode: String, Codable {
-    case list
-    case grid
-}
-
 /// 收銀頁的一個區塊（chip 列與商品列表共用）
 enum POSSectionID: Hashable {
     case bundles

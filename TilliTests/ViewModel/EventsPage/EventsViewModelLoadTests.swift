@@ -58,7 +58,6 @@ final class EventsViewModelLoadTests: XCTestCase {
         product.isDisabled = false
         product.sortOrder = 0
         product.createdAt = Date()
-        product.categoryId = category.id
         productId = product.id
 
         event.insertBundles([
@@ -78,7 +77,6 @@ final class EventsViewModelLoadTests: XCTestCase {
             entity.timestamp = Date()
             entity.items = RevenueAllocator.allocate(items, discounts: [], currency: "TWD")
             entity.appliedDiscounts = []
-            entity.eventId = event.id
         }
 
         let voidedTransactionId = UUID()
