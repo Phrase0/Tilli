@@ -2184,7 +2184,7 @@ a { color: var(--accent); }
     EventsViewModel-&gt;&gt;TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次（查詢失敗記錄後每個場次都是 0 筆、0 元）
     EventsViewModel-&gt;&gt;EventsViewModel: 更新 events／summaries
     EventsViewModel--&gt;&gt;EventsView: @Published 更新列表（已刪除的不出現）
-</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/features/backup.html</code>）。根畫面出現時另外把刪除滿 30 天的場次永久刪除（硬刪除場次與底下所有資料，只留刪除紀錄，不另外提醒；見 08-permanent-delete）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/features/backup.html</code>）。根畫面出現時另外在背景把刪除滿 30 天的場次永久刪除（硬刪除場次與底下所有資料，只留刪除紀錄，不另外提醒；見 08-permanent-delete）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
     participant FB as Firebase
     participant RootTabView
@@ -2196,7 +2196,7 @@ a { color: var(--accent); }
     App-&gt;&gt;App: 建立各 Repository，放進 environment
     App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
     RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
-    App-&gt;&gt;Repo: purgeExpiredDeletedEvents()（.task）
+    App-&gt;&gt;Repo: purgeExpiredDeletedEvents()（.task，背景 context）
     opt Debug 建置、seedSampleData 打開、不是跑測試
         App-&gt;&gt;App: SampleDataSeeder.seedIfNeeded（.task）
     end
@@ -2253,7 +2253,7 @@ a { color: var(--accent); }
     BackupImporter--&gt;&gt;ImportFlowViewModel: MergeReport（新增筆數、超賣、價格不同、場次已刪除提示）
     Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼、個人資料重新載入
     ImportFlowView--&gt;&gt;B: 結果：新增交易／商品數、場次已刪除提示、賣超過庫存、價格跟目前不同
-</pre></div></section><section class="seq" id="seq-08-permanent-delete"><h2>永久刪除場次（硬刪除）</h2><p>「最近刪除」手動永久刪除（勾選後「刪除」或「全部刪除」，先確認），以及刪除滿 30 天的場次（每次啟動時自動、不另外提醒）， 都把場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動從資料庫移除，只留一筆刪除紀錄（<code>CDPurgedEventEntity</code>：場次 id＋時間）。 所有場次一次存檔，失敗就全部撤回。存檔成功後清掉這台 UserDefaults 裡這些場次的紀錄（上次用的收款碼、共用中、自己排過順序）。 之後匯入同一個場次的單一場次檔會先問要不要重新匯入（見 07-backup-merge）；整個 App 的備份帶著刪除紀錄，還原時以備份為準。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-08-permanent-delete"><h2>永久刪除場次（硬刪除）</h2><p>「最近刪除」手動永久刪除（勾選後「刪除」或「全部刪除」，先確認），以及刪除滿 30 天的場次（每次啟動時自動、不另外提醒）， 都把場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動從資料庫移除，只留一筆刪除紀錄（<code>CDPurgedEventEntity</code>：場次 id＋時間）。 在背景 context 執行（資料多時不卡畫面），所有場次一次存檔，失敗就全部撤回；畫面用的 context 自動合併結果。場次列表不重新載入（本來就不含已刪除的場次），手動刪除後只重新列出「最近刪除」。存檔成功後清掉這台 UserDefaults 裡這些場次的紀錄（上次用的收款碼、共用中、自己排過順序）。 之後匯入同一個場次的單一場次檔會先問要不要重新匯入（見 07-backup-merge）；整個 App 的備份帶著刪除紀錄，還原時以備份為準。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant RecentlyDeletedView
     participant RecentlyDeletedViewModel
@@ -2270,6 +2270,7 @@ a { color: var(--accent); }
         TilliApp-&gt;&gt;EventRepository: purgeExpiredDeletedEvents()（啟動時 .task）
         EventRepository-&gt;&gt;EventRepository: RecentlyDeleted.isExpired 篩出滿 30 天的
     end
+    Note over EventRepository,DB: 以下在背景 context（newBackgroundContext）執行
     loop 每個場次
         EventRepository-&gt;&gt;EventPurge: purge(id, at: now)
         EventPurge-&gt;&gt;DB: eventObjects：場次＋同 eventId 的類別、商品、套餐、交易、作廢、庫存異動 → 全部刪除
@@ -2277,8 +2278,9 @@ a { color: var(--accent); }
     end
     EventRepository-&gt;&gt;DB: 存檔一次（查詢或存檔失敗 → rollback，一個都不刪）
     EventRepository-&gt;&gt;EventPurge: clearLocalRecords(ids)：清 UserDefaults 的場次紀錄
-    EventRepository-&gt;&gt;EventRepository: fetchEvents
-    RecentlyDeletedViewModel-&gt;&gt;EventRepository: fetchRecentlyDeletedEvents 重新列出
+    opt 手動永久刪除
+        RecentlyDeletedViewModel-&gt;&gt;EventRepository: fetchRecentlyDeletedEvents 重新列出
+    end
 </pre></div></section>
   </section>
 </main>

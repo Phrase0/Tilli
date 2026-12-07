@@ -10,12 +10,14 @@ import Combine
 import os
 
 class EventRepository: ObservableObject {
+    private let container: NSPersistentContainer
     private let context: NSManagedObjectContext
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "EventRepository")
 
     @Published var events: [EventModel] = []
 
     init(container: NSPersistentContainer = PersistenceController.shared.container) {
+        self.container = container
         self.context = container.viewContext
         fetchEvents()
     }
@@ -238,39 +240,50 @@ class EventRepository: ObservableObject {
     }
 
     /// 在「最近刪除」永久刪除場次：硬刪除場次與底下所有資料，只留刪除紀錄（`EventPurge`），同一次存檔。
+    /// 在背景執行（資料多時不卡畫面），完成後畫面用的 context 自動合併。
     /// 只處理已刪除的場次；其他 id 略過。查詢或存檔失敗回傳 false 並撤回。
-    func permanentlyDeleteEvents(_ eventIds: [UUID], now: Date = Date(), defaults: UserDefaults = .standard) -> Bool {
+    func permanentlyDeleteEvents(_ eventIds: [UUID], now: Date = Date(), defaults: UserDefaults = .standard) async -> Bool {
         guard !eventIds.isEmpty else { return true }
-        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id IN %@ AND deletedAt != nil", eventIds)
-        guard let events = try? context.fetch(request) else { return false }
-        return purge(events.map(\.id), now: now, defaults: defaults, operation: "EventRepository.permanentlyDeleteEvents")
+        return await purgeInBackground(now: now, defaults: defaults, operation: "EventRepository.permanentlyDeleteEvents") { context in
+            let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+            request.predicate = NSPredicate(format: "id IN %@ AND deletedAt != nil", eventIds)
+            return try context.fetch(request).map(\.id)
+        }
     }
 
-    /// 刪除滿 30 天的場次：永久刪除（同手動永久刪除）。啟動時執行，可重複執行。
+    /// 刪除滿 30 天的場次：永久刪除（同手動永久刪除，在背景執行）。啟動時執行，可重複執行。
     /// 查詢或存檔失敗時全部撤回並回傳 false；沒有要刪的回傳 true。
     @discardableResult
-    func purgeExpiredDeletedEvents(now: Date = Date(), defaults: UserDefaults = .standard) -> Bool {
-        let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "deletedAt != nil")
-        guard let deleted = try? context.fetch(request) else { return false }
-        let expired = deleted.filter { RecentlyDeleted.isExpired(deletedAt: $0.deletedAt ?? now, now: now) }
-        return purge(expired.map(\.id), now: now, defaults: defaults, operation: "EventRepository.purgeExpiredDeletedEvents")
+    func purgeExpiredDeletedEvents(now: Date = Date(), defaults: UserDefaults = .standard) async -> Bool {
+        await purgeInBackground(now: now, defaults: defaults, operation: "EventRepository.purgeExpiredDeletedEvents") { context in
+            let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
+            request.predicate = NSPredicate(format: "deletedAt != nil")
+            return try context.fetch(request)
+                .filter { RecentlyDeleted.isExpired(deletedAt: $0.deletedAt ?? now, now: now) }
+                .map(\.id)
+        }
     }
 
-    /// 硬刪除這些場次、一次存檔；成功後清 UserDefaults 的場次紀錄、重新載入列表
-    private func purge(_ eventIds: [UUID], now: Date, defaults: UserDefaults, operation: String) -> Bool {
-        guard !eventIds.isEmpty else { return true }
-        do {
-            for id in eventIds { try EventPurge.purge(id, at: now, in: context) }
-        } catch {
-            context.rollback()
-            logger.error("\(operation, privacy: .public) failed: \(String(describing: error), privacy: .public)")
-            return false
+    /// 在背景 context 找出要刪的場次、硬刪除、一次存檔；成功後清 UserDefaults 的場次紀錄。
+    /// 場次列表不用重新載入：它本來就不含已刪除的場次。
+    private func purgeInBackground(now: Date, defaults: UserDefaults, operation: String,
+                                   select: @escaping (NSManagedObjectContext) throws -> [UUID]) async -> Bool {
+        let context = container.newBackgroundContext()
+        let logger = logger
+        let purged: [UUID]? = await context.perform {
+            do {
+                let ids = try select(context)
+                guard !ids.isEmpty else { return [] }
+                for id in ids { try EventPurge.purge(id, at: now, in: context) }
+                return context.saveOrRollback(operation) ? ids : nil
+            } catch {
+                context.rollback()
+                logger.error("\(operation, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                return nil
+            }
         }
-        guard context.saveOrRollback(operation) else { return false }
-        EventPurge.clearLocalRecords(eventIds, defaults: defaults)
-        fetchEvents()
+        guard let purged else { return false }
+        EventPurge.clearLocalRecords(purged, defaults: defaults)
         return true
     }
 

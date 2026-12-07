@@ -70,12 +70,12 @@ struct RecentlyDeletedView: View {
             if case .delete = viewModel.pendingAction {
                 // 刪除
                 Button("commonDelete", role: .destructive) {
-                    viewModel.confirmPendingAction(using: eventRepository)
+                    Task { await viewModel.confirmPendingAction(using: eventRepository) }
                 }
             } else {
                 // 復原
                 Button("recentlyDeletedRestore") {
-                    viewModel.confirmPendingAction(using: eventRepository)
+                    Task { await viewModel.confirmPendingAction(using: eventRepository) }
                 }
             }
         } message: {

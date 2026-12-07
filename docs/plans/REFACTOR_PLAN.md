@@ -610,6 +610,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 |---|---------|---------|------|
 | 3 | 三個子頁報表計算移到背景 | 不做背景計算，回到重構前切頁當下就算 | 重構前也是當下算卻不會卡；真正的差異是 5.3b 把「匯出按鈕是否可按」改成切頁時寫入的 `@Published` 值，切頁那一刻多一次變動讓整個工作區重畫、打斷滑動。0099f30 的背景計算沒對到原因（第一次滑過去這個值仍會變），已撤回；`testSwitchingTabsPublishesOnlyTheTabChange` 鎖住「切頁只發出一次變動」 |
 | 5 | 測試設 `vm.now` 固定時間 | 另外 `SectionFixture` 記下建立時的 `startDate`，報表頁測試把它當「現在」 | 共用 fixture 的場次日期也要跟測試的「現在」同一天 |
+| 10 | 啟動時自動永久刪除（主執行緒） | 手動與滿 30 天都改在背景 context 刪除，畫面用的 context 自動合併；刪完不重讀場次列表（本來就不含已刪除的場次），手動刪除後只重列「最近刪除」 | 審查指出資料多時會卡畫面；使用者 2026-12-07 同意 |
 | 10 | 選「不要」略過 | 單一場次檔只有一個場次，略過就是關閉匯入視窗、什麼都不寫 | — |
 | 10 | 清 `PaymentQRCodePreference`、`SharedEventRegistry` 的場次紀錄 | 另外清 `OwnershipLocalState` 的「自己排過順序」 | 同一類這台的場次紀錄；留著會讓日後重新匯入的場次被當成自己排過、保留這台順序 |
 | 10 | — | 寫入邊界：`BackupImporter.overwriteEvent`／`mergeEvent` 沒帶 `reimportPurged: true` 就丟 `BackupError.eventPurged`、不寫入；畫面先問所以一般走不到 | 守衛放在寫入邊界、只拒絕 |
