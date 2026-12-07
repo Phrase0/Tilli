@@ -73,7 +73,7 @@ a { color: var(--accent); }
 <article class="card" id="page-RootTabView">
   <header><h3>根畫面</h3><code class="type">RootTabView</code></header>
   <div class="desc"><p>App 的最外層。沒有登入流程，啟動後直接進入場次列表。</p>
-<ul><li>套用深色模式設定（目前是開關，關掉時強制淺色）。</li></ul></div>
+<ul><li>套用深色模式設定（「我的」的開關，關掉時強制淺色）。從其他 App 點開 <code>.tilli</code> 的讀檔與匯入視窗由 <code>TilliApp</code>（<code>OpenedFileViewModel</code>）處理。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
     <dt>會打開</dt><dd><code>場次列表</code></dd>
@@ -107,7 +107,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-ExportEventView">
   <header><h3>匯出這個場次</h3><code class="type">ExportEventView</code></header>
-  <div class="desc"><p>場次 ⋯ →「匯出這個場次」：「要一起帶上哪些收款碼？」清單（列出這台所有收款碼，預設都不勾）。還沒設定收銀裝置名稱時先跳出填寫，沒填不能匯出。按「匯出」產生 <code>Tilli-&lt;場次名稱&gt;-yyyyMMdd_HHmmss.tilli</code>（編碼與寫檔在背景，畫面顯示進度）、跳分享面板；分享面板回報完成才把這個場次記為「共用中」（<code>UserDefaults</code>），取消分享不記。</p></div>
+  <div class="desc"><p>場次 ⋯ →「匯出這個場次」：「要一起帶上哪些收款碼？」清單（列出這台所有收款碼，預設都不勾）。還沒設定收銀裝置名稱時先跳出填寫，沒填不能匯出。按「匯出」產生 <code>Tilli-&lt;場次名稱&gt;-yyyyMMdd_HHmmss.tilli</code>（編碼與寫檔在背景，畫面顯示進度）、跳分享面板；分享面板回報完成才把這個場次記為「共用中」（<code>UserDefaults</code>）並跳「匯出成功」，按確定後關掉匯出畫面；取消分享不記。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code> <code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -1614,7 +1614,7 @@ a { color: var(--accent); }
     └── MyPage/          7 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
 <article class="card">
   <header><h3>App 根目錄</h3><code class="type">Tilli/</code></header>
-  <div class="desc"><p>App 的進入點與設定檔。<code>TilliApp</code> 負責啟動：建立 CoreData 與 Repository、處理從外部點開的備份檔。</p></div>
+  <div class="desc"><p>App 的進入點與設定檔。<code>TilliApp</code> 負責啟動：設定 Firebase（Analytics、Crashlytics）、建立各 Repository 與寫入元件、進背景時自動備份、處理從外部點開的備份檔；Debug 建置可匯入假資料（<code>seedSampleData</code>）。</p></div>
   <div class="files"><code>TilliApp</code></div>
 </article>
 <article class="card">
@@ -1624,7 +1624,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>資料庫本體</h3><code class="type">Data/CoreData/</code></header>
-  <div class="desc"><p>CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場次裡 JSON 欄位的編解碼。</p></div>
+  <div class="desc"><p>CoreData 的容器設定（<code>Persistence</code>）、軟刪除寫入（<code>SoftDelete</code>）、依異動紀錄重算庫存（<code>StockRecalculator</code>）、JSON 欄位的唯一編解碼（<code>JSONFieldCodec</code>）與場次折扣 JSON 的讀取（<code>EventJSONRecords</code>）、依 <code>eventId</code>／<code>categoryId</code> 查場次底下的類別與商品（<code>EventScopedFetch</code>，CoreData 沒有關聯）。</p></div>
   <div class="files"><code>EventJSONRecords</code> <code>EventScopedFetch</code> <code>JSONFieldCodec</code> <code>Persistence</code> <code>SoftDelete</code> <code>StockRecalculator</code></div>
 </article>
 <article class="card">
@@ -1639,7 +1639,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
-  <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（<code>AutoBackupSettings</code>）；以及交給分享面板的 Excel 暫存檔（<code>ExportFileStore</code>）。不進資料庫。UserDefaults 的 key 只在這裡出現。</p></div>
+  <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（<code>AutoBackupSettings</code>）；以及交給分享面板的 Excel 暫存檔（<code>ExportFileStore</code>）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 <code>Utilities/Identity</code>；語言、深色模式、計算機、Pro 測試開關是 View 的 <code>@AppStorage</code>）；ViewModel 只把 <code>defaults</code> 參數轉交給這些 helper。</p></div>
   <div class="files"><code>AutoBackupSettings</code> <code>ExportFileStore</code> <code>POSLayoutPreference</code> <code>PaymentQRCodePreference</code> <code>SharedEventRegistry</code></div>
 </article>
 <article class="card">
@@ -1659,7 +1659,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>報表結果</h3><code class="type">Model/Analytics/</code></header>
-  <div class="desc"><p>報表計算算完的輸出結構，畫面和 Excel 讀同一份。</p></div>
+  <div class="desc"><p>報表計算的輸入（<code>ReportInput</code>）與算完的輸出結構，畫面和 Excel 讀同一份。</p></div>
   <div class="files"><code>ReportModels</code></div>
 </article>
 <article class="card">
@@ -1689,12 +1689,12 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>交易與作廢</h3><code class="type">Service/Transaction/</code></header>
-  <div class="desc"><p>哪些商品賣過、哪些交易已作廢、組出作廢紀錄與庫存回流、交易明細要顯示的資料。</p></div>
+  <div class="desc"><p>哪些商品賣過（<code>TransactionIndex</code>）、哪些交易已作廢（<code>TransactionVoidIndex</code>）、組出作廢紀錄與庫存回流（<code>VoidRecorder</code>）、交易明細要顯示的資料（<code>TransactionBreakdown</code>）。</p></div>
   <div class="files"><code>TransactionBreakdown</code> <code>TransactionIndex</code> <code>TransactionVoidIndex</code> <code>VoidRecorder</code></div>
 </article>
 <article class="card">
   <header><h3>庫存</h3><code class="type">Service/Inventory/</code></header>
-  <div class="desc"><p>從異動紀錄推導庫存數量、判斷商品能不能販售。</p></div>
+  <div class="desc"><p>從異動紀錄推導庫存數量、判斷商品能不能販售、低庫存門檻（<code>InventoryRules</code>）。</p></div>
   <div class="files"><code>InventoryLedger</code> <code>InventoryRules</code> <code>ProductAvailability</code></div>
 </article>
 <article class="card">
@@ -1704,7 +1704,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>備份規則</h3><code class="type">Service/Backup/</code></header>
-  <div class="desc"><p>備份檔的格式與編解碼、合併時採用哪一邊、改價提醒、自動備份的時機與開關（開關存在 UserDefaults）。</p></div>
+  <div class="desc"><p>備份檔的內容（<code>BackupSnapshot</code>）與編解碼（<code>BackupCodec</code>）、合併時採用哪一邊（<code>BackupMerger</code>）、匯入後「價格跟目前不同」（<code>PriceMismatchFinder</code>）、自動備份的時機（<code>AutoBackupPolicy</code>，開關與上次紀錄由 <code>Data/Local/AutoBackupSettings</code> 讀好傳入）。</p></div>
   <div class="files"><code>AutoBackupPolicy</code> <code>BackupCodec</code> <code>BackupMerger</code> <code>BackupSnapshot</code> <code>PriceMismatchFinder</code></div>
 </article>
 <article class="card">
@@ -1729,12 +1729,12 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>系統型別擴充</h3><code class="type">Extensions/</code></header>
-  <div class="desc"><p>幫 Swift 與系統內建型別加方法（日期格式、多語言、JSON 等）。</p></div>
+  <div class="desc"><p>幫 Swift 與系統內建型別加方法（日期格式、多語言、列表分隔符、App 版本、等下一個畫面週期等）。</p></div>
   <div class="files"><code>Bundle+AppLocalized</code> <code>Bundle+AppVersion</code> <code>DateFormatter</code> <code>Sequence+LocalizedJoin</code> <code>Task+NextFrame</code> <code>UIApplication</code></div>
 </article>
 <article class="card">
   <header><h3>開發用</h3><code class="type">Debug/</code></header>
-  <div class="desc"><p>產生假資料，供開發與手動測試。</p></div>
+  <div class="desc"><p>實機測試用的假資料（<code>SampleDataSeeder</code>），只在 Debug 建置、<code>TilliApp.seedSampleData</code> 打開時匯入，跑測試時不匯入。</p></div>
   <div class="files"><code>SampleDataSeeder</code></div>
 </article>
 <article class="card">
@@ -1779,7 +1779,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>畫面狀態與流程</h3><code class="type">ViewModel/</code></header>
-  <div class="desc"><p>一個畫面一個 ViewModel：保存畫面狀態、呼叫 Service 計算、透過 Data 讀寫。資料夾跟 <code>View</code> 同名對應。</p></div>
+  <div class="desc"><p>一個畫面一個 ViewModel：保存畫面狀態、呼叫 Service 計算、透過 Data 讀寫。資料夾跟 <code>View</code> 同名對應。只有一個 ViewModel 用的值型別（表單子編輯器、區塊摘要）放在該 ViewModel 旁邊。</p></div>
   
 </article>
 <article class="card">
@@ -1794,7 +1794,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>收銀</h3><code class="type">ViewModel/POSPage/</code></header>
-  <div class="desc"><p>對應 <code>View/POSPage</code>。</p></div>
+  <div class="desc"><p>對應 <code>View/POSPage</code>。另有現金與電子支付共用的結帳送出 <code>CheckoutSubmitter</code>：它持有 <code>LedgerWriter</code>、<code>ProductRepository</code> 實例，所以放這裡、不放 Service。</p></div>
   <div class="files"><code>CashPaymentViewModel</code> <code>CheckoutSubmitter</code> <code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code> <code>POSCart</code> <code>POSDiscountSelection</code> <code>POSViewModel</code></div>
 </article>
 <article class="card">
@@ -1998,7 +1998,7 @@ a { color: var(--accent); }
     VoidTransactionViewModel-&gt;&gt;VoidRecorder: stockUpdates（回流後各商品庫存）
     VoidTransactionViewModel-&gt;&gt;LedgerWriter: recordVoid(作廢紀錄, 庫存)
     LedgerWriter-&gt;&gt;DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()；回流異動帶 voidId）
-    alt 存檔失敗
+    alt 存檔失敗或沒有寫入點（沒注入 LedgerWriter）
         LedgerWriter--&gt;&gt;VoidTransactionViewModel: false
         VoidTransactionViewModel--&gt;&gt;U: 「作廢失敗」，留在視窗
     else 成功（或已被作廢而拒絕）
@@ -2095,11 +2095,12 @@ a { color: var(--accent); }
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
     end
     EventRepository-&gt;&gt;DB: 存檔一次（任何一個刪不了或存檔失敗 → rollback，一個都不刪）
-    EventsViewModel-&gt;&gt;EventRepository: load()：fetchEvents 重新讀場次
-    EventsViewModel-&gt;&gt;TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次
+    EventsViewModel-&gt;&gt;EventsViewModel: load()
+    EventsViewModel-&gt;&gt;EventRepository: fetchEvents 重新讀場次
+    EventsViewModel-&gt;&gt;TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次（查詢失敗記錄後每個場次都是 0 筆、0 元）
     EventsViewModel-&gt;&gt;EventsViewModel: 更新 events／summaries
     EventsViewModel--&gt;&gt;EventsView: @Published 更新列表（已刪除的不出現）
-</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時只設定 Firebase（Analytics、Crashlytics），建立各 Repository 放進 environment， 然後直接顯示場次列表。根畫面出現時另外清理圖片：刪除滿 30 天的場次，其商品圖片與套餐照片（<code>imageData</code>）會被清掉（文字資料保留）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/features/backup.html</code>）。根畫面出現時另外清理圖片：刪除滿 30 天的場次，其商品圖片與套餐照片（<code>imageData</code>）會被清掉（文字資料保留）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
     participant FB as Firebase
     participant RootTabView
@@ -2107,10 +2108,14 @@ a { color: var(--accent); }
     participant Repo as EventRepository
 
     App-&gt;&gt;FB: FirebaseApp.configure()
+    App-&gt;&gt;App: AccountIdentity.startSync()
     App-&gt;&gt;App: 建立各 Repository，放進 environment
     App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
     RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
     App-&gt;&gt;Repo: purgeExpiredDeletedImages()（.task）
+    opt Debug 建置、seedSampleData 打開、不是跑測試
+        App-&gt;&gt;App: SampleDataSeeder.seedIfNeeded（.task）
+    end
 </pre></div></section><section class="seq" id="seq-07-backup-merge"><h2>備份與合併匯入</h2><p>擁有者「匯出這個場次」→ 用 AirDrop 傳給另一台 → 另一台點開 <code>.tilli</code> → 選合併 → 先備份目前資料（<code>PreRestoreBackup</code>）→ 一次存檔寫入 → 結果畫面。合併沒有確認清單：場次設定整份跟著擁有者（<code>BackupMerger.adoptsIncoming</code>；管理權固定，擁有者不會因為合併改變）， 交易等流水帳取聯集（spec §9.3）。整個 App 的檔案只能覆蓋：確認視窗後呼叫 <code>BackupImporter.overwrite</code>； 整個 App 只能還原到同一個 Apple ID 的手機（<code>RestoreCheck</code>），還原後這台的裝置 ID 換成備份裡的（<code>DeviceIdentity.adopt</code>）。 單一場次檔也可以覆蓋（<code>overwriteEvent</code>）。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor A as 擁有者
     participant ExportEventView

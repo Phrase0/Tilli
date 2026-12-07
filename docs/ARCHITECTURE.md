@@ -27,10 +27,12 @@
 | 文件 | 用途 | 何時看 |
 |------|------|--------|
 | **`ARCHITECTURE.md`**（本文件） | **資料結構的唯一真相**：每個欄位是什麼、同步時怎麼處理 | **任何時候要動資料結構** |
-| `FEATURE_PLAN_V1.md` | 本機功能階段的細節：24 項查核、7 個共用元件、折扣／組合套餐、測試 | 寫本機功能時 |
-| `SYNC_ARCHITECTURE_V2.md` | 同步階段的細節：Outbox、Pull-by-cursor、Device Handoff、訂閱 | 重建同步時 |
-| `CONVENTIONS.md` | **程式碼慣例的唯一真相**：資料夾結構、MVVM 規則、命名、檔案標頭、多語言 | 新增檔案、決定東西放哪 |
-| `DESIGN.md` | UI 視覺規範 | 做畫面時 |
+| `CONVENTIONS.md` | **程式碼慣例的唯一真相**：資料夾結構、MVVM 規則、共用計算元件、命名、檔案標頭、多語言、測試 | 新增檔案、決定東西放哪 |
+| `plans/REFACTOR_PLAN.md` | 重構計畫（七批）與執行進度、實作與計畫的差異 | 查某個結構為什麼這樣改 |
+| `plans/FEATURE_PLAN_V2.md`／`plans/FEATURE_PLAN_V1.md` | 功能規劃與差異表（V1 已完成：24 項查核、共用元件、折扣／組合套餐、測試） | 寫功能時 |
+| `plans/SYNC_ARCHITECTURE_V2.md` | 同步階段的細節：Outbox、Pull-by-cursor、Device Handoff、訂閱（暫緩，合併規則沿用於備份匯入） | 重建同步時 |
+| `architecture/`、`features/` | 架構地圖（頁面、資料夾、循序圖）；功能說明頁（備份、超賣庫存） | 看畫面與流程怎麼接 |
+| `DESIGN.md`（根目錄） | UI 視覺規範 | 做畫面時 |
 | `docs/archive/` | 已被取代的舊規劃（SYNC_IMPLEMENTATION_PLAN、PRO_SYNC_BUGS、DISCOUNT_REFACTOR_PLAN、NAVIGATION_RESTRUCTURE_PLAN、RESTRUCTURE_PLAN、CLOUD_FUNCTIONS） | 不要看 |
 
 **規則：**
@@ -42,15 +44,15 @@
 
 ## 2. 掃描基準
 
-> 2026-09-12 全專案掃描結果。修改資料結構後請更新這一節。
+> 2026-12-05 重新計算（重構第 7 批）。修改資料結構後請更新這一節。
 
 ```
-程式碼      94 個 Swift 檔（排除 _Deprecated）、17341 行
+程式碼      210 個 Swift 檔（Tilli/）、25,916 行
 CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有關聯，entity 之間只用 id 欄位參照；同日新增 CDBundleEntity、刪除 CDEventEntity.bundlesData）
-內嵌模型    2 個（SummaryItemModel、DiscountModel，以 JSON 存在 Binary 欄位內）
+內嵌模型    3 個（SummaryItemModel、DiscountModel、AppliedDiscount，以 JSON 存在 Binary 欄位內，見 §5）
 ```
 
-> 2026-09-12 刪除同步層後的數字。刪除前為 114 檔 / 21,468 行 / 8 entity / 87 屬性。
+> 歷史數字：2026-09-12 刪除同步層前 114 檔／21,468 行／8 entity／87 屬性，刪除後 94 檔／17,341 行。
 
 **Domain model 與 CoreData 欄位完全對得上，沒有結構落差。**
 
@@ -77,12 +79,12 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 > 流水帳沒有「現在的狀態」可言，它就是歷史本身。所以**流水帳的任何欄位都不該被更新** ——
 > 包含那些看起來像是「複製過來」的欄位（`eventTitle`、商品名、單價、類別名）。
 
-這條準則直接決定了兩個現存 bug 的修法：
+這條準則決定了兩個 bug 的修法（兩者都已修好，留作判斷範例）：
 
-| 現況 | 問題 | 依準則的正解 |
+| 當時 | 問題 | 依準則的正解（已完成） |
 |------|------|-------------|
-| `EventRepository:581` 改場次名時更新所有交易的 `eventTitle` | 流水帳被更新了，而且沒設 `syncStatus` → 本機與雲端不一致 | **刪掉這個更新**。`eventTitle` 是 S |
-| `EventRepository:321` 改類別名時更新所有商品的 `categoryName` | 文件存了別人的快照 → 更新風暴 | **刪掉這個欄位**。文件不存快照，顯示時用 `categoryId` 現查 |
+| `EventRepository` 改場次名時更新所有交易的 `eventTitle` | 流水帳被更新了，而且沒設 `syncStatus` → 本機與雲端不一致 | **刪掉這個更新**。`eventTitle` 是 S |
+| `EventRepository` 改類別名時更新所有商品的 `categoryName` | 文件存了別人的快照 → 更新風暴 | **刪掉這個欄位**。文件不存快照，顯示時用 `categoryId` 現查 |
 
 ### 3.2 M 類的細分
 
@@ -117,7 +119,7 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `title` | L | 現有 | 場次名稱。⚠️ 改名時**不可**回頭更新交易的 `eventTitle` |
 | `startDate` | L | 現有 | |
 | `endDate` | L | 現有 | nil = 無限期 |
-| `dateType` | L | 現有 | single / multi / permanent。multi 與 permanent 需要 Pro |
+| `dateType` | L | 現有 | single / multi / permanent。multi 與 permanent 規劃為 Pro 功能，目前程式沒有限制 |
 | `currency` | L | 現有 | |
 | `discountsData` | L | 現有 | `[DiscountModel]` 的 JSON。見 §5 |
 | `createdAt` | R | 現有 | |
@@ -190,7 +192,7 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 |------|------|------|------|
 | `id` | R | 現有 | |
 | `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（有 index）。場次刪除後交易照樣保留 |
-| `eventTitle` | **S** | 現有 | ⚠️ **快照，永不更新** → 刪掉 `EventRepository.updateRelatedTransactions` |
+| `eventTitle` | **S** | 現有 | ⚠️ **快照，永不更新**（改場次名不回頭更新交易） |
 | `currency` | S | 現有 | |
 | `itemsData` | S | 現有 | `[SummaryItemModel]` 的 JSON，整包都是 S。見 §5 |
 | `totalAmount` | S | 現有 | 折扣後的實收金額 |
@@ -306,10 +308,10 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
-| `discountId` | R | **新增** | 對應 `event.discounts` |
-| `type` | S | **新增** | |
-| `value` | S | **新增** | |
-| `amount` | S | **新增** | ⚠️ 實際折抵金額快照 —— 之後改折扣設定，歷史不受影響 |
+| `discountId` | R | 現有 | 對應 `event.discounts` |
+| `type` | S | 現有 | |
+| `value` | S | 現有 | |
+| `amount` | S | 現有 | ⚠️ 實際折抵金額快照 —— 之後改折扣設定，歷史不受影響 |
 
 ### BundleModel（存於 `CDBundleEntity`；備份檔為頂層 `bundles` 的 `BundleRecord`）
 
@@ -374,20 +376,22 @@ python3 scripts/check_field_classification.py
 
 腳本確實抓得到漏掉的欄位，不是只會回報成功。
 
-### 目前的計畫中項目（0，2026-11-12 更新）
+### 目前的計畫中項目（0，2026-12-05 更新）
 
 | 類型 | 數量 | 內容 |
 |------|------|------|
 | ⏳ 待實作（表上有、CoreData 還沒有） | 0 | 無（表上每一列 CoreData 都已有） |
 | ⏳ 待移除（CoreData 有、表上標刪除） | 0 | 原本 11 個（`CDPendingSyncOperation` 8 個、`Product.categoryName`、`Transaction.discountType/discountValue`）都已刪除，列已從表上移除 |
 
-數字校驗：81（CoreData）+ 0（待實作）= 81（分類表列數）✅
+數字校驗：90（CoreData）+ 0（待實作）= 90（分類表列數）✅
 
 > ⚠️ 欄位真的加進／刪出 CoreData 後，要同時把這裡的狀態改成「現有」或把整列刪掉，否則腳本會回報「表過期」。
 
 ---
 
 ## 7. 執行總覽
+
+> 歷史規劃（2026-09-12）。①②③ 已完成；④ 雲端同步 2026-11-05 決定暫緩，第一版只做本機。之後的結構整理見 `plans/REFACTOR_PLAN.md`。
 
 ```
 ① 刪除同步層（見 §8）                                    半天
@@ -480,9 +484,11 @@ Tilli/Data/Repositories/AuthenticationManager.swift  ← 保留 Auth，只拔同
 - 登入 / 登出 / 刪除帳號流程**完整可用**（歸戶與清資料由 `LocalDataManager` 負責）
 - Firebase Auth、Cloud Functions、Firebase SDK 依賴保留
 
-### 8.5 重建同步的起點
+### 8.5 重建同步的起點（歷史）
 
-全專案搜尋 `SYNC-PENDING` 可列出所有需要接回同步的位置：
+> 2026-11-12 第 1 批移除登入與 Firebase 同步後，`SYNC-PENDING` 標記已全部隨程式刪除（目前 `grep` 為 0 處）。以下是當時的分布，重建同步時參考。
+
+當時全專案搜尋 `SYNC-PENDING` 可列出所有需要接回同步的位置：
 
 ```bash
 grep -rn "SYNC-PENDING" Tilli/
@@ -528,3 +534,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-12-04 | 重構第 2 批 Task 2.1：§4 新增 `CDBundleEntity`（14 個屬性，`eventId` 有 fetch index、`imageData` 開 External Storage）；`CDEventEntity.bundlesData` 標「刪除」（Task 2.2 呼叫端改用 `BundleRepository` 後移除） |
 | 2026-12-04 | 重構第 2 批 Task 2.2：刪除 `CDEventEntity.bundlesData`（§2 屬性數 91 → 90）；套餐照片改存 `CDBundleEntity.imageData`，`BundleImageStore` 照片檔刪除；§5 `BundleModel` 改寫存放位置、補 `imageData`／`deletedAt` 列 |
 | 2026-12-04 | 重構第 2 批 Task 2.4：備份格式版本 1 → 2。套餐改成備份檔頂層 `bundles`（`BundleRecord`，欄位同 `CDBundleEntity`，照片在 record 內），刪除 `EventRecord.bundles` 與 `bundleImages`；`BundleModel` 不再 Codable。不改 CoreData schema 與 §4 |
+| 2026-12-05 | 重構 Task 7.2 文件總整理：§1 文件表補 `plans/`、`architecture/`、`features/`；§2 掃描基準重算（210 檔、3 個內嵌模型）；§3.1 兩個 bug 標已修；`dateType` 註明 Pro 限制尚未實作；§5 `AppliedDiscount` 狀態改「現有」；§6 數字校驗改 90；§7、§8.5 標為歷史。不改 CoreData schema 與 §4 欄位 |

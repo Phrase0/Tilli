@@ -29,8 +29,9 @@ sequenceDiagram
         Note right of DB: 交易、作廢紀錄、庫存異動、圖片都不動
     end
     EventRepository->>DB: 存檔一次（任何一個刪不了或存檔失敗 → rollback，一個都不刪）
-    EventsViewModel->>EventRepository: load()：fetchEvents 重新讀場次
-    EventsViewModel->>TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次
+    EventsViewModel->>EventsViewModel: load()
+    EventsViewModel->>EventRepository: fetchEvents 重新讀場次
+    EventsViewModel->>TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次（查詢失敗記錄後每個場次都是 0 筆、0 元）
     EventsViewModel->>EventsViewModel: 更新 events／summaries
     EventsViewModel-->>EventsView: @Published 更新列表（已刪除的不出現）
 ```

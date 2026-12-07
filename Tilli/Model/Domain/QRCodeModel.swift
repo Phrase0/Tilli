@@ -10,7 +10,7 @@ import Foundation
 struct QRCodeModel: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
     var name: String = ""
-    var imageData: Data?              // 已由 ImageProcessor 處理成 512x512 PNG；刪除後為 nil
+    var imageData: Data?              // 已由 ImageProcessor 處理成 512×512pt（×螢幕倍率）PNG；刪除後為 nil
     var sortOrder: Int = 0
     var createdAt: Date = Date()
     var ownership = Ownership()      // 擁有者（建立它的那台）；寫入 CoreData 由 Repository／匯入處理

@@ -15,12 +15,12 @@ import UIKit
 
 /// 圖片類型，決定處理規格
 enum ImageType {
-    /// QR Code：512x512px PNG 無損
+    /// QR Code：512×512pt PNG 無損（輸出像素 = 512 × 螢幕倍率，例：3x 螢幕為 1536×1536）
     case qrCode
-    /// 縮圖（產品、頭貼）：200x200px JPEG 壓縮
+    /// 縮圖（商品、套餐、頭貼）：200×200pt JPEG 壓縮（輸出像素 = 200 × 螢幕倍率，例：3x 螢幕為 600×600）
     case thumbnail
 
-    /// 目標尺寸
+    /// 目標尺寸（點；`UIGraphicsImageRenderer` 依螢幕倍率輸出像素）
     var targetSize: CGFloat {
         switch self {
         case .qrCode: return 512

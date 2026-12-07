@@ -4,7 +4,7 @@
 
 ## Tilli｜App 根目錄
 
-App 的進入點與設定檔。`TilliApp` 負責啟動：建立 CoreData 與 Repository、處理從外部點開的備份檔。
+App 的進入點與設定檔。`TilliApp` 負責啟動：設定 Firebase（Analytics、Crashlytics）、建立各 Repository 與寫入元件、進背景時自動備份、處理從外部點開的備份檔；Debug 建置可匯入假資料（`seedSampleData`）。
 
 ## Data｜資料層
 
@@ -12,7 +12,7 @@ App 的進入點與設定檔。`TilliApp` 負責啟動：建立 CoreData 與 Rep
 
 ## Data/CoreData｜資料庫本體
 
-CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場次裡 JSON 欄位的編解碼。
+CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）、依異動紀錄重算庫存（`StockRecalculator`）、JSON 欄位的唯一編解碼（`JSONFieldCodec`）與場次折扣 JSON 的讀取（`EventJSONRecords`）、依 `eventId`／`categoryId` 查場次底下的類別與商品（`EventScopedFetch`，CoreData 沒有關聯）。
 
 ## Data/CoreData/Entities｜資料庫表格定義
 
@@ -24,7 +24,7 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Data/Local｜CoreData 以外的本機紀錄
 
-只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（`AutoBackupSettings`）；以及交給分享面板的 Excel 暫存檔（`ExportFileStore`）。不進資料庫。UserDefaults 的 key 只在這裡出現。
+只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（`AutoBackupSettings`）；以及交給分享面板的 Excel 暫存檔（`ExportFileStore`）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 `Utilities/Identity`；語言、深色模式、計算機、Pro 測試開關是 View 的 `@AppStorage`）；ViewModel 只把 `defaults` 參數轉交給這些 helper。
 
 ## Data/Backup｜備份的讀寫
 
@@ -40,7 +40,7 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Model/Analytics｜報表結果
 
-報表計算算完的輸出結構，畫面和 Excel 讀同一份。
+報表計算的輸入（`ReportInput`）與算完的輸出結構，畫面和 Excel 讀同一份。
 
 ## Service｜共用計算
 
@@ -64,11 +64,11 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Service/Transaction｜交易與作廢
 
-哪些商品賣過、哪些交易已作廢、組出作廢紀錄與庫存回流、交易明細要顯示的資料。
+哪些商品賣過（`TransactionIndex`）、哪些交易已作廢（`TransactionVoidIndex`）、組出作廢紀錄與庫存回流（`VoidRecorder`）、交易明細要顯示的資料（`TransactionBreakdown`）。
 
 ## Service/Inventory｜庫存
 
-從異動紀錄推導庫存數量、判斷商品能不能販售。
+從異動紀錄推導庫存數量、判斷商品能不能販售、低庫存門檻（`InventoryRules`）。
 
 ## Service/Analytics｜報表計算
 
@@ -76,7 +76,7 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Service/Backup｜備份規則
 
-備份檔的格式與編解碼、合併時採用哪一邊、改價提醒、自動備份的時機與開關（開關存在 UserDefaults）。
+備份檔的內容（`BackupSnapshot`）與編解碼（`BackupCodec`）、合併時採用哪一邊（`BackupMerger`）、匯入後「價格跟目前不同」（`PriceMismatchFinder`）、自動備份的時機（`AutoBackupPolicy`，開關與上次紀錄由 `Data/Local/AutoBackupSettings` 讀好傳入）。
 
 ## Service/Export｜匯出 Excel
 
@@ -96,11 +96,11 @@ CoreData 的容器設定、軟刪除寫入、依異動紀錄重算庫存、場�
 
 ## Extensions｜系統型別擴充
 
-幫 Swift 與系統內建型別加方法（日期格式、多語言、JSON 等）。
+幫 Swift 與系統內建型別加方法（日期格式、多語言、列表分隔符、App 版本、等下一個畫面週期等）。
 
 ## Debug｜開發用
 
-產生假資料，供開發與手動測試。
+實機測試用的假資料（`SampleDataSeeder`），只在 Debug 建置、`TilliApp.seedSampleData` 打開時匯入，跑測試時不匯入。
 
 ## View｜畫面
 
@@ -136,7 +136,7 @@ App 最外層的分頁列。
 
 ## ViewModel｜畫面狀態與流程
 
-一個畫面一個 ViewModel：保存畫面狀態、呼叫 Service 計算、透過 Data 讀寫。資料夾跟 `View` 同名對應。
+一個畫面一個 ViewModel：保存畫面狀態、呼叫 Service 計算、透過 Data 讀寫。資料夾跟 `View` 同名對應。只有一個 ViewModel 用的值型別（表單子編輯器、區塊摘要）放在該 ViewModel 旁邊。
 
 ## ViewModel/Root｜根層
 
@@ -148,7 +148,7 @@ App 最外層的分頁列。
 
 ## ViewModel/POSPage｜收銀
 
-對應 `View/POSPage`。
+對應 `View/POSPage`。另有現金與電子支付共用的結帳送出 `CheckoutSubmitter`：它持有 `LedgerWriter`、`ProductRepository` 實例，所以放這裡、不放 Service。
 
 ## ViewModel/InventoryPage｜管理商品
 

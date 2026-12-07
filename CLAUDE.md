@@ -52,9 +52,9 @@ git config core.hooksPath .githooks
 
 - 分層：`Data/`（CoreData、Repositories）→ `Model/Domain`（業務模型）→ `Service/<領域>`（無狀態計算）→ `ViewModel/<Page>` ↔ `View/<Page>`（同名資料夾對應）。放置規則見 `CONVENTIONS.md`「檔案組織規範」。
 - **交易是流水帳**：`TransactionModel.items` 是 `SummaryItemModel` 的快照（名稱、單價、類別 id 都是交易當下的值，永不回頭更新）；折扣存成 `[AppliedDiscount]`，`amount` 是已 clamp 的快照，不從設定重算。
-- **共用計算元件只准一份實作**（`TransactionIndex`、`EventDataSource`、`DiscountCalculator`、`ReportCalculator`、`XLSXWriter`、`ProductAvailability`、`SoftDelete`、`InventoryLedger`…），完整清單與「不准再出現」的寫法見 `CONVENTIONS.md`「共用計算元件」。
+- **共用計算元件只准一份實作**（`TransactionIndex`、`EventDataSource`、`DiscountCalculator`、`ReportCalculator`、`XLSXWriter`、`ProductAvailability`、`SoftDelete`、`InventoryLedger`、`LedgerWriter`、`CheckoutSubmitter`…），完整清單與「不准再出現」的寫法見 `CONVENTIONS.md`「共用計算元件」。
 - 金額一律走 `MoneyHelper`，不用原生 `+ - * /`。
-- 保護（如 clamp）放在**寫入邊界**（付款 VM 建立交易前），不依賴 View 記得呼叫。守衛只准拒絕，不准靜默改做別的事。
+- 保護（如 clamp）放在**寫入邊界**（結帳一律經 `CheckoutSubmitter` 送出），不依賴 View 記得呼叫。守衛只准拒絕，不准靜默改做別的事。
 - 場次工作區內的資料一律經 `EventDataSource`，不另外呼叫 Repository。頁面間同步走 `onAppear` + 重新載入。
 - 使用者可見文字一律走 `Localizable.xcstrings`（lowerCamelCase key，上方註解中文原文）。
 
@@ -71,5 +71,5 @@ git config core.hooksPath .githooks
 
 - CoreData 測試用 `TestStore.makeInMemoryContainer()`（共用同一份 `NSManagedObjectModel`）。
 - `assertionFailure` 在 Debug 測試會 trap：純判斷函式與 assertion 外層拆開，測純函式。
-- 測試沒有 `FirebaseApp.configure()`：建 fixture 時直接建 `CDxxxEntity`，不走 Repository 的 `addXxx`。
+- 測試沒有 `FirebaseApp.configure()`（只有 `TilliApp` 碰 Firebase）：準備資料直接建 `CDxxxEntity`；用 Repository 時一律傳 in-memory container（預設參數是正式資料庫）。
 - Mock 放 `TilliTests/TestHelpers.swift`（`static func mock(...)`）；測試名說出預期行為。

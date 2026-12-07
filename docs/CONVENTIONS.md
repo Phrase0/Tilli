@@ -20,16 +20,13 @@
 
 ```swift
 // 正確
-struct POSView: View {
-    @StateObject private var viewModel: ProductViewModel
-    init(event: EventModel) {
-        _viewModel = StateObject(wrappedValue: ProductViewModel(event: event))
-    }
+struct EventsView: View {
+    @StateObject private var eventsVM = EventsViewModel()
 }
 
 // 錯誤 — 不要從父層傳 ViewModel
-struct POSView: View {
-    @ObservedObject var viewModel: ProductViewModel  // 不要這樣
+struct EventsView: View {
+    @ObservedObject var eventsVM: EventsViewModel  // 不要這樣
 }
 ```
 
@@ -58,11 +55,13 @@ struct POSView: View {
 
 ```swift
 .onAppear {
-    viewModel.updateDataManagers(
+    eventsVM.updateDataManagers(
+        eventRepository: eventDataManager,
+        transactionDataManager: transactionDataManager,
         productRepository: productRepository,
-        transactionDataManager: transactionDataManager
+        qrCodeRepository: qrCodeRepository
     )
-    viewModel.loadData()
+    eventsVM.load()
 }
 ```
 
@@ -86,32 +85,27 @@ Repository（`EventRepository`、`ProductRepository`、`BundleRepository`、`Tra
 View 層在 `onAppear` 呼叫 `viewModel.updateDataManagers(...)` 把 Repository 傳給 ViewModel。
 
 ```swift
-struct POSView: View {
-    @EnvironmentObject var productRepository: ProductRepository
-    @EnvironmentObject var transactionDataManager: TransactionRepository
-    @StateObject private var viewModel: ProductViewModel
+struct VoidTransactionView: View {
+    @EnvironmentObject var ledgerWriter: LedgerWriter
+    @StateObject private var viewModel: VoidTransactionViewModel
 
     var body: some View {
         content
-            .onAppear {
-                viewModel.updateDataManagers(
-                    transactionDataManager: transactionDataManager,
-                    productRepository: productRepository
-                )
-                viewModel.loadProducts()
-            }
+            .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter) }
     }
 }
 ```
+
+方法名大多是 `updateDataManagers(...)`；只收一個寫入者時用對應的名字（例：`DuplicateEventViewModel.updateDuplicator(_:)`）。場次工作區的分頁不收 Repository，資料經 `EventDataSource`（容器在 `onAppear` 呼叫 `dataSource.attach(...)`）。
 
 #### 規則 4：頁面內即時反應用 `@Published`，跨頁面用 `onAppear` 重新載入
 
 | 場景 | 機制 | 範例 |
 |------|------|------|
 | POS 加減數量 | `@Published quantities` → UI 即時更新 | 同一頁，不涉及跨頁 |
-| POS 結帳完成 | `.onChange(of: checkoutCompleted)` → `loadProducts()` | 同一頁，sheet 關閉後重新載入 |
-| Inventory 新增商品後回 POS | POS 的 `onAppear` → `loadProducts()` | 跨頁，NavigationStack pop 回來時觸發 |
-| WorkspaceView 顯示今日營收 | `onAppear` → 從 Repository 計算 | 跨頁，pop 回來時觸發 |
+| POS 結帳完成 | `.onChange(of: completedCheckoutAmount)` → `clearAllQuantities()`、`loadProducts()` | 同一頁，結帳視窗回報金額後重新載入 |
+| 管理商品新增商品後切到收銀 | POS 的 `onAppear` → `loadProducts()` | 跨分頁，切回收銀時觸發 |
+| 場次列表的交易筆數與金額 | `EventsView` 的 `onAppear` → `EventsViewModel.load()`（`TransactionRepository.effectiveSummaries`） | 跨頁，從工作區 pop 回來時觸發 |
 
 ### 同步流程圖
 
@@ -127,7 +121,7 @@ struct POSView: View {
 
 ### 已知取捨
 
-- **放棄即時跨頁同步：** 例如在 POS 結帳後，WorkspaceView header 的營收數字不會即時更新，要等 pop 回去 `onAppear` 才更新。但因為 NavigationStack 一次只看一頁，用戶感知不到差異。
+- **放棄即時跨頁同步：** 例如在 POS 結帳後，場次列表的交易筆數與金額不會即時更新，要等 pop 回去 `onAppear` 才更新。但因為 NavigationStack 一次只看一頁，用戶感知不到差異。
 - **每次進頁面都會重新載入：** 效能影響極小，因為都是 CoreData 本地查詢（毫秒級）。
 
 ---
@@ -158,11 +152,12 @@ struct POSView: View {
 | `ComboApplier` | `Service/Bundle/ComboApplier.swift` | （新）`.chooseAny` 自動套用 | 在 View／VM 自己算組合折抵、自己挑「最貴的 N 個」；自己排序比較「單價／N」（用 `MoneyHelper.multiply` 交叉相乘，不做除法） |
 | `CartPricing` | `Service/Checkout/CartPricing.swift` | （新）購物車定價：套餐列、商品列、組合、整筆折扣、總計、`summaryItems` | 在 POS／結帳 VM 自己累加小計、總計或「省多少」（省 = 小計 − 總計）；自己把套餐展開成成員 `SummaryItemModel`；折扣基準自己重算（一律用 `CartPricing.discountBase`／`CartPricing.discountBase(subtotal:deductions:)`；收銀頁折扣上限提示與 `CheckoutRecorder` 也走它） |
 | `CheckoutRecorder` | `Service/Checkout/CheckoutRecorder.swift` | 兩個付款 VM 各自攤提＋建交易＋算庫存異動 | 付款 VM 自己呼叫 `RevenueAllocator`、自己建 `TransactionModel`、**自己累加 `stockUpdates`**（同商品多筆要累加，曾因此少扣庫存）、自己建套餐的 `InventoryChange` |
+| `VoidRecorder`（`makeRecord`、`stockUpdates`） | `Service/Transaction/VoidRecorder.swift` | 作廢寫入的唯一計算：組出作廢紀錄與作廢回流異動（只取這筆交易的 `.salesOut`）、回流後的庫存；已作廢、沒選原因或回流一律拒絕。寫入經 `LedgerWriter.recordVoid` | 作廢 VM 自己組 `TransactionVoidModel` 或回流異動、自己算回流庫存 |
 | `CheckoutSubmitter`（`submit(snapshot:method:qrCode:now:)` → `CheckoutOutcome`）＋ `CheckoutAlerts` | `ViewModel/POSPage/CheckoutSubmitter.swift` | 結帳送出的唯一路徑（2026-12-05 重構 Task 5.4）：現金與電子支付共用日期檢查（補記帳用 `PaymentSnapshot.occurredAt`，否則用現在）、讀目前庫存、`CheckoutRecorder` 組交易、`LedgerWriter.recordCheckout`；沒有寫入點或日期不在場次期間一律拒絕、什麼都不寫。持有 Repository 實例，所以放 ViewModel 資料夾、不放 Service | 付款 VM 自己讀庫存字典、自己呼叫 `CheckoutRecorder`／`LedgerWriter.recordCheckout`；只在訂單摘要檢查日期、送出時不檢查；用 `Date()` 而不是補記帳日期檢查 |
-| `InventoryLedger`／`StockRecalculator` | `Service/Inventory/InventoryLedger.swift`、`Data/CoreData/StockRecalculator.swift` | （新）庫存的唯一推導（2026-11-12 第 1 批）：`stock` = 該商品所有異動加總，可以是負數（超賣，只由結帳產生；手動編輯庫存只能填 0 以上，負數原值不動才可照存，`AddNewProductViewModel.isManualStockAllowed`）；`.voidRestock` 只計入有效作廢（`voidId` 等於 `TransactionVoidIndex` 查到的作廢 id）；`StockRecalculator` 不存檔，備份復原與合併和其他寫入同一次存檔 | 庫存一律由 `InventoryLedger` 推導：不准 `max(…, 0)` 夾庫存；不准在別處自己加總異動或重算 `stock`；重複作廢不准各自判斷要不要回補 |
+| `InventoryLedger`／`StockRecalculator` | `Service/Inventory/InventoryLedger.swift`、`Data/CoreData/StockRecalculator.swift` | （新）庫存的唯一推導（2026-11-12 第 1 批）：`stock` = 該商品所有異動加總，可以是負數（超賣，只由結帳產生；手動編輯庫存只能填 0 以上，負數原值不動才可照存，`StockChangeEditor.isManualStockAllowed`）；`.voidRestock` 只計入有效作廢（`voidId` 等於 `TransactionVoidIndex` 查到的作廢 id）；`StockRecalculator` 不存檔，備份復原與合併和其他寫入同一次存檔 | 庫存一律由 `InventoryLedger` 推導：不准 `max(…, 0)` 夾庫存；不准在別處自己加總異動或重算 `stock`；重複作廢不准各自判斷要不要回補 |
 | `MoneyHelper.sanitizeInput(_:currency:maxIntegerDigits:)` | `Utilities/Helpers/MoneyHelper.swift` | 商品表單、套餐表單、現金收款 3 份各自的金額輸入整理（2026-10-29） | 在 VM 自己 `filter { $0.isNumber \|\| $0 == "." }`、自己截小數位 |
 | `MoneyHelper`（`enum`，不建實例）：`rounded(_:currency:)`、`round`（預設 `.plain`，同幣別規則）、`toChartDouble` | `Utilities/Helpers/MoneyHelper.swift` | （2026-12-04 重構 Task 4.3）取整到幣別最小單位只有 `rounded(_:currency:)` 一份；轉 `Double` 只給圖表／比例長條用 | 自己建 `NSDecimalNumberHandler` 取整（例：現金收款的總額）；金額用原生 `/` 除（例：Excel 占比 `Decimal(x) / 100`）；把 `toChartDouble` 的結果拿去算錢 |
-| `ImageProcessor`（`processForLocal(_:type:)`、`cropToSquare`） | `Utilities/Helpers/ImageProcessor.swift` | （2026-12-04 重構 Task 4.3）圖片轉正、裁正方形、壓縮的唯一實作：選圖器用 `cropToSquare`，ViewModel 存檔前用 `processForLocal`（商品／頭貼 `.thumbnail` 200px JPEG、收款碼 `.qrCode` 512px PNG）。Model 只存 `Data`，顯示時由 View／VM 用 `UIImage(data:)` 解 | Model 持有 `UIImage` 或在 setter 裡壓縮；選圖器或 VM 自己寫裁切／轉正；同一張圖壓縮兩次 |
+| `ImageProcessor`（`processForLocal(_:type:)`、`cropToSquare`） | `Utilities/Helpers/ImageProcessor.swift` | （2026-12-04 重構 Task 4.3）圖片轉正、裁正方形、壓縮的唯一實作：選圖器用 `cropToSquare`，ViewModel 存檔前用 `processForLocal`（商品、套餐、頭貼 `.thumbnail` 200pt JPEG、收款碼 `.qrCode` 512pt PNG；尺寸是點，輸出像素再乘螢幕倍率）。Model 只存 `Data`，顯示時由 View／VM 用 `UIImage(data:)` 解 | Model 持有 `UIImage` 或在 setter 裡壓縮；選圖器或 VM 自己寫裁切／轉正；同一張圖壓縮兩次 |
 | `EventModel.currencyValue` | `Model/Domain/EventModel.swift` | 場次幣別轉 `Currency`（未知代碼用 TWD）；原本各 VM 各寫一份 `Currency(rawValue: event.currency) ?? .twd`（2026-12-04） | 手上有 `EventModel` 還自己 `Currency(rawValue: event.currency) ?? .twd` |
 | `BundleModel.memberNames(in:)` | `Model/Domain/BundleModel.swift` | 收銀頁套餐卡片與管理商品頁套餐列各自查成員名稱（2026-12-05 重構 Task 5.3） | 在 View／VM 自己 `productIds.compactMap { products.first … }` 組成員名稱 |
 | `InventoryRules.lowStockThreshold` | `Service/Inventory/InventoryRules.swift` | 低庫存門檻寫死的 `< 3`（2026-12-05 重構 Task 5.3） | 在卡片、Excel 或 VM 寫死低庫存的數字 |
@@ -189,9 +184,11 @@ struct POSView: View {
 | `RecentlyDeleted` | `Service/SoftDelete/RecentlyDeleted.swift` | （新）「最近刪除」30 天規則（場次、商品、套餐共用）：`isRestorable`、`isImageExpired`、`daysRemaining` | 自己算 30 天；自己判斷何時清圖片 |
 | `BackupMerger`（`adoptsIncoming`／`appendingNewQRCodes`） | `Service/Backup/BackupMerger.swift` | 單一場次合併的純規則（2026-11-25 擁有者制，2026-11-26 管理權固定，spec §9.3）：場次設定與收款碼要不要採用檔案的版本只看擁有者；這台是擁有者不採用，不是擁有者只採用同一個擁有者本人匯出的；新收款碼排在這台的後面 | 在 Importer／VM 自己判斷要採用哪一邊；逐欄比較兩邊的設定 |
 | `PriceMismatchFinder` | `Service/Backup/PriceMismatchFinder.swift` | （新）匯入結果的「價格跟目前不同」（spec §9.5）：只在擁有者那台、只比新併入的交易，同場次、同商品、同快照單價合成一列，差額用 `MoneyHelper`；每列帶場次幣別，畫面用 `MoneyHelper.format(_:currency:)` 顯示（2026-11-19 最終審查） | 在 VM／View 自己比對交易單價與商品價格、自己算差額；把已刪除商品或 B 原本就有的交易算進去；價格文字寫死「元」或固定用 TWD |
-| `BackupImporter`（`overwrite`／`overwriteEvent`／`mergeEvent`／`localOnlyCounts`／`localOnlyTransactionCount`／`existingTransactionIds`／`existingProductIds`） | `Data/Backup/BackupImporter.swift` | 備份匯入寫入的唯一實作（static 版傳入 context；ViewModel 注入帶 context 的實例，2026-12-04 重構 Task 4.1）：全部寫進 context → 一次 `save()`，失敗 `rollback` 並 throw `BackupError.writeFailed`；套餐照片檔、共用紀錄、擁有權本機紀錄、`localDataDidChange` 都在存檔成功後才處理；整個 App 只能覆蓋，且只能還原到同一個 Apple ID 的手機（`restoreCheck`），還原後這台的裝置 ID 換成備份裡的；單一場次合併依 `BackupMerger.adoptsIncoming` 整份採用一邊的設定，這台已有的場次與收款碼擁有者不變，流水帳取聯集 | 匯入時分多次存檔；存檔前就寫入／刪除套餐照片；合併時自己重算庫存（一律 `StockRecalculator`）；匯入後不發 `localDataDidChange`；新收款碼直接用檔案的 `sortOrder` |
+| `BackupImporter`（`overwrite`／`overwriteEvent`／`mergeEvent`／`localOnlyCounts`／`localOnlyTransactionCount`／`existingTransactionIds`／`existingProductIds`；`static restoreCheck`） | `Data/Backup/BackupImporter.swift` | 備份匯入寫入的唯一實作（一律用實例 `BackupImporter(context:)`，收 context 的版本是 `private static`，2026-12-05 重構 Task 7.1）：全部寫進 context → 一次 `save()`，失敗 `rollback` 並 throw `BackupError.writeFailed`；套餐與照片（`CDBundleEntity.imageData`）在同一次存檔寫入；共用紀錄、擁有權本機紀錄、`localDataDidChange` 都在存檔成功後才處理；整個 App 只能覆蓋，且只能還原到同一個 Apple ID 的手機（`restoreCheck`），還原後這台的裝置 ID 換成備份裡的；單一場次合併依 `BackupMerger.adoptsIncoming` 整份採用一邊的設定，這台已有的場次與收款碼擁有者不變，流水帳取聯集 | 匯入時分多次存檔；把套餐照片另存檔案或在存檔外處理；在匯入以外的地方直接呼叫收 context 的匯入實作；合併時自己重算庫存（一律 `StockRecalculator`）；匯入後不發 `localDataDidChange`；新收款碼直接用檔案的 `sortOrder` |
 | `BackupCodec`（`encode`／`decode`／`decodeResult`／`parseDate`）、`ImportFileRequest.decoding` | `Service/Backup/BackupCodec.swift`、`Data/Backup/BackupFileIO.swift` | （新）`.tilli` 編解碼的唯一實作（2026-11-19 最終審查）：日期共用一個格式化器，本 App 寫出的固定格式日期直接算；要打開匯入流程的檔案一律在背景解碼成 `ImportFileRequest` | 每個日期建一個 `ISO8601DateFormatter`；在主執行緒（含 `StateObject` 的 init）解碼 `.tilli`；把原始 `Data` 交給匯入流程 |
-| `BackupStore`（`write(_:createdAt:deviceName:)`／`list`／`prune(keep:deviceName:)`／`parse(fileName:)`） | `Data/Backup/BackupStore.swift` | （新）備份資料夾：檔名 `Tilli-<裝置名稱>-yyyyMMdd-HHmmss.tilli`（舊格式無裝置名稱照樣列出）；iCloud 資料夾同一個 Apple ID 的裝置共用，清舊檔一律給 `deviceName` 只清這台的（R17） | 在 iCloud 資料夾用不帶 `deviceName` 的 `prune`（會刪到別台的備份）；自己拼或解析備份檔名 |
+| `BackupExporter`（`snapshot(scope:qrCodeIds:deviceName:…)`）＋ `BackupSnapshot` 的各 Record | `Data/Backup/BackupExporter.swift`、`Service/Backup/BackupSnapshot.swift` | CoreData → `.tilli` 內容的唯一實作（一律用實例 `BackupExporter(context:)`，2026-12-05 重構 Task 7.1）：Entity → Model 走 `+Mapping`，Model ↔ Record 只在 `BackupSnapshot` 轉；Record 逐欄 `decodeIfPresent` | 在 ViewModel／排程自己讀 CoreData 組備份；自己逐欄把 entity 寫成 JSON |
+| `AutoBackupPolicy`（`isDue`／`hasChanged`／`keepCount`）＋`AutoBackupScheduler.runInBackgroundTask` | `Service/Backup/AutoBackupPolicy.swift`、`Data/Backup/AutoBackupScheduler.swift` | 自動備份的時機：開關打開、距上次滿 1 小時、內容雜湊不同才寫，每台留 7 份；規則只吃 `AutoBackupSettings` 讀出的值，排程在 App 進背景時執行，失敗只略過 | 在 View／VM 自己判斷要不要自動備份；讓規則讀 UserDefaults |
+| `BackupStore`（`write(_:kind:createdAt:deviceName:)`／`files(kind:deviceName:)`／`prune(keep:kind:deviceName:protecting:)`／`fileName(kind:date:deviceName:)`／`parse(fileName:)`） | `Data/Backup/BackupStore.swift` | App 自己寫的備份資料夾（iCloud 容器或本機 `Documents/`）：檔名 `Tilli-<裝置名稱>-<auto\|before-restore>-yyyyMMdd_HHmmss.tilli`（手機所在地時區），解析不了的檔不列；iCloud 資料夾同一個 Apple ID 的裝置共用，清舊檔一律給 `deviceName` 只清這台、這個種類的（R17）；`protecting` 是正在匯入的檔，不算份數、不刪 | 在 iCloud 資料夾用不帶 `deviceName` 的 `prune`（會刪到別台的備份）；自己拼或解析備份檔名 |
 | `AutoBackupSettings`（`isEnabled`／`lastBackupAt`／`recordAutoBackup`／`recordPreRestoreBackup`／`status(iCloudAvailable:)`） | `Data/Local/AutoBackupSettings.swift` | （2026-12-04 重構 Task 4.1）自動備份開關（預設關）與上次自動備份、還原前備份的紀錄，只存這台的 UserDefaults；`AutoBackupPolicy` 只吃這裡讀出的值 | 在 Service／ViewModel 自己讀寫這些 UserDefaults key；讓 `AutoBackupPolicy` 讀 UserDefaults |
 | `ExportFileStore`（`writeTemporary`／`remove`） | `Data/Local/ExportFileStore.swift` | （2026-12-04 重構 Task 4.1）Excel 匯出檔寫進暫存目錄（檔名經 `XLSXWriter.sanitizedFileName`）與刪除 | `XLSXWriter` 或 ViewModel 自己用 `FileManager` 寫檔、刪檔 |
 | `PreRestoreBackup.write(at:protecting:)` | `Data/Backup/PreRestoreBackup.swift` | （2026-12-04 重構 Task 4.1）匯入寫入前的還原前備份：只寫本機、留 7 份、不刪正在匯入的檔，寫好記下檔名 | 在 ViewModel 自己匯出快照、寫檔、記 UserDefaults |
@@ -207,7 +204,8 @@ struct POSView: View {
 2. **保護要放在寫入邊界，不能依賴呼叫端記得呼叫。**
    實例：折扣的 clamp 原本只在 `POSView` 呼叫 `effectiveDiscount()` 時發生，
    換個入口（補記帳、測試資料、未來的匯入）就會把超過小計的折扣寫進流水帳，
-   報表攤提算出**負營收**。現在 clamp 在兩個付款 VM 建立 `TransactionModel` 前一定執行。
+   報表攤提算出**負營收**。現在 clamp 內建在 `DiscountCalculator`，結帳一律經 `CheckoutSubmitter` →
+   `CheckoutRecorder`（`DiscountCalculator.sanitized`）建立 `TransactionModel`，不論從哪個付款頁送出都會執行。
 3. **守衛只准拒絕，不准偷偷做別的事。**
    `deleteProduct` 原本在有交易時靜默改成「停用」並回報成功，呼叫端以為刪掉了。
    現在一律回 `.failed(...)`；`ProductDeletionResult.disabledInstead` 已移除。
@@ -269,9 +267,10 @@ CoreData model 與 `Localizable.xcstrings` 都可正常載入。
    所以「fail-closed 但留下痕跡」這種寫法要拆兩層：純判斷的函式（測試測這個）
    ＋ 外層負責 assertion 與 log。範例：`ProductModel.saleAvailability(in:)`
    與 `isAvailableForSale(in:)`。
-3. **避開 `Auth.auth()`。**
-   測試沒有 `FirebaseApp.configure()`，碰到 `Auth.auth().currentUser` 會出事。
-   建 fixture 時直接建 `CDxxxEntity`，不要走 Repository 的 `addXxx`。
+3. **測試沒有 `FirebaseApp.configure()`。**
+   登入（`Auth`）已在第 1 批移除，App 端只有 `TilliApp` 碰 Firebase，Repository 不碰，所以測試裡用 Repository 沒問題。
+   Repository 一律傳 `TestStore.makeInMemoryContainer()` 的 container（預設參數是正式的 `PersistenceController.shared`）；
+   單純準備資料時直接建 `CDxxxEntity` 最快，測守衛或一次存檔時才經 Repository／`LedgerWriter`。
 
 ### 寫法
 
@@ -287,7 +286,7 @@ CoreData model 與 `Localizable.xcstrings` 都可正常載入。
 
 UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single source of truth），本文件不再重複維護 token 表、元件樣式或禁止事項，避免兩份文件對同一規則寫出不同版本而互相衝突。
 
-新建頁面／重構頁面一律對照 `DESIGN.md` 實作；舊頁面（`AddNewProductView`、`CheckoutFlowView`、`InventoryChangeView` 等）暫不改動，處理原則見 `DESIGN.md` 開頭「總覽」段落。
+新建頁面／重構頁面一律對照 `DESIGN.md` 實作；舊頁面（`AddNewProductView`、`CheckoutFlowView` 等；`DESIGN.md` 提到的 `InventoryChangeView` 已不存在，庫存異動紀錄併入管理商品頁的商品卡片）暫不改動，處理原則見 `DESIGN.md` 開頭「總覽」段落。
 
 ---
 
@@ -319,7 +318,7 @@ UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single
 3. **`@State` 只放純 UI 狀態**：sheet 開關、選中的 tab index、動畫觸發旗標這類跟商業邏輯無關的狀態，可以留在 View 的 `@State`；一旦這個狀態會影響資料或觸發商業判斷，就該搬進 ViewModel 的 `@Published`。
 4. **格式化字串盡量由 ViewModel 提供成品字串**：例如金額格式化、庫存不足文案，讓 ViewModel 暴露 `totalAmountText: String` 這類已經算好的欄位，View 直接顯示，避免商業規則（貨幣符號、四捨五入方式）散落在多個 View 裡。
 5. **一個頁面一個 ViewModel，檔名一一對應**（`XxxView` ↔ `XxxViewModel`）：獨立推入或彈出的頁面不借用別頁的 ViewModel（例如排序畫面不用管理頁的、交易明細頁不用交易紀錄列表的）；別頁需要的資料經 `EventDataSource` 取得，寫入後用 callback 通知原頁重新載入。頁面放在自己的檔案，不寫在別頁的檔案裡。
-6. **ViewModel 不碰儲存細節**：不持有 `NSManagedObjectContext`（備份頁、匯入流程、匯出場次注入 `BackupExporter`／`BackupImporter` 實例）、不直接讀寫 UserDefaults key（經 `Data/Local` 的 `AutoBackupSettings`、`SharedEventRegistry`、`PaymentQRCodePreference`、`POSLayoutPreference`、`DeviceName`）、不用 `FileManager`（暫存檔經 `ExportFileStore`、`BackupFileIO`）。ViewModel 可以收一個 `defaults: UserDefaults` 參數，只轉交給這些 helper，讓測試傳入獨立的 suite。
+6. **ViewModel 不碰儲存細節**：不持有 `NSManagedObjectContext`（備份頁、匯入流程、匯出場次注入 `BackupExporter`／`BackupImporter` 實例）、不直接讀寫 UserDefaults key（經 `Data/Local` 的 `AutoBackupSettings`、`SharedEventRegistry`、`PaymentQRCodePreference`、`POSLayoutPreference`，與 `Utilities/Identity` 的 `DeviceName`）、不用 `FileManager`（暫存檔經 `ExportFileStore`、`BackupFileIO`）。ViewModel 可以收一個 `defaults: UserDefaults` 參數，只轉交給這些 helper，讓測試傳入獨立的 suite。
 7. **`body` 沒有副作用、View 不算資料**：`body` 裡不呼叫 `updateDataManagers`、不寫 `let _ = ...` 觸發載入，也不查 Repository；注入與載入放 `onAppear`，VM 自己保證重複呼叫只載入一次（`AddEventViewModel`、`AddNewProductViewModel` 的 `loadCount`）。分組、排序、比例、日期範圍、「現在」都由 VM 提供（VM 用可注入的 `now`／`today`），View 只讀結果、轉發輸入。現金與電子支付的付款 VM 只差付款方式與收款碼，共用的送出流程在 `CheckoutSubmitter`，不在兩個 VM 各寫一份。
 
 ### 例外
@@ -392,7 +391,7 @@ Text(viewModel.totalAmountText)
 
 ⚠️ **不要用原生的 `String(localized:)`**（少了那個點）。它走 `Bundle.main` + 系統語言，
 會**繞過** `Bundle.appLocalized`，App 內切語言時那個字串不會跟著變。
-正確的是 `Extensions/Bundle+AppLocalized.swift` 提供的 `String.localized(_:)`（全專案 204 處都用這個）。
+正確的是 `Extensions/Bundle+AppLocalized.swift` 提供的 `String.localized(_:)`（全專案約 236 處都用這個，2026-12-05）。
 
 純開發用文字（log、assert）不需要本地化，直接寫英文。
 
@@ -402,7 +401,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 
 | 通道 | 入口 | locale 來源 | 用途 |
 |------|------|------------|------|
-| 1 | `.environment(\.locale, ...)`（`TilliApp:38`） | `selectedLanguage` | SwiftUI `Text(LocalizedStringKey)`、`.formatted()`、Charts 軸標籤 |
+| 1 | `.environment(\.locale, ...)`（`TilliApp` 的 `RootTabView` 與匯入視窗） | `selectedLanguage` | SwiftUI `Text(LocalizedStringKey)`、`.formatted()`、Charts 軸標籤 |
 | 2 | `String.localized(_:)` | `selectedLanguage` | ViewModel 產出的字串 |
 | 3 | `DateFormatter` / `Calendar` | **`Locale.current`（系統語言）** | 日期字串、星期與月份 symbols |
 
@@ -411,8 +410,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 1. **日期字串一律走 `Extensions/DateFormatter.swift` 的 static**，不要在方法內 `DateFormatter()`
    —— 建立成本高，而且格式會散落。缺哪個格式就往那個檔案加一個 static。
 2. **同一個畫面不要混用通道 1 和通道 3。** 兩者的 locale 來源不同，混用會在切語言時
-   讓同一畫面出現兩種語言（實例：`SalesAnalyticsView:641` 的 Charts 軸 vs
-   `SalesAnalyticsViewModel:21/25` 的日期標籤）。
+   讓同一畫面出現兩種語言（2026-09-12 的實例：銷售分析頁的 Charts 軸 vs ViewModel 用 `DateFormatter` 組的日期標籤）。
 3. **錢一律走 `MoneyHelper.format`**，不要用 SwiftUI 原生的 `format: .currency(...)`。
    通道 1 注入的是純語言碼 `Locale(identifier: "zh-Hant")`，`region` 與 `currency` 都是 `nil`，
    原生幣別格式會印出 `XXX 1,234.50`。畫面金額是整數時不顯示小數（`$88`），有分才顯示幣別的完整小數位數（`$88.50`）；
@@ -431,24 +429,29 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 
 **規則：`XxxView` ↔ `XxxViewModel`，檔案與 View 放在同名的頁面資料夾。**
 
-目前 15 個 View 與 15 個 ViewModel 完全一對一（2026-09-12 核對）：
+2026-12-05 對照 `View/`、`ViewModel/` 的實際檔案（重構 Task 7.2）。「無」的列是容器、子區塊或只有畫面狀態的頁面（見上方 MVVM「例外」）：
 
 | 頁面資料夾 | View | ViewModel |
 |-----------|------|-----------|
-| `EventsPage/` | EventsView、AddEventView、EventsCalendarView | EventsViewModel、AddEventViewModel、EventsCalendarViewModel |
+| `EventsPage/` | EventsView、AddEventView、EventsCalendarView、ExportEventView | EventsViewModel、AddEventViewModel、EventsCalendarViewModel、ExportEventViewModel |
 | | DuplicateEventSheet | DuplicateEventViewModel（`EventsView` 持有、傳給視窗） |
-| | AddEventDateSection、AddEventCategorySection、AddEventDiscountSection | 無（子區塊，收 binding、值與 closure） |
+| | AddEventDateSection、AddEventCategorySection、AddEventDiscountSection | 無（子區塊，收 binding、值與 closure；編輯狀態是 `AddEventViewModel` 的 `CategoryEditor`／`DiscountEditor`） |
+| | CalendarMonthYearPicker | 無（只有畫面狀態） |
 | | EventWorkspaceView | 無（純導覽容器） |
-| `POSPage/` | POSView、CashPaymentView、EPaymentView、CheckoutSummaryView | POSViewModel、CashPaymentViewModel、EPaymentViewModel、CheckoutSummaryViewModel |
+| `POSPage/` | POSView、CashPaymentView、EPaymentView、CheckoutSummaryView | POSViewModel（購物車 `POSCart`、折扣選取 `POSDiscountSelection`）、CashPaymentViewModel、EPaymentViewModel（兩者共用 `CheckoutSubmitter`）、CheckoutSummaryViewModel |
 | | CheckoutFlowView | 無（純流程容器） |
 | | POSProductCard、POSGridCard、OutOfStockBadge、POSCheckoutFooter | 無（子元件，收值與 closure；增減元件由 POSView 傳入） |
-| `InventoryPage/` | InventoryView、AddNewProductView | InventoryViewModel、AddNewProductViewModel |
-| `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel |
+| | POSBundleSection | 用父層的 POSViewModel（`@ObservedObject`） |
+| `InventoryPage/` | InventoryView、AddNewProductView、BundleFormView、InventoryReorderView | InventoryViewModel（套餐摘要 `InventoryBundleSummary`）、AddNewProductViewModel（庫存輸入 `StockChangeEditor`）、BundleFormViewModel、InventoryReorderViewModel |
+| | InventoryProductCard、InventoryBundleCard | 無（子元件） |
+| `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView、TransactionDetailView、VoidTransactionView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel、TransactionDetailViewModel、VoidTransactionViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
-| `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView、DeviceNameEditView | ProfileEditViewModel（MyView 建立、推入 ProfileEditView 時傳過去）、QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel |
+| `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | ProfileEditViewModel（MyView 建立、推入 ProfileEditView 時傳過去）、QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
+| | ImportFlowSteps | 無（匯入流程各步驟的子畫面，用 `ImportFlowViewModel`） |
+| | TilliProSheetView | 無（讀 `@AppStorage("debugIsPro")`） |
 | `Components/` | DeviceNameRequiredSheet、DeviceNameSavedLabel | DeviceNameViewModel（必填視窗用 `.required`；標示只讀 `DeviceNameViewModel.savedName()`） |
-| | TilliProSheetView | 無 |
-| `Root/` | RootTabView | 無 |
+| | 其他共用元件（`DiscountBreakdownView`、`EventCardView`、`EntityImageView`、`SectionedScrollView`…） | 無 |
+| `Root/` | RootTabView | 無；從其他 App 點開的 `.tilli` 由 `TilliApp` 持有的 `OpenedFileViewModel`（`ViewModel/Root/`）處理 |
 
 ---
 
@@ -472,7 +475,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 
 ## 檔案組織規範
 
-> 2026-12-03 整理過，以下是**實際結構**，新建檔案請照這裡放。
+> 2026-12-05 對照過（重構 Task 7.2），以下是**實際結構**，新建檔案請照這裡放。
 
 ```
 Tilli/
@@ -480,10 +483,12 @@ Tilli/
 │
 ├── Data/                       資料層
 │   ├── EventDataSource         場次工作區的共用資料源
-│   ├── CoreData/               Persistence、SoftDelete、StockRecalculator、EventJSONRecords
+│   ├── CoreData/               Persistence、SoftDelete、StockRecalculator、EventJSONRecords、
+│   │                           EventScopedFetch、JSONFieldCodec
 │   │   └── Entities/           CDxxxEntity+CoreDataClass / +CoreDataProperties / +Mapping
 │   ├── Repositories/           單一 entity 的 CRUD（Event / Product / Bundle / InventoryChange /
-│   │                           Transaction / QRCode / User）
+│   │                           Transaction / QRCode / User）；跨資料一次存檔的 LedgerWriter、
+│   │                           EventDuplicator；共用操作 RepositorySupport
 │   ├── Local/                  CoreData 以外的本機儲存：PaymentQRCodePreference、
 │   │                           SharedEventRegistry、POSLayoutPreference、
 │   │                           AutoBackupSettings（UserDefaults）、ExportFileStore（暫存檔）
@@ -491,16 +496,16 @@ Tilli/
 │
 ├── Model/
 │   ├── Domain/                 業務模型（EventModel、ProductModel…）
-│   └── Analytics/              報表的【輸出】結構（ReportModels）
+│   └── Analytics/              報表的輸入與輸出結構（ReportInput、ReportModels）
 │
 ├── Service/                    無狀態的計算單元，依領域分資料夾
 │   ├── Event/                  場次日期規則
 │   ├── Bundle/                 套餐／組合
 │   ├── Checkout/               定價、折扣、攤提、結帳紀錄
-│   ├── Transaction/            交易索引、明細、作廢
-│   ├── Inventory/              庫存推導、可售判斷
+│   ├── Transaction/            交易索引、明細、作廢（VoidRecorder）
+│   ├── Inventory/              庫存推導、可售判斷、低庫存門檻
 │   ├── Analytics/              報表的【計算】
-│   ├── Backup/                 備份格式與合併規則
+│   ├── Backup/                 備份格式（BackupSnapshot、BackupCodec）、合併規則、自動備份時機
 │   ├── Export/                 Excel 產生
 │   └── SoftDelete/             「最近刪除」30 天規則
 │
@@ -509,15 +514,15 @@ Tilli/
 │   ├── Helpers/                MoneyHelper、TextHelper、ImageProcessor
 │   └── DesignSystem.swift
 │
-├── Extensions/                 型別擴充
-├── Debug/                      測試用假資料
+├── Extensions/                 型別擴充（多語言、日期格式、列表分隔符、版本號…）
+├── Debug/                      實機測試用假資料（SampleDataSeeder，只在 Debug 建置；開關 TilliApp.seedSampleData）
 │
 ├── View/
 │   ├── Root/                   RootTabView（App 根視圖）
 │   ├── Components/             跨頁面可重用元件
 │   └── EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
 │
-└── ViewModel/                  ⭐ 比照 View 分組，同名資料夾
+└── ViewModel/                  ⭐ 比照 View 分組，同名資料夾（Root/ 是 OpenedFileViewModel）
     └── Root/  EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
 ```
 
@@ -536,7 +541,8 @@ Tilli/
 | 只有一個頁面用的 View | `View/<該頁>Page/`（拆出的子區塊、卡片也放這裡，只收 `@Binding`、值與 closure，不另建 VM） |
 | 兩個以上頁面用的 View | `View/Components/` |
 | ViewModel | `ViewModel/<對應頁>Page/` |
-| 只有一個 ViewModel 用的值型別（表單的子編輯器、頁面的區塊摘要，例如 `CategoryEditor`、`POSCart`、`StockChangeEditor`、`InventoryBundleSummary`） | 與該 ViewModel 同資料夾；VM 以 `@Published var` 持有（不另建子 `ObservableObject`），衍生的摘要用計算屬性建立 |
+| 只有一個 ViewModel 用的值型別（表單的子編輯器、頁面的區塊摘要，例如 `CategoryEditor`、`DiscountEditor`、`POSCart`、`POSDiscountSelection`、`StockChangeEditor`、`InventoryBundleSummary`） | 與該 ViewModel 同資料夾；VM 以 `@Published var` 持有（不另建子 `ObservableObject`），衍生的摘要用計算屬性建立 |
+| 同一頁幾個 ViewModel 共用、**持有 Repository／寫入元件實例**的流程（例如 `CheckoutSubmitter`：現金與電子支付共用的結帳送出，持有 `LedgerWriter`、`ProductRepository`） | 與那些 ViewModel 同資料夾（`ViewModel/<頁>/`）。不放 `Service/`（Service 不碰儲存、不持有 Repository），也不放 `Data/Repositories/`（不是一種資料的 CRUD，也不是跨頁的寫入擁有者）；它呼叫的純計算仍在 Service（`CheckoutRecorder`），寫入仍經 `LedgerWriter` |
 
 ### 命名
 
@@ -569,7 +575,7 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 頁面 | 功能 | 跟著改的範圍 |
 |------|------|------|
 | `backup.html` | 備份與還原（整個 App、單一場次、自動備份、擁有者制） | `Data/Backup/`、`Service/Backup/`、`AccountIdentity`、`DeviceIdentity`、`Ownership`、`SharedEventRegistry`、備份相關 ViewModel／View、備份測試檔 |
-| `oversold-stock.html` | 超賣商品的手動庫存編輯 | `AddNewProductViewModel` 的庫存輸入與存檔檢查、`InventoryLedger` 的超賣規則 |
+| `oversold-stock.html` | 超賣商品的手動庫存編輯 | `StockChangeEditor`（`AddNewProductViewModel` 的庫存輸入與存檔檢查）、`InventoryLedger` 的超賣規則 |
 
 規則：
 1. 改到上表範圍的規則、檔案職責，或新增／刪除／改名相關檔案時，**同一次修改**更新該頁，並改頁首的「最後更新」日期與 commit。
@@ -613,3 +619,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-05 | 重構 Task 6a：「共用計算元件」表新增 `RepriceReminder`；放置判斷新增「只有一個 VM 用的值型別放在該 VM 旁、以 `@Published var` 持有」；`AddEventViewModel`／`POSViewModel`／`InventoryViewModel` 的提醒視窗改成 `@Published var alert: <頁>AlertKind?`，`Alert` 由 View 依它產生 |
 | 2026-12-05 | 重構 Task 6b：ViewModel 對應表加 `DuplicateEventSheet`↔`DuplicateEventViewModel` 與場次設定、收銀頁拆出的子 View；放置判斷註明子區塊只收 binding／值／closure |
 | 2026-12-05 | 重構 Task 7.1：「測試規範」新增測試檔的資料夾放置規則（照 `Tilli/` 的資料夾，共用工具留根目錄）；`BundleRepository` 列拿掉已刪除的 `updateOrder` |
+| 2026-12-05 | 重構 Task 7.2 文件總整理：資料同步規則 1–4 的範例改成現有程式（`EventsView`、`VoidTransactionView`、`completedCheckoutAmount`、場次列表摘要）；「共用計算元件」表新增 `VoidRecorder`、`BackupExporter`／`BackupSnapshot`、`AutoBackupPolicy`／`AutoBackupScheduler`，更新 `BackupImporter`（只用實例 API、套餐照片在同一次存檔）、`BackupStore`（實際 API 與含種類的檔名）、`InventoryLedger`（`isManualStockAllowed` 在 `StockChangeEditor`）、`ImageProcessor`（尺寸是點）；原則 2 的 clamp 位置改成 `DiscountCalculator`／`CheckoutSubmitter`；測試坑 3 改寫（Auth 已移除）；ViewModel 對應表依實際檔案重列；檔案組織樹補 `EventScopedFetch`、`JSONFieldCodec`、`LedgerWriter` 等；放置判斷新增「持有 Repository 實例、同頁 VM 共用的流程放 `ViewModel/<頁>/`」（`CheckoutSubmitter`） |

@@ -1,5 +1,5 @@
 //
-//  InventoryChangeViewModel.swift
+//  InventoryViewModel.swift
 //  Tilli
 //
 //  Created by Peiyun on 2025/1/12.

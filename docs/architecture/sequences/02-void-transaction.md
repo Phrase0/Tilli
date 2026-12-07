@@ -21,7 +21,7 @@ sequenceDiagram
     VoidTransactionViewModel->>VoidRecorder: stockUpdates（回流後各商品庫存）
     VoidTransactionViewModel->>LedgerWriter: recordVoid(作廢紀錄, 庫存)
     LedgerWriter->>DB: 確認沒有重複作廢；作廢紀錄＋回流異動＋庫存，同一次存檔（作廢紀錄與異動都記下 DeviceName.current()；回流異動帶 voidId）
-    alt 存檔失敗
+    alt 存檔失敗或沒有寫入點（沒注入 LedgerWriter）
         LedgerWriter-->>VoidTransactionViewModel: false
         VoidTransactionViewModel-->>U: 「作廢失敗」，留在視窗
     else 成功（或已被作廢而拒絕）
