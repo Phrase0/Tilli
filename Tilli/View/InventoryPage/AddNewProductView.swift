@@ -136,49 +136,24 @@ struct AddNewProductView: View {
                 }
             }
 
-            // MARK: - 庫存數量
-            Section(header: Text("addProductSectionStock")) {
-                TextField("addProductStockPlaceholder", text: $viewModel.stockEditor.quantity)
-                    .keyboardType(.numberPad)
-                    .focused($focusedField, equals: .quantity)
-                    .onChange(of: viewModel.stockEditor.quantity) {
-                        let validatedQuantity = viewModel.stockEditor.formatQuantity(viewModel.stockEditor.quantity)
-                        if validatedQuantity != viewModel.stockEditor.quantity {
-                            viewModel.stockEditor.quantity = validatedQuantity
+            // MARK: - 庫存數量（只有新增；編輯時庫存在商品詳細頁的「調整庫存」改）
+            if !viewModel.isEditing {
+                Section(header: Text("addProductSectionStock")) {
+                    TextField("addProductStockPlaceholder", text: $viewModel.stockEditor.quantity)
+                        .keyboardType(.numberPad)
+                        .focused($focusedField, equals: .quantity)
+                        .onChange(of: viewModel.stockEditor.quantity) {
+                            let validatedQuantity = viewModel.stockEditor.formatQuantity(viewModel.stockEditor.quantity)
+                            if validatedQuantity != viewModel.stockEditor.quantity {
+                                viewModel.stockEditor.quantity = validatedQuantity
+                            }
                         }
-                        viewModel.stockEditor.updateDefaultReasonIfNeeded()
-                    }
 
-                if viewModel.stockEditor.shouldShowOversoldHint {
-                    Text("addProductOversoldStockHint \(-viewModel.stockEditor.originalStock)")
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.alertRed)
-                }
-
-                if viewModel.stockEditor.shouldShowStockHint {
-                    // 最多可輸入 9 位數
-                    Text("addProductStockHint")
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.alertRed)
-                }
-
-                if viewModel.stockEditor.shouldShowReasonPicker {
-                    Picker("addProductReasonLabel", selection: $viewModel.stockEditor.reason) {
-                        ForEach(viewModel.stockEditor.availableReasons, id: \.self) { reason in
-                            Text(reason.displayName).tag(reason)
-                        }
-                    }
-
-                    if viewModel.stockEditor.reason == .adjustment {
-                        TextField("addProductCustomReasonPlaceholder", text: $viewModel.stockEditor.customReason)
-                    }
-
-                    HStack {
-                        Image(systemName: "info.circle")
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                        Text("addProductStockChangeInfo \(viewModel.stockEditor.originalStock) \(Int(viewModel.stockEditor.quantity) ?? 0) \(viewModel.stockEditor.stockDeltaText)")
+                    if viewModel.stockEditor.shouldShowStockHint {
+                        // 最多可輸入 9 位數
+                        Text("addProductStockHint")
                             .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
+                            .foregroundColor(DesignSystem.ColorToken.alertRed)
                     }
                 }
             }

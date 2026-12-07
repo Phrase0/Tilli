@@ -65,9 +65,8 @@ final class InventoryBundleSummaryTests: XCTestCase {
 final class StockChangeEditorTests: XCTestCase {
 
     func testNewProductRecordsInitialStockAsPurchase() throws {
-        var editor = StockChangeEditor(editing: nil)
+        var editor = StockChangeEditor()
         XCTAssertEqual(editor.quantity, "")
-        XCTAssertFalse(editor.shouldShowReasonPicker, "新增商品不選原因")
 
         editor.quantity = "12"
         let productId = UUID()
@@ -80,46 +79,17 @@ final class StockChangeEditorTests: XCTestCase {
         XCTAssertNil(editor.change(productId: productId, timestamp: Date()), "初始庫存 0 不記異動")
     }
 
-    func testEditingRecordsDeltaWithChosenReason() throws {
-        var editor = StockChangeEditor(editing: ProductModel.mock(stock: 10))
-        XCTAssertEqual(editor.quantity, "10")
-        XCTAssertNil(editor.change(productId: UUID(), timestamp: Date()), "沒有變化不記異動")
-
-        editor.quantity = "7"
-        editor.updateDefaultReasonIfNeeded()
-        XCTAssertEqual(editor.stockDelta, -3)
-        XCTAssertEqual(editor.stockDeltaText, "-3")
-        XCTAssertTrue(editor.shouldShowReasonPicker)
-        XCTAssertEqual(editor.reason, .inventoryLoss, "減少時預設第一個減少原因")
-
-        editor.reason = .adjustment
-        editor.customReason = "試吃"
-        let change = try XCTUnwrap(editor.change(productId: UUID(), timestamp: Date()))
-        XCTAssertEqual(change.change, -3)
-        XCTAssertEqual(change.reason, .adjustment)
-        XCTAssertEqual(change.customReason, "試吃")
-
-        editor.reason = .damaged
-        XCTAssertNil(try XCTUnwrap(editor.change(productId: UUID(), timestamp: Date())).customReason,
-                     "只有其他調整帶自訂原因")
+    func testInitialStockKeepsDigitsOnlyUpToNine() {
+        let editor = StockChangeEditor()
+        XCTAssertEqual(editor.formatQuantity("-2"), "2", "初始庫存不能是負數")
+        XCTAssertEqual(editor.formatQuantity("1234567890"), "123456789", "最多 9 位")
     }
 
-    func testOversoldOriginalValueIsKeptUntilEdited() {
-        let editor = StockChangeEditor(editing: ProductModel.mock(stock: -2))
-        XCTAssertTrue(editor.shouldShowOversoldHint)
-        XCTAssertEqual(editor.formatQuantity("-2"), "-2", "沒動過的超賣原值照樣顯示")
-        XCTAssertEqual(editor.formatQuantity("-25"), "25", "一動就只剩數字")
-        XCTAssertEqual(editor.newStock, -2)
-
-        XCTAssertFalse(StockChangeEditor(editing: nil).shouldShowOversoldHint)
-        XCTAssertEqual(StockChangeEditor(editing: nil).formatQuantity("1234567890"), "123456789", "最多 9 位")
-    }
-
-    func testManualStockMustBeNonNegativeUnlessUnchangedOversold() {
-        var editor = StockChangeEditor(editing: ProductModel.mock(stock: 3))
-        editor.quantity = "-1"
-        XCTAssertNil(editor.newStock)
+    func testInitialStockMustBeAWholeNumber() {
+        var editor = StockChangeEditor()
         editor.quantity = "abc"
+        XCTAssertNil(editor.newStock)
+        editor.quantity = "-1"
         XCTAssertNil(editor.newStock)
         editor.quantity = "4"
         XCTAssertEqual(editor.newStock, 4)

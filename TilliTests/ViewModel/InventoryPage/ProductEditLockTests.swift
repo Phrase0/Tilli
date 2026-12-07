@@ -2,7 +2,7 @@
 //  ProductEditLockTests.swift
 //  TilliTests
 //
-//  有交易的商品：名稱、類別維持原值，價格、庫存照表單更新。
+//  有交易的商品：名稱、類別維持原值，價格照表單更新；編輯表單不改庫存。
 //
 
 import XCTest
@@ -121,5 +121,16 @@ final class ProductEditLockTests: XCTestCase {
         XCTAssertEqual(daifuku.price, 70)
         XCTAssertEqual(daifuku.name, "大福")
         XCTAssertEqual(daifuku.categoryId, dessert.id)
+    }
+
+    /// 編輯表單沒有庫存欄：存檔時庫存用原本的值、不記異動
+    func testEditingProductKeepsStockAndRecordsNoChange() throws {
+        let viewModel = try editEverything()
+        let changesBefore = try context.count(for: CDInventoryChangeEntity.fetchRequest())
+
+        XCTAssertTrue(viewModel.save(using: ProductRepository(container: container)))
+
+        XCTAssertEqual(daifuku.stock, 10)
+        XCTAssertEqual(try context.count(for: CDInventoryChangeEntity.fetchRequest()), changesBefore)
     }
 }

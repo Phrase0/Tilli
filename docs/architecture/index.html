@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">213 個 Swift 檔、30 個畫面、10 個 CoreData entity、8 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">214 個 Swift 檔、30 個畫面、10 個 CoreData entity、8 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -590,6 +590,7 @@ a { color: var(--accent); }
   ViewModel_MyPage --&gt; Service_SoftDelete
   ViewModel_MyPage --&gt; Service_Transaction
   ViewModel_MyPage --&gt; ViewModel_EventsPage
+  ViewModel_MyPage --&gt; ViewModel_InventoryPage
   ViewModel_POSPage --&gt; Data
   ViewModel_POSPage --&gt; Data_Local
   ViewModel_POSPage --&gt; Data_Repositories
@@ -1093,6 +1094,7 @@ a { color: var(--accent); }
     InventoryBundleSummary[&quot;InventoryBundleSummary&quot;]
     InventoryReorderViewModel[&quot;InventoryReorderViewModel&quot;]
     InventoryViewModel[&quot;InventoryViewModel&quot;]
+    StockAdjustmentEditor[&quot;StockAdjustmentEditor&quot;]
     StockChangeEditor[&quot;StockChangeEditor&quot;]
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
@@ -1237,6 +1239,7 @@ a { color: var(--accent); }
   SoftDelete --&gt; CDProductEntity_CoreDataClass
   SoftDelete --&gt; JSONFieldCodec
   SoftDelete --&gt; StockRecalculator
+  StockChangeEditor --&gt; StockAdjustmentEditor
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -1566,7 +1569,6 @@ a { color: var(--accent); }
   ImportFlowViewModel --&gt; BackupMerger
   ImportFlowViewModel --&gt; BackupSnapshot
   ImportFlowViewModel --&gt; BackupStore
-  ImportFlowViewModel --&gt; DeviceNameViewModel
   ImportFlowViewModel --&gt; PreRestoreBackup
   ImportFlowViewModel --&gt; PriceMismatchFinder
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1675,7 +1677,7 @@ a { color: var(--accent); }
     ├── Root/            1 個檔案
     ├── EventsPage/      7 個檔案
     ├── POSPage/         7 個檔案
-    ├── InventoryPage/   6 個檔案
+    ├── InventoryPage/   7 個檔案
     ├── ReportsPage/     6 個檔案
     └── MyPage/          7 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
 <article class="card">
@@ -1866,7 +1868,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>管理商品</h3><code class="type">ViewModel/InventoryPage/</code></header>
   <div class="desc"><p>對應 <code>View/InventoryPage</code>。</p></div>
-  <div class="files"><code>AddNewProductViewModel</code> <code>BundleFormViewModel</code> <code>InventoryBundleSummary</code> <code>InventoryReorderViewModel</code> <code>InventoryViewModel</code> <code>StockChangeEditor</code></div>
+  <div class="files"><code>AddNewProductViewModel</code> <code>BundleFormViewModel</code> <code>InventoryBundleSummary</code> <code>InventoryReorderViewModel</code> <code>InventoryViewModel</code> <code>StockAdjustmentEditor</code> <code>StockChangeEditor</code></div>
 </article>
 <article class="card">
   <header><h3>報表</h3><code class="type">ViewModel/ReportsPage/</code></header>

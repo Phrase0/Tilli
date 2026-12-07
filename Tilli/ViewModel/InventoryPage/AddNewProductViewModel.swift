@@ -29,8 +29,8 @@ class AddNewProductViewModel: ObservableObject {
     @Published var name: String = ""
     @Published var price: String = ""
     @Published var selectedCategoryID: UUID?
-    /// 庫存輸入與異動原因
-    @Published var stockEditor: StockChangeEditor
+    /// 新增商品的初始庫存（編輯商品沒有庫存欄）
+    @Published var stockEditor = StockChangeEditor()
 
     // MARK: - 圖片選擇
     @Published var image: UIImage?
@@ -51,6 +51,9 @@ class AddNewProductViewModel: ObservableObject {
     var today: () -> Date = { Date() }
 
     var editingProduct: ProductModel?
+
+    /// 編輯既有商品（沒有庫存欄）
+    var isEditing: Bool { editingProduct != nil }
 
     // MARK: - 計算屬性
     var sortedCategories: [CategoryModel] {
@@ -146,11 +149,11 @@ class AddNewProductViewModel: ObservableObject {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         !price.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         Decimal(string: price) != nil &&
-        stockEditor.newStock != nil &&
+        (editingProduct != nil || stockEditor.newStock != nil) &&
         selectedCategory != nil // 直接使用 selectedCategory 而不是 selectedCategoryID
     }
     
-    /// 編輯中的商品有交易時，名稱和類別不能改（價格、庫存、圖片照常可改）
+    /// 編輯中的商品有交易時，名稱和類別不能改（價格、圖片照常可改）
     var isNameAndCategoryLocked: Bool {
         guard let product = editingProduct else { return false }
         return transactionIndex.hasTransaction(productId: product.id)
@@ -168,7 +171,6 @@ class AddNewProductViewModel: ObservableObject {
         self.products = products
         self.transactionIndex = transactionIndex
         self.editingProduct = productToEdit
-        self.stockEditor = StockChangeEditor(editing: productToEdit)
 
         // 設置預設選中第一個啟用的類別
         self.selectedCategoryID = sortedCategories.first?.id
@@ -198,7 +200,6 @@ class AddNewProductViewModel: ObservableObject {
         
         guard let category = selectedCategory,
               let priceValue = Decimal(string: price),
-              let quantityValue = stockEditor.newStock,
               !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return nil
         }
@@ -209,14 +210,14 @@ class AddNewProductViewModel: ObservableObject {
 
         if let editing = editingProduct {
             // 編輯模式：檢查是否有交易記錄
-            // 有交易時名稱、類別維持原值；價格、庫存、圖片照表單更新
+            // 有交易時名稱、類別維持原值；價格、圖片照表單更新；庫存不在表單裡，維持原值
             let locked = isNameAndCategoryLocked
             return ProductModel(
                 id: editing.id,
                 eventId: editing.eventId,
                 name: locked ? editing.name : name,
                 price: priceValue,
-                stock: quantityValue,
+                stock: editing.stock,
                 categoryId: locked ? editing.categoryId : category.id,
                 imageData: processedImageData,
                 isDisabled: editing.isDisabled,
@@ -224,6 +225,7 @@ class AddNewProductViewModel: ObservableObject {
             )
         } else {
             // 新增模式
+            guard let quantityValue = stockEditor.newStock else { return nil }
             return ProductModel(
                 eventId: event.id,
                 name: name,
@@ -274,7 +276,8 @@ class AddNewProductViewModel: ObservableObject {
     
     // MARK: - 儲存動作
 
-    /// 商品與庫存異動在同一次存檔完成（由 `ProductRepository` 負責）；失敗時都不留，跳出「儲存失敗」並留在頁面。
+    /// 新增商品：商品與初始庫存異動在同一次存檔完成（由 `ProductRepository` 負責）；編輯商品不改庫存、不記異動。
+    /// 失敗時都不留，跳出「儲存失敗」並留在頁面。
     func save(using productRepository: ProductRepository) -> Bool {
         // 先檢查名稱重複
         if checkDuplicateName() {
@@ -286,12 +289,8 @@ class AddNewProductViewModel: ObservableObject {
             return false
         }
 
-        // 編輯：庫存有變化就一起記錄異動；新增：初始庫存記為「進貨入庫」
-        let stockChange = stockEditor.change(productId: product.id, timestamp: today())
         if editingProduct != nil {
-            let updateResult = productRepository.updateProduct(
-                product.id, productModel: product, stockChange: stockChange
-            )
+            let updateResult = productRepository.updateProduct(product.id, productModel: product)
             if case .failed(let message) = updateResult {
                 saveFailedMessage = message
                 showSaveFailedAlert = true
@@ -299,8 +298,10 @@ class AddNewProductViewModel: ObservableObject {
             }
             showsRepriceReminder = repriceReminderNeeded(for: product)
         } else {
+            // 初始庫存記為「進貨入庫」
+            let initialChange = stockEditor.change(productId: product.id, timestamp: today())
             guard productRepository.addProduct(
-                to: product.categoryId, productModel: product, initialChange: stockChange
+                to: product.categoryId, productModel: product, initialChange: initialChange
             ) else {
                 // 儲存失敗，請再試一次
                 saveFailedMessage = String.localized("productSaveFailed")
