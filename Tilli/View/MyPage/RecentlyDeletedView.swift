@@ -58,34 +58,30 @@ struct RecentlyDeletedView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: viewModel.isEditing)
         .onAppear { viewModel.load(using: eventRepository) }
+        // 動作從 `presenting` 取：按下的當下就拿到，不受視窗關閉時清空 `pendingAction` 影響
         .alert(
             pendingTitle,
             isPresented: Binding(
                 get: { viewModel.pendingAction != nil },
                 set: { if !$0 { viewModel.pendingAction = nil } }
-            )
-        ) {
+            ),
+            presenting: viewModel.pendingAction
+        ) { action in
             // 取消
             Button("commonCancel", role: .cancel) { viewModel.pendingAction = nil }
-            if case .delete = viewModel.pendingAction {
+            if case .delete = action {
                 // 刪除
                 Button("commonDelete", role: .destructive) {
-                    // 先記下動作：視窗關閉時會清空 pendingAction
-                    if let action = viewModel.pendingAction {
-                        Task { await viewModel.confirm(action, using: eventRepository) }
-                    }
+                    Task { await viewModel.confirm(action, using: eventRepository) }
                 }
             } else {
                 // 復原
                 Button("recentlyDeletedRestore") {
-                    // 先記下動作：視窗關閉時會清空 pendingAction
-                    if let action = viewModel.pendingAction {
-                        Task { await viewModel.confirm(action, using: eventRepository) }
-                    }
+                    Task { await viewModel.confirm(action, using: eventRepository) }
                 }
             }
-        } message: {
-            if case .delete = viewModel.pendingAction {
+        } message: { action in
+            if case .delete = action {
                 // 刪除後無法復原。
                 Text("recentlyDeletedDeleteConfirmMessage")
             } else {

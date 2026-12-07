@@ -139,13 +139,21 @@ class ReportsViewModel: ObservableObject {
         loadedTabs.insert(selectedTab)
     }
 
-    /// 商品績效、銷售分析中還沒算的，依序在背景算；算完的是正在看的分頁就更新匯出按鈕
+    /// 商品績效、銷售分析中還沒算的，先清掉舊結果再依序在背景算；算完的是正在看的分頁就更新匯出按鈕
     private func prefetchRemainingTabs() {
         guard let range = currentTimeRange else { return }
         let tabs = [ReportsTab.performance, .analytics].filter { !loadedTabs.contains($0) }
         guard !tabs.isEmpty else { return }
         let generation = loadGeneration
         pendingTabs = Set(tabs)
+        // 這時它們不在畫面上：清掉舊範圍的結果，滑過去看到的是載入中，不是舊數字
+        for tab in tabs {
+            switch tab {
+            case .performance: productPerformanceViewModel.discardReport()
+            case .analytics: salesAnalyticsViewModel.discardReport()
+            case .transactions: break
+            }
+        }
         prefetchTask = Task { [weak self] in
             for tab in tabs {
                 guard let self, generation == self.loadGeneration else { return }

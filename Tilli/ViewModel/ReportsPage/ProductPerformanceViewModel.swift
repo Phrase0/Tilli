@@ -60,6 +60,12 @@ final class ProductPerformanceViewModel: ObservableObject {
         report = result
     }
 
+    /// 要在背景重算前：清掉舊結果（還沒算完時顯示載入中，不顯示舊範圍的數字），並讓還在背景算的舊結果作廢
+    func discardReport() {
+        loadGeneration += 1
+        report = nil
+    }
+
     /// 記下範圍、取好計算用的資料（主執行緒），並讓還在背景算的舊結果作廢
     private func prepareInput(_ timeRange: ReportTimeRange?) -> ReportInput {
         loadGeneration += 1

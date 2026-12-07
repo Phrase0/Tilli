@@ -178,6 +178,26 @@ final class ReportsTimeRangeTests: XCTestCase {
         XCTAssertEqual(viewModel.salesAnalyticsViewModel.report?.count, 1)
     }
 
+    /// 改時間範圍時，沒在看的分頁先清掉舊結果（滑過去看到載入中，不是舊範圍的數字），算完才有新結果
+    func testChangingTheRangeClearsOtherTabsUntilTheyAreRecomputed() async throws {
+        try saveTransaction()
+        let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.now = { [start = fixture.startDate] in start }
+        viewModel.reloadAllData()
+        await viewModel.waitForPrefetch()
+        XCTAssertNotNil(viewModel.productPerformanceViewModel.report)
+
+        viewModel.timeRange.type = .today
+
+        XCTAssertNil(viewModel.productPerformanceViewModel.report, "不留舊範圍的數字")
+        XCTAssertNil(viewModel.salesAnalyticsViewModel.report)
+        viewModel.selectedTab = .performance
+        XCTAssertTrue(viewModel.isCurrentTabExportDisabled, "還沒算完不能匯出")
+        await viewModel.waitForPrefetch()
+        XCTAssertEqual(viewModel.productPerformanceViewModel.report?.products.count, 1)
+        XCTAssertFalse(viewModel.isCurrentTabExportDisabled)
+    }
+
     /// 改時間範圍時三頁都重算；上一次還在背景算的結果丟掉，不會蓋掉新的
     func testChangingTheRangeRecomputesEveryTabAndDropsStaleResults() async throws {
         try saveTransaction()

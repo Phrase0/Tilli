@@ -242,7 +242,10 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertEqual(try remainingObjects(of: otherId), 6, "別的場次不動")
         XCTAssertEqual(try purgedRecords().map(\.id), [eventId])
         XCTAssertEqual(try purgedRecords().map(\.purgedAt), [now])
-        // 在背景刪，畫面用的 context 合併後照常存檔
+        // 在背景刪，畫面用的 context 合併後照常存檔：
+        // 合併是排在主執行緒的 context 佇列上，再排一個工作等它先跑完
+        await withCheckedContinuation { continuation in context.perform { continuation.resume() } }
+        XCTAssertFalse(context.deletedObjects.isEmpty, "合併已發生（刪除的物件留在畫面用的 context）")
         _ = try makeEvent(title: "之後新增")
         XCTAssertNoThrow(try context.save())
         XCTAssertTrue(eventRepository.fetchRecentlyDeletedEvents(now: now).isEmpty)

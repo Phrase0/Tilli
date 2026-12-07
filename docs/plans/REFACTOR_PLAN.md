@@ -528,7 +528,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 5.3a | `InventoryView` 的 `searchText` 鏡像 | 直接刪除：View 裡沒有任何輸入欄綁它，`onChange` 從未觸發 | 死碼 |
 | 5.3a | 測試先寫後驗 | 新測試與實作同一輪完成，沒有留下單獨的 RED 輸出（新 API 在舊程式碼上無法編譯） | 實作子代理省略；中斷後重新開始時直接實作 |
 | 5.3b | `ReportsView` 的 `@State timeRange` → `ReportsViewModel.timeRange` | `@Published timeRange`，`didSet`：類型變了就重算，自訂起訖日變了只在類型是「自訂」時重算（與原本三個 `onChange` 相同）。`reloadAllData(timeRange:)`／`loadAllData(timeRange:)` 改成不帶參數；`ReportsView` 不再收 `event`，改讀 `viewModel.event`（= `dataSource.event`）。範圍內的 `event` 仍是建立時的快照（與原本的 `@State` 一樣），選擇器的可選日期用最新的 `event` | 工作區的 VM 與原本的 `@State` 一樣跟著工作區存活，選擇在分頁間保留 |
-| 5.3b | `ReportsViewModel.loadAllData` 的 `objectWillChange.send()` | 改成 `@Published private(set) var isCurrentTabExportDisabled`（原本是方法），每次載入或切分頁後更新；工作區的匯出按鈕讀這個屬性 | 原本 send 只是讓工作區重讀匯出按鈕狀態 |
+| 5.3b | `ReportsViewModel.loadAllData` 的 `objectWillChange.send()` | 改成 `@Published private(set) var isCurrentTabExportDisabled`（原本是方法），每次載入或切分頁後更新；工作區的匯出按鈕讀這個屬性 | 原本 send 只是讓工作區重讀匯出按鈕狀態（2026-12-07 §4b-3 已改回：`isCurrentTabExportDisabled` 是計算屬性、`loadAllData` 手動 `objectWillChange.send()`，見 §4b 第 3 項） |
 | 5.3b | `ReportTimeRangeType.displayName` | 放在現有的巢狀型別 `ReportTimeRange.RangeType.displayName`（沒有獨立的 `ReportTimeRangeType`）。`allowedEndRange` 的 89 天換算不再強制解包（失敗時退回開始日） | 名稱沿用現有型別 |
 | 5.3b | 時間範圍選擇器的「今天」 | `ReportTimeRangeSelector` 多收 `now: Date`：報表頁傳 `ReportsViewModel.now()`，管理商品頁傳 `InventoryViewModel.today()`；統計範圍文字、天數、可選結束日都用它 | View 不再自己呼叫 `Date()` |
 | 5.3b | `ImportFlowViewModel.deviceNameSaved` 的 `objectWillChange.send()` | `hasDeviceName` 改成 `@Published private(set)`，建立時與 `deviceNameSaved()` 時從 `DeviceName` 讀 | 匯入按鈕與「收銀裝置：…」跟著更新 |
@@ -617,6 +617,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 5 | 測試設 `vm.now` 固定時間 | 另外 `SectionFixture` 記下建立時的 `startDate`，報表頁測試把它當「現在」 | 共用 fixture 的場次日期也要跟測試的「現在」同一天 |
 | 4 | 拿掉 `.destructive` 修好「列先消失又跳回」 | 同結論 | 重構前也用 `.destructive` 卻不會跳；推測（未實際驗證）是重構後清單改放在頁面自己的 ViewModel（收款碼）或拆成子區塊（類別），按刪除記下「準備刪哪一個」時清單跟著重算，碰上系統的移除動畫。使用者 2026-12-07 確認已修好、不追 |
 | 審查 | 整機還原 | 還原後備份裡沒有的場次，清掉這台的場次紀錄（`EventPurge.clearLocalRecords`）；有刪除紀錄但這台還有這個場次時不算已永久刪除 | 最終審查小問題 4、5 |
+| 第二輪審查 | 背景預先算其他分頁 | 開始背景重算時先清掉那兩頁的舊結果並讓還在算的舊結果作廢（`discardReport()`），改範圍後馬上滑過去看到載入中、不是舊範圍的數字；「最近刪除」確認視窗改用 `presenting:` 取動作；永久刪除測試先等合併完成再驗存檔；`pages.md` 報表頁說明更新 | 第二輪審查（4412727..3974607）重要 1、2 與小問題 3、5、7、8；4（被取代的背景計算仍跑完）、6（其他確認視窗）不改 |
 | 審查 | 補測試：存檔失敗全部撤回 | 沒補 | 永久刪除改在背景 context 執行後，測試沒有可注入存檔失敗的地方；為了測試加掛鉤不值得 |
 | 10 | 啟動時自動永久刪除（主執行緒） | 手動與滿 30 天都改在背景 context 刪除，畫面用的 context 自動合併；刪完不重讀場次列表（本來就不含已刪除的場次），手動刪除後只重列「最近刪除」 | 審查指出資料多時會卡畫面；使用者 2026-12-07 同意 |
 | 10 | （背景刪除後的錯誤） | 「最近刪除」確認視窗的按鈕改成按下當下記下動作，再交給 `RecentlyDeletedViewModel.confirm(_:using:)`；原本稍後執行的工作才去讀 `pendingAction`，但視窗關閉時已清空，導致全部復原／全部刪除／單列復原都沒作用（ecf7b13 引入，使用者手測發現）。測試照「記下動作 → 視窗清空 → 執行」的順序跑 | 使用者 2026-12-07 選維持背景刪除、修讀取時機（不改回手動當下刪） |
