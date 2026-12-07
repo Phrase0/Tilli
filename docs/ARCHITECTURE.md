@@ -139,7 +139,7 @@ CoreData    10 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有
 | `isDisabled` | L | 現有 | 停用。**語意純化：只代表「停用」，不再兼任偽刪除** |
 | `sortOrder` | L | 現有 | |
 | `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（必填、有 index）。所屬場次；場次軟刪除、復原、匯入都用它找類別 |
-| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
+| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。單獨刪除的維持刪除標記；場次永久刪除（手動或滿 30 天）時跟著場次硬刪除 |
 | `deletedWithEvent` | M | 現有 | 是否因場次刪除而一併刪除（還原場次時依此連帶還原） |
 
 ### CDProductEntity
@@ -158,7 +158,7 @@ CoreData    10 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有
 | `stock` | **D** | 現有→降級 | ⚠️ **改為推導值**：`Σ InventoryChange.change`。**停止上傳** |
 | `imageData` | **X** | 現有 | 本機圖（Allows External Storage） |
 | `createdAt` | R | 現有 | |
-| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
+| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。單獨刪除的維持刪除標記；場次永久刪除（手動或滿 30 天）時跟著場次硬刪除 |
 | `deletedWithEvent` | M | 現有 | 是否因場次刪除而一併刪除（還原場次時依此連帶還原） |
 
 ### CDBundleEntity
@@ -177,7 +177,7 @@ CoreData    10 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有
 | `productIdsData` | L | 現有 | `[UUID]` 的 JSON（`JSONFieldCodec`）：套餐成員或組合候選。fixed 可重複（同一商品拿兩個） |
 | `isDisabled` | L | 現有 | 停用 |
 | `sortOrder` | L | 現有 | 同一 kind 內的顯示順序（排序畫面寫入）。只影響顯示，組合的自動套用順序由 `ComboApplier` 決定 |
-| `imageData` | **X** | 現有 | 套餐照片（Allows External Storage，縮圖規格同商品照片）。單獨刪除（含刪商品／類別連帶刪除）時立刻清掉；跟著場次刪除的保留，場次刪除滿 30 天或永久刪除時清掉。已刪除的套餐 `update(from:)` 不寫照片 |
+| `imageData` | **X** | 現有 | 套餐照片（Allows External Storage，縮圖規格同商品照片）。單獨刪除（含刪商品／類別連帶刪除）時立刻清掉；跟著場次刪除的保留，場次永久刪除（手動或滿 30 天）時套餐整筆硬刪除。已刪除的套餐 `update(from:)` 不寫照片 |
 | `imageUpdatedAt` | L | 現有 | 照片最後更換時間 |
 | `createdAt` | R | 現有 | `sortOrder` 相同時依此排序 |
 | `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除 |
@@ -190,7 +190,7 @@ CoreData    10 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有
 | 欄位 | 分類 | 狀態 | 說明 |
 |------|------|------|------|
 | `id` | R | 現有 | |
-| `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（有 index）。場次刪除後交易照樣保留 |
+| `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（有 index）。場次刪除（未滿 30 天）時交易照樣保留；永久刪除時跟著硬刪除 |
 | `eventTitle` | **S** | 現有 | ⚠️ **快照，永不更新**（改場次名不回頭更新交易） |
 | `currency` | S | 現有 | |
 | `itemsData` | S | 現有 | `[SummaryItemModel]` 的 JSON，整包都是 S。見 §5 |

@@ -80,9 +80,9 @@ struct BackupImporter {
                             reimportPurged: reimportPurged, context: context, now: now, defaults: defaults)
     }
 
-    /// 這個場次在這台已永久刪除（有刪除紀錄）；查詢失敗當成沒有（寫入時 importer 會再擋一次）
+    /// 這個場次在這台已永久刪除（有刪除紀錄、且這台沒有這個場次）；查詢失敗當成沒有（寫入時 importer 會再擋一次）
     func isPurged(eventId: UUID) -> Bool {
-        (try? EventPurge.isPurged(eventId, in: context)) ?? false
+        (try? Self.isPurgedHere(eventId, context: context)) ?? false
     }
 
     func localOnlyCounts(comparedWith s: BackupSnapshot) -> LocalOnlyCounts {
@@ -113,6 +113,8 @@ struct BackupImporter {
                                   now: Date, defaults: UserDefaults) throws {
         let check = restoreCheck(s, defaults: defaults)
         guard check == .allowed else { throw BackupError.restoreNotAllowed(check) }
+        // 還原後不在備份裡的場次：這台的場次紀錄（上次用的收款碼、共用中）一併清掉
+        let localEventIds = Set(((try? fetch(CDEventEntity.self, nil, context)) ?? []).map(\.id))
         try commit(context) {
             try deleteAllEntities(in: context)
             let writer = try Writer(context: context, loadExisting: false, fileDeviceId: s.manifest.deviceId)
@@ -128,6 +130,7 @@ struct BackupImporter {
             }
         }
 
+        EventPurge.clearLocalRecords(Array(localEventIds.subtracting(s.events.map(\.id))), defaults: defaults)
         OwnershipLocalState.reset(defaults: defaults)
         if let id = s.manifest.deviceId { DeviceIdentity.adopt(id) }
         postDidChange()
@@ -261,8 +264,17 @@ struct BackupImporter {
     private static func checkPurged(_ eventId: UUID, reimportPurged: Bool, context: NSManagedObjectContext) throws {
         guard !reimportPurged else { return }
         let purged: Bool
-        do { purged = try EventPurge.isPurged(eventId, in: context) } catch { throw BackupError.writeFailed }
+        do { purged = try isPurgedHere(eventId, context: context) } catch { throw BackupError.writeFailed }
         if purged { throw BackupError.eventPurged }
+    }
+
+    /// 有刪除紀錄、且這台沒有這個場次才算已永久刪除。
+    /// 手改過或異常的整機備份可能同時有場次與刪除紀錄：場次還在就照一般匯入，不問要不要重新匯入
+    private static func isPurgedHere(_ eventId: UUID, context: NSManagedObjectContext) throws -> Bool {
+        guard try EventPurge.isPurged(eventId, in: context) else { return false }
+        let request = CDEventEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
+        return try context.count(for: request) == 0
     }
 
     /// 資料模型裡的每個 entity 全部刪掉（不存檔）。entity 之間沒有 CoreData 關聯，刪除順序不影響結果

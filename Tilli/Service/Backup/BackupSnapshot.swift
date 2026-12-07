@@ -325,13 +325,15 @@ struct BundleRecord: Codable, Equatable {
     }
 }
 
-// MARK: - 快照
 // MARK: - 永久刪除的場次
+
 /// 永久刪除的場次紀錄（`CDPurgedEventEntity`）：只有整個 App 的備份帶
 struct PurgedEventRecord: Codable, Equatable {
     var id: UUID
     var purgedAt: Date
 }
+
+// MARK: - 快照
 
 struct BackupSnapshot: Codable, Equatable {
     var manifest: BackupManifest

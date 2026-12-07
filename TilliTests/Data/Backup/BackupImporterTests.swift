@@ -290,6 +290,27 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertEqual(try fetch(CDPurgedEventEntity.self).map(\.purgedAt), [t(5)])
     }
 
+    func testOverwriteClearsThisDevicesRecordsOfEventsNotInTheBackup() throws {
+        let source = TestStore.makeInMemoryContainer().viewContext
+        let kept = makeEvent(source, title: "備份裡的場次")
+        let incoming = try export(source)
+        let keptId = kept.id
+        let goneId = makeEvent(context, title: "這台才有").id
+        _ = makeEvent(context, id: keptId, title: "備份裡的場次")
+        try context.save()
+        for id in [goneId, keptId] {
+            PaymentQRCodePreference.setLastUsed(UUID(), eventId: id, defaults: defaults)
+            SharedEventRegistry.markShared(id, at: now, defaults: defaults)
+        }
+
+        try BackupImporter(context: context).overwrite(with: incoming, now: now, defaults: defaults)
+
+        XCTAssertNil(PaymentQRCodePreference.lastUsedId(eventId: goneId, defaults: defaults))
+        XCTAssertNil(SharedEventRegistry.lastSharedAt(goneId, defaults: defaults))
+        XCTAssertNotNil(PaymentQRCodePreference.lastUsedId(eventId: keptId, defaults: defaults), "備份裡還有的場次不動")
+        XCTAssertNotNil(SharedEventRegistry.lastSharedAt(keptId, defaults: defaults))
+    }
+
     func testOverwriteBringsBackEventsThisDevicePurgedAfterTheBackup() throws {
         let source = TestStore.makeInMemoryContainer().viewContext
         let e = makeEvent(source, title: "南港")
@@ -336,6 +357,19 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertTrue(try fetch(CDTransactionEntity.self).isEmpty)
         XCTAssertTrue(importer.isPurged(eventId: eventId), "刪除紀錄還在：下次匯入仍會再問")
         XCTAssertNil(SharedEventRegistry.lastSharedAt(eventId, defaults: defaults))
+    }
+
+    /// 手改過或異常的整機備份還原後，同一個場次可能同時有資料和刪除紀錄：場次還在就照一般匯入、不問
+    func testEventStillOnThisDeviceIsNotTreatedAsPurged() throws {
+        let e = makeEvent(context, title: "南港")
+        let file = try export(context, .event(e.id))
+        makePurgedRecord(context, id: e.id, at: t(5))
+        try context.save()
+        let importer = BackupImporter(context: context)
+
+        XCTAssertFalse(importer.isPurged(eventId: e.id))
+        XCTAssertNoThrow(try merge(file, eventId: e.id))
+        XCTAssertEqual(try event(e.id)?.title, "南港")
     }
 
     func testReimportingAPurgedEventByMergeRebuildsItFromTheFileOnly() throws {

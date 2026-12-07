@@ -48,7 +48,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 |------|------|------|
 | CoreData 檔案 | 每個 entity 三個檔：`+CoreDataClass`（空類別）、`+CoreDataProperties`（只放 `@NSManaged`）、`+Mapping`（`toModel()`／`update(from:)`） | Xcode 產生的兩個檔保持可重新產生；轉換邏輯集中一處 |
 | Domain Model | 不 import CoreData、不 import SwiftUI（`UIImage` 例外見 Task 4.3） | 模型可在 Service 與測試自由使用 |
-| `update(from:)` | 寫入所有使用者可編輯欄位；`deletedAt`、`deletedWithEvent`、`purgedAt`、擁有者欄位只由專用操作寫 | 現在各 Repository 手寫對應，常漏欄位 |
+| `update(from:)` | 寫入所有使用者可編輯欄位；`deletedAt`、`deletedWithEvent`、擁有者欄位只由專用操作寫（`purgedAt` 已於 §4b-10 移除） | 現在各 Repository 手寫對應，常漏欄位 |
 | CoreData 關聯 | **全部拿掉**，改用 id 欄位＋ Repository 的 fetch helper | 2026-12-04 使用者確認「拿掉所有 CoreData 關聯 好」；備份匯入、軟刪除、預取都已經以 id 為主，關聯只造成兩套寫法 |
 | JSON 欄位 | 單一 `JSONFieldCodec`，解碼失敗記錄並回傳空值、編碼失敗保留原值 | 目前散在 6 處 `try?` |
 | 圖片欄位 | `imageData` 開 Allows External Storage | 大圖不塞進 SQLite |
@@ -107,7 +107,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 **Interfaces:**
 - Produces（每個 entity 一致）：
   - `func toModel() -> XxxModel`
-  - `func update(from model: XxxModel)` — 不收 `context` 參數、不碰關聯、不寫 `deletedAt`／`deletedWithEvent`／`purgedAt`／擁有者
+  - `func update(from model: XxxModel)` — 不收 `context` 參數、不碰關聯、不寫 `deletedAt`／`deletedWithEvent`／擁有者（原列的 `purgedAt` 已於 §4b-10 移除）
   - `static func make(from model: XxxModel, in context: NSManagedObjectContext) -> CDXxxEntity`（建立＋ `update(from:)`＋寫入 `id`、`createdAt`）
 
 - [x] **Step 1: 寫 round-trip 測試**：每個 entity 一個 `test<Entity>RoundTripKeepsAllEditableFields`，用 `TestStore.makeInMemoryContainer()`，所有可編輯欄位給非預設值，`make(from:)` → `toModel()` 後 `XCTAssertEqual(model, original)`。
@@ -614,6 +614,9 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 |---|---------|---------|------|
 | 3 | 三個子頁報表計算移到背景 | 不做背景計算，回到重構前切頁當下就算 | 重構前也是當下算卻不會卡；真正的差異是 5.3b 把「匯出按鈕是否可按」改成切頁時寫入的 `@Published` 值，切頁那一刻多一次變動讓整個工作區重畫、打斷滑動。0099f30 的背景計算沒對到原因（第一次滑過去這個值仍會變），已撤回；`testSwitchingTabsPublishesOnlyTheTabChange` 鎖住「切頁只發出一次變動」 |
 | 5 | 測試設 `vm.now` 固定時間 | 另外 `SectionFixture` 記下建立時的 `startDate`，報表頁測試把它當「現在」 | 共用 fixture 的場次日期也要跟測試的「現在」同一天 |
+| 4 | 拿掉 `.destructive` 修好「列先消失又跳回」 | 同結論 | 重構前也用 `.destructive` 卻不會跳；推測（未實際驗證）是重構後清單改放在頁面自己的 ViewModel（收款碼）或拆成子區塊（類別），按刪除記下「準備刪哪一個」時清單跟著重算，碰上系統的移除動畫。使用者 2026-12-07 確認已修好、不追 |
+| 審查 | 整機還原 | 還原後備份裡沒有的場次，清掉這台的場次紀錄（`EventPurge.clearLocalRecords`）；有刪除紀錄但這台還有這個場次時不算已永久刪除 | 最終審查小問題 4、5 |
+| 審查 | 補測試：存檔失敗全部撤回 | 沒補 | 永久刪除改在背景 context 執行後，測試沒有可注入存檔失敗的地方；為了測試加掛鉤不值得 |
 | 10 | 啟動時自動永久刪除（主執行緒） | 手動與滿 30 天都改在背景 context 刪除，畫面用的 context 自動合併；刪完不重讀場次列表（本來就不含已刪除的場次），手動刪除後只重列「最近刪除」 | 審查指出資料多時會卡畫面；使用者 2026-12-07 同意 |
 | 10 | 選「不要」略過 | 單一場次檔只有一個場次，略過就是關閉匯入視窗、什麼都不寫 | — |
 | 10 | 清 `PaymentQRCodePreference`、`SharedEventRegistry` 的場次紀錄 | 另外清 `OwnershipLocalState` 的「自己排過順序」 | 同一類這台的場次紀錄；留著會讓日後重新匯入的場次被當成自己排過、保留這台順序 |
@@ -632,3 +635,4 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2026-12-05 | 第 7 批 7.2：文件總整理；§3 第 7 批完成；5.3 Step 3 改回未勾（手動檢查待使用者）；§4 補 6b 摘要查詢失敗的行為差異與 7.2 差異 |
 | 2026-12-07 | 最終整支分支審查修正：圖片欄位外部儲存、改價守衛查詢失敗拒絕、複製場次寫入邊界、`ProductLayoutMode` 分層、商品表單經 `EventDataSource`、個人資料／收款碼存檔結果、場次設定類別只讀一次、測試固定時鐘與整理、循序圖 01／02 失敗分支、DESIGN.md 過時名稱；§4 補最終審查差異 |
 | 2026-12-07 | §4b 重構後追加修正 1–7、10 完成（8、9 不改）；§3 逐項對照 commit 與測試打勾，手動檢查與 `seedSampleData` 維持不勾；§4b 補狀態與實作差異 |
+| 2026-12-07 | §4b 第二輪：3 改回重構前寫法（撤回背景計算）；10 改在背景刪除；11 存檔失敗提示；記下 12–14 不改；審查小問題（文件用詞、字串註解、整機還原清場次紀錄、這台還有的場次不算已永久刪除、補測試、MARK 順序） |

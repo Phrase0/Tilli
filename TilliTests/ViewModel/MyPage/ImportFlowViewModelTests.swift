@@ -492,6 +492,21 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertTrue(try fetch(CDPurgedEventEntity.self).isEmpty)
     }
 
+    func testReimportFromOverwriteRebuildsThePurgedEventFromTheFile() async throws {
+        let (file, eventId) = try purgedEventFile()
+        let vm = makeViewModel(file)
+        vm.requestOverwrite()
+        XCTAssertTrue(vm.showPurgedPrompt)
+
+        await vm.confirmReimport()
+
+        guard case .finished = vm.step else { return XCTFail("step = \(vm.step)") }
+        XCTAssertFalse(vm.showPurgedPrompt)
+        XCTAssertEqual(try fetch(CDEventEntity.self).map(\.id), [eventId])
+        XCTAssertEqual(try fetch(CDTransactionEntity.self).count, 1, "只有檔案裡的資料")
+        XCTAssertTrue(try fetch(CDPurgedEventEntity.self).isEmpty)
+    }
+
     func testDecliningReimportSkipsAndAsksAgainNextTime() async throws {
         let (file, _) = try purgedEventFile()
         let vm = makeViewModel(file)

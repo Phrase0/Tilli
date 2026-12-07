@@ -3418,6 +3418,7 @@
       }
     },
     "eventsDuplicateRejectedMessage" : {
+      "comment" : "多日場次最多 31 天，請調整日期。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3434,6 +3435,7 @@
       }
     },
     "eventsDuplicateRejectedTitle" : {
+      "comment" : "無法複製場次",
       "localizations" : {
         "en" : {
           "stringUnit" : {
