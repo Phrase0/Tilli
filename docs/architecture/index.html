@@ -2264,7 +2264,7 @@ a { color: var(--accent); }
 
     alt 手動永久刪除
         U-&gt;&gt;RecentlyDeletedView: 選取場次 →「刪除」／「全部刪除」→ 確認
-        RecentlyDeletedView-&gt;&gt;RecentlyDeletedViewModel: confirmPendingAction
+        RecentlyDeletedView-&gt;&gt;RecentlyDeletedViewModel: confirm(按下確認時記下的動作)
         RecentlyDeletedViewModel-&gt;&gt;EventRepository: permanentlyDeleteEvents(ids, now)（只處理已刪除的場次）
     else 刪除滿 30 天
         TilliApp-&gt;&gt;EventRepository: purgeExpiredDeletedEvents()（啟動時 .task）

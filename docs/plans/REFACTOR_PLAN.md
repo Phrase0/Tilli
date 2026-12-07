@@ -618,6 +618,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 審查 | 整機還原 | 還原後備份裡沒有的場次，清掉這台的場次紀錄（`EventPurge.clearLocalRecords`）；有刪除紀錄但這台還有這個場次時不算已永久刪除 | 最終審查小問題 4、5 |
 | 審查 | 補測試：存檔失敗全部撤回 | 沒補 | 永久刪除改在背景 context 執行後，測試沒有可注入存檔失敗的地方；為了測試加掛鉤不值得 |
 | 10 | 啟動時自動永久刪除（主執行緒） | 手動與滿 30 天都改在背景 context 刪除，畫面用的 context 自動合併；刪完不重讀場次列表（本來就不含已刪除的場次），手動刪除後只重列「最近刪除」 | 審查指出資料多時會卡畫面；使用者 2026-12-07 同意 |
+| 10 | （背景刪除後的錯誤） | 「最近刪除」確認視窗的按鈕改成按下當下記下動作，再交給 `RecentlyDeletedViewModel.confirm(_:using:)`；原本稍後執行的工作才去讀 `pendingAction`，但視窗關閉時已清空，導致全部復原／全部刪除／單列復原都沒作用（ecf7b13 引入，使用者手測發現）。測試照「記下動作 → 視窗清空 → 執行」的順序跑 | 使用者 2026-12-07 選維持背景刪除、修讀取時機（不改回手動當下刪） |
 | 10 | 選「不要」略過 | 單一場次檔只有一個場次，略過就是關閉匯入視窗、什麼都不寫 | — |
 | 10 | 清 `PaymentQRCodePreference`、`SharedEventRegistry` 的場次紀錄 | 另外清 `OwnershipLocalState` 的「自己排過順序」 | 同一類這台的場次紀錄；留著會讓日後重新匯入的場次被當成自己排過、保留這台順序 |
 | 10 | — | 寫入邊界：`BackupImporter.overwriteEvent`／`mergeEvent` 沒帶 `reimportPurged: true` 就丟 `BackupError.eventPurged`、不寫入；畫面先問所以一般走不到 | 守衛放在寫入邊界、只拒絕 |

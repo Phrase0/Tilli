@@ -17,7 +17,7 @@ sequenceDiagram
 
     alt 手動永久刪除
         U->>RecentlyDeletedView: 選取場次 →「刪除」／「全部刪除」→ 確認
-        RecentlyDeletedView->>RecentlyDeletedViewModel: confirmPendingAction
+        RecentlyDeletedView->>RecentlyDeletedViewModel: confirm(按下確認時記下的動作)
         RecentlyDeletedViewModel->>EventRepository: permanentlyDeleteEvents(ids, now)（只處理已刪除的場次）
     else 刪除滿 30 天
         TilliApp->>EventRepository: purgeExpiredDeletedEvents()（啟動時 .task）

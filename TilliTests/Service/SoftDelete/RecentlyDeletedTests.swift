@@ -118,6 +118,13 @@ final class RecentlyDeletedTests: XCTestCase {
         return transaction
     }
 
+    /// 照確認視窗的順序：按下確認時記下動作 → 視窗關閉清空 `pendingAction` → 排好的工作才開始執行
+    private func tapConfirm(_ viewModel: RecentlyDeletedViewModel) async throws {
+        let action = try XCTUnwrap(viewModel.pendingAction)
+        viewModel.pendingAction = nil
+        await viewModel.confirm(action, using: eventRepository, now: now)
+    }
+
     // MARK: - 列表
 
     func testListsOnlyEventsDeletedWithin30DaysNewestFirst() throws {
@@ -145,7 +152,7 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertEqual(viewModel.pendingAction, .restore(ids: [row.id], title: String.localized("recentlyDeletedRestoreConfirmTitle \("花博")")))
         XCTAssertNotNil(event.deletedAt, "按「復原」只跳確認，還沒復原")
 
-        await viewModel.confirmPendingAction(using: eventRepository, now: now)
+        try await tapConfirm(viewModel)
         XCTAssertNil(viewModel.pendingAction)
         XCTAssertNil(event.deletedAt)
         XCTAssertTrue(viewModel.rows.isEmpty)
@@ -173,10 +180,25 @@ final class RecentlyDeletedTests: XCTestCase {
         guard case let .restore(ids, _) = viewModel.pendingAction else { return XCTFail("應該是復原") }
         XCTAssertEqual(Set(ids), Set(events.map(\.id)))
 
-        await viewModel.confirmPendingAction(using: eventRepository, now: now)
+        try await tapConfirm(viewModel)
         XCTAssertTrue(events.allSatisfy { $0.deletedAt == nil })
         XCTAssertTrue(viewModel.rows.isEmpty)
         XCTAssertFalse(viewModel.isEditing, "清單空了就離開編輯模式")
+    }
+
+    func testDeleteAllPermanentlyDeletesEveryListedEvent() async throws {
+        let events = try makeDeletedEvents(["一", "二"])
+        let ids = events.map(\.id)
+        let viewModel = RecentlyDeletedViewModel()
+        viewModel.load(using: eventRepository, now: now)
+        viewModel.toggleEditing()
+
+        viewModel.requestDeleteTargets()
+        try await tapConfirm(viewModel)
+
+        for id in ids { XCTAssertEqual(try remainingObjects(of: id), 0) }
+        XCTAssertEqual(Set(try purgedRecords().map(\.id)), Set(ids))
+        XCTAssertTrue(viewModel.rows.isEmpty)
     }
 
     func testBottomButtonsTargetOnlySelectedRows() async throws {
@@ -193,7 +215,7 @@ final class RecentlyDeletedTests: XCTestCase {
         let (first, second) = (events[0].id, events[1].id)
         XCTAssertEqual(try remainingObjects(of: first), 1, "只跳確認，還沒刪除")
 
-        await viewModel.confirmPendingAction(using: eventRepository, now: now)
+        try await tapConfirm(viewModel)
         XCTAssertEqual(try remainingObjects(of: first), 0)
         XCTAssertEqual(try remainingObjects(of: second), 1)
         XCTAssertEqual(viewModel.rows.map(\.title), ["二"])

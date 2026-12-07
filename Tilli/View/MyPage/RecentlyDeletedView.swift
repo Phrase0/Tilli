@@ -70,12 +70,18 @@ struct RecentlyDeletedView: View {
             if case .delete = viewModel.pendingAction {
                 // 刪除
                 Button("commonDelete", role: .destructive) {
-                    Task { await viewModel.confirmPendingAction(using: eventRepository) }
+                    // 先記下動作：視窗關閉時會清空 pendingAction
+                    if let action = viewModel.pendingAction {
+                        Task { await viewModel.confirm(action, using: eventRepository) }
+                    }
                 }
             } else {
                 // 復原
                 Button("recentlyDeletedRestore") {
-                    Task { await viewModel.confirmPendingAction(using: eventRepository) }
+                    // 先記下動作：視窗關閉時會清空 pendingAction
+                    if let action = viewModel.pendingAction {
+                        Task { await viewModel.confirm(action, using: eventRepository) }
+                    }
                 }
             }
         } message: {
