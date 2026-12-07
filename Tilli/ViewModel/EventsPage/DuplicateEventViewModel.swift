@@ -14,11 +14,15 @@ final class DuplicateEventViewModel: ObservableObject {
     @Published var isPresented = false
     @Published private(set) var eventToDuplicate: EventModel?
     @Published var name = ""
-    /// 開始日期。多日場次改到結束日當天或之後時，結束日改成預設值（`EventDateRules.defaultEndDate`）
+    /// 開始日期。多日場次改到結束日當天或之後時，結束日改成預設值（`EventDateRules.defaultEndDate`）；
+    /// 改到讓天數超過上限時，結束日改成上限那天（`EventDateRules.maxEndDate`）
     @Published var startDate = Date() {
         didSet {
-            if dateType == .multi, endDate <= startDate {
+            guard dateType == .multi else { return }
+            if endDate <= startDate {
                 endDate = EventDateRules.defaultEndDate(for: .multi, start: startDate) ?? startDate
+            } else {
+                endDate = min(endDate, EventDateRules.maxEndDate(start: startDate))
             }
         }
     }
@@ -33,6 +37,8 @@ final class DuplicateEventViewModel: ObservableObject {
     }
     /// 使用者改過名稱後，名稱空白才擋確認鈕
     @Published private(set) var hasEditedName = false
+    /// `EventDuplicator` 拒絕複製（日期不合規則、存檔失敗）時顯示「無法複製場次」提醒
+    @Published var showRejectedAlert = false
 
     private var duplicator: EventDuplicator?
 
@@ -76,8 +82,9 @@ final class DuplicateEventViewModel: ObservableObject {
         hasEditedName = true
     }
 
-    /// 送出複製並關閉視窗。名稱空白（或沒有要複製的場次）時什麼都不做、回傳 false；
-    /// 否則回傳 true（不論複製是否成功），呼叫端重新載入列表。
+    /// 送出複製。成功時關閉視窗、回傳 true，呼叫端重新載入列表；
+    /// 名稱空白、沒有要複製的場次時什麼都不做、回傳 false；
+    /// `EventDuplicator` 拒絕（日期不合規則、存檔失敗）時視窗保持開著、顯示提醒、回傳 false。
     @discardableResult
     func confirm() -> Bool {
         guard let eventToDuplicate,
@@ -96,13 +103,16 @@ final class DuplicateEventViewModel: ObservableObject {
             }
         }()
 
-        _ = duplicator?.duplicate(
+        guard duplicator?.duplicate(
             originalEventId: eventToDuplicate.id,
             newTitle: name.trimmingCharacters(in: .whitespacesAndNewlines),
             newStartDate: startDate,
             newEndDate: newEndDate,
             newDateType: dateType
-        )
+        ) != nil else {
+            showRejectedAlert = true
+            return false
+        }
 
         close()
         return true
@@ -119,5 +129,6 @@ final class DuplicateEventViewModel: ObservableObject {
         dateType = .single
         endDate = Date()
         hasEditedName = false
+        showRejectedAlert = false
     }
 }

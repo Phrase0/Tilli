@@ -3417,6 +3417,38 @@
         }
       }
     },
+    "eventsDuplicateRejectedMessage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multi-day events can last at most 31 days. Please adjust the dates."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多日場次最多 31 天，請調整日期。"
+          }
+        }
+      }
+    },
+    "eventsDuplicateRejectedTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't Duplicate Event"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法複製場次"
+          }
+        }
+      }
+    },
     "eventsDuplicateTitle" : {
       "localizations" : {
         "en" : {

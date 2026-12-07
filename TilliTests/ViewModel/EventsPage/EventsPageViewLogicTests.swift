@@ -108,6 +108,19 @@ final class DuplicateEventViewModelTests: XCTestCase {
         XCTAssertEqual(vm.endDate, EventDateRules.defaultEndDate(for: .multi, start: later))
     }
 
+    func testMovingDuplicateStartBackKeepsTheEndWithinTheDayLimit() {
+        let vm = DuplicateEventViewModel()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        vm.startDate = start
+        vm.dateType = .multi
+        vm.endDate = calendar.date(byAdding: .day, value: 10, to: start)!
+
+        // 開始日往前移 25 天：天數會超過上限，結束日改成上限那天
+        let earlier = calendar.date(byAdding: .day, value: -25, to: start)!
+        vm.startDate = earlier
+        XCTAssertEqual(vm.endDate, EventDateRules.maxEndDate(start: earlier))
+    }
+
     func testMovingDuplicateStartOfASingleDayEventLeavesTheEndDate() {
         let vm = DuplicateEventViewModel()
         let start = Date(timeIntervalSince1970: 1_700_000_000)
@@ -197,6 +210,24 @@ final class DuplicateEventViewModelTests: XCTestCase {
 
         XCTAssertEqual(storedTitles(in: container), ["原場次"])
         XCTAssertTrue(vm.isPresented, "視窗留著")
+        XCTAssertFalse(vm.showRejectedAlert, "名稱空白不跳提醒")
+    }
+
+    func testConfirmRejectedByDuplicatorKeepsTheSheetOpen() throws {
+        let container = TestStore.makeInMemoryContainer()
+        let original = try makeStoredEvent(in: container)
+        let vm = DuplicateEventViewModel()
+        vm.updateDuplicator(EventDuplicator(container: container))
+        vm.start(original)
+        vm.dateType = .multi
+        // 直接把結束日設到上限之後（畫面上選不到，模擬不合規則的輸入）
+        vm.endDate = calendar.date(byAdding: .day, value: 40, to: vm.startDate)!
+
+        XCTAssertFalse(vm.confirm())
+
+        XCTAssertEqual(storedTitles(in: container), ["原場次"])
+        XCTAssertTrue(vm.isPresented, "視窗留著")
+        XCTAssertTrue(vm.showRejectedAlert, "顯示無法複製場次")
     }
 
     func testCancelClosesWithoutDuplicating() throws {

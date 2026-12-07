@@ -88,6 +88,13 @@ struct DuplicateEventSheet: View {
                 }
             }
         }
+        // 無法複製場次
+        .alert("eventsDuplicateRejectedTitle", isPresented: $viewModel.showRejectedAlert) {
+            Button("commonConfirm", role: .cancel) {}
+        } message: {
+            // 多日場次最多 31 天，請調整日期。
+            Text("eventsDuplicateRejectedMessage")
+        }
         .presentationDetents([.fraction(0.55)])
     }
 }
