@@ -210,6 +210,8 @@ final class PaymentQRCodeTests: XCTestCase {
         vm.selectedImage = image()
 
         XCTAssertFalse(vm.save(), "存檔失敗時編輯頁不關")
+        XCTAssertTrue(vm.showingSaveFailed, "顯示「無法儲存」")
+        XCTAssertEqual(vm.name, "街口", "填的內容不動")
     }
 
     func testEditSaveReturnsFalseWhenTheCodeCannotBeUpdated() throws {
@@ -220,5 +222,6 @@ final class PaymentQRCodeTests: XCTestCase {
         vm.name = "Line Pay"
 
         XCTAssertFalse(vm.save(), "找不到要改的收款碼時編輯頁不關")
+        XCTAssertTrue(vm.showingSaveFailed)
     }
 }

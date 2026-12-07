@@ -17,6 +17,8 @@ class ProfileEditViewModel: ObservableObject {
     @Published var selectedImage: UIImage?
     @Published var isSaving = false
     @Published var errorMessage: String?
+    /// 存檔失敗：顯示「無法儲存」，留在編輯頁、填的內容不動
+    @Published var showingSaveFailed = false
 
     private var repository: UserRepository?
     private let defaults: UserDefaults
@@ -73,7 +75,7 @@ class ProfileEditViewModel: ObservableObject {
         load()
     }
 
-    /// 儲存個人資料（沒有就建立，有就更新同一筆）。存檔失敗回傳 false，`profile` 維持已儲存的內容，編輯頁留著
+    /// 儲存個人資料（沒有就建立，有就更新同一筆）。存檔失敗回傳 false 並顯示「無法儲存」，`profile` 維持已儲存的內容，編輯頁留著
     @discardableResult
     @MainActor
     func saveProfile() -> Bool {
@@ -89,7 +91,7 @@ class ProfileEditViewModel: ObservableObject {
             updated.imageData = ImageProcessor.processForLocal(selectedImage, type: .thumbnail)
         }
         let saved = repository.saveProfile(updated)
-        if saved { profile = updated }
+        if saved { profile = updated } else { showingSaveFailed = true }
 
         isSaving = false
         return saved

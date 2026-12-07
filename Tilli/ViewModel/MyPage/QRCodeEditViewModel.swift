@@ -13,6 +13,8 @@ class QRCodeEditViewModel: ObservableObject {
     @Published var name: String
     @Published var selectedImage: UIImage?
     @Published var showingImagePicker = false
+    /// 存檔失敗：顯示「無法儲存」，留在編輯頁、填的內容不動
+    @Published var showingSaveFailed = false
 
     private var repository: QRCodeRepository?
 
@@ -38,16 +40,20 @@ class QRCodeEditViewModel: ObservableObject {
 
     var canSave: Bool { isEditable && hasImage && !trimmedName.isEmpty }
 
-    /// 儲存：新增或改名、換圖。不符合 `canSave`（或還沒注入 repository）時不寫入並回傳 false；存檔失敗也回傳 false
+    /// 儲存：新增或改名、換圖。不符合 `canSave`（或還沒注入 repository）時不寫入並回傳 false；存檔失敗回傳 false 並顯示「無法儲存」
     @discardableResult
     func save() -> Bool {
         guard canSave, let repository else { return false }
         var model = code ?? QRCodeModel()
         if let selectedImage { model.imageData = ImageProcessor.processForLocal(selectedImage, type: .qrCode) }
+        let saved: Bool
         if code == nil {
-            return repository.add(name: trimmedName, imageData: model.imageData) != nil
+            saved = repository.add(name: trimmedName, imageData: model.imageData) != nil
+        } else {
+            model.name = trimmedName
+            saved = repository.update(model)
         }
-        model.name = trimmedName
-        return repository.update(model)
+        if !saved { showingSaveFailed = true }
+        return saved
     }
 }

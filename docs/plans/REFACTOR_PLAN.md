@@ -399,7 +399,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - [x] `docs/architecture/pages.md`、`folders.md`、`sequences/*` 逐一核對；`python3 scripts/build_docs.py --check` 通過。
 - [x] `docs/features/backup.html`、`oversold-stock.html` 規則、檔名、測試數、「最後更新」。
 - [x] `CLAUDE.md` 文件表與共用元件清單。
-- [ ] 確認 DEBUG 種子資料開關（`seedSampleData`，實際在 `TilliApp`，不在 `Persistence`）預設值是使用者要的。目前是 `true`，待使用者決定。
+- [x] 確認 DEBUG 種子資料開關（`seedSampleData`，實際在 `TilliApp`，不在 `Persistence`）預設值是使用者要的。（2026-12-07 使用者決定維持 `true`）
 - [x] 本文件 §3 全部「完成」、§4 差異表補齊；請使用者確認後 commit。（2026-12-07 §4b-6 逐項對照 commit 與測試勾選；手動檢查、`seedSampleData` 維持不勾）
 
 ---
@@ -602,6 +602,10 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 7 | 合併時檔案裡的套餐沒有照片 → 保留這台原本的照片（商品則跟著檔案清掉） | 改成和商品一樣：採用檔案設定時照片照檔案（沒有就清掉）；同步更新 `docs/features/backup.html` | ✅ f091569 |
 | 10 | 永久刪除改成硬刪除場次與底下所有資料（含交易），只留極小的刪除紀錄 | 改：<br>・手動永久刪除與刪除滿 30 天（啟動時自動、不另外提醒）都硬刪除場次與底下類別、商品、套餐、交易、作廢、庫存異動<br>・刪除紀錄放新資料表（只有場次 id 與刪除時間），整機備份帶著它<br>・匯入（合併／開檔）遇到已永久刪除的場次要問：標題「這個場次已永久刪除」，內容「要用檔案內容重新匯入嗎？只會有檔案裡的資料。」，按鈕「重新匯入」／「不要」；重新匯入只用檔案內容重建、拿掉刪除紀錄，擁有者照檔案；選「不要」略過，下次匯入同一檔案仍會再問<br>・整機還原：照備份回來，刪除紀錄以備份為準 | ✅ 446d9c1（實作差異見下；需刪 App 重裝） |
 | 8 | 匯出 Excel 暫存檔分享完不刪 | 不改 | —（不改） |
+| 11 | 個人資料、收款碼存檔失敗時畫面沒有提示 | 改：存檔失敗跳「無法儲存」，內容「請再試一次。」；按確定後留在原畫面，填的內容不動（`showingSaveFailed`） | ✅ 本次 |
+| 12 | 付款頁過了場次最後一天午夜就不能結帳 | 不改（使用者 2026-12-07 確認） | —（不改） |
+| 13 | 批次刪除場次只要有一個刪不了就全部不刪 | 不改（使用者 2026-12-07 確認） | —（不改） |
+| 14 | `seedSampleData` 預設開啟 | 維持（使用者 2026-12-07 確認） | —（不改） |
 | 9 | 非正向照片裁切到左上角（`ImageProcessor.centerSquare`） | 不改 | —（不改） |
 
 **實作與結論的差異**（2026-12-07）：

@@ -107,6 +107,13 @@ struct ProfileEditView: View {
         }
         .onAppear { viewModel.load() }
         .interactiveDismissDisabled(viewModel.isSaving)
+        // 無法儲存
+        .alert("saveFailedTitle", isPresented: $viewModel.showingSaveFailed) {
+            Button("commonConfirm") { }
+        } message: {
+            // 請再試一次。
+            Text("saveFailedMessage")
+        }
     }
 
     private var placeholderWithCamera: some View {

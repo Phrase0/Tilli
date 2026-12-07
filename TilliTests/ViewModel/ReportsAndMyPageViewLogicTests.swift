@@ -341,6 +341,7 @@ final class ProfileSharedViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.profile)
         viewModel.name = "小明"
         XCTAssertFalse(viewModel.saveProfile())
+        XCTAssertFalse(viewModel.showingSaveFailed, "沒寫入就不算存檔失敗")
     }
 
     func testSavedProfileShowsOnMyPageWithInitials() {
@@ -353,6 +354,7 @@ final class ProfileSharedViewModelTests: XCTestCase {
         viewModel.load()
         viewModel.name = "王小明"
         XCTAssertTrue(viewModel.saveProfile())
+        XCTAssertFalse(viewModel.showingSaveFailed)
         viewModel.reloadSaved()
 
         XCTAssertEqual(viewModel.profile?.name, "王小明")
@@ -373,6 +375,8 @@ final class ProfileSharedViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.saveProfile(), "存檔失敗時編輯頁不關")
         XCTAssertEqual(viewModel.profile?.name, "王小明", "不把沒存進去的內容當成已儲存")
         XCTAssertFalse(viewModel.isSaving)
+        XCTAssertTrue(viewModel.showingSaveFailed, "顯示「無法儲存」")
+        XCTAssertEqual(viewModel.name, "林大華", "填的內容不動")
     }
 
     func testReturningToMyPageDropsAnUnsavedPhoto() {

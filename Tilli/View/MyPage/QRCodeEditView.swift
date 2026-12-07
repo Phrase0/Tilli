@@ -75,6 +75,13 @@ struct QRCodeEditView: View {
             CustomImagePicker(image: $viewModel.selectedImage, isPresented: $viewModel.showingImagePicker)
         }
         .onAppear { viewModel.updateDataManagers(qrCodeRepository: qrCodeDataManager) }
+        // 無法儲存
+        .alert("saveFailedTitle", isPresented: $viewModel.showingSaveFailed) {
+            Button("commonConfirm") { }
+        } message: {
+            // 請再試一次。
+            Text("saveFailedMessage")
+        }
     }
 
     private var imageArea: some View {
