@@ -206,10 +206,13 @@ final class EventDateRulesTests: XCTestCase {
 /// `EventRepository` 的寫入守衛走同一份規則：不合規則只拒絕，什麼都不寫
 final class EventRepositoryDateGuardTests: XCTestCase {
 
+    /// 固定的「現在」：測試不讀系統時間
+    private let fixedNow = Date(timeIntervalSince1970: 1_700_000_000)
+
     func testAddEventRejectsDatesThatBreakTheRules() throws {
         let container = TestStore.makeInMemoryContainer()
         let repository = EventRepository(container: container)
-        let start = Calendar.current.startOfDay(for: Date())
+        let start = Calendar.current.startOfDay(for: fixedNow)
 
         XCTAssertFalse(repository.addEvent(.mock(startDate: start, endDate: nil, dateType: .multi)))
         XCTAssertFalse(repository.addEvent(.mock(startDate: start, endDate: start, dateType: .permanent)))
@@ -222,7 +225,7 @@ final class EventRepositoryDateGuardTests: XCTestCase {
     func testAddEventRejectsAMultiDayEventOf32Days() throws {
         let container = TestStore.makeInMemoryContainer()
         let repository = EventRepository(container: container)
-        let start = Calendar.current.startOfDay(for: Date())
+        let start = Calendar.current.startOfDay(for: fixedNow)
         let day32 = Calendar.current.date(byAdding: .day, value: EventDateRules.maxMultiDayCount, to: start)!
 
         XCTAssertFalse(repository.addEvent(.mock(startDate: start, endDate: day32, dateType: .multi)))
@@ -233,7 +236,7 @@ final class EventRepositoryDateGuardTests: XCTestCase {
     func testUpdateEventRejectsAMultiDayEventOf32DaysAndKeepsTheStoredDates() throws {
         let container = TestStore.makeInMemoryContainer()
         let context = container.viewContext
-        let start = Calendar.current.startOfDay(for: Date())
+        let start = Calendar.current.startOfDay(for: fixedNow)
         let day3 = Calendar.current.date(byAdding: .day, value: 2, to: start)!
         let original = EventModel.mock(startDate: start, endDate: day3, dateType: .multi)
         let entity = CDEventEntity.make(from: original, in: context)

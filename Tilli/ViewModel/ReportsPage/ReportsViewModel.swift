@@ -73,6 +73,10 @@ class ReportsViewModel: ObservableObject {
             guard let self, self.currentTimeRange != nil else { return }
             self.loadAllData()
         }
+        // 三個子頁的「現在」跟著報表頁（測試注入一次就好）
+        transactionViewModel.now = { [unowned self] in self.now() }
+        productPerformanceViewModel.now = { [unowned self] in self.now() }
+        salesAnalyticsViewModel.now = { [unowned self] in self.now() }
     }
 
     /// 進頁面／回到頁面時用：上次載入之後有存檔才重新查 DB，資料或時間範圍有變才重算正在看的那一頁，

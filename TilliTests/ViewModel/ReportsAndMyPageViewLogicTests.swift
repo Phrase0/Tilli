@@ -17,7 +17,8 @@ import UIKit
 final class ReportTimeRangeAllowedDatesTests: XCTestCase {
 
     private let calendar = Calendar.current
-    private lazy var today = calendar.startOfDay(for: Date())
+    /// 固定的「今天」：測試不讀系統時間
+    private lazy var today = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
     private func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: today)! }
 
     func testAllowedEndRangeForPermanentIsCappedAt89Days() {
@@ -93,9 +94,9 @@ final class ReportsTimeRangeTests: XCTestCase {
     private func saveTransaction() throws {
         let productId = try XCTUnwrap(fixture.productIds["大福"])
         let item = SummaryItemModel.mock(productId: productId, name: "大福", price: 50,
-                                         categoryId: fixture.categoryIds["甜點"]!, quantity: 1, timestamp: Date())
+                                         categoryId: fixture.categoryIds["甜點"]!, quantity: 1, timestamp: fixture.startDate)
         _ = CDTransactionEntity.make(from: TransactionModel.mock(eventId: fixture.eventId, eventTitle: "測試場次", items: [item],
-                                                                 totalAmount: 50, timestamp: Date()), in: fixture.container.viewContext)
+                                                                 totalAmount: 50, timestamp: fixture.startDate), in: fixture.container.viewContext)
         try fixture.container.viewContext.save()
     }
 
@@ -103,6 +104,7 @@ final class ReportsTimeRangeTests: XCTestCase {
     private func loadedViewModel() throws -> ReportsViewModel {
         try saveTransaction()
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
         XCTAssertEqual(viewModel.transactionViewModel.transactions.count, 1)
         viewModel.transactionViewModel.transactions = []
@@ -120,17 +122,18 @@ final class ReportsTimeRangeTests: XCTestCase {
     func testCustomDatesRecomputeOnlyWhenTheTypeIsCustom() throws {
         let viewModel = try loadedViewModel()
 
-        viewModel.timeRange.customEnd = Date().addingTimeInterval(60)
+        viewModel.timeRange.customEnd = fixture.startDate.addingTimeInterval(60)
         XCTAssertTrue(viewModel.transactionViewModel.transactions.isEmpty, "類型不是自訂：改自訂日期不重算")
 
         viewModel.timeRange.type = .custom
         viewModel.transactionViewModel.transactions = []
-        viewModel.timeRange.customEnd = Date().addingTimeInterval(120)
+        viewModel.timeRange.customEnd = fixture.startDate.addingTimeInterval(120)
         XCTAssertEqual(viewModel.transactionViewModel.transactions.count, 1)
     }
 
     func testExportDisabledFollowsTheLoadedTab() async throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
         XCTAssertTrue(viewModel.isCurrentTabExportDisabled)
 
@@ -146,6 +149,7 @@ final class ReportsTimeRangeTests: XCTestCase {
     func testSwitchingToAReportTabComputesInTheBackground() async throws {
         try saveTransaction()
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
 
         viewModel.selectedTab = .performance
@@ -162,6 +166,7 @@ final class ReportsTimeRangeTests: XCTestCase {
     /// 還沒進過報表頁時，匯入後不算（停在別的分頁不浪費時間）
     func testImportBeforeVisitingTheReportsPageDoesNotCompute() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.now = { [start = fixture.startDate] in start }
         try saveTransaction()
         NotificationCenter.default.post(name: .localDataDidChange, object: nil)
         RunLoop.main.run(until: Date().addingTimeInterval(0.2))
@@ -202,6 +207,8 @@ final class BundleMemberNamesTests: XCTestCase {
 final class CheckoutSummaryPaymentSnapshotTests: XCTestCase {
 
     private let category = CategoryModel.mock(name: "甜點")
+    /// 固定的「現在」：測試不讀系統時間
+    private let fixedNow = Date(timeIntervalSince1970: 1_700_000_000)
 
     private func pricing() -> (CartPricing, ProductModel) {
         let daifuku = ProductModel.mock(name: "大福", price: 40, categoryId: category.id)
@@ -230,8 +237,9 @@ final class CheckoutSummaryPaymentSnapshotTests: XCTestCase {
     func testPaymentSnapshotCarriesTheBackdatedDate() {
         let viewModel = CheckoutSummaryViewModel()
         let (pricing, _) = pricing()
-        viewModel.toggleBackdatedMode(for: EventModel.mock(startDate: Date().addingTimeInterval(-86_400 * 2), dateType: .permanent))
-        let backdated = Date().addingTimeInterval(-86_400)
+        viewModel.now = { self.fixedNow }
+        viewModel.toggleBackdatedMode(for: EventModel.mock(startDate: fixedNow.addingTimeInterval(-86_400 * 2), dateType: .permanent))
+        let backdated = fixedNow.addingTimeInterval(-86_400)
         viewModel.backdatedDate = backdated
 
         let snapshot = viewModel.makePaymentSnapshot(pricing: pricing, categoryName: { _ in "甜點" })
@@ -242,7 +250,8 @@ final class CheckoutSummaryPaymentSnapshotTests: XCTestCase {
     func testCheckoutKeepsTheSnapshotAndNavigatesWhenTheDateIsValid() {
         let viewModel = CheckoutSummaryViewModel()
         let (pricing, _) = pricing()
-        let event = EventModel.mock(startDate: Date(), dateType: .single)
+        viewModel.now = { self.fixedNow }
+        let event = EventModel.mock(startDate: fixedNow, dateType: .single)
 
         viewModel.checkout(pricing: pricing, categoryName: { _ in "甜點" }, event: event, destination: .ePayment)
 
@@ -254,7 +263,8 @@ final class CheckoutSummaryPaymentSnapshotTests: XCTestCase {
     func testCheckoutOutsideTheEventDateWarnsAndDoesNotNavigate() {
         let viewModel = CheckoutSummaryViewModel()
         let (pricing, _) = pricing()
-        let event = EventModel.mock(startDate: Date().addingTimeInterval(86_400 * 3), dateType: .single)
+        viewModel.now = { self.fixedNow }
+        let event = EventModel.mock(startDate: fixedNow.addingTimeInterval(86_400 * 3), dateType: .single)
 
         viewModel.checkout(pricing: pricing, categoryName: { _ in "甜點" }, event: event, destination: .cash)
 
@@ -466,7 +476,7 @@ final class QRCodeListViewModelTests: XCTestCase {
 final class TransactionGroupAndStockRuleTests: XCTestCase {
 
     func testDailyGroupIdIsItsDateAndTotalsUseTheSharedSum() {
-        let date = Calendar.current.startOfDay(for: Date())
+        let date = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
         let kept = TransactionModel.mock(totalAmount: Decimal(string: "10.5")!)
         let voided = TransactionModel.mock(totalAmount: 4)
         let group = DailyTransactionGroup(date: date, effectiveTransactions: [kept, kept], transactions: [kept, kept, voided])

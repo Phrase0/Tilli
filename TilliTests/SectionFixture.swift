@@ -18,6 +18,8 @@ struct SectionFixture {
     var productIds: [String: UUID] = [:]
     let teaSetId = UUID()
     let comboId = UUID()
+    /// 場次的開始時間（建立 fixture 時讀一次系統時間）；測試把它當固定的「現在」，跨午夜也不會變
+    let startDate = Date()
 
     init() throws {
         container = TestStore.makeInMemoryContainer()
@@ -27,8 +29,8 @@ struct SectionFixture {
         let event = CDEventEntity(context: context)
         event.id = eventId
         event.title = "測試場次"
-        event.startDate = Date()
-        event.createdAt = Date()
+        event.startDate = startDate
+        event.createdAt = startDate
         event.currency = "TWD"
         event.dateType = EventDateType.single.rawValue
 

@@ -17,7 +17,9 @@ final class ExportFlowTests: XCTestCase {
     private var dataSource: EventDataSource!
     private var eventId: UUID!
     private let calendar = Calendar.current
-    private lazy var today = calendar.startOfDay(for: Date())
+    /// 固定的「現在」（當天下午 3 點）：測試不讀系統時間
+    private lazy var fixedNow = calendar.date(bySettingHour: 15, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_700_000_000))!
+    private lazy var today = calendar.startOfDay(for: fixedNow)
 
     override func setUp() async throws {
         try await super.setUp()
@@ -37,7 +39,7 @@ final class ExportFlowTests: XCTestCase {
         let product = CDProductEntity(context: context)
         product.id = UUID(); product.eventId = eventId; product.name = "大福"; product.price = NSDecimalNumber(value: 60)
         product.stock = 10; product.categoryId = category.id; product.isDisabled = false; product.sortOrder = 0
-        product.createdAt = Date(); product.categoryId = category.id
+        product.createdAt = fixedNow; product.categoryId = category.id
         for offset in [-2, -1] {
             let transaction = CDTransactionEntity(context: context)
             transaction.id = UUID(); transaction.eventId = eventId; transaction.eventTitle = "週末市集"; transaction.currency = "TWD"
@@ -76,7 +78,8 @@ final class ExportFlowTests: XCTestCase {
 
     func testEachReportTabExportsItsOwnWorkbook() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
-        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: Date())
+        vm.now = { [fixedNow] in fixedNow }
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
         vm.reloadAllData()
 
         let expected: [(ReportsTab, String, [String])] = [
@@ -95,7 +98,8 @@ final class ExportFlowTests: XCTestCase {
 
     func testExportIsNotSharedWhenTheSubTabChangesWhileItIsBeingMade() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
-        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: Date())
+        vm.now = { [fixedNow] in fixedNow }
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
         vm.reloadAllData()
         vm.selectedTab = .transactions
 
@@ -111,7 +115,8 @@ final class ExportFlowTests: XCTestCase {
 
     func testPressingExportAgainWhileExportingDoesNothing() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
-        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: Date())
+        vm.now = { [fixedNow] in fixedNow }
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
         vm.reloadAllData()
 
         let first = Task { await vm.prepareExport() }
@@ -127,7 +132,8 @@ final class ExportFlowTests: XCTestCase {
 
     func testExportUsesTheSelectedTimeRange() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
-        var range = ReportTimeRange(event: dataSource.event, type: .custom, now: Date())
+        vm.now = { [fixedNow] in fixedNow }
+        var range = ReportTimeRange(event: dataSource.event, type: .custom, now: fixedNow)
         range.customStart = calendar.date(byAdding: .day, value: -1, to: today)!
         range.customEnd = calendar.date(byAdding: .day, value: -1, to: today)!
         vm.timeRange = range
@@ -137,13 +143,14 @@ final class ExportFlowTests: XCTestCase {
         let file = try await exportedFile(of: vm)
         let summary = file.reader.cells(sheet: 0)
 
-        XCTAssertEqual(summary["B3"]?.text, DateFormatter.standardDate.string(from: range.actualStart(now: Date())), "選單日就只寫一個日期")
-        XCTAssertTrue(file.url.lastPathComponent.hasSuffix("_\(compact(range.actualStart(now: Date()))).xlsx"), file.url.lastPathComponent)
+        XCTAssertEqual(summary["B3"]?.text, DateFormatter.standardDate.string(from: range.actualStart(now: fixedNow)), "選單日就只寫一個日期")
+        XCTAssertTrue(file.url.lastPathComponent.hasSuffix("_\(compact(range.actualStart(now: fixedNow))).xlsx"), file.url.lastPathComponent)
     }
 
     func testExportDisabledOnlyWhenTheTabHasNothingToExport() async {
         let vm = ReportsViewModel(dataSource: dataSource)
-        var longAgo = ReportTimeRange(event: dataSource.event, type: .custom, now: Date())
+        vm.now = { [fixedNow] in fixedNow }
+        var longAgo = ReportTimeRange(event: dataSource.event, type: .custom, now: fixedNow)
         longAgo.customStart = Date(timeIntervalSince1970: 0)
         longAgo.customEnd = Date(timeIntervalSince1970: 1)
         vm.timeRange = longAgo
@@ -154,7 +161,7 @@ final class ExportFlowTests: XCTestCase {
             await vm.waitForTabLoad()
             XCTAssertTrue(vm.isCurrentTabExportDisabled, "\(tab)")
         }
-        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: Date())
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
         vm.reloadAllData()
         for tab in ReportsTab.allCases {
             vm.selectedTab = tab

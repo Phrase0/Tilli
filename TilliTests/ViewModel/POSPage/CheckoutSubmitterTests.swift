@@ -18,8 +18,8 @@ final class CheckoutSubmitterTests: XCTestCase {
     private let eventId = UUID()
     private let productId = UUID()
     private let calendar = Calendar.current
-    /// 場次當天中午
-    private var eventDay: Date { calendar.date(bySettingHour: 12, minute: 0, second: 0, of: Date())! }
+    /// 場次當天中午（固定日期：測試不讀系統時間）
+    private var eventDay: Date { calendar.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_700_000_000))! }
 
     override func setUp() {
         super.setUp()

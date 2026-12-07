@@ -14,7 +14,9 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
 
     private var container: NSPersistentContainer!
     private let calendar = Calendar.current
-    private lazy var today = calendar.startOfDay(for: Date())
+    /// 固定的「現在」：測試不讀系統時間
+    private let fixedNow = Date(timeIntervalSince1970: 1_700_000_000)
+    private lazy var today = calendar.startOfDay(for: fixedNow)
 
     override func setUp() async throws {
         try await super.setUp()
@@ -64,18 +66,21 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
             inventoryChangeRepository: InventoryChangeRepository(container: container),
             bundleRepository: BundleRepository(container: container)
         )
-        return SalesAnalyticsViewModel(dataSource: dataSource)
+        let viewModel = SalesAnalyticsViewModel(dataSource: dataSource)
+        let now = fixedNow
+        viewModel.now = { now }
+        return viewModel
     }
 
     func testMonthToggleAppearsOnlyAfterSixtyDays() async throws {
         let vm = try makeViewModel(dateType: .permanent, start: day(-300), end: nil)
 
-        var sixty = ReportTimeRange(event: vm.event, type: .custom, now: Date())
+        var sixty = ReportTimeRange(event: vm.event, type: .custom, now: fixedNow)
         sixty.customStart = day(-59); sixty.customEnd = day(0)
         await vm.loadData(timeRange: sixty)
         XCTAssertFalse(vm.showsMonthToggle)
 
-        var sixtyOne = ReportTimeRange(event: vm.event, type: .custom, now: Date())
+        var sixtyOne = ReportTimeRange(event: vm.event, type: .custom, now: fixedNow)
         sixtyOne.customStart = day(-60); sixtyOne.customEnd = day(0)
         await vm.loadData(timeRange: sixtyOne)
         XCTAssertTrue(vm.showsMonthToggle)
@@ -85,12 +90,12 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
         let vm = try makeViewModel(dateType: .permanent, start: day(-300), end: nil)
         vm.trendMode = .monthly
 
-        var short = ReportTimeRange(event: vm.event, type: .custom, now: Date())
+        var short = ReportTimeRange(event: vm.event, type: .custom, now: fixedNow)
         short.customStart = day(-10); short.customEnd = day(0)
         await vm.loadData(timeRange: short)
         XCTAssertFalse(vm.isMonthly, "60 天內沒有每月檢視，就算之前選了每月")
 
-        var long = ReportTimeRange(event: vm.event, type: .custom, now: Date())
+        var long = ReportTimeRange(event: vm.event, type: .custom, now: fixedNow)
         long.customStart = day(-70); long.customEnd = day(0)
         await vm.loadData(timeRange: long)
         XCTAssertTrue(vm.isMonthly)
@@ -101,7 +106,7 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
         let vm = try makeViewModel(dateType: .single, start: today, end: nil, sales: [
             (100, .cash, noon), (200, .cash, noon), (100, .ePayment, noon)
         ])
-        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: Date()))
+        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: fixedNow))
 
         XCTAssertEqual(vm.paymentGroups.map(\.method), [.cash, .ePayment])
         XCTAssertEqual(vm.paymentPercentages(), [75, 25])
@@ -113,11 +118,11 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
 
     func testDailyRevenueHiddenForSingleDayEventAndShownForMultiDay() async throws {
         let single = try makeViewModel(dateType: .single, start: today, end: nil)
-        await single.loadData(timeRange: ReportTimeRange(event: single.event, type: .all, now: Date()))
+        await single.loadData(timeRange: ReportTimeRange(event: single.event, type: .all, now: fixedNow))
         XCTAssertFalse(single.showsDailyRevenue)
 
         let multi = try makeViewModel(dateType: .multi, start: day(-2), end: today)
-        await multi.loadData(timeRange: ReportTimeRange(event: multi.event, type: .all, now: Date()))
+        await multi.loadData(timeRange: ReportTimeRange(event: multi.event, type: .all, now: fixedNow))
         XCTAssertTrue(multi.showsDailyRevenue)
     }
 
@@ -143,22 +148,22 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
 
     func testExportDisabledWhenNoTransactionsAtAll() async throws {
         let empty = try makeViewModel(dateType: .single, start: today, end: nil)
-        await empty.loadData(timeRange: ReportTimeRange(event: empty.event, type: .all, now: Date()))
+        await empty.loadData(timeRange: ReportTimeRange(event: empty.event, type: .all, now: fixedNow))
         XCTAssertTrue(empty.isExportDisabled)
 
         let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: today)!
         let withSale = try makeViewModel(dateType: .single, start: today, end: nil, sales: [(100, .cash, noon)])
-        await withSale.loadData(timeRange: ReportTimeRange(event: withSale.event, type: .all, now: Date()))
+        await withSale.loadData(timeRange: ReportTimeRange(event: withSale.event, type: .all, now: fixedNow))
         XCTAssertFalse(withSale.isExportDisabled)
     }
 
     func testChangingTheRangeClearsSelections() async throws {
         let vm = try makeViewModel(dateType: .permanent, start: day(-300), end: nil)
-        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .recent7, now: Date()))
+        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .recent7, now: fixedNow))
         vm.selectHour(10)
         vm.selectedDay = day(-1)
 
-        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .recent30, now: Date()))
+        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .recent30, now: fixedNow))
 
         XCTAssertNil(vm.selectedHour)
         XCTAssertNil(vm.selectedDay)
@@ -174,7 +179,7 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
         let vm = try makeViewModel(dateType: .single, start: today, end: nil, sales: [
             (100, .cash, at(10)), (50, .cash, at(13))
         ])
-        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: Date()))
+        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: fixedNow))
 
         XCTAssertEqual(vm.hourChartRows.map(\.hour), [10, 11, 12, 13])
         XCTAssertEqual(vm.hourChartRows.map(\.count), [1, 0, 0, 1])
@@ -183,7 +188,7 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
 
     func testHourRowsAreEmptyWithoutSales() async throws {
         let vm = try makeViewModel(dateType: .single, start: today, end: nil)
-        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: Date()))
+        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: fixedNow))
 
         XCTAssertTrue(vm.hourChartRows.isEmpty)
     }
@@ -192,7 +197,7 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
         let vm = try makeViewModel(dateType: .single, start: today, end: nil, sales: [
             (100, .cash, at(12)), (200, .cash, at(12)), (100, .ePayment, at(12))
         ])
-        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: Date()))
+        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: fixedNow))
 
         XCTAssertEqual(vm.paymentBarFractions(), [0.75, 0.25])
         vm.paymentMetric = .count
@@ -205,7 +210,7 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
         let vm = try makeViewModel(dateType: .multi, start: day(-2), end: today, sales: [
             (400, .cash, at(12, -2)), (100, .cash, at(12, -1))
         ])
-        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: Date()))
+        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .all, now: fixedNow))
         let report = try XCTUnwrap(vm.report)
         let best = try XCTUnwrap(report.daily.first { $0.date == day(-2) })
         let other = try XCTUnwrap(report.daily.first { $0.date == day(-1) })
@@ -220,7 +225,7 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
         let vm = try makeViewModel(dateType: .permanent, start: day(-20), end: nil, sales: [
             (100, .cash, at(12, -10)), (100, .cash, at(13, -10)), (100, .cash, at(12, -3))
         ])
-        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .recent30, now: Date()))
+        await vm.loadData(timeRange: ReportTimeRange(event: vm.event, type: .recent30, now: fixedNow))
 
         XCTAssertEqual(vm.openDaysNewestFirst.map(\.date), [day(-3), day(-10)])
         XCTAssertEqual(vm.openDayCount, 2)
@@ -228,11 +233,11 @@ final class SalesAnalyticsViewModelTests: XCTestCase {
 
     func testPeakDaysTotalOnlyWhenTheRangeIsLongerThanOneDay() async throws {
         let single = try makeViewModel(dateType: .single, start: today, end: nil, sales: [(100, .cash, at(12))])
-        await single.loadData(timeRange: ReportTimeRange(event: single.event, type: .all, now: Date()))
+        await single.loadData(timeRange: ReportTimeRange(event: single.event, type: .all, now: fixedNow))
         XCTAssertNil(single.peakDaysTotal)
 
         let multi = try makeViewModel(dateType: .multi, start: day(-2), end: today, sales: [(100, .cash, at(12))])
-        await multi.loadData(timeRange: ReportTimeRange(event: multi.event, type: .all, now: Date()))
+        await multi.loadData(timeRange: ReportTimeRange(event: multi.event, type: .all, now: fixedNow))
         XCTAssertEqual(multi.peakDaysTotal, 3)
     }
 }
