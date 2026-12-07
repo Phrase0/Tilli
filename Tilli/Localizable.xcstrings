@@ -10941,6 +10941,210 @@
           }
         }
       }
+    },
+    "stockAdjustTitle" : {
+      "comment" : "調整庫存",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjust Stock"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整庫存"
+          }
+        }
+      }
+    },
+    "stockAdjustModeDelta" : {
+      "comment" : "增減數量",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add or Remove"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增減數量"
+          }
+        }
+      }
+    },
+    "stockAdjustModeCount" : {
+      "comment" : "盤點實際數量",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count Stock"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "盤點實際數量"
+          }
+        }
+      }
+    },
+    "stockAdjustCountLabel" : {
+      "comment" : "實際剩下",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actual count"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實際剩下"
+          }
+        }
+      }
+    },
+    "stockAdjustPreview %lld %lld" : {
+      "comment" : "%1$lld → %2$lld 件",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld → %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld → %2$lld 件"
+          }
+        }
+      }
+    },
+    "stockAdjustDifference %@" : {
+      "comment" : "差 %@",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "差 %@"
+          }
+        }
+      }
+    },
+    "stockAdjustReasonLabel" : {
+      "comment" : "原因",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原因"
+          }
+        }
+      }
+    },
+    "stockAdjustCustomReasonPlaceholder" : {
+      "comment" : "請輸入調整原因",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a reason"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入調整原因"
+          }
+        }
+      }
+    },
+    "stockAdjustOversoldHint %lld" : {
+      "comment" : "目前超賣 %lld 件，調整後要 0 件以上才能儲存",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld oversold. Stock must be 0 or more to save."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前超賣 %lld 件，調整後要 0 件以上才能儲存"
+          }
+        }
+      }
+    },
+    "stockAdjustSave" : {
+      "comment" : "儲存",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存"
+          }
+        }
+      }
+    },
+    "stockAdjustDecrease" : {
+      "comment" : "減少一件",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove one"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "減少一件"
+          }
+        }
+      }
+    },
+    "stockAdjustIncrease" : {
+      "comment" : "增加一件",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add one"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增加一件"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
