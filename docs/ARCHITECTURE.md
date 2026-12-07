@@ -48,7 +48,7 @@
 
 ```
 程式碼      210 個 Swift 檔（Tilli/）、25,916 行
-CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有關聯，entity 之間只用 id 欄位參照；同日新增 CDBundleEntity、刪除 CDEventEntity.bundlesData）
+CoreData    10 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有關聯，entity 之間只用 id 欄位參照；同日新增 CDBundleEntity、刪除 CDEventEntity.bundlesData；2026-12-07 刪除 CDEventEntity.purgedAt、新增 CDPurgedEventEntity）
 內嵌模型    3 個（SummaryItemModel、DiscountModel、AppliedDiscount，以 JSON 存在 Binary 欄位內，見 §5）
 ```
 
@@ -123,8 +123,7 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `currency` | L | 現有 | |
 | `discountsData` | L | 現有 | `[DiscountModel]` 的 JSON。見 §5 |
 | `createdAt` | R | 現有 | |
-| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。保留期限 30 天（刪除標記永遠保留） |
-| `purgedAt` | M | 現有 | 在「最近刪除」永久刪除的時間（2026-11-18）。有值 = 不再列出、不能復原、圖片已清；tombstone 照常保留，合併時跟著擁有者的場次設定帶過去 |
+| `deletedAt` | M | 現有 | 軟刪除時間，nil = 未刪除。未滿 30 天列在「最近刪除」可復原；滿 30 天（或手動永久刪除）場次與底下所有資料硬刪除，只留 `CDPurgedEventEntity` 一筆紀錄（2026-12-07） |
 | `ownerDeviceId` | M | 現有 | 擁有者（建立它的那台）的裝置 ID（2026-11-25，spec §9.2）。nil = 沒有擁有者資料，視為這台（只有測試資料）。管理權固定，不會被檔案改掉（2026-11-26） |
 | `ownerDeviceName` | M | 現有 | 擁有者的收銀裝置名稱，顯示「來自 …」；匯出時這台擁有的更新成目前名稱 |
 | `ownerSince` | M | 現有 | 成為擁有者的時間（建立時）；不拿來比先後（2026-11-26） |
@@ -252,6 +251,16 @@ CoreData    9 個 entity、90 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `ownerDeviceId` | M | 現有 | 擁有者（建立它的那台）的裝置 ID（2026-11-25，spec §9.3b）。nil = 沒有擁有者資料，視為這台（只有測試資料）。收款碼不會交給別人管理 |
 | `ownerDeviceName` | M | 現有 | 擁有者的收銀裝置名稱，顯示「來自 …」；匯出時這台擁有的更新成目前名稱 |
 | `ownerSince` | M | 現有 | 成為擁有者的時間（建立時）；不拿來比先後（2026-11-26） |
+
+### CDPurgedEventEntity
+
+> 資料類型：**刪除紀錄**（2026-12-07）。永久刪除（手動或滿 30 天）的場次：場次與底下類別、商品、套餐、交易、作廢紀錄、庫存異動都已硬刪除（`EventPurge`），只留這一筆。
+> 單一場次匯入遇到有紀錄的場次要先問「重新匯入」；重新匯入只用檔案內容重建並拿掉紀錄。整個 App 的備份帶著它，還原時以備份為準。
+
+| 欄位 | 分類 | 狀態 | 說明 |
+|------|------|------|------|
+| `id` | R | 現有 | 被永久刪除的場次 id（參照已不存在的 `CDEventEntity.id`；有 fetch index） |
+| `purgedAt` | M | 現有 | 永久刪除的時間 |
 
 ### CDUserProfileEntity
 
@@ -383,7 +392,7 @@ python3 scripts/check_field_classification.py
 | ⏳ 待實作（表上有、CoreData 還沒有） | 0 | 無（表上每一列 CoreData 都已有） |
 | ⏳ 待移除（CoreData 有、表上標刪除） | 0 | 原本 11 個（`CDPendingSyncOperation` 8 個、`Product.categoryName`、`Transaction.discountType/discountValue`）都已刪除，列已從表上移除 |
 
-數字校驗：90（CoreData）+ 0（待實作）= 90（分類表列數）✅
+數字校驗：91（CoreData）+ 0（待實作）= 91（分類表列數）✅
 
 > ⚠️ 欄位真的加進／刪出 CoreData 後，要同時把這裡的狀態改成「現有」或把整列刪掉，否則腳本會回報「表過期」。
 
@@ -536,3 +545,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-12-04 | 重構第 2 批 Task 2.4：備份格式版本 1 → 2。套餐改成備份檔頂層 `bundles`（`BundleRecord`，欄位同 `CDBundleEntity`，照片在 record 內），刪除 `EventRecord.bundles` 與 `bundleImages`；`BundleModel` 不再 Codable。不改 CoreData schema 與 §4 |
 | 2026-12-05 | 重構 Task 7.2 文件總整理：§1 文件表補 `plans/`、`architecture/`、`features/`；§2 掃描基準重算（210 檔、3 個內嵌模型）；§3.1 兩個 bug 標已修；`dateType` 註明 Pro 限制尚未實作；§5 `AppliedDiscount` 狀態改「現有」；§6 數字校驗改 90；§7、§8.5 標為歷史。不改 CoreData schema 與 §4 欄位 |
 | 2026-12-07 | 重構最終審查修正：`CDProductEntity`、`CDQRCodeEntity`、`CDUserProfileEntity` 的 `imageData` 開 Allows External Storage（與 `CDBundleEntity` 一致，照計畫 §1「圖片欄位」決策）。不改欄位與分類 |
+| 2026-12-07 | 重構後追加修正（REFACTOR_PLAN §4b-10）：永久刪除改硬刪除。刪除 `CDEventEntity.purgedAt`；新增 `CDPurgedEventEntity`（`id`、`purgedAt`）；備份檔頂層加 `purgedEvents`（只有整個 App 的備份帶），`EventRecord.purgedAt` 移除（§2 屬性數 90 → 91） |

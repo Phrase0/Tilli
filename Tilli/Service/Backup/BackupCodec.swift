@@ -15,6 +15,8 @@ enum BackupError: Error, Equatable {
     case eventNotInFile
     /// 整個 App 的備份不能還原到這台（不是同一個 Apple ID 等）
     case restoreNotAllowed(RestoreCheck)
+    /// 單一場次匯入：這個場次在這台已永久刪除，呼叫端沒有確認要重新匯入（不寫入任何東西）
+    case eventPurged
 }
 
 enum BackupCodec {

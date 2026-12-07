@@ -57,7 +57,7 @@ struct TilliApp: App {
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
                 .environmentObject(userRepository)
-                .task { eventDataManager.purgeExpiredDeletedImages() }
+                .task { eventDataManager.purgeExpiredDeletedEvents() }
                 .task {
                     #if DEBUG
                     // 跑測試時不匯入（測試的宿主也是這個 App）

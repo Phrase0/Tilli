@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  軟刪除的共用 predicate 與寫入操作。場次、類別、商品、套餐都只標 `deletedAt`，不從資料庫移除；
-//  交易、作廢紀錄、庫存異動永遠不刪。
+//  交易、作廢紀錄、庫存異動不刪。永久刪除（硬刪除場次與底下所有資料）見 `EventPurge`。
 //
 
 import CoreData
@@ -64,8 +64,8 @@ enum SoftDeleteOps {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "id == %@", eventId as CVarArg)
         request.fetchLimit = 1
-        // 永久刪除（`purgedAt`）的場次不能復原
-        guard let event = (try? context.fetch(request))?.first, event.deletedAt != nil, event.purgedAt == nil else { return false }
+        // 永久刪除的場次已不在資料庫（`EventPurge`），找不到就不能復原
+        guard let event = (try? context.fetch(request))?.first, event.deletedAt != nil else { return false }
 
         // 查詢失敗就不復原（不當成「沒有類別、商品、套餐」只救回場次）
         guard let categories = try? context.fetchCategories(forEventId: eventId, includeDeleted: true),

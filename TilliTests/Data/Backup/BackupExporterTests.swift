@@ -57,7 +57,6 @@ final class BackupExporterTests: XCTestCase {
         let bundleEntities = event.insertBundles([bundle, deletedBundle])
         event.discountsData = try? JSONEncoder().encode([DiscountModel(type: .percentage, value: 10), deletedDiscount])
         event.deletedAt = now
-        event.purgedAt = now
 
         let category = CDCategoryEntity(context: context)
         category.id = UUID()
@@ -163,13 +162,16 @@ final class BackupExporterTests: XCTestCase {
         makeQRCode(name: "活", sortOrder: 0)
         makeQRCode(name: "刪", sortOrder: 1, deleted: true)
         makeProfile()
+        let purged = CDPurgedEventEntity(context: context)
+        purged.id = UUID()
+        purged.purgedAt = now
 
         let s = try snapshot(.full)
 
         XCTAssertEqual(Set(s.events.map(\.id)), [a.event.id, b.event.id])
         XCTAssertEqual(s.bundles.filter { $0.eventId == a.event.id }.count, 2, "含跟著場次刪除的套餐")
         XCTAssertEqual(s.events.first { $0.id == a.event.id }?.discounts.count, 2, "含已刪除的折扣")
-        XCTAssertEqual(s.events.first { $0.id == a.event.id }?.purgedAt, now)
+        XCTAssertEqual(s.purgedEvents, [PurgedEventRecord(id: purged.id, purgedAt: now)], "整個 App 的備份帶永久刪除紀錄")
         XCTAssertEqual(s.categories.count, 2)
         XCTAssertEqual(s.products.count, 2)
         XCTAssertNotNil(s.products.first?.deletedAt)
@@ -187,8 +189,12 @@ final class BackupExporterTests: XCTestCase {
         let a = makeEventWithLedger(title: "A")
         let b = makeEventWithLedger(title: "B", imageBytes: [8])
         makeProfile()
+        let purged = CDPurgedEventEntity(context: context)
+        purged.id = UUID()
+        purged.purgedAt = now
 
         let s = try snapshot(.event(a.event.id))
+        XCTAssertTrue(s.purgedEvents.isEmpty, "單一場次檔不帶永久刪除紀錄")
 
         XCTAssertEqual(s.events.map(\.id), [a.event.id])
         XCTAssertEqual(s.categories.map(\.id), [a.category.id])
@@ -275,6 +281,9 @@ final class BackupExporterTests: XCTestCase {
         makeEventWithLedger(title: "A")
         makeQRCode(name: "A", sortOrder: 0, deleted: true)
         makeProfile()
+        let purged = CDPurgedEventEntity(context: context)
+        purged.id = UUID()
+        purged.purgedAt = now
         let s = try snapshot(.full)
         let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: BackupCodec.encode(s)) as? [String: Any])
 
@@ -291,6 +300,7 @@ final class BackupExporterTests: XCTestCase {
             "CDQRCodeEntity": ("qrCodes", ["ownerDeviceId": "ownership", "ownerDeviceName": "ownership",
                                            "ownerSince": "ownership"]),
             "CDUserProfileEntity": ("profile", [:]),
+            "CDPurgedEventEntity": ("purgedEvents", [:]),
         ]
         let derived: Set<String> = []
 

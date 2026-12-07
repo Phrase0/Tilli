@@ -68,14 +68,13 @@ struct EventRecord: Codable, Equatable {
     var endDate: Date? = nil
     var createdAt: Date? = nil
     var deletedAt: Date? = nil
-    var purgedAt: Date? = nil
     var discounts: [DiscountModel] = []
     /// 擁有者；檔案裡沒有時為空（視為沒有擁有者資料）
     var owner = Ownership()
 
     init(id: UUID, title: String = "", currency: String = "", dateType: String = "",
          startDate: Date = Date(timeIntervalSince1970: 0), endDate: Date? = nil, createdAt: Date? = nil,
-         deletedAt: Date? = nil, purgedAt: Date? = nil,
+         deletedAt: Date? = nil,
          discounts: [DiscountModel] = [], owner: Ownership = Ownership()) {
         self.id = id
         self.title = title
@@ -85,15 +84,14 @@ struct EventRecord: Codable, Equatable {
         self.endDate = endDate
         self.createdAt = createdAt
         self.deletedAt = deletedAt
-        self.purgedAt = purgedAt
         self.discounts = discounts
         self.owner = owner
     }
 
-    init(_ model: EventModel, purgedAt: Date?) {
+    init(_ model: EventModel) {
         self.init(id: model.id, title: model.title, currency: model.currency, dateType: model.dateType.rawValue,
                   startDate: model.startDate, endDate: model.endDate, createdAt: model.createdAt,
-                  deletedAt: model.deletedAt, purgedAt: purgedAt,
+                  deletedAt: model.deletedAt,
                   discounts: model.discounts, owner: model.ownership)
     }
 
@@ -107,7 +105,7 @@ struct EventRecord: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case id, title, currency, dateType, startDate, endDate, createdAt
-        case deletedAt, purgedAt, discounts, owner
+        case deletedAt, discounts, owner
     }
 
     init(from decoder: Decoder) throws {
@@ -122,7 +120,6 @@ struct EventRecord: Codable, Equatable {
             endDate: try c.decodeIfPresent(Date.self, forKey: .endDate),
             createdAt: createdAt,
             deletedAt: try c.decodeIfPresent(Date.self, forKey: .deletedAt),
-            purgedAt: try c.decodeIfPresent(Date.self, forKey: .purgedAt),
             discounts: try c.decodeIfPresent([DiscountModel].self, forKey: .discounts) ?? [],
             owner: try c.decodeIfPresent(Ownership.self, forKey: .owner) ?? Ownership()
         )
@@ -329,6 +326,13 @@ struct BundleRecord: Codable, Equatable {
 }
 
 // MARK: - 快照
+// MARK: - 永久刪除的場次
+/// 永久刪除的場次紀錄（`CDPurgedEventEntity`）：只有整個 App 的備份帶
+struct PurgedEventRecord: Codable, Equatable {
+    var id: UUID
+    var purgedAt: Date
+}
+
 struct BackupSnapshot: Codable, Equatable {
     var manifest: BackupManifest
     var events: [EventRecord] = []
@@ -340,11 +344,12 @@ struct BackupSnapshot: Codable, Equatable {
     var inventoryChanges: [InventoryChangeModel] = []
     var qrCodes: [QRCodeModel] = []
     var profile: UserProfileModel? = nil
+    var purgedEvents: [PurgedEventRecord] = []
 
     init(manifest: BackupManifest, events: [EventRecord] = [], categories: [CategoryRecord] = [],
          products: [ProductRecord] = [], bundles: [BundleRecord] = [], transactions: [TransactionModel] = [],
          voids: [TransactionVoidModel] = [], inventoryChanges: [InventoryChangeModel] = [],
-         qrCodes: [QRCodeModel] = [], profile: UserProfileModel? = nil) {
+         qrCodes: [QRCodeModel] = [], profile: UserProfileModel? = nil, purgedEvents: [PurgedEventRecord] = []) {
         self.manifest = manifest
         self.events = events
         self.categories = categories
@@ -355,11 +360,12 @@ struct BackupSnapshot: Codable, Equatable {
         self.inventoryChanges = inventoryChanges
         self.qrCodes = qrCodes
         self.profile = profile
+        self.purgedEvents = purgedEvents
     }
 
     private enum CodingKeys: String, CodingKey {
         case manifest, events, categories, products, bundles, transactions, voids
-        case inventoryChanges, qrCodes, profile
+        case inventoryChanges, qrCodes, profile, purgedEvents
     }
 
     init(from decoder: Decoder) throws {
@@ -374,5 +380,6 @@ struct BackupSnapshot: Codable, Equatable {
         inventoryChanges = try c.decodeIfPresent([InventoryChangeModel].self, forKey: .inventoryChanges) ?? []
         qrCodes = try c.decodeIfPresent([QRCodeModel].self, forKey: .qrCodes) ?? []
         profile = try c.decodeIfPresent(UserProfileModel.self, forKey: .profile)
+        purgedEvents = try c.decodeIfPresent([PurgedEventRecord].self, forKey: .purgedEvents) ?? []
     }
 }

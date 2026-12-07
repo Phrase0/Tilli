@@ -2,9 +2,8 @@
 //  RecentlyDeleted.swift
 //  Tilli
 //
-//  「最近刪除」的時間規則：刪除未滿 30 天會列出、可復原；滿 30 天不再列出，圖片也在啟動時清掉
-//  （文字資料的 tombstone 永遠保留）。
-//  場次底下的商品、套餐跟著場次走同一條規則：套餐照片（`imageData`）和商品圖片一起清。
+//  「最近刪除」的時間規則：刪除未滿 30 天會列出、可復原；滿 30 天在啟動時永久刪除
+//  （場次與底下所有資料硬刪除，只留刪除紀錄，見 `EventPurge`）。
 //
 
 import Foundation
@@ -17,11 +16,11 @@ enum RecentlyDeleted {
 
     /// 未滿 30 天：列在「最近刪除」、可復原
     static func isRestorable(deletedAt: Date, now: Date) -> Bool {
-        !isImageExpired(deletedAt: deletedAt, now: now)
+        !isExpired(deletedAt: deletedAt, now: now)
     }
 
-    /// 已滿 30 天：可清掉圖片
-    static func isImageExpired(deletedAt: Date, now: Date) -> Bool {
+    /// 已滿 30 天：永久刪除
+    static func isExpired(deletedAt: Date, now: Date) -> Bool {
         now.timeIntervalSince(deletedAt) >= TimeInterval(days) * secondsPerDay
     }
 

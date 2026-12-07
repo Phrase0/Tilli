@@ -145,7 +145,6 @@ final class EntityMappingRoundTripTests: XCTestCase {
         let owner = Ownership(deviceId: UUID(), deviceName: "老闆", since: t0)
         entity.ownership = owner
         entity.deletedAt = t1
-        entity.purgedAt = t2
 
         var edited = event
         edited.id = UUID()
@@ -159,7 +158,6 @@ final class EntityMappingRoundTripTests: XCTestCase {
         XCTAssertEqual(entity.createdAt, t0)
         XCTAssertEqual(entity.ownership, owner)
         XCTAssertEqual(entity.deletedAt, t1)
-        XCTAssertEqual(entity.purgedAt, t2)
     }
 
     func testProductUpdateLeavesDeletionAloneAndClearsImageWhenModelHasNone() {

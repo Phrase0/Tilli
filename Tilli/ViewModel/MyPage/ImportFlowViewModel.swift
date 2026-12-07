@@ -41,6 +41,10 @@ final class ImportFlowViewModel: ObservableObject {
     @Published private(set) var step: Step
     /// 有值時顯示覆蓋確認視窗
     @Published var overwriteConfirmation: OverwriteConfirmation?
+    /// 單一場次檔的場次在這台已永久刪除：選覆蓋或合併時先問要不要重新匯入
+    @Published var showPurgedPrompt = false
+    /// 永久刪除提示確認後要做的寫入
+    private var pendingPurgedMode: Mode?
     /// 寫入中（還原前備份＋匯入）
     @Published private(set) var isWorking = false
     @Published private(set) var isCancelled = false
@@ -141,6 +145,7 @@ final class ImportFlowViewModel: ObservableObject {
 
     func requestOverwrite() {
         guard let snapshot, hasDeviceName else { return }
+        if askReimportIfPurged(.overwrite) { return }
         switch snapshot.manifest.scope {
         case .full:
             overwriteConfirmation = .full(importer.localOnlyCounts(comparedWith: snapshot))
@@ -180,7 +185,33 @@ final class ImportFlowViewModel: ObservableObject {
     /// 合併單一場次檔：沒有確認清單，直接寫入
     func chooseMerge() async {
         guard allowsMerge else { return }
+        if askReimportIfPurged(.merge) { return }
         await write(.merge)
+    }
+
+    // MARK: - 已永久刪除的場次
+
+    /// 單一場次檔的場次在這台已永久刪除：記下要做的寫入、顯示提示，回傳 true（先不寫）
+    private func askReimportIfPurged(_ mode: Mode) -> Bool {
+        guard let snapshot, case .event(let id) = snapshot.manifest.scope, importer.isPurged(eventId: id) else { return false }
+        pendingPurgedMode = mode
+        showPurgedPrompt = true
+        return true
+    }
+
+    /// 「重新匯入」：拿掉刪除紀錄，只用檔案內容重建（覆蓋或合併都一樣，不再跳覆蓋確認）
+    func confirmReimport() async {
+        showPurgedPrompt = false
+        guard let mode = pendingPurgedMode else { return }
+        pendingPurgedMode = nil
+        await write(mode, reimportPurged: true)
+    }
+
+    /// 「不要」：略過這個場次，什麼都不寫（下次匯入同一個檔案仍會再問）
+    func declineReimport() {
+        showPurgedPrompt = false
+        pendingPurgedMode = nil
+        cancel()
     }
 
     /// 取消：什麼都不寫
@@ -193,7 +224,7 @@ final class ImportFlowViewModel: ObservableObject {
 
     private enum Mode { case overwrite, merge }
 
-    private func write(_ mode: Mode) async {
+    private func write(_ mode: Mode, reimportPurged: Bool = false) async {
         guard let snapshot, !isCancelled, !isWorking, hasDeviceName else { return }
         isWorking = true
         defer { isWorking = false }
@@ -208,12 +239,12 @@ final class ImportFlowViewModel: ObservableObject {
         do {
             switch mode {
             case .overwrite:
-                step = .finished(try overwrite(snapshot, now: date))
+                step = .finished(try overwrite(snapshot, reimportPurged: reimportPurged, now: date))
             case .merge:
                 guard case .event(let eventId) = snapshot.manifest.scope else { return }
                 let report = try importer.mergeEvent(with: snapshot, eventId: eventId,
                                                      incomingQRCodeIds: snapshot.qrCodes.map(\.id),
-                                                     now: date, defaults: defaults)
+                                                     reimportPurged: reimportPurged, now: date, defaults: defaults)
                 step = .finished(ImportSummary(newTransactionCount: report.newTransactionCount,
                                                newProductCount: report.newProductCount,
                                                oversold: report.oversold,
@@ -228,7 +259,7 @@ final class ImportFlowViewModel: ObservableObject {
     }
 
     /// 覆蓋；結果的「新增」= 檔案裡有、這台原本沒有的交易與（未刪除的）商品
-    private func overwrite(_ s: BackupSnapshot, now date: Date) throws -> ImportSummary {
+    private func overwrite(_ s: BackupSnapshot, reimportPurged: Bool, now date: Date) throws -> ImportSummary {
         let existingTransactionIds = importer.existingTransactionIds()
         let existingProductIds = importer.existingProductIds()
         var transactions = s.transactions
@@ -239,7 +270,7 @@ final class ImportFlowViewModel: ObservableObject {
             try importer.overwrite(with: s, now: date, defaults: defaults)
         case .event(let id):
             try importer.overwriteEvent(with: s, eventId: id, incomingQRCodeIds: s.qrCodes.map(\.id),
-                                        now: date, defaults: defaults)
+                                        reimportPurged: reimportPurged, now: date, defaults: defaults)
             transactions = transactions.filter { $0.eventId == id }
             products = products.filter { $0.eventId == id }
         }
@@ -300,6 +331,9 @@ final class ImportFlowViewModel: ObservableObject {
         case .writeFailed:
             // 匯入失敗，資料沒有變更
             return String.localized("importErrorWriteFailed")
+        case .eventPurged:
+            // 這個場次已永久刪除
+            return String.localized("importPurgedTitle")
         case .restoreNotAllowed(let check):
             switch check {
             case .differentAccount:

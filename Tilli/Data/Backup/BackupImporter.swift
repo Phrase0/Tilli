@@ -4,16 +4,18 @@
 //
 //  把備份快照寫進 CoreData（備份匯入的唯一實作）。
 //  - `overwrite`：整個 App 覆蓋，只能還原到同一個 Apple ID 的手機（或這台自己匯出的，`RestoreCheck`）；
-//    清空所有 entity 後寫入快照（含已刪除的），這台的裝置 ID 換成備份裡的（新手機就是原本那台）
+//    清空所有 entity 後寫入快照（含已刪除的、永久刪除紀錄），這台的裝置 ID 換成備份裡的（新手機就是原本那台）
 //  - `overwriteEvent`：單一場次覆蓋，只取代同 id 的場次（含已刪除的）與底下的資料；這台已有的場次擁有者不變；
 //    收款碼只新增或更新、不刪；個人資料與其他場次不動
 //  - `mergeEvent`：單一場次合併：流水帳取聯集；場次設定整份採用某一邊（`BackupMerger.adoptsIncoming`）；
 //    收款碼只新增或更新、不刪；庫存走 StockRecalculator
 //  管理權固定：檔案裡沒有擁有者資料的視為匯出那台擁有；這台已有的場次與收款碼，擁有者不會被檔案改掉。
+//  單一場次（覆蓋或合併）遇到這台已永久刪除的場次（`EventPurge`）：沒傳 `reimportPurged: true` 就
+//  throw `BackupError.eventPurged`、什麼都不寫；傳了就拿掉刪除紀錄、只用檔案內容重建（擁有者照檔案）。
 //  三者都是「全部寫進 context → 一次 save()」；任何錯誤 rollback 並 throw `BackupError.writeFailed`。
 //  套餐是場次設定：寫入場次時，這個場次的套餐整份換成檔案裡的 `BundleRecord`（照片在 record 內）。
 //  Record → Model 走 Record 的 `toModel()`，Model → Entity 走 `+Mapping` 的 `update(from:)`；
-//  只有匯入會寫的欄位（id、createdAt、刪除狀態、永久刪除時間、擁有者）在 `Writer` 各 upsert 明確寫入。
+//  只有匯入會寫的欄位（id、createdAt、刪除狀態、擁有者）在 `Writer` 各 upsert 明確寫入。
 //  UserDefaults 的紀錄、`localDataDidChange` 都在存檔成功後才處理。
 //  呼叫前 context 不應有未存的變更（失敗時會一起被 rollback，成功時會一起存檔）。
 //
@@ -67,15 +69,20 @@ struct BackupImporter {
     }
 
     func overwriteEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
-                        now: Date, defaults: UserDefaults = .standard) throws {
+                        reimportPurged: Bool = false, now: Date, defaults: UserDefaults = .standard) throws {
         try Self.overwriteEvent(with: s, eventId: eventId, incomingQRCodeIds: incomingQRCodeIds,
-                                context: context, now: now, defaults: defaults)
+                                reimportPurged: reimportPurged, context: context, now: now, defaults: defaults)
     }
 
     func mergeEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
-                    now: Date, defaults: UserDefaults = .standard) throws -> MergeReport {
+                    reimportPurged: Bool = false, now: Date, defaults: UserDefaults = .standard) throws -> MergeReport {
         try Self.mergeEvent(with: s, eventId: eventId, incomingQRCodeIds: incomingQRCodeIds,
-                            context: context, now: now, defaults: defaults)
+                            reimportPurged: reimportPurged, context: context, now: now, defaults: defaults)
+    }
+
+    /// 這個場次在這台已永久刪除（有刪除紀錄）；查詢失敗當成沒有（寫入時 importer 會再擋一次）
+    func isPurged(eventId: UUID) -> Bool {
+        (try? EventPurge.isPurged(eventId, in: context)) ?? false
     }
 
     func localOnlyCounts(comparedWith s: BackupSnapshot) -> LocalOnlyCounts {
@@ -113,6 +120,12 @@ struct BackupImporter {
             if let profile = s.profile {
                 _ = CDUserProfileEntity.make(from: profile, in: context)
             }
+            // 永久刪除紀錄以備份為準
+            for record in s.purgedEvents {
+                let entity = CDPurgedEventEntity(context: context)
+                entity.id = record.id
+                entity.purgedAt = record.purgedAt
+            }
         }
 
         OwnershipLocalState.reset(defaults: defaults)
@@ -139,29 +152,23 @@ struct BackupImporter {
 
     // MARK: - 覆蓋（單一場次）
 
-    /// 檔案裡沒有 `eventId` 這個場次 → throw `BackupError.eventNotInFile`，什麼都不寫。
+    /// 檔案裡沒有 `eventId` 這個場次 → throw `BackupError.eventNotInFile`；
+    /// 已永久刪除且沒確認重新匯入 → throw `BackupError.eventPurged`。兩者都什麼都不寫。
     private static func overwriteEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
-                                       context: NSManagedObjectContext, now: Date,
+                                       reimportPurged: Bool, context: NSManagedObjectContext, now: Date,
                                        defaults: UserDefaults) throws {
         guard let record = s.events.first(where: { $0.id == eventId }) else {
             throw BackupError.eventNotInFile
         }
+        try checkPurged(eventId, reimportPurged: reimportPurged, context: context)
         let scoped = scopedSnapshot(s, eventId: eventId, record: record)
 
         try commit(context) {
+            try EventPurge.removeRecord(eventId, in: context)
             let single = NSPredicate(format: "id == %@", eventId as CVarArg)
-            let byEventId = NSPredicate(format: "eventId == %@", eventId as CVarArg)
-            let events = try fetch(CDEventEntity.self, single, context)
             // 管理權固定：這台已有這個場次時，擁有者維持這台記的
-            let keptOwner = events.first?.ownership
-            let doomed: [NSManagedObject] = events
-                + (try fetch(CDCategoryEntity.self, byEventId, context))
-                + (try fetch(CDProductEntity.self, byEventId, context))
-                + (try fetch(CDBundleEntity.self, byEventId, context))
-                + (try fetch(CDTransactionEntity.self, byEventId, context))
-                + (try fetch(CDTransactionVoidEntity.self, byEventId, context))
-                + (try fetch(CDInventoryChangeEntity.self, byEventId, context))
-            for object in doomed { context.delete(object) }
+            let keptOwner = try fetch(CDEventEntity.self, single, context).first?.ownership
+            for object in try EventPurge.eventObjects(eventId, in: context) { context.delete(object) }
 
             let writer = try Writer(context: context, loadExisting: true, fileDeviceId: s.manifest.deviceId)
             try writer.write(scoped)
@@ -185,14 +192,16 @@ struct BackupImporter {
 
     // MARK: - 合併（單一場次）
 
-    /// 檔案裡沒有 `eventId` 這個場次 → throw `BackupError.eventNotInFile`，什麼都不寫。
+    /// 檔案裡沒有 `eventId` 這個場次 → throw `BackupError.eventNotInFile`；
+    /// 已永久刪除且沒確認重新匯入 → throw `BackupError.eventPurged`。兩者都什麼都不寫。
     /// 成功後標記「共用中」，並把勾選的第一個收款碼設成這個場次上次用的。
     private static func mergeEvent(with s: BackupSnapshot, eventId: UUID, incomingQRCodeIds: [UUID],
-                                   context: NSManagedObjectContext, now: Date,
+                                   reimportPurged: Bool, context: NSManagedObjectContext, now: Date,
                                    defaults: UserDefaults) throws -> MergeReport {
         guard let record = s.events.first(where: { $0.id == eventId }) else {
             throw BackupError.eventNotInFile
         }
+        try checkPurged(eventId, reimportPurged: reimportPurged, context: context)
         let scoped = scopedSnapshot(s, eventId: eventId, record: record)
         let me = DeviceIdentity.current
         let fileDeviceId = s.manifest.deviceId
@@ -200,6 +209,7 @@ struct BackupImporter {
         var adopted = false
 
         try commit(context) {
+            try EventPurge.removeRecord(eventId, in: context)
             let writer = try Writer(context: context, loadExisting: true, fileDeviceId: fileDeviceId)
             let existingTransactionIds = writer.transactionIds
             let existingProductIds = Set(writer.products.keys)
@@ -246,6 +256,14 @@ struct BackupImporter {
     }
 
     // MARK: - 共用
+
+    /// 已永久刪除、且呼叫端沒確認重新匯入 → throw `BackupError.eventPurged`；查詢失敗 → `writeFailed`
+    private static func checkPurged(_ eventId: UUID, reimportPurged: Bool, context: NSManagedObjectContext) throws {
+        guard !reimportPurged else { return }
+        let purged: Bool
+        do { purged = try EventPurge.isPurged(eventId, in: context) } catch { throw BackupError.writeFailed }
+        if purged { throw BackupError.eventPurged }
+    }
 
     /// 資料模型裡的每個 entity 全部刪掉（不存檔）。entity 之間沒有 CoreData 關聯，刪除順序不影響結果
     private struct MissingModel: Error {}
@@ -393,7 +411,6 @@ private final class Writer {
         e.id = model.id
         e.createdAt = model.createdAt
         e.deletedAt = model.deletedAt
-        e.purgedAt = r.purgedAt
         e.ownership = filled(model.ownership)
         events[r.id] = e
     }

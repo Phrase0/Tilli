@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">210 個 Swift 檔、30 個畫面、9 個 CoreData entity、7 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">213 個 Swift 檔、30 個畫面、10 個 CoreData entity、8 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -346,7 +346,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-RecentlyDeletedView">
   <header><h3>最近刪除</h3><code class="type">RecentlyDeletedView</code></header>
-  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」，按下先跳確認視窗。右上「編輯」進入選取模式（比照場次頁）：每列出現圈圈，下方按鈕沒選時是「全部復原」「全部刪除」，選了之後是「復原」「刪除」，都先確認。刪除＝永久刪除（<code>purgedAt</code>），不再列出、不能復原、圖片立刻清掉。復原只救回跟場次一起刪的類別、商品（之前單獨刪掉的不論有沒有交易都維持刪除），並重算庫存。超過 30 天不再列出（文字資料仍保留）。會員功能，權限檢查第 4 批加入。從「我的」進入。</p></div>
+  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」，按下先跳確認視窗。右上「編輯」進入選取模式（比照場次頁）：每列出現圈圈，下方按鈕沒選時是「全部復原」「全部刪除」，選了之後是「復原」「刪除」，都先確認。刪除＝永久刪除：場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動都從資料庫移除，只留刪除紀錄（<code>EventPurge</code>），不能復原。復原只救回跟場次一起刪的類別、商品（之前單獨刪掉的不論有沒有交易都維持刪除），並重算庫存。刪除滿 30 天的場次在啟動時自動永久刪除（不另外提醒）。會員功能，權限檢查第 4 批加入。從「我的」進入。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -529,6 +529,7 @@ a { color: var(--accent); }
   Data --&gt; Data_Repositories
   Data_Backup --&gt; Data_CoreData
   Data_Backup --&gt; Data_Local
+  Data_CoreData --&gt; Data_Local
   Data_Repositories --&gt; Data_CoreData
   Service_Analytics --&gt; Service_Bundle
   Service_Checkout --&gt; Service_Bundle
@@ -695,17 +696,20 @@ a { color: var(--accent); }
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
+    CDPurgedEventEntity_CoreDataClass[&quot;CDPurgedEventEntity+CoreDataClass&quot;]
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
     EventDuplicator[&quot;EventDuplicator&quot;]
+    EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     ExportFileStore[&quot;ExportFileStore&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     POSLayoutPreference[&quot;POSLayoutPreference&quot;]
+    PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
@@ -741,6 +745,7 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDEventEntity_CoreDataClass
   BackupExporter --&gt; CDInventoryChangeEntity_CoreDataClass
   BackupExporter --&gt; CDProductEntity_CoreDataClass
+  BackupExporter --&gt; CDPurgedEventEntity_CoreDataClass
   BackupExporter --&gt; CDQRCodeEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -772,10 +777,19 @@ a { color: var(--accent); }
   EventDuplicator --&gt; InventoryChangeRepository
   EventDuplicator --&gt; Persistence
   EventDuplicator --&gt; SoftDelete
-  EventRepository --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDCategoryEntity_CoreDataClass
+  EventPurge --&gt; CDEventEntity_CoreDataClass
+  EventPurge --&gt; CDInventoryChangeEntity_CoreDataClass
+  EventPurge --&gt; CDProductEntity_CoreDataClass
+  EventPurge --&gt; CDPurgedEventEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventPurge --&gt; PaymentQRCodePreference
+  EventPurge --&gt; SharedEventRegistry
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
-  EventRepository --&gt; CDProductEntity_CoreDataClass
+  EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventWorkspaceView --&gt; BundleRepository
@@ -921,10 +935,12 @@ a { color: var(--accent); }
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
+    CDPurgedEventEntity_CoreDataClass[&quot;CDPurgedEventEntity+CoreDataClass&quot;]
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
+    EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
@@ -934,6 +950,7 @@ a { color: var(--accent); }
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
@@ -987,10 +1004,19 @@ a { color: var(--accent); }
   EventDataSource --&gt; ProductRepository
   EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionRepository
-  EventRepository --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDCategoryEntity_CoreDataClass
+  EventPurge --&gt; CDEventEntity_CoreDataClass
+  EventPurge --&gt; CDInventoryChangeEntity_CoreDataClass
+  EventPurge --&gt; CDProductEntity_CoreDataClass
+  EventPurge --&gt; CDPurgedEventEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventPurge --&gt; PaymentQRCodePreference
+  EventPurge --&gt; SharedEventRegistry
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
-  EventRepository --&gt; CDProductEntity_CoreDataClass
+  EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1099,14 +1125,17 @@ a { color: var(--accent); }
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
+    CDPurgedEventEntity_CoreDataClass[&quot;CDPurgedEventEntity+CoreDataClass&quot;]
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
+    EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     ExportFileStore[&quot;ExportFileStore&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
+    PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
@@ -1142,10 +1171,19 @@ a { color: var(--accent); }
   EventDataSource --&gt; ProductRepository
   EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionRepository
-  EventRepository --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDCategoryEntity_CoreDataClass
+  EventPurge --&gt; CDEventEntity_CoreDataClass
+  EventPurge --&gt; CDInventoryChangeEntity_CoreDataClass
+  EventPurge --&gt; CDProductEntity_CoreDataClass
+  EventPurge --&gt; CDPurgedEventEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventPurge --&gt; PaymentQRCodePreference
+  EventPurge --&gt; SharedEventRegistry
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
-  EventRepository --&gt; CDProductEntity_CoreDataClass
+  EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   InventoryBundleSummary --&gt; BundleAvailability
@@ -1262,18 +1300,22 @@ a { color: var(--accent); }
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
+    CDPurgedEventEntity_CoreDataClass[&quot;CDPurgedEventEntity+CoreDataClass&quot;]
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
+    EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     ExportFileStore[&quot;ExportFileStore&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     LedgerWriter[&quot;LedgerWriter&quot;]
+    PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
@@ -1296,10 +1338,19 @@ a { color: var(--accent); }
   EventDataSource --&gt; ProductRepository
   EventDataSource --&gt; QRCodeRepository
   EventDataSource --&gt; TransactionRepository
-  EventRepository --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDCategoryEntity_CoreDataClass
+  EventPurge --&gt; CDEventEntity_CoreDataClass
+  EventPurge --&gt; CDInventoryChangeEntity_CoreDataClass
+  EventPurge --&gt; CDProductEntity_CoreDataClass
+  EventPurge --&gt; CDPurgedEventEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventPurge --&gt; PaymentQRCodePreference
+  EventPurge --&gt; SharedEventRegistry
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
-  EventRepository --&gt; CDProductEntity_CoreDataClass
+  EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1433,10 +1484,12 @@ a { color: var(--accent); }
     CDEventEntity_CoreDataClass[&quot;CDEventEntity+CoreDataClass&quot;]
     CDInventoryChangeEntity_CoreDataClass[&quot;CDInventoryChangeEntity+CoreDataClass&quot;]
     CDProductEntity_CoreDataClass[&quot;CDProductEntity+CoreDataClass&quot;]
+    CDPurgedEventEntity_CoreDataClass[&quot;CDPurgedEventEntity+CoreDataClass&quot;]
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
+    EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
@@ -1454,6 +1507,7 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDEventEntity_CoreDataClass
   BackupExporter --&gt; CDInventoryChangeEntity_CoreDataClass
   BackupExporter --&gt; CDProductEntity_CoreDataClass
+  BackupExporter --&gt; CDPurgedEventEntity_CoreDataClass
   BackupExporter --&gt; CDQRCodeEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -1466,10 +1520,12 @@ a { color: var(--accent); }
   BackupImporter --&gt; CDEventEntity_CoreDataClass
   BackupImporter --&gt; CDInventoryChangeEntity_CoreDataClass
   BackupImporter --&gt; CDProductEntity_CoreDataClass
+  BackupImporter --&gt; CDPurgedEventEntity_CoreDataClass
   BackupImporter --&gt; CDQRCodeEntity_CoreDataClass
   BackupImporter --&gt; CDTransactionEntity_CoreDataClass
   BackupImporter --&gt; CDTransactionVoidEntity_CoreDataClass
   BackupImporter --&gt; CDUserProfileEntity_CoreDataClass
+  BackupImporter --&gt; EventPurge
   BackupImporter --&gt; PaymentQRCodePreference
   BackupImporter --&gt; Persistence
   BackupImporter --&gt; SharedEventRegistry
@@ -1485,10 +1541,19 @@ a { color: var(--accent); }
   BackupViewModel --&gt; BackupFileIO
   BackupViewModel --&gt; BackupStore
   DeviceNameEditView --&gt; DeviceNameViewModel
-  EventRepository --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDBundleEntity_CoreDataClass
+  EventPurge --&gt; CDCategoryEntity_CoreDataClass
+  EventPurge --&gt; CDEventEntity_CoreDataClass
+  EventPurge --&gt; CDInventoryChangeEntity_CoreDataClass
+  EventPurge --&gt; CDProductEntity_CoreDataClass
+  EventPurge --&gt; CDPurgedEventEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionEntity_CoreDataClass
+  EventPurge --&gt; CDTransactionVoidEntity_CoreDataClass
+  EventPurge --&gt; PaymentQRCodePreference
+  EventPurge --&gt; SharedEventRegistry
   EventRepository --&gt; CDCategoryEntity_CoreDataClass
   EventRepository --&gt; CDEventEntity_CoreDataClass
-  EventRepository --&gt; CDProductEntity_CoreDataClass
+  EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   ImportFlowSteps --&gt; ImportFlowViewModel
@@ -1554,12 +1619,13 @@ a { color: var(--accent); }
 │   ├── EventDataSource
 │   ├── CoreData/         資料庫本體
 │   │   ├── EventJSONRecords
+│   │   ├── EventPurge
 │   │   ├── EventScopedFetch
 │   │   ├── JSONFieldCodec
 │   │   ├── Persistence
 │   │   ├── SoftDelete
 │   │   ├── StockRecalculator
-│   │   └── Entities/           27 個檔案
+│   │   └── Entities/           29 個檔案
 │   ├── Repositories/     BundleRepository、EventDuplicator、EventRepository
 │   │                     InventoryChangeRepository、LedgerWriter、ProductRepository
 │   │                     QRCodeRepository、RepositorySupport、TransactionRepository
@@ -1624,13 +1690,13 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>資料庫本體</h3><code class="type">Data/CoreData/</code></header>
-  <div class="desc"><p>CoreData 的容器設定（<code>Persistence</code>）、軟刪除寫入（<code>SoftDelete</code>）、依異動紀錄重算庫存（<code>StockRecalculator</code>）、JSON 欄位的唯一編解碼（<code>JSONFieldCodec</code>）與場次折扣 JSON 的讀取（<code>EventJSONRecords</code>）、依 <code>eventId</code>／<code>categoryId</code> 查場次底下的類別與商品（<code>EventScopedFetch</code>，CoreData 沒有關聯）。</p></div>
-  <div class="files"><code>EventJSONRecords</code> <code>EventScopedFetch</code> <code>JSONFieldCodec</code> <code>Persistence</code> <code>SoftDelete</code> <code>StockRecalculator</code></div>
+  <div class="desc"><p>CoreData 的容器設定（<code>Persistence</code>）、軟刪除寫入（<code>SoftDelete</code>）、永久刪除（硬刪除）場次（<code>EventPurge</code>）、依異動紀錄重算庫存（<code>StockRecalculator</code>）、JSON 欄位的唯一編解碼（<code>JSONFieldCodec</code>）與場次折扣 JSON 的讀取（<code>EventJSONRecords</code>）、依 <code>eventId</code>／<code>categoryId</code> 查場次底下的類別與商品（<code>EventScopedFetch</code>，CoreData 沒有關聯）。</p></div>
+  <div class="files"><code>EventJSONRecords</code> <code>EventPurge</code> <code>EventScopedFetch</code> <code>JSONFieldCodec</code> <code>Persistence</code> <code>SoftDelete</code> <code>StockRecalculator</code></div>
 </article>
 <article class="card">
   <header><h3>資料庫表格定義</h3><code class="type">Data/CoreData/Entities/</code></header>
   <div class="desc"><p>每個 CoreData entity 三個檔案：<code>+CoreDataClass</code>（空類別）、<code>+CoreDataProperties</code>（只放 <code>@NSManaged</code> 屬性）、<code>+Mapping</code>（<code>toModel()</code>／<code>update(from:)</code>／<code>make(from:in:)</code>，Model 與資料庫之間唯一一份欄位對應；場次與收款碼的 <code>ownership</code> 讀寫也在這裡）。</p></div>
-  <div class="files"><code>CDBundleEntity+CoreDataClass</code> <code>CDBundleEntity+CoreDataProperties</code> <code>CDBundleEntity+Mapping</code> <code>CDCategoryEntity+CoreDataClass</code> <code>CDCategoryEntity+CoreDataProperties</code> <code>CDCategoryEntity+Mapping</code> <code>CDEventEntity+CoreDataClass</code> <code>CDEventEntity+CoreDataProperties</code> <code>CDEventEntity+Mapping</code> <code>CDInventoryChangeEntity+CoreDataClass</code> <code>CDInventoryChangeEntity+CoreDataProperties</code> <code>CDInventoryChangeEntity+Mapping</code> <code>CDProductEntity+CoreDataClass</code> <code>CDProductEntity+CoreDataProperties</code> <code>CDProductEntity+Mapping</code> <code>CDQRCodeEntity+CoreDataClass</code> <code>CDQRCodeEntity+CoreDataProperties</code> <code>CDQRCodeEntity+Mapping</code> <code>CDTransactionEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataProperties</code> <code>CDTransactionEntity+Mapping</code> <code>CDTransactionVoidEntity+CoreDataClass</code> <code>CDTransactionVoidEntity+CoreDataProperties</code> <code>CDTransactionVoidEntity+Mapping</code> <code>CDUserProfileEntity+CoreDataClass</code> <code>CDUserProfileEntity+CoreDataProperties</code> <code>CDUserProfileEntity+Mapping</code></div>
+  <div class="files"><code>CDBundleEntity+CoreDataClass</code> <code>CDBundleEntity+CoreDataProperties</code> <code>CDBundleEntity+Mapping</code> <code>CDCategoryEntity+CoreDataClass</code> <code>CDCategoryEntity+CoreDataProperties</code> <code>CDCategoryEntity+Mapping</code> <code>CDEventEntity+CoreDataClass</code> <code>CDEventEntity+CoreDataProperties</code> <code>CDEventEntity+Mapping</code> <code>CDInventoryChangeEntity+CoreDataClass</code> <code>CDInventoryChangeEntity+CoreDataProperties</code> <code>CDInventoryChangeEntity+Mapping</code> <code>CDProductEntity+CoreDataClass</code> <code>CDProductEntity+CoreDataProperties</code> <code>CDProductEntity+Mapping</code> <code>CDPurgedEventEntity+CoreDataClass</code> <code>CDPurgedEventEntity+CoreDataProperties</code> <code>CDQRCodeEntity+CoreDataClass</code> <code>CDQRCodeEntity+CoreDataProperties</code> <code>CDQRCodeEntity+Mapping</code> <code>CDTransactionEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataProperties</code> <code>CDTransactionEntity+Mapping</code> <code>CDTransactionVoidEntity+CoreDataClass</code> <code>CDTransactionVoidEntity+CoreDataProperties</code> <code>CDTransactionVoidEntity+Mapping</code> <code>CDUserProfileEntity+CoreDataClass</code> <code>CDUserProfileEntity+CoreDataProperties</code> <code>CDUserProfileEntity+Mapping</code></div>
 </article>
 <article class="card">
   <header><h3>單一資料的增刪查改</h3><code class="type">Data/Repositories/</code></header>
@@ -1684,7 +1750,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>軟刪除時間規則</h3><code class="type">Service/SoftDelete/</code></header>
-  <div class="desc"><p>「最近刪除」的 30 天規則（<code>RecentlyDeleted</code>：是否可復原、剩幾天、何時清圖片）。場次、商品、套餐共用同一條規則。</p></div>
+  <div class="desc"><p>「最近刪除」的 30 天規則（<code>RecentlyDeleted</code>：是否可復原、剩幾天、何時永久刪除）。</p></div>
   <div class="files"><code>RecentlyDeleted</code></div>
 </article>
 <article class="card">
@@ -1907,7 +1973,6 @@ a { color: var(--accent); }
     UUID ownerDeviceId &quot;optional&quot;
     String ownerDeviceName &quot;optional&quot;
     Date ownerSince &quot;optional&quot;
-    Date purgedAt &quot;optional&quot;
   }
   CDTransactionEntity {
     Binary appliedDiscountsData &quot;optional&quot;
@@ -1933,11 +1998,15 @@ a { color: var(--accent); }
     UUID transactionId
     Date voidedAt
     String deviceName
+  }
+  CDPurgedEventEntity {
+    UUID id
+    Date purgedAt
   }</pre></div>
   </section>
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
-    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li></ul>
+    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li><li><a href="#seq-08-permanent-delete">永久刪除場次（硬刪除）</a></li></ul>
     <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：先用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
@@ -2086,7 +2155,7 @@ a { color: var(--accent); }
     EventWorkspaceView-&gt;&gt;EventWorkspaceView: 同一份資料源交給 Inventory／POS／Reports 三個 ViewModel
     Note over EventWorkspaceView,EventDataSource: 子頁、商品表單、匯出畫面的場次與收款碼都讀 EventDataSource 目前的值（匯入覆蓋後即更新），不留進場時的快照
     Note over EventWorkspaceView,EventDataSource: 場次被刪除時 isEventDeleted 變 true，工作區自動退回列表
-</pre></div></section><section class="seq" id="seq-05-delete-event"><h2>刪除場次（軟刪除）</h2><p>場次、同 <code>eventId</code> 尚未刪除的類別、商品與套餐只標 <code>deletedAt</code>（類別、商品、套餐另標 <code>deletedWithEvent</code>），不從資料庫移除。 交易、作廢紀錄、庫存異動、商品圖片與套餐照片都不動（圖片與照片保留 30 天，之後由啟動清理處理）； 有交易的場次也可以刪。所有畫面與報表查詢排除 <code>deletedAt != nil</code> 的資料。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-05-delete-event"><h2>刪除場次（軟刪除）</h2><p>場次、同 <code>eventId</code> 尚未刪除的類別、商品與套餐只標 <code>deletedAt</code>（類別、商品、套餐另標 <code>deletedWithEvent</code>），不從資料庫移除。 交易、作廢紀錄、庫存異動、商品圖片與套餐照片都不動（未滿 30 天可在「最近刪除」復原；滿 30 天或手動永久刪除見 08-permanent-delete）； 有交易的場次也可以刪。所有畫面與報表查詢排除 <code>deletedAt != nil</code> 的資料。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant EventsView
     participant EventsViewModel
@@ -2115,7 +2184,7 @@ a { color: var(--accent); }
     EventsViewModel-&gt;&gt;TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次（查詢失敗記錄後每個場次都是 0 筆、0 元）
     EventsViewModel-&gt;&gt;EventsViewModel: 更新 events／summaries
     EventsViewModel--&gt;&gt;EventsView: @Published 更新列表（已刪除的不出現）
-</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/features/backup.html</code>）。根畫面出現時另外清理圖片：刪除滿 30 天的場次，其商品圖片與套餐照片（<code>imageData</code>）會被清掉（文字資料保留）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/features/backup.html</code>）。根畫面出現時另外把刪除滿 30 天的場次永久刪除（硬刪除場次與底下所有資料，只留刪除紀錄，不另外提醒；見 08-permanent-delete）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
     participant FB as Firebase
     participant RootTabView
@@ -2127,11 +2196,11 @@ a { color: var(--accent); }
     App-&gt;&gt;App: 建立各 Repository，放進 environment
     App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
     RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
-    App-&gt;&gt;Repo: purgeExpiredDeletedImages()（.task）
+    App-&gt;&gt;Repo: purgeExpiredDeletedEvents()（.task）
     opt Debug 建置、seedSampleData 打開、不是跑測試
         App-&gt;&gt;App: SampleDataSeeder.seedIfNeeded（.task）
     end
-</pre></div></section><section class="seq" id="seq-07-backup-merge"><h2>備份與合併匯入</h2><p>擁有者「匯出這個場次」→ 用 AirDrop 傳給另一台 → 另一台點開 <code>.tilli</code> → 選合併 → 先備份目前資料（<code>PreRestoreBackup</code>）→ 一次存檔寫入 → 結果畫面。合併沒有確認清單：場次設定整份跟著擁有者（<code>BackupMerger.adoptsIncoming</code>；管理權固定，擁有者不會因為合併改變）， 交易等流水帳取聯集（spec §9.3）。整個 App 的檔案只能覆蓋：確認視窗後呼叫 <code>BackupImporter.overwrite</code>； 整個 App 只能還原到同一個 Apple ID 的手機（<code>RestoreCheck</code>），還原後這台的裝置 ID 換成備份裡的（<code>DeviceIdentity.adopt</code>）。 單一場次檔也可以覆蓋（<code>overwriteEvent</code>）。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-07-backup-merge"><h2>備份與合併匯入</h2><p>擁有者「匯出這個場次」→ 用 AirDrop 傳給另一台 → 另一台點開 <code>.tilli</code> → 選合併 → 先備份目前資料（<code>PreRestoreBackup</code>）→ 一次存檔寫入 → 結果畫面。合併沒有確認清單：場次設定整份跟著擁有者（<code>BackupMerger.adoptsIncoming</code>；管理權固定，擁有者不會因為合併改變）， 交易等流水帳取聯集（spec §9.3）。整個 App 的檔案只能覆蓋：確認視窗後呼叫 <code>BackupImporter.overwrite</code>； 整個 App 只能還原到同一個 Apple ID 的手機（<code>RestoreCheck</code>），還原後這台的裝置 ID 換成備份裡的（<code>DeviceIdentity.adopt</code>）。 單一場次檔也可以覆蓋（<code>overwriteEvent</code>）。單一場次檔的場次在這台已永久刪除（<code>EventPurge</code> 留的刪除紀錄）時，選合併或覆蓋都先問 「這個場次已永久刪除」：「重新匯入」只用檔案內容重建、拿掉刪除紀錄、擁有者照檔案；「不要」關閉、不寫入（下次匯入同一個檔案還會問）。 整個 App 覆蓋時，刪除紀錄以備份為準。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor A as 擁有者
     participant ExportEventView
     participant ExportEventViewModel
@@ -2168,16 +2237,48 @@ a { color: var(--accent); }
     ImportFlowView-&gt;&gt;ImportFlowViewModel: init(decoded)（壞檔、舊格式或格式太新 → 顯示錯誤，不寫入）
     Note over ImportFlowView: 還沒設定收銀裝置名稱 → 先填（沒填不能匯入）
     B-&gt;&gt;ImportFlowView: 選「合併」（只有單一場次檔有這個選項）
+    ImportFlowViewModel-&gt;&gt;BackupImporter: isPurged(eventId)
+    opt 這台已永久刪除這個場次
+        ImportFlowView--&gt;&gt;B: 「這個場次已永久刪除」：重新匯入／不要
+        Note over ImportFlowViewModel: 「不要」→ declineReimport，關閉、不寫入；「重新匯入」→ confirmReimport，下面的 mergeEvent 帶 reimportPurged
+    end
     ImportFlowViewModel-&gt;&gt;PreRestoreBackup: write(at:protecting:)
     PreRestoreBackup-&gt;&gt;BackupExporter: snapshot(scope: .full)（主執行緒讀資料）
     PreRestoreBackup-&gt;&gt;BackupStore: 背景編碼寫檔、留 7 份（只寫本機）；記下檔名（AutoBackupSettings）
     ImportFlowViewModel-&gt;&gt;BackupImporter: mergeEvent(snapshot, eventId)
+    Note over BackupImporter: 已永久刪除且沒帶 reimportPurged → throw eventPurged、不寫入；帶了 → 拿掉刪除紀錄（EventPurge.removeRecord）
     BackupImporter-&gt;&gt;BackupMerger: adoptsIncoming(這台的擁有者, 檔案的擁有者, 匯出那台)
     BackupImporter-&gt;&gt;DB: 採用檔案 → 寫場次設定（套餐整份換成檔案的；擁有者不變，保留這台排過的順序）；否則只補缺的；流水帳取聯集；收款碼照 §9.3b；重算庫存；一次存檔（失敗 rollback）
     BackupImporter-&gt;&gt;SharedEventRegistry: markShared
     BackupImporter--&gt;&gt;ImportFlowViewModel: MergeReport（新增筆數、超賣、價格不同、場次已刪除提示）
     Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼、個人資料重新載入
     ImportFlowView--&gt;&gt;B: 結果：新增交易／商品數、場次已刪除提示、賣超過庫存、價格跟目前不同
+</pre></div></section><section class="seq" id="seq-08-permanent-delete"><h2>永久刪除場次（硬刪除）</h2><p>「最近刪除」手動永久刪除（勾選後「刪除」或「全部刪除」，先確認），以及刪除滿 30 天的場次（每次啟動時自動、不另外提醒）， 都把場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動從資料庫移除，只留一筆刪除紀錄（<code>CDPurgedEventEntity</code>：場次 id＋時間）。 所有場次一次存檔，失敗就全部撤回。存檔成功後清掉這台 UserDefaults 裡這些場次的紀錄（上次用的收款碼、共用中、自己排過順序）。 之後匯入同一個場次的單一場次檔會先問要不要重新匯入（見 07-backup-merge）；整個 App 的備份帶著刪除紀錄，還原時以備份為準。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    actor U as 攤商
+    participant RecentlyDeletedView
+    participant RecentlyDeletedViewModel
+    participant TilliApp
+    participant EventRepository
+    participant EventPurge
+    participant DB as CoreData
+
+    alt 手動永久刪除
+        U-&gt;&gt;RecentlyDeletedView: 選取場次 →「刪除」／「全部刪除」→ 確認
+        RecentlyDeletedView-&gt;&gt;RecentlyDeletedViewModel: confirmPendingAction
+        RecentlyDeletedViewModel-&gt;&gt;EventRepository: permanentlyDeleteEvents(ids, now)（只處理已刪除的場次）
+    else 刪除滿 30 天
+        TilliApp-&gt;&gt;EventRepository: purgeExpiredDeletedEvents()（啟動時 .task）
+        EventRepository-&gt;&gt;EventRepository: RecentlyDeleted.isExpired 篩出滿 30 天的
+    end
+    loop 每個場次
+        EventRepository-&gt;&gt;EventPurge: purge(id, at: now)
+        EventPurge-&gt;&gt;DB: eventObjects：場次＋同 eventId 的類別、商品、套餐、交易、作廢、庫存異動 → 全部刪除
+        EventPurge-&gt;&gt;DB: 寫 CDPurgedEventEntity（已有就不重寫）
+    end
+    EventRepository-&gt;&gt;DB: 存檔一次（查詢或存檔失敗 → rollback，一個都不刪）
+    EventRepository-&gt;&gt;EventPurge: clearLocalRecords(ids)：清 UserDefaults 的場次紀錄
+    EventRepository-&gt;&gt;EventRepository: fetchEvents
+    RecentlyDeletedViewModel-&gt;&gt;EventRepository: fetchRecentlyDeletedEvents 重新列出
 </pre></div></section>
   </section>
 </main>

@@ -38,7 +38,7 @@ final class BackupImporterTests: XCTestCase {
 
     @discardableResult
     private func makeEvent(_ ctx: NSManagedObjectContext, id: UUID = UUID(), title: String,
-                           deletedAt: Date? = nil, purgedAt: Date? = nil,
+                           deletedAt: Date? = nil,
                            bundles: [BundleModel] = [], discounts: [DiscountModel] = []) -> CDEventEntity {
         let e = CDEventEntity(context: ctx)
         e.id = id
@@ -50,7 +50,6 @@ final class BackupImporterTests: XCTestCase {
         e.currency = "TWD"
         e.discountsData = try? JSONEncoder().encode(discounts)
         e.deletedAt = deletedAt
-        e.purgedAt = purgedAt
         e.insertBundles(bundles)
         return e
     }
@@ -188,7 +187,16 @@ final class BackupImporterTests: XCTestCase {
         return copy
     }
 
-    /// 每種 entity、每個欄位（含 tombstone、套餐照片）都有值的完整資料
+    /// 永久刪除紀錄（場次已硬刪除，只剩 id 與時間）
+    @discardableResult
+    private func makePurgedRecord(_ ctx: NSManagedObjectContext, id: UUID = UUID(), at date: Date) -> CDPurgedEventEntity {
+        let record = CDPurgedEventEntity(context: ctx)
+        record.id = id
+        record.purgedAt = date
+        return record
+    }
+
+    /// 每種 entity、每個欄位（含 tombstone、永久刪除紀錄、套餐照片）都有值的完整資料
     private func populateEverything(_ ctx: NSManagedObjectContext) {
         let deletedBundle = BundleModel.fixedMock(name: "第二個套餐", price: 50)
         let deletedDiscount = DiscountModel.amount(5)
@@ -213,10 +221,11 @@ final class BackupImporterTests: XCTestCase {
         change.bundleName = "套餐"
         change.customReason = "自訂"
 
-        let purged = makeEvent(ctx, title: "已永久刪除", deletedAt: t0, purgedAt: t(1))
-        purged.createdAt = t(1)
-        let purgedCategory = makeCategory(ctx, event: purged, sortOrder: 2, deletedAt: t0, deletedWithEvent: true)
-        makeProduct(ctx, category: purgedCategory, deletedAt: t0, deletedWithEvent: true)
+        let deleted = makeEvent(ctx, title: "已刪除", deletedAt: t0)
+        deleted.createdAt = t(1)
+        let deletedCategory = makeCategory(ctx, event: deleted, sortOrder: 2, deletedAt: t0, deletedWithEvent: true)
+        makeProduct(ctx, category: deletedCategory, deletedAt: t0, deletedWithEvent: true)
+        makePurgedRecord(ctx, at: t(2))
 
         makeQRCode(ctx, name: "活", sortOrder: 0)
         makeQRCode(ctx, name: "刪", sortOrder: 1, deleted: true)
@@ -267,6 +276,93 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertNil(try storedImage(oldBundle.id), "舊的套餐與照片已刪除")
     }
 
+    func testOverwriteReplacesPurgedRecordsWithTheBackups() throws {
+        makePurgedRecord(context, at: t0)
+        try context.save()
+        let source = TestStore.makeInMemoryContainer().viewContext
+        makeEvent(source, title: "備份裡的場次")
+        let inBackup = makePurgedRecord(source, at: t(5))
+        let incoming = try export(source)
+
+        try BackupImporter(context: context).overwrite(with: incoming, now: now, defaults: defaults)
+
+        XCTAssertEqual(try fetch(CDPurgedEventEntity.self).map(\.id), [inBackup.id], "永久刪除紀錄以備份為準")
+        XCTAssertEqual(try fetch(CDPurgedEventEntity.self).map(\.purgedAt), [t(5)])
+    }
+
+    func testOverwriteBringsBackEventsThisDevicePurgedAfterTheBackup() throws {
+        let source = TestStore.makeInMemoryContainer().viewContext
+        let e = makeEvent(source, title: "南港")
+        let incoming = try export(source)
+        makePurgedRecord(context, id: e.id, at: t(5))
+        try context.save()
+
+        try BackupImporter(context: context).overwrite(with: incoming, now: now, defaults: defaults)
+
+        XCTAssertEqual(try event(e.id)?.title, "南港", "整機還原照備份回來")
+        XCTAssertTrue(try fetch(CDPurgedEventEntity.self).isEmpty)
+    }
+
+    // MARK: - 已永久刪除的場次（單一場次匯入）
+
+    /// 擁有者另一台匯出的單一場次檔；這台已永久刪除這個場次
+    private func purgedEventFile() throws -> (BackupSnapshot, UUID, UUID) {
+        let ownerDevice = UUID()
+        let source = TestStore.makeInMemoryContainer().viewContext
+        let e = makeEvent(source, title: "南港")
+        let c = makeCategory(source, event: e)
+        let p = makeProduct(source, category: c)
+        makeTransaction(source, event: e, product: p)
+        let file = fromOwner(try export(source, .event(e.id)), device: ownerDevice)
+        makePurgedRecord(context, id: e.id, at: t(5))
+        try context.save()
+        return (file, e.id, ownerDevice)
+    }
+
+    func testImportingAPurgedEventIsRefusedUntilConfirmed() throws {
+        let (file, eventId, _) = try purgedEventFile()
+        let importer = BackupImporter(context: context)
+        XCTAssertTrue(importer.isPurged(eventId: eventId))
+
+        XCTAssertThrowsError(try importer.overwriteEvent(with: file, eventId: eventId, incomingQRCodeIds: [],
+                                                         now: now, defaults: defaults)) {
+            XCTAssertEqual($0 as? BackupError, .eventPurged)
+        }
+        XCTAssertThrowsError(try merge(file, eventId: eventId)) {
+            XCTAssertEqual($0 as? BackupError, .eventPurged)
+        }
+
+        XCTAssertNil(try event(eventId), "什麼都不寫")
+        XCTAssertTrue(try fetch(CDTransactionEntity.self).isEmpty)
+        XCTAssertTrue(importer.isPurged(eventId: eventId), "刪除紀錄還在：下次匯入仍會再問")
+        XCTAssertNil(SharedEventRegistry.lastSharedAt(eventId, defaults: defaults))
+    }
+
+    func testReimportingAPurgedEventByMergeRebuildsItFromTheFileOnly() throws {
+        let (file, eventId, ownerDevice) = try purgedEventFile()
+
+        let report = try BackupImporter(context: context).mergeEvent(with: file, eventId: eventId, incomingQRCodeIds: [],
+                                                                     reimportPurged: true, now: now, defaults: defaults)
+
+        XCTAssertEqual(try event(eventId)?.title, "南港")
+        XCTAssertEqual(try event(eventId)?.ownership.deviceId, ownerDevice, "擁有者照檔案")
+        XCTAssertEqual(try fetch(CDTransactionEntity.self).count, 1)
+        XCTAssertEqual(report.newTransactionCount, 1)
+        XCTAssertTrue(try fetch(CDPurgedEventEntity.self).isEmpty, "拿掉刪除紀錄")
+        XCTAssertFalse(context.hasChanges)
+    }
+
+    func testReimportingAPurgedEventByOverwriteRebuildsItFromTheFileOnly() throws {
+        let (file, eventId, ownerDevice) = try purgedEventFile()
+
+        try BackupImporter(context: context).overwriteEvent(with: file, eventId: eventId, incomingQRCodeIds: [],
+                                                            reimportPurged: true, now: now, defaults: defaults)
+
+        XCTAssertEqual(try event(eventId)?.ownership.deviceId, ownerDevice, "擁有者照檔案")
+        XCTAssertEqual(try fetch(CDTransactionEntity.self).count, 1)
+        XCTAssertTrue(try fetch(CDPurgedEventEntity.self).isEmpty, "拿掉刪除紀錄")
+    }
+
     func testOverwriteAllowedWhenDeviceHasData() throws {
         populateEverything(context)
         try context.save()
@@ -286,7 +382,7 @@ final class BackupImporterTests: XCTestCase {
 
     // MARK: - 合併
 
-    /// 幫手收到擁有者的檔：刪除、永久刪除、改名、復原都直接照擁有者的
+    /// 幫手收到擁有者的檔：刪除、改名、復原都直接照擁有者的
     func testMergeAdoptsOwnersSettings() throws {
         let ownerDevice = UUID()
         let e1 = makeEvent(context, title: "E1")
@@ -297,7 +393,6 @@ final class BackupImporterTests: XCTestCase {
         let i1 = incoming.events.firstIndex { $0.id == e1.id }!
         incoming.events[i1].title = "E1 改"
         incoming.events[i1].deletedAt = t(10)
-        incoming.events[i1].purgedAt = t(11)
         let ip = incoming.products.firstIndex { $0.id == p1.id }!
         incoming.products[ip].deletedAt = t(10)
 
@@ -305,7 +400,6 @@ final class BackupImporterTests: XCTestCase {
 
         XCTAssertEqual(try event(e1.id)?.title, "E1 改")
         XCTAssertEqual(try event(e1.id)?.deletedAt, t(10))
-        XCTAssertEqual(try event(e1.id)?.purgedAt, t(11))
         XCTAssertEqual(try product(p1.id)?.deletedAt, t(10))
         XCTAssertEqual(report.notices, [])
         XCTAssertFalse(context.hasChanges)

@@ -4419,6 +4419,74 @@
         }
       }
     },
+    "importPurgedMessage" : {
+      "comment" : "要用檔案內容重新匯入嗎？只會有檔案裡的資料。",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import it again from this file? Only the data in the file will be restored."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要用檔案內容重新匯入嗎？只會有檔案裡的資料。"
+          }
+        }
+      }
+    },
+    "importPurgedReimport" : {
+      "comment" : "重新匯入",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Again"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新匯入"
+          }
+        }
+      }
+    },
+    "importPurgedSkip" : {
+      "comment" : "不要",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Import"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不要"
+          }
+        }
+      }
+    },
+    "importPurgedTitle" : {
+      "comment" : "這個場次已永久刪除",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Event Was Permanently Deleted"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個場次已永久刪除"
+          }
+        }
+      }
+    },
     "importResultNewProducts %lld" : {
       "comment" : "新增商品 %lld 個",
       "localizations" : {

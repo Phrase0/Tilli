@@ -22,6 +22,11 @@ enum PaymentQRCodePreference {
         defaults.set(id.uuidString, forKey: lastUsedKey(eventId))
     }
 
+    /// 場次永久刪除後清掉紀錄
+    static func clear(eventId: UUID, defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: lastUsedKey(eventId))
+    }
+
     /// 電子支付預設顯示哪一個：這個場次在這台上次用的 → 排序第一個（`codes.first`）。
     /// 上次用的已不在 `codes` 裡（例如已刪除）就用排序第一個。
     static func resolve(codes: [QRCodeModel], eventId: UUID, defaults: UserDefaults = .standard) -> QRCodeModel? {

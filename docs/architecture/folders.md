@@ -12,7 +12,7 @@ App 的進入點與設定檔。`TilliApp` 負責啟動：設定 Firebase（Analy
 
 ## Data/CoreData｜資料庫本體
 
-CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）、依異動紀錄重算庫存（`StockRecalculator`）、JSON 欄位的唯一編解碼（`JSONFieldCodec`）與場次折扣 JSON 的讀取（`EventJSONRecords`）、依 `eventId`／`categoryId` 查場次底下的類別與商品（`EventScopedFetch`，CoreData 沒有關聯）。
+CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）、永久刪除（硬刪除）場次（`EventPurge`）、依異動紀錄重算庫存（`StockRecalculator`）、JSON 欄位的唯一編解碼（`JSONFieldCodec`）與場次折扣 JSON 的讀取（`EventJSONRecords`）、依 `eventId`／`categoryId` 查場次底下的類別與商品（`EventScopedFetch`，CoreData 沒有關聯）。
 
 ## Data/CoreData/Entities｜資料庫表格定義
 
@@ -60,7 +60,7 @@ CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）�
 
 ## Service/SoftDelete｜軟刪除時間規則
 
-「最近刪除」的 30 天規則（`RecentlyDeleted`：是否可復原、剩幾天、何時清圖片）。場次、商品、套餐共用同一條規則。
+「最近刪除」的 30 天規則（`RecentlyDeleted`：是否可復原、剩幾天、何時永久刪除）。
 
 ## Service/Transaction｜交易與作廢
 

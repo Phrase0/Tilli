@@ -19,6 +19,11 @@ enum SharedEventRegistry {
         defaults.set(date, forKey: key(eventId))
     }
 
+    /// 場次永久刪除後清掉紀錄
+    static func clear(_ eventId: UUID, defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: key(eventId))
+    }
+
     /// 最後一次匯出或匯入這個場次的時間；沒有紀錄為 nil
     static func lastSharedAt(_ eventId: UUID, defaults: UserDefaults = .standard) -> Date? {
         defaults.object(forKey: key(eventId)) as? Date

@@ -99,7 +99,6 @@
         <attribute name="ownerDeviceId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="ownerDeviceName" optional="YES" attributeType="String"/>
         <attribute name="ownerSince" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
-        <attribute name="purgedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
     </entity>
     <entity name="CDTransactionEntity" representedClassName="CDTransactionEntity" syncable="YES">
         <attribute name="appliedDiscountsData" optional="YES" attributeType="Binary"/>
@@ -133,6 +132,13 @@
         </fetchIndex>
         <fetchIndex name="byTransactionIdIndex">
             <fetchIndexElement property="transactionId" type="Binary" order="ascending"/>
+        </fetchIndex>
+    </entity>
+    <entity name="CDPurgedEventEntity" representedClassName="CDPurgedEventEntity" syncable="YES">
+        <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="purgedAt" attributeType="Date" usesScalarValueType="NO"/>
+        <fetchIndex name="byIdIndex">
+            <fetchIndexElement property="id" type="Binary" order="ascending"/>
         </fetchIndex>
     </entity>
 </model>

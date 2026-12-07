@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  把 CoreData 讀成 BackupSnapshot（備份匯出的唯一實作）。
-//  - .full：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、個人資料；忽略 qrCodeIds
+//  - .full：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、個人資料、永久刪除的場次紀錄；忽略 qrCodeIds
 //  - .event(id)：該場次與它的類別、商品、套餐（含已刪除；單獨刪除的套餐除外）、全部交易／作廢／庫存異動、
 //    qrCodeIds 指定的收款碼（依傳入順序，不存在的略過）；不含個人資料
 //  套餐照片在 `BundleRecord.imageData` 內。Entity → Model 走 `+Mapping` 的 `toModel()`，Model → Record 走 Record 的 init。
@@ -115,6 +115,9 @@ struct BackupExporter {
                 .map { qrCode($0) }
             snapshot.profile = try fetch(CDUserProfileEntity.fetchRequest(), context: context)
                 .first.map { $0.toModel() }
+            snapshot.purgedEvents = try fetch(CDPurgedEventEntity.fetchRequest(), context: context)
+                .sorted { ($0.purgedAt, $0.id.uuidString) < ($1.purgedAt, $1.id.uuidString) }
+                .map { PurgedEventRecord(id: $0.id, purgedAt: $0.purgedAt) }
         case .event:
             if !qrCodeIds.isEmpty {
                 let request = CDQRCodeEntity.fetchRequest()
@@ -150,7 +153,7 @@ struct BackupExporter {
     // 欄位對應在 `+Mapping` 與 Record 的 init；這裡只補 model 沒有的欄位（刪除狀態、永久刪除時間）
 
     static func eventRecord(_ e: CDEventEntity) -> EventRecord {
-        EventRecord(e.toModel(), purgedAt: e.purgedAt)
+        EventRecord(e.toModel())
     }
 
     private static func categoryRecord(_ c: CDCategoryEntity) -> CategoryRecord {

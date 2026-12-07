@@ -207,7 +207,7 @@ class EventRepository: ObservableObject {
     /// 刪除未滿 30 天的場次，刪除時間新到舊
     func fetchRecentlyDeletedEvents(now: Date = Date()) -> [EventModel] {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "deletedAt != nil AND purgedAt == nil")
+        request.predicate = NSPredicate(format: "deletedAt != nil")
         let entities = (try? context.fetch(request)) ?? []
         return entities
             .filter { RecentlyDeleted.isRestorable(deletedAt: $0.deletedAt ?? now, now: now) }
@@ -237,52 +237,41 @@ class EventRepository: ObservableObject {
         return true
     }
 
-    /// 在「最近刪除」永久刪除場次：設 `purgedAt`，
-    /// 同一次存檔清掉商品圖片與套餐照片。tombstone 照常保留。
-    /// 只處理已刪除、尚未永久刪除的場次；其他 id 略過。存檔失敗回傳 false 並撤回。
-    func permanentlyDeleteEvents(_ eventIds: [UUID], now: Date = Date()) -> Bool {
+    /// 在「最近刪除」永久刪除場次：硬刪除場次與底下所有資料，只留刪除紀錄（`EventPurge`），同一次存檔。
+    /// 只處理已刪除的場次；其他 id 略過。查詢或存檔失敗回傳 false 並撤回。
+    func permanentlyDeleteEvents(_ eventIds: [UUID], now: Date = Date(), defaults: UserDefaults = .standard) -> Bool {
         guard !eventIds.isEmpty else { return true }
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "id IN %@ AND deletedAt != nil AND purgedAt == nil", eventIds)
-        let events = (try? context.fetch(request)) ?? []
-        guard !events.isEmpty else { return true }
-        for event in events {
-            event.purgedAt = now
-        }
-        clearImages(of: events)
-        return context.saveOrRollback("EventRepository.permanentlyDeleteEvents")
+        request.predicate = NSPredicate(format: "id IN %@ AND deletedAt != nil", eventIds)
+        guard let events = try? context.fetch(request) else { return false }
+        return purge(events.map(\.id), now: now, defaults: defaults, operation: "EventRepository.permanentlyDeleteEvents")
     }
 
-    /// 刪除滿 30 天的場次：清掉底下商品圖片與所有套餐（含已刪除）的照片。可重複執行。
-    /// 存檔失敗時全部撤回並回傳 false；沒有要清的回傳 true。
+    /// 刪除滿 30 天的場次：永久刪除（同手動永久刪除）。啟動時執行，可重複執行。
+    /// 查詢或存檔失敗時全部撤回並回傳 false；沒有要刪的回傳 true。
     @discardableResult
-    func purgeExpiredDeletedImages(now: Date = Date()) -> Bool {
+    func purgeExpiredDeletedEvents(now: Date = Date(), defaults: UserDefaults = .standard) -> Bool {
         let request: NSFetchRequest<CDEventEntity> = CDEventEntity.fetchRequest()
         request.predicate = NSPredicate(format: "deletedAt != nil")
-        let expired = ((try? context.fetch(request)) ?? []).filter {
-            RecentlyDeleted.isImageExpired(deletedAt: $0.deletedAt ?? now, now: now)
-        }
-        guard !expired.isEmpty else { return true }
-
-        clearImages(of: expired)
-        guard context.hasChanges else { return true }
-        return context.saveOrRollback("EventRepository.purgeExpiredDeletedImages")
+        guard let deleted = try? context.fetch(request) else { return false }
+        let expired = deleted.filter { RecentlyDeleted.isExpired(deletedAt: $0.deletedAt ?? now, now: now) }
+        return purge(expired.map(\.id), now: now, defaults: defaults, operation: "EventRepository.purgeExpiredDeletedEvents")
     }
 
-    /// 清掉場次底下商品的圖片與套餐（含已刪除）的照片（不存檔）
-    private func clearImages(of events: [CDEventEntity]) {
-        for event in events {
-            let productRequest: NSFetchRequest<CDProductEntity> = CDProductEntity.fetchRequest()
-            productRequest.predicate = NSPredicate(format: "eventId == %@ AND imageData != nil", event.id as CVarArg)
-            for product in (try? context.fetch(productRequest)) ?? [] {
-                product.imageData = nil
-            }
-            let bundleRequest: NSFetchRequest<CDBundleEntity> = CDBundleEntity.fetchRequest()
-            bundleRequest.predicate = NSPredicate(format: "eventId == %@ AND imageData != nil", event.id as CVarArg)
-            for bundle in (try? context.fetch(bundleRequest)) ?? [] {
-                bundle.imageData = nil
-            }
+    /// 硬刪除這些場次、一次存檔；成功後清 UserDefaults 的場次紀錄、重新載入列表
+    private func purge(_ eventIds: [UUID], now: Date, defaults: UserDefaults, operation: String) -> Bool {
+        guard !eventIds.isEmpty else { return true }
+        do {
+            for id in eventIds { try EventPurge.purge(id, at: now, in: context) }
+        } catch {
+            context.rollback()
+            logger.error("\(operation, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            return false
         }
+        guard context.saveOrRollback(operation) else { return false }
+        EventPurge.clearLocalRecords(eventIds, defaults: defaults)
+        fetchEvents()
+        return true
     }
 
     // MARK: - 寫入守衛

@@ -40,6 +40,13 @@ enum OwnershipLocalState {
         set(ids(locallyOrderedEventsKey, defaults).union([eventId]), locallyOrderedEventsKey, defaults)
     }
 
+    /// 場次永久刪除後清掉這個場次的紀錄
+    static func forget(_ eventId: UUID, defaults: UserDefaults = .standard) {
+        let ids = ids(locallyOrderedEventsKey, defaults)
+        guard ids.contains(eventId) else { return }
+        set(ids.subtracting([eventId]), locallyOrderedEventsKey, defaults)
+    }
+
     /// 整個 App 覆蓋後清掉（舊的紀錄對不上新資料）
     static func reset(defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: locallyOrderedEventsKey)

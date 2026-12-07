@@ -445,5 +445,66 @@ final class ImportFlowViewModelTests: XCTestCase {
         XCTAssertEqual(ImportFlowViewModel.failureMessage(.eventNotInFile),
                        String.localized("importErrorEventNotInFile"))
         XCTAssertEqual(ImportFlowViewModel.failureMessage(.writeFailed), String.localized("importErrorWriteFailed"))
+        XCTAssertEqual(ImportFlowViewModel.failureMessage(.eventPurged), String.localized("importPurgedTitle"))
+    }
+
+    // MARK: - 已永久刪除的場次
+
+    /// 單一場次檔，而這個場次在這台已永久刪除（硬刪除後只剩刪除紀錄）
+    private func purgedEventFile() throws -> (Data, UUID) {
+        let nangang = makeEvent(context, title: "南港")
+        let product = makeProduct(context, event: nangang)
+        makeTransaction(context, event: nangang, product: product)
+        let file = try BackupCodec.encode(try export(.event(nangang.id)))
+        let eventId = nangang.id
+        try EventPurge.purge(eventId, at: t(20), in: context)
+        try context.save()
+        return (file, eventId)
+    }
+
+    func testPurgedEventAsksBeforeOverwriteOrMergeAndWritesNothingYet() async throws {
+        let (file, _) = try purgedEventFile()
+
+        let overwrite = makeViewModel(file)
+        overwrite.requestOverwrite()
+        XCTAssertTrue(overwrite.showPurgedPrompt)
+        XCTAssertNil(overwrite.overwriteConfirmation, "不跳覆蓋確認，改問要不要重新匯入")
+
+        let merge = makeViewModel(file)
+        await merge.chooseMerge()
+        XCTAssertTrue(merge.showPurgedPrompt)
+        XCTAssertEqual(merge.step, .chooseMode)
+        XCTAssertTrue(try fetch(CDEventEntity.self).isEmpty)
+        XCTAssertEqual(BackupStore(directory: localDir).files(kind: .beforeRestore).count, 0)
+    }
+
+    func testReimportRebuildsThePurgedEventFromTheFile() async throws {
+        let (file, eventId) = try purgedEventFile()
+        let vm = makeViewModel(file)
+        await vm.chooseMerge()
+
+        await vm.confirmReimport()
+
+        guard case .finished(let summary) = vm.step else { return XCTFail("step = \(vm.step)") }
+        XCTAssertFalse(vm.showPurgedPrompt)
+        XCTAssertEqual(summary.newTransactionCount, 1)
+        XCTAssertEqual(try fetch(CDEventEntity.self).map(\.id), [eventId])
+        XCTAssertTrue(try fetch(CDPurgedEventEntity.self).isEmpty)
+    }
+
+    func testDecliningReimportSkipsAndAsksAgainNextTime() async throws {
+        let (file, _) = try purgedEventFile()
+        let vm = makeViewModel(file)
+        vm.requestOverwrite()
+
+        vm.declineReimport()
+
+        XCTAssertFalse(vm.showPurgedPrompt)
+        XCTAssertTrue(vm.isCancelled)
+        XCTAssertTrue(try fetch(CDEventEntity.self).isEmpty)
+        XCTAssertEqual(try fetch(CDPurgedEventEntity.self).count, 1)
+        let again = makeViewModel(file)
+        await again.chooseMerge()
+        XCTAssertTrue(again.showPurgedPrompt, "下次匯入同一個檔案仍會再問")
     }
 }

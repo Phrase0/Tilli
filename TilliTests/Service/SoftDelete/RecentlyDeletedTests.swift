@@ -55,6 +55,26 @@ final class RecentlyDeletedTests: XCTestCase {
         return event
     }
 
+    /// 場次底下各種資料（交易、作廢、庫存異動），讓永久刪除有東西可刪
+    private func addLedger(to event: CDEventEntity, product: CDProductEntity) {
+        let transaction = TransactionModel.mock(eventId: event.id, eventTitle: event.title, totalAmount: 100, timestamp: now)
+        _ = CDTransactionEntity.make(from: transaction, in: context)
+        _ = CDTransactionVoidEntity.make(from: TransactionVoidModel(id: UUID(), transactionId: transaction.id, eventId: event.id,
+                                                                    voidedAt: now, reason: .inputError, note: nil,
+                                                                    restocked: false), in: context)
+        _ = CDInventoryChangeEntity.make(from: InventoryChangeModel(productId: product.id, change: 5, reason: .salesOut,
+                                                                    timestamp: now, eventId: event.id), in: context)
+    }
+
+    /// 這個場次在資料庫還剩幾筆資料（場次本身＋同 eventId 的所有 entity）
+    private func remainingObjects(of eventId: UUID) throws -> Int {
+        try EventPurge.eventObjects(eventId, in: context).count
+    }
+
+    private func purgedRecords() throws -> [CDPurgedEventEntity] {
+        try context.fetch(CDPurgedEventEntity.fetchRequest())
+    }
+
     private func makeCategory(in event: CDEventEntity, name: String = "類別") -> CDCategoryEntity {
         let category = CDCategoryEntity(context: context)
         category.id = UUID()
@@ -169,42 +189,83 @@ final class RecentlyDeletedTests: XCTestCase {
         viewModel.requestDeleteTargets()
         XCTAssertEqual(viewModel.pendingAction,
                        .delete(ids: [events[0].id], title: String.localized("recentlyDeletedDeleteConfirmTitle \("一")")))
-        XCTAssertNil(events[0].purgedAt, "只跳確認，還沒刪除")
+        let (first, second) = (events[0].id, events[1].id)
+        XCTAssertEqual(try remainingObjects(of: first), 1, "只跳確認，還沒刪除")
 
         viewModel.confirmPendingAction(using: eventRepository, now: now)
-        XCTAssertEqual(events[0].purgedAt, now)
-        XCTAssertNil(events[1].purgedAt)
+        XCTAssertEqual(try remainingObjects(of: first), 0)
+        XCTAssertEqual(try remainingObjects(of: second), 1)
         XCTAssertEqual(viewModel.rows.map(\.title), ["二"])
         XCTAssertFalse(viewModel.hasSelection)
     }
 
-    func testPermanentDeleteHidesEventClearsImagesAndKeepsTombstone() throws {
+    func testPermanentDeleteRemovesTheEventAndEverythingUnderItLeavingOnlyARecord() throws {
         let event = try makeEvent(title: "花博", bundles: [photoBundle()])
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
-        let productUpdatedAt = now.addingTimeInterval(-5 * day)
+        addLedger(to: event, product: product)
+        let other = try makeEvent(title: "別的場次")
+        let otherProduct = makeProduct(in: makeCategory(in: other), event: other)
+        addLedger(to: other, product: otherProduct)
         event.deletedAt = now.addingTimeInterval(-day)
         try context.save()
-        XCTAssertEqual(try bundlePhotos(of: event), [Data([1, 2, 3])])
+        let eventId = event.id, otherId = other.id
+        XCTAssertEqual(try remainingObjects(of: eventId), 7, "場次、類別、商品、套餐、交易、作廢、庫存異動")
 
-        XCTAssertTrue(eventRepository.permanentlyDeleteEvents([event.id], now: now))
+        XCTAssertTrue(eventRepository.permanentlyDeleteEvents([eventId], now: now))
 
-        XCTAssertEqual(event.purgedAt, now)
-        XCTAssertNotNil(event.deletedAt, "tombstone 保留")
-        XCTAssertNil(product.imageData)
-        XCTAssertEqual(try bundlePhotos(of: event), [nil], "套餐照片清掉")
+        XCTAssertEqual(try remainingObjects(of: eventId), 0, "場次與底下所有資料（含交易）都刪掉")
+        XCTAssertEqual(try remainingObjects(of: otherId), 6, "別的場次不動")
+        XCTAssertEqual(try purgedRecords().map(\.id), [eventId])
+        XCTAssertEqual(try purgedRecords().map(\.purgedAt), [now])
+        XCTAssertFalse(context.hasChanges, "已存檔")
         XCTAssertTrue(eventRepository.fetchRecentlyDeletedEvents(now: now).isEmpty)
+    }
+
+    func testPermanentDeleteSkipsEventsThatAreNotDeleted() throws {
+        let alive = try makeEvent(title: "沒刪")
+        try context.save()
+
+        XCTAssertTrue(eventRepository.permanentlyDeleteEvents([alive.id], now: now))
+
+        XCTAssertEqual(try remainingObjects(of: alive.id), 1)
+        XCTAssertTrue(try purgedRecords().isEmpty)
+    }
+
+    func testPermanentDeleteClearsThisDevicesRecordsOfTheEvent() throws {
+        let defaults = UserDefaults(suiteName: "RecentlyDeletedTests.localRecords")!
+        defaults.removePersistentDomain(forName: "RecentlyDeletedTests.localRecords")
+        let event = try makeEvent(title: "花博")
+        let kept = try makeEvent(title: "保留")
+        event.deletedAt = now.addingTimeInterval(-day)
+        try context.save()
+        let (eventId, keptId) = (event.id, kept.id)
+        for id in [eventId, keptId] {
+            PaymentQRCodePreference.setLastUsed(UUID(), eventId: id, defaults: defaults)
+            SharedEventRegistry.markShared(id, at: now, defaults: defaults)
+            OwnershipLocalState.markLocallyOrdered(id, defaults: defaults)
+        }
+
+        XCTAssertTrue(eventRepository.permanentlyDeleteEvents([eventId], now: now, defaults: defaults))
+
+        XCTAssertNil(PaymentQRCodePreference.lastUsedId(eventId: eventId, defaults: defaults))
+        XCTAssertNil(SharedEventRegistry.lastSharedAt(eventId, defaults: defaults))
+        XCTAssertFalse(OwnershipLocalState.isLocallyOrdered(eventId, defaults: defaults))
+        XCTAssertNotNil(PaymentQRCodePreference.lastUsedId(eventId: keptId, defaults: defaults), "別的場次不動")
+        XCTAssertNotNil(SharedEventRegistry.lastSharedAt(keptId, defaults: defaults))
+        XCTAssertTrue(OwnershipLocalState.isLocallyOrdered(keptId, defaults: defaults))
     }
 
     func testPermanentlyDeletedEventCannotBeRestored() throws {
         let event = try makeEvent(title: "花博")
         event.deletedAt = now.addingTimeInterval(-day)
         try context.save()
-        XCTAssertTrue(eventRepository.permanentlyDeleteEvents([event.id], now: now))
+        let eventId = event.id
+        XCTAssertTrue(eventRepository.permanentlyDeleteEvents([eventId], now: now))
 
-        XCTAssertFalse(eventRepository.restoreEvent(event.id))
-        XCTAssertFalse(eventRepository.restoreEvents([event.id]))
-        XCTAssertNotNil(event.deletedAt)
+        XCTAssertFalse(eventRepository.restoreEvent(eventId))
+        XCTAssertFalse(eventRepository.restoreEvents([eventId]))
+        XCTAssertEqual(try remainingObjects(of: eventId), 0)
     }
 
     func testRestoreEventsIsAllOrNothing() throws {
@@ -339,52 +400,44 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertEqual(after.count, 1)
     }
 
-    // MARK: - 清圖片
+    // MARK: - 滿 30 天永久刪除
 
-    private func makeDeletedEventWithImages(daysAgo: Int) throws -> (CDProductEntity, CDEventEntity) {
+    private func makeDeletedEvent(daysAgo: Int) throws -> UUID {
         let event = try makeEvent(bundles: [photoBundle(), photoBundle("第二個套餐")])
         let category = makeCategory(in: event)
         let product = makeProduct(in: category, event: event)
+        addLedger(to: event, product: product)
         try context.save()
         XCTAssertTrue(eventRepository.deleteEvent(event.id, now: now.addingTimeInterval(-TimeInterval(daysAgo) * day)))
-        return (product, event)
+        return event.id
     }
 
-    func testPurgeClearsImagesAfter30Days() throws {
-        let (product, event) = try makeDeletedEventWithImages(daysAgo: 31)
+    func testEventsDeletedOver30DaysAgoArePermanentlyDeletedAndRunningAgainChangesNothing() throws {
+        let expired = try makeDeletedEvent(daysAgo: 31)
 
-        eventRepository.purgeExpiredDeletedImages(now: now)
-        eventRepository.purgeExpiredDeletedImages(now: now)
+        XCTAssertTrue(eventRepository.purgeExpiredDeletedEvents(now: now))
+        XCTAssertTrue(eventRepository.purgeExpiredDeletedEvents(now: now.addingTimeInterval(day)))
 
-        XCTAssertNil(product.imageData)
-        XCTAssertEqual(try bundlePhotos(of: event), [nil, nil], "套餐（含已刪除）照片都清掉")
+        XCTAssertEqual(try remainingObjects(of: expired), 0)
+        XCTAssertEqual(try purgedRecords().map(\.id), [expired], "刪除紀錄只有一筆")
+        XCTAssertEqual(try purgedRecords().first?.purgedAt, now, "第二次執行不改刪除時間")
         XCTAssertFalse(context.hasChanges, "已存檔")
     }
 
-    func testPurgeAfter30DaysClearsBundleImageData() throws {
-        let (_, expiredEvent) = try makeDeletedEventWithImages(daysAgo: 31)
-        let (_, recentEvent) = try makeDeletedEventWithImages(daysAgo: 29)
+    func testEventsDeletedWithin30DaysAreKept() throws {
+        let expired = try makeDeletedEvent(daysAgo: 31)
+        let recent = try makeDeletedEvent(daysAgo: 29)
 
-        XCTAssertTrue(eventRepository.purgeExpiredDeletedImages(now: now))
+        XCTAssertTrue(eventRepository.purgeExpiredDeletedEvents(now: now))
 
-        XCTAssertEqual(try bundlePhotos(of: expiredEvent), [nil, nil])
-        XCTAssertEqual(try bundlePhotos(of: recentEvent).compactMap { $0 }.count, 2, "未滿 30 天保留")
-        let kept = try recentEvent.storedBundles(includeDeleted: true)
-        XCTAssertTrue(kept.allSatisfy { $0.deletedAt != nil }, "套餐仍是已刪除狀態（tombstone 保留）")
+        XCTAssertEqual(try remainingObjects(of: expired), 0)
+        XCTAssertEqual(try remainingObjects(of: recent), 8, "未滿 30 天整個保留（含兩個套餐）")
+        XCTAssertEqual(eventRepository.fetchRecentlyDeletedEvents(now: now).map(\.id), [recent])
     }
 
     func testIsRestorableOnlyWithin30Days() {
         XCTAssertTrue(RecentlyDeleted.isRestorable(deletedAt: now.addingTimeInterval(-29 * day), now: now))
         XCTAssertFalse(RecentlyDeleted.isRestorable(deletedAt: now.addingTimeInterval(-30 * day), now: now))
-    }
-
-    func testPurgeKeepsImagesWithin30Days() throws {
-        let (product, event) = try makeDeletedEventWithImages(daysAgo: 29)
-
-        eventRepository.purgeExpiredDeletedImages(now: now)
-
-        XCTAssertNotNil(product.imageData)
-        XCTAssertEqual(try bundlePhotos(of: event).compactMap { $0 }.count, 2)
     }
 
     func testPurgeIgnoresNonDeletedEvents() throws {
@@ -393,9 +446,10 @@ final class RecentlyDeletedTests: XCTestCase {
         let product = makeProduct(in: category, event: event)
         try context.save()
 
-        eventRepository.purgeExpiredDeletedImages(now: now.addingTimeInterval(100 * day))
+        XCTAssertTrue(eventRepository.purgeExpiredDeletedEvents(now: now.addingTimeInterval(100 * day)))
 
         XCTAssertNotNil(product.imageData)
         XCTAssertEqual(try bundlePhotos(of: event), [Data([1, 2, 3])])
+        XCTAssertTrue(try purgedRecords().isEmpty)
     }
 }

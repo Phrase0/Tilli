@@ -33,7 +33,7 @@ final class BackupCodecTests: XCTestCase {
         let owner = Ownership(deviceId: UUID(), deviceName: "老闆的 iPhone", since: t)
         let event = EventRecord(id: eventId, title: "夜市", currency: "TWD", dateType: "single",
                                 startDate: t, endDate: ms(1_800_086_400.001), createdAt: t,
-                                deletedAt: ms(1_800_000_300.789), purgedAt: ms(1_800_000_400.321),
+                                deletedAt: ms(1_800_000_300.789),
                                 discounts: [discount], owner: owner)
         let cat = CategoryRecord(id: catId, name: "炸物", eventId: eventId, isDisabled: true,
                                  sortOrder: 2, deletedAt: t, deletedWithEvent: true)
@@ -51,7 +51,8 @@ final class BackupCodecTests: XCTestCase {
                                       scope: .event(eventId), deviceId: UUID(), accountCode: UUID())
         return BackupSnapshot(manifest: manifest, events: [event], categories: [cat], products: [prod],
                               bundles: [bundle], transactions: [tx], voids: [void], inventoryChanges: [change],
-                              qrCodes: [qr], profile: profile)
+                              qrCodes: [qr], profile: profile,
+                              purgedEvents: [PurgedEventRecord(id: UUID(), purgedAt: ms(1_800_000_400.321))])
     }
 
     func testRoundTripPreservesEverything() throws {
@@ -97,7 +98,7 @@ final class BackupCodecTests: XCTestCase {
          "categories":[{"id":"\(UUID().uuidString)","updatedAt":"2026-01-01T00:00:00.000Z"}]}
         """
         let s = try BackupCodec.decode(Data(json.utf8))
-        XCTAssertNil(s.events[0].purgedAt)
+        XCTAssertTrue(s.purgedEvents.isEmpty, "沒有永久刪除紀錄的檔案讀成空清單")
     }
 
     func testNewerFormatIsRejected() {
