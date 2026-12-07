@@ -18,7 +18,7 @@ Tilli 是給台灣市集攤商用的 iOS POS App（SwiftUI + CoreData；Firebase
 | `DESIGN.md` / `PRODUCT.md` | UI 設計系統 / 產品定位與使用者情境（留在根目錄：`.impeccable` 設計工具從根目錄讀） |
 | `docs/plans/SYNC_ARCHITECTURE_V2.md` | 雲端同步規劃（2026-11-05 決定暫緩，第一版只做本機；合併規則沿用於備份匯入） |
 | `docs/architecture/` | 架構地圖（`index.html` 自動產生）：頁面說明 `pages.md`、資料夾說明 `folders.md`、循序圖 `sequences/*.md` 手動維護 |
-| `docs/features/` | 功能說明頁（手寫 HTML，瀏覽器直接開，含可操作的 demo）：`backup.html` 備份與還原、`oversold-stock.html` 超賣庫存編輯。描述**目前規則**，改規則時同一次修改更新 |
+| `docs/features/` | 功能說明頁（手寫 HTML，瀏覽器直接開，含可操作的 demo）：`backup.html` 備份與還原、`oversold-stock.html` 超賣庫存調整。描述**目前規則**，改規則時同一次修改更新 |
 
 `docs/archive/` 是過時文件（含 `functions/` 的說明 `CLOUD_FUNCTIONS.md`，第 1 批移除）。
 

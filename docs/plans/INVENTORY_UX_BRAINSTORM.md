@@ -1,6 +1,6 @@
 # 管理商品（庫存）頁：效能與 UI/UX 討論紀錄
 
-> 狀態：**討論完成，已寫設計文件**（2026-12-07）。設計見 `docs/superpowers/specs/2026-12-07-inventory-ux-design.md`。分支 `feature/InventoryUX`（從 `refactor/FolderStructure` 開）。
+> 狀態：**已實作**（2026-12-07，待使用者手動驗收；實作與計畫的差異見 `FEATURE_PLAN_V2.md` §3「穿插 — 管理商品頁改版」，搜尋套餐只比對名稱）。設計見 `docs/superpowers/specs/2026-12-07-inventory-ux-design.md`。分支 `feature/InventoryUX`（從 `refactor/FolderStructure` 開）。
 > 用途：對話清掉後接續討論的依據。下一步見文末「接續時從這裡開始」。
 
 ## 1. 使用者提出的問題與想法

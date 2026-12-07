@@ -699,22 +699,6 @@
         }
       }
     },
-    "addProductCustomReasonPlaceholder" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter adjustment reason"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請輸入調整原因"
-          }
-        }
-      }
-    },
     "addProductDuplicateMessage %@ %@" : {
       "localizations" : {
         "en" : {
@@ -795,23 +779,6 @@
         }
       }
     },
-    "addProductOversoldStockHint %lld" : {
-      "comment" : "目前超賣 %lld 件，請輸入實際剩下的數量（不能是負數）",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oversold by %lld. Enter the quantity you actually have left (can't be negative)."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前超賣 %lld 件，請輸入實際剩下的數量（不能是負數）"
-          }
-        }
-      }
-    },
     "addProductPriceHintDecimal" : {
       "localizations" : {
         "en" : {
@@ -840,22 +807,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最多可輸入 10 位數"
-          }
-        }
-      }
-    },
-    "addProductReasonLabel" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change Reason"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "異動原因"
           }
         }
       }
@@ -952,22 +903,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "庫存數量"
-          }
-        }
-      }
-    },
-    "addProductStockChangeInfo %lld %lld %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock changes from %1$lld to %2$lld (%3$@)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "庫存將從 %1$lld 調整為 %2$lld（%3$@）"
           }
         }
       }

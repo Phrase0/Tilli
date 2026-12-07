@@ -154,7 +154,7 @@ struct VoidTransactionView: View {
 | `CheckoutRecorder` | `Service/Checkout/CheckoutRecorder.swift` | 兩個付款 VM 各自攤提＋建交易＋算庫存異動 | 付款 VM 自己呼叫 `RevenueAllocator`、自己建 `TransactionModel`、**自己累加 `stockUpdates`**（同商品多筆要累加，曾因此少扣庫存）、自己建套餐的 `InventoryChange` |
 | `VoidRecorder`（`makeRecord`、`stockUpdates`） | `Service/Transaction/VoidRecorder.swift` | 作廢寫入的唯一計算：組出作廢紀錄與作廢回流異動（只取這筆交易的 `.salesOut`）、回流後的庫存；已作廢、沒選原因或回流一律拒絕。寫入經 `LedgerWriter.recordVoid` | 作廢 VM 自己組 `TransactionVoidModel` 或回流異動、自己算回流庫存 |
 | `CheckoutSubmitter`（`submit(snapshot:method:qrCode:now:)` → `CheckoutOutcome`）＋ `CheckoutAlerts` | `ViewModel/POSPage/CheckoutSubmitter.swift` | 結帳送出的唯一路徑（2026-12-05 重構 Task 5.4）：現金與電子支付共用日期檢查（補記帳用 `PaymentSnapshot.occurredAt`，否則用現在）、讀目前庫存、`CheckoutRecorder` 組交易、`LedgerWriter.recordCheckout`；沒有寫入點或日期不在場次期間一律拒絕、什麼都不寫。持有 Repository 實例，所以放 ViewModel 資料夾、不放 Service | 付款 VM 自己讀庫存字典、自己呼叫 `CheckoutRecorder`／`LedgerWriter.recordCheckout`；只在訂單摘要檢查日期、送出時不檢查；用 `Date()` 而不是補記帳日期檢查 |
-| `InventoryLedger`／`StockRecalculator` | `Service/Inventory/InventoryLedger.swift`、`Data/CoreData/StockRecalculator.swift` | （新）庫存的唯一推導（2026-11-12 第 1 批）：`stock` = 該商品所有異動加總，可以是負數（超賣，只由結帳產生；手動編輯庫存只能填 0 以上，負數原值不動才可照存，`StockChangeEditor.isManualStockAllowed`）；`.voidRestock` 只計入有效作廢（`voidId` 等於 `TransactionVoidIndex` 查到的作廢 id）；`StockRecalculator` 不存檔，備份復原與合併和其他寫入同一次存檔 | 庫存一律由 `InventoryLedger` 推導：不准 `max(…, 0)` 夾庫存；不准在別處自己加總異動或重算 `stock`；重複作廢不准各自判斷要不要回補 |
+| `InventoryLedger`／`StockRecalculator` | `Service/Inventory/InventoryLedger.swift`、`Data/CoreData/StockRecalculator.swift` | （新）庫存的唯一推導（2026-11-12 第 1 批）：`stock` = 該商品所有異動加總，可以是負數（超賣，只由結帳產生；手動調整庫存的結果只能是 0 以上，`StockAdjustmentEditor.isManualStockAllowed`；編輯商品不動庫存，超賣的負數照存）；`.voidRestock` 只計入有效作廢（`voidId` 等於 `TransactionVoidIndex` 查到的作廢 id）；`StockRecalculator` 不存檔，備份復原與合併和其他寫入同一次存檔 | 庫存一律由 `InventoryLedger` 推導：不准 `max(…, 0)` 夾庫存；不准在別處自己加總異動或重算 `stock`；重複作廢不准各自判斷要不要回補 |
 | `MoneyHelper.sanitizeInput(_:currency:maxIntegerDigits:)` | `Utilities/Helpers/MoneyHelper.swift` | 商品表單、套餐表單、現金收款 3 份各自的金額輸入整理（2026-10-29） | 在 VM 自己 `filter { $0.isNumber \|\| $0 == "." }`、自己截小數位 |
 | `MoneyHelper`（`enum`，不建實例）：`rounded(_:currency:)`、`round`（預設 `.plain`，同幣別規則）、`toChartDouble` | `Utilities/Helpers/MoneyHelper.swift` | （2026-12-04 重構 Task 4.3）取整到幣別最小單位只有 `rounded(_:currency:)` 一份；轉 `Double` 只給圖表／比例長條用 | 自己建 `NSDecimalNumberHandler` 取整（例：現金收款的總額）；金額用原生 `/` 除（例：Excel 占比 `Decimal(x) / 100`）；把 `toChartDouble` 的結果拿去算錢 |
 | `ImageProcessor`（`processForLocal(_:type:)`、`cropToSquare`） | `Utilities/Helpers/ImageProcessor.swift` | （2026-12-04 重構 Task 4.3）圖片轉正、裁正方形、壓縮的唯一實作：選圖器用 `cropToSquare`，ViewModel 存檔前用 `processForLocal`（商品、套餐、頭貼 `.thumbnail` 200pt JPEG、收款碼 `.qrCode` 512pt PNG；尺寸是點，輸出像素再乘螢幕倍率）。Model 只存 `Data`，顯示時由 View／VM 用 `UIImage(data:)` 解 | Model 持有 `UIImage` 或在 setter 裡壓縮；選圖器或 VM 自己寫裁切／轉正；同一張圖壓縮兩次 |
@@ -169,6 +169,8 @@ struct VoidTransactionView: View {
 | `PaymentQRCodePreference` | `Data/Local/PaymentQRCodePreference.swift` | （新）收款碼的「這台」偏好（2026-11-12 第 1 批；2026-11-17 拿掉預設收款碼）：場次上次用的、`resolve`（場次上次用的 → 排序第一個，指到已刪除的就用排序第一個） | 在 VM／View 自己讀寫場次上次用的收款碼；把這些寫進 CoreData／場次資料；自己決定電子支付預設顯示哪一個 |
 | `QuantityStepper` | `View/Components/QuantityStepper.swift` | 收銀頁列表／格狀卡片、套餐卡片各自的 `minus.circle.fill`／`plus.circle.fill` 增減列（2026-10-29） | 卡片或訂單摘要自己畫 ＋/− 按鈕列；自己管「哪一項展開」（一律用 `POSViewModel.expandedItem`／`increment`／`decrement`／`canIncrement`） |
 | `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動匯出各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
+| `SearchField` | `View/Components/SearchField.swift` | （新）場次頁與管理商品頁的搜尋框（2026-12-07，從 `EventsView` 抽出） | 頁面自己排放大鏡＋`TextField`＋清除鈕的搜尋框 |
+| `repriceReminderAlert(isPresented:dataSource:)` | `View/Components/RepriceReminderAlert.swift` | （新）「要重新傳給對方嗎？」提醒＋「重新匯出」打開的 `ExportEventView`（2026-12-07）：場次工作區、商品詳細頁、套餐詳細頁共用，提醒在表單關閉後回到的那一頁顯示 | 頁面自己寫 `repriceReminderMessage` alert 與重新匯出的 sheet |
 | `DiscountBreakdownView` | `View/Components/DiscountBreakdownView.swift` | 交易明細頁與訂單摘要各自畫的「小計／組合／折扣／總計」（2026-10-29） | 自己排小計、組合優惠、折扣、總計與「共省」；自己寫 `"-" + 金額` 的折抵格式 |
 | `LedgerWriter.recordCheckout`／`recordVoid`／`recomputeStock`（流水帳的唯一寫入點，與 `InventoryLedger` 的推導規則配對；VM 在 `updateDataManagers` 取得）、`ProductRepository.addProduct(initialChange:)`／`updateProduct(stockChange:)`（內部共用 `InventoryChangeRepository.insertChange`） | `Data/Repositories/` | 結帳、作廢、商品存檔把庫存、異動紀錄、交易／作廢紀錄分成多次存檔（2026-11-05） | 另外呼叫一次 `save` 寫異動或庫存；在 `LedgerWriter` 以外寫交易、作廢紀錄、銷售／作廢回流異動；新增「只寫異動」「只改庫存」的公開 API。庫存異動一律跟著造成它的那筆寫入**同一次存檔**，失敗時全部撤回並回報 |
 | `DeviceName`（`current`／`set`／`showsDeviceNames`） | `Utilities/Identity/DeviceName.swift` | （新）收銀裝置名稱：預設裝置型號，Repository 寫入交易、作廢、庫存異動時用 `deviceName: String = DeviceName.current()` 記下快照（2026-11-12） | 自己讀 `UserDefaults` 的 `deviceName`；自己判斷「要不要顯示裝置名稱」（同場次兩個以上不同名稱才顯示） |
@@ -443,8 +445,8 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | | CheckoutFlowView | 無（純流程容器） |
 | | POSProductCard、POSGridCard、OutOfStockBadge、POSCheckoutFooter | 無（子元件，收值與 closure；增減元件由 POSView 傳入） |
 | | POSBundleSection | 用父層的 POSViewModel（`@ObservedObject`） |
-| `InventoryPage/` | InventoryView、AddNewProductView、BundleFormView、InventoryReorderView | InventoryViewModel（套餐摘要 `InventoryBundleSummary`）、AddNewProductViewModel（庫存輸入 `StockChangeEditor`）、BundleFormViewModel、InventoryReorderViewModel |
-| | InventoryProductCard、InventoryBundleCard | 無（子元件） |
+| `InventoryPage/` | InventoryView、InventoryProductDetailView、InventoryBundleDetailView、StockAdjustmentView、AddNewProductView、BundleFormView、InventoryReorderView | InventoryViewModel（清單列 `InventoryListRows`、套餐摘要 `InventoryBundleSummary`）、InventoryProductDetailViewModel（異動紀錄分組 `InventoryChangeHistory`）、InventoryBundleDetailViewModel、StockAdjustmentViewModel（調整輸入 `StockAdjustmentEditor`）、AddNewProductViewModel（初始庫存 `StockChangeEditor`）、BundleFormViewModel、InventoryReorderViewModel |
+| | InventoryProductRow、InventoryBundleRow | 無（子元件，只收算好的列資料） |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView、TransactionDetailView、VoidTransactionView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel、TransactionDetailViewModel、VoidTransactionViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
 | `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | ProfileEditViewModel（MyView 建立、推入 ProfileEditView 時傳過去）、QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
@@ -542,7 +544,7 @@ Tilli/
 | 只有一個頁面用的 View | `View/<該頁>Page/`（拆出的子區塊、卡片也放這裡，只收 `@Binding`、值與 closure，不另建 VM） |
 | 兩個以上頁面用的 View | `View/Components/` |
 | ViewModel | `ViewModel/<對應頁>Page/` |
-| 只有一個 ViewModel 用的值型別（表單的子編輯器、頁面的區塊摘要，例如 `CategoryEditor`、`DiscountEditor`、`POSCart`、`POSDiscountSelection`、`StockChangeEditor`、`InventoryBundleSummary`） | 與該 ViewModel 同資料夾；VM 以 `@Published var` 持有（不另建子 `ObservableObject`），衍生的摘要用計算屬性建立 |
+| 只有一個 ViewModel 用的值型別（表單的子編輯器、頁面的區塊摘要，例如 `CategoryEditor`、`DiscountEditor`、`POSCart`、`POSDiscountSelection`、`StockChangeEditor`、`StockAdjustmentEditor`、`InventoryBundleSummary`、`InventoryChangeHistory`；同頁資料夾兩個 VM 共用的列資料如 `InventoryListRows` 也放這裡） | 與該 ViewModel 同資料夾；VM 以 `@Published var` 持有（不另建子 `ObservableObject`），衍生的摘要用計算屬性建立 |
 | 同一頁幾個 ViewModel 共用、**持有 Repository／寫入元件實例**的流程（例如 `CheckoutSubmitter`：現金與電子支付共用的結帳送出，持有 `LedgerWriter`、`ProductRepository`） | 與那些 ViewModel 同資料夾（`ViewModel/<頁>/`）。不放 `Service/`（Service 不碰儲存、不持有 Repository），也不放 `Data/Repositories/`（不是一種資料的 CRUD，也不是跨頁的寫入擁有者）；它呼叫的純計算仍在 Service（`CheckoutRecorder`），寫入仍經 `LedgerWriter` |
 
 ### 命名
@@ -576,7 +578,7 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 頁面 | 功能 | 跟著改的範圍 |
 |------|------|------|
 | `backup.html` | 備份與還原（整個 App、單一場次、自動備份、擁有者制） | `Data/Backup/`、`Service/Backup/`、`AccountIdentity`、`DeviceIdentity`、`Ownership`、`SharedEventRegistry`、備份相關 ViewModel／View、備份測試檔 |
-| `oversold-stock.html` | 超賣商品的手動庫存編輯 | `StockChangeEditor`（`AddNewProductViewModel` 的庫存輸入與存檔檢查）、`InventoryLedger` 的超賣規則 |
+| `oversold-stock.html` | 超賣商品的手動庫存調整 | `StockAdjustmentEditor`（商品詳細頁調整面板的輸入與存檔檢查）、`StockChangeEditor`（新增商品的初始庫存）、`InventoryLedger` 的超賣規則 |
 
 規則：
 1. 改到上表範圍的規則、檔案職責，或新增／刪除／改名相關檔案時，**同一次修改**更新該頁，並改頁首的「最後更新」日期與 commit。
@@ -622,3 +624,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-05 | 重構 Task 7.1：「測試規範」新增測試檔的資料夾放置規則（照 `Tilli/` 的資料夾，共用工具留根目錄）；`BundleRepository` 列拿掉已刪除的 `updateOrder` |
 | 2026-12-05 | 重構 Task 7.2 文件總整理：資料同步規則 1–4 的範例改成現有程式（`EventsView`、`VoidTransactionView`、`completedCheckoutAmount`、場次列表摘要）；「共用計算元件」表新增 `VoidRecorder`、`BackupExporter`／`BackupSnapshot`、`AutoBackupPolicy`／`AutoBackupScheduler`，更新 `BackupImporter`（只用實例 API、套餐照片在同一次存檔）、`BackupStore`（實際 API 與含種類的檔名）、`InventoryLedger`（`isManualStockAllowed` 在 `StockChangeEditor`）、`ImageProcessor`（尺寸是點）；原則 2 的 clamp 位置改成 `DiscountCalculator`／`CheckoutSubmitter`；測試坑 3 改寫（Auth 已移除）；ViewModel 對應表依實際檔案重列；檔案組織樹補 `EventScopedFetch`、`JSONFieldCodec`、`LedgerWriter` 等；放置判斷新增「持有 Repository 實例、同頁 VM 共用的流程放 `ViewModel/<頁>/`」（`CheckoutSubmitter`） |
 | 2026-12-07 | 重構後追加修正 §4b-10：「共用計算元件」表新增 `EventPurge`（永久刪除改硬刪除）；`RecentlyDeleted.isImageExpired` 改名 `isExpired`；`update(from:)` 說明拿掉 `purgedAt` |
+| 2026-12-07 | 管理商品頁改版（`docs/superpowers/specs/2026-12-07-inventory-ux-design.md`）：「共用計算元件」表新增 `SearchField`、`repriceReminderAlert`；`InventoryLedger` 列的手動庫存規則改在 `StockAdjustmentEditor`；ViewModel 對應表加商品／套餐詳細頁、調整庫存面板，清單子元件改成 `InventoryProductRow`／`InventoryBundleRow`；放置判斷的值型別例子加 `StockAdjustmentEditor`、`InventoryChangeHistory`、`InventoryListRows`；功能說明頁表更新 `oversold-stock.html` 範圍 |
