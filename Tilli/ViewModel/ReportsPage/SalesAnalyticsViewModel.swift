@@ -32,8 +32,6 @@ final class SalesAnalyticsViewModel: ObservableObject {
             maxMonthlyNet = max(report?.monthly.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
         }
     }
-    /// 每次載入加一；背景算完時不是最新一次就丟掉結果
-    private var loadGeneration = 0
     /// 每日／每月長條的分母：報表載入時算一次（最高值至少當 1）
     private var maxDailyNet: Double = 1
     private var maxMonthlyNet: Double = 1
@@ -57,10 +55,7 @@ final class SalesAnalyticsViewModel: ObservableObject {
     // MARK: - 載入
 
     /// 重新計算。時間範圍和上次不同就清掉長條與日期的選取。沒傳範圍時用「全部」。
-    ///
-    /// 資料在主執行緒取好，報表在背景算，算完才更新 `report`（切頁、滑動時不卡畫面）。
-    /// 連續載入時只採用最後一次的結果。
-    func loadData(timeRange: ReportTimeRange? = nil) async {
+    func loadData(timeRange: ReportTimeRange? = nil) {
         let current = now()
         let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: current)
         if range != currentTimeRange {
@@ -68,7 +63,7 @@ final class SalesAnalyticsViewModel: ObservableObject {
             selectedDay = nil
         }
         currentTimeRange = range
-        let input = ReportInput(
+        report = ReportCalculator.sales(ReportInput(
             event: dataSource.event,
             products: dataSource.products,
             categories: dataSource.categories,
@@ -78,12 +73,7 @@ final class SalesAnalyticsViewModel: ObservableObject {
             qrCodes: dataSource.qrCodes,
             range: range,
             now: current
-        )
-        loadGeneration += 1
-        let generation = loadGeneration
-        let result = await Task.detached(priority: .userInitiated) { ReportCalculator.sales(input) }.value
-        guard generation == loadGeneration else { return }
-        report = result
+        ))
     }
 
     // MARK: - 顯示規則

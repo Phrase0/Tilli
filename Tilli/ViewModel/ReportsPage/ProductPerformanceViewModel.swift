@@ -17,8 +17,6 @@ final class ProductPerformanceViewModel: ObservableObject {
             maxQuantity = max(rows.map { Double($0.quantity) }.max() ?? 1, 1)
         }
     }
-    /// 每次載入加一；背景算完時不是最新一次就丟掉結果
-    private var loadGeneration = 0
     /// 排行長條的分母：報表載入時算一次（最大值至少當 1）
     private var maxNet: Double = 1
     private var maxQuantity: Double = 1
@@ -44,14 +42,11 @@ final class ProductPerformanceViewModel: ObservableObject {
     // MARK: - 載入
 
     /// 重新計算。沒傳範圍時用「全部」。
-    ///
-    /// 資料在主執行緒取好，報表在背景算，算完才更新 `report`（切頁、滑動時不卡畫面）。
-    /// 連續載入時只採用最後一次的結果。
-    func loadData(timeRange: ReportTimeRange? = nil) async {
+    func loadData(timeRange: ReportTimeRange? = nil) {
         let current = now()
         let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: current)
         currentTimeRange = range
-        let input = ReportInput(
+        report = ReportCalculator.products(ReportInput(
             event: dataSource.event,
             products: dataSource.products,
             categories: dataSource.categories,
@@ -61,12 +56,7 @@ final class ProductPerformanceViewModel: ObservableObject {
             qrCodes: dataSource.qrCodes,
             range: range,
             now: current
-        )
-        loadGeneration += 1
-        let generation = loadGeneration
-        let result = await Task.detached(priority: .userInitiated) { ReportCalculator.products(input) }.value
-        guard generation == loadGeneration else { return }
-        report = result
+        ))
     }
 
     // MARK: - 狀態

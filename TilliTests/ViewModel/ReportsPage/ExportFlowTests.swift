@@ -147,7 +147,7 @@ final class ExportFlowTests: XCTestCase {
         XCTAssertTrue(file.url.lastPathComponent.hasSuffix("_\(compact(range.actualStart(now: fixedNow))).xlsx"), file.url.lastPathComponent)
     }
 
-    func testExportDisabledOnlyWhenTheTabHasNothingToExport() async {
+    func testExportDisabledOnlyWhenTheTabHasNothingToExport() {
         let vm = ReportsViewModel(dataSource: dataSource)
         vm.now = { [fixedNow] in fixedNow }
         var longAgo = ReportTimeRange(event: dataSource.event, type: .custom, now: fixedNow)
@@ -158,14 +158,12 @@ final class ExportFlowTests: XCTestCase {
 
         for tab in ReportsTab.allCases {
             vm.selectedTab = tab
-            await vm.waitForTabLoad()
             XCTAssertTrue(vm.isCurrentTabExportDisabled, "\(tab)")
         }
         vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
         vm.reloadAllData()
         for tab in ReportsTab.allCases {
             vm.selectedTab = tab
-            await vm.waitForTabLoad()
             XCTAssertFalse(vm.isCurrentTabExportDisabled, "\(tab)")
         }
     }
