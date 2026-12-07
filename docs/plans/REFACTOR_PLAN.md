@@ -128,10 +128,10 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 **Interfaces:**
 - Produces: `enum JSONFieldCodec { static func decode<T: Decodable>(_ type: T.Type, from data: Data?, field: String) -> T?; static func encode<T: Encodable>(_ value: T, field: String) -> Data? }`；`+Mapping` 寫入時 `if let data = JSONFieldCodec.encode(...) { entity.x = data }`（失敗不覆蓋）。
 
-- [ ] **Step 1: 測試** `testDecodeCorruptDataReturnsNil`、`testEncodeFailureKeepsExistingData`（用一個 `encode(to:)` 會 throw 的假型別，確認 entity 原本的 `discountsData` 不變）、`testTransactionWithCorruptItemsDecodesToEmptyAndLogs`。
-- [ ] **Step 2: 跑測試確認失敗。**
-- [ ] **Step 3: 實作**；失敗用 `Logger`（`os`）記錄欄位名，不 `print`。
-- [ ] **Step 4: 跑全部測試。**
+- [x] **Step 1: 測試** `testDecodeCorruptDataReturnsNil`、`testEncodeFailureKeepsExistingData`（用一個 `encode(to:)` 會 throw 的假型別，確認 entity 原本的 `discountsData` 不變）、`testTransactionWithCorruptItemsDecodesToEmptyAndLogs`。
+- [x] **Step 2: 跑測試確認失敗。**
+- [x] **Step 3: 實作**；失敗用 `Logger`（`os`）記錄欄位名，不 `print`。
+- [x] **Step 4: 跑全部測試。**
 
 #### Task 1.3：拿掉所有 CoreData 關聯
 
@@ -144,11 +144,11 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - Produces（`Data/Repositories/`，各 Repository 內）：`fetchCategories(forEventId: UUID, includeDeleted: Bool = false) -> [CDCategoryEntity]`、`fetchProductEntities(forEventId:includeDeleted:)`；`SoftDeleteOps` 改成收 `eventId: UUID, context:` 的函式。
 - `EventModel` 不再內嵌 `categories`；`EventDataSource` 自己用 `CategoryRepository`（或 `EventRepository.fetchCategories`）載入。`CategoryModel.products` 刪除。
 
-- [ ] **Step 1: 測試** `testSoftDeleteEventMarksChildrenByEventId`（場次刪除後，同 `eventId` 的類別、商品 `deletedAt` 有值且 `deletedWithEvent == true`）、`testFetchCategoriesForEventIgnoresOtherEvents`。
-- [ ] **Step 2: 跑測試確認失敗。**
-- [ ] **Step 3: 改 model 檔與所有述詞**；`grep -rn '\.event\b\|\.category\b\|addTo\|removeFrom' Tilli/` 必須沒有 CoreData 關聯用法。
-- [ ] **Step 4: 跑全部測試、`check_field_classification.py`。**
-- [ ] **Step 5: 更新 `ARCHITECTURE.md` §4（關聯列刪除、id 列寫「參照」）與 §5 關係圖、`docs/architecture/sequences/` 中提到關聯的步驟（刪除場次、進入工作區）。**
+- [x] **Step 1: 測試** `testSoftDeleteEventMarksChildrenByEventId`（場次刪除後，同 `eventId` 的類別、商品 `deletedAt` 有值且 `deletedWithEvent == true`）、`testFetchCategoriesForEventIgnoresOtherEvents`。
+- [x] **Step 2: 跑測試確認失敗。**
+- [x] **Step 3: 改 model 檔與所有述詞**；`grep -rn '\.event\b\|\.category\b\|addTo\|removeFrom' Tilli/` 必須沒有 CoreData 關聯用法。
+- [x] **Step 4: 跑全部測試、`check_field_classification.py`。**
+- [x] **Step 5: 更新 `ARCHITECTURE.md` §4（關聯列刪除、id 列寫「參照」）與 §5 關係圖、`docs/architecture/sequences/` 中提到關聯的步驟（刪除場次、進入工作區）。**
 
 #### Task 1.4：Repository 共用件與死碼
 
@@ -167,7 +167,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - [x] **Step 1: 測試** `testSaveOrRollbackDiscardsChangesOnFailure`（違反非 optional 欄位 → 回 false、`hasChanges == false`）。
 - [x] **Step 2: 實作並替換。**
 - [x] **Step 3: 全部測試；`grep -rn 'import SwiftUI' Tilli/Data` 應為空。**
-- [ ] **Step 4: 刪 App 重裝，手動走一遍：建場次→加商品→結帳→作廢→備份→還原。**
+- [ ] **Step 4: 刪 App 重裝，手動走一遍：建場次→加商品→結帳→作廢→備份→還原。**（手動，待使用者：刪 App 重裝走一遍）
 - [x] **Step 5: 更新 §3、§4，請使用者確認後 commit。**
 
 ---
@@ -188,10 +188,10 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 **Interfaces:**
 - Produces: `final class BundleRepository: ObservableObject { func fetchBundles(forEventId: UUID, includeDeleted: Bool = false) -> [BundleModel]; func save(_ bundles: [BundleModel], forEventId: UUID) -> Bool; func softDelete(_ id: UUID) -> Bool; func updateOrder(_ ids: [UUID]) -> Bool }`；以 `@EnvironmentObject` 注入，VM 在 `updateDataManagers()` 取得。
 
-- [ ] **Step 1: 測試** `testSaveThenFetchKeepsOrderAndImage`、`testSoftDeletedBundleHiddenByDefault`、`testFixedBundleKeepsDuplicateProductIds`。
-- [ ] **Step 2: 跑測試確認失敗。**
-- [ ] **Step 3: 實作。**
-- [ ] **Step 4: 跑測試。**
+- [x] **Step 1: 測試** `testSaveThenFetchKeepsOrderAndImage`、`testSoftDeletedBundleHiddenByDefault`、`testFixedBundleKeepsDuplicateProductIds`。
+- [x] **Step 2: 跑測試確認失敗。**
+- [x] **Step 3: 實作。**
+- [x] **Step 4: 跑測試。**
 
 #### Task 2.2：呼叫端改用 `BundleRepository`，刪 `BundleImageStore`
 
@@ -200,17 +200,17 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - Modify: `EventRepository`（刪 `saveBundles`、`duplicateEvent` 改複製 `CDBundleEntity`，不再先複製照片檔）、`ProductRepository.fetchBundles` 移走、`EventDataSource`（套餐從 `BundleRepository` 載入）、`BundleFormViewModel`（照片直接存 `imageData`）、`InventoryViewModel.deleteBundle`、`InventoryReorderViewModel.saveBundles`、`View/.../BundleImageView`（改 `EntityImageView(imageData:)`，不在 body 讀磁碟）、`Debug/SampleDataSeeder.swift`（L168）
 - Test: 既有套餐、複製場次、30 天清理測試改寫
 
-- [ ] **Step 1: 改測試**：`testDuplicateEventCopiesBundlesWithNewIdsAndRemappedProductIds`、`testDeletingEventSoftDeletesBundles`（`deletedWithEvent == true`）、`testRestoringEventRestoresBundlesDeletedWithEvent`。
-- [ ] **Step 2: 實作；`grep -rn BundleImageStore` 應為空。**
-- [ ] **Step 3: 全部測試。**
+- [x] **Step 1: 改測試**：`testDuplicateEventCopiesBundlesWithNewIdsAndRemappedProductIds`、`testDeletingEventSoftDeletesBundles`（`deletedWithEvent == true`）、`testRestoringEventRestoresBundlesDeletedWithEvent`。
+- [x] **Step 2: 實作；`grep -rn BundleImageStore` 應為空。**
+- [x] **Step 3: 全部測試。**
 
 #### Task 2.3：最近刪除、軟刪除規則納入套餐
 
 **Files:** `Service/RecentlyDeleted.swift`（同時移到 `Service/SoftDelete/`）、`SoftDeleteOps`、`docs/features/oversold-stock.html`（若提到套餐儲存位置）
 
-- [ ] **Step 1: 測試** `testSoftDeleteEventMarksBundlesByEventId`、`testPurgeAfter30DaysClearsBundleImageData`。
-- [ ] **Step 2: 實作；`isListed = !isImageExpired` 改名為描述用途的 `isRestorable`。**
-- [ ] **Step 3: 全部測試。**
+- [x] **Step 1: 測試** `testSoftDeleteEventMarksBundlesByEventId`、`testPurgeAfter30DaysClearsBundleImageData`。（實際：`testSoftDeleteEventMarksBundlesByEventId` 不新增，見 §4 2.3；`testPurgeAfter30DaysClearsBundleImageData` 已於 2026-12-07 §4b-10 改硬刪除時換成 `testEventsDeletedOver30DaysAgoArePermanentlyDeleted…`）
+- [x] **Step 2: 實作；`isListed = !isImageExpired` 改名為描述用途的 `isRestorable`。**
+- [x] **Step 3: 全部測試。**
 
 #### Task 2.4：備份格式
 
@@ -218,11 +218,11 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 **Interfaces:** `struct BundleRecord: Codable`，欄位同 `CDBundleEntity`。Exporter／Importer 用 `BundleModel` ↔ `BundleRecord`，不自己再寫一層 entity 對應（第 2 層、第 3 層對應刪除，只留 `+Mapping` 與 Record 轉換）。
 
-- [ ] **Step 1: 測試** `testBackupRoundTripKeepsBundlesAndImages`、`testImportRejectsPreviousFormatVersion`、`testMergeImportUnionsBundlesByOwnerRule`。
-- [ ] **Step 2: 實作。**
-- [ ] **Step 3: 全部測試、`check_field_classification.py`。**
-- [ ] **Step 4: 更新 `ARCHITECTURE.md` §4/§5、`backup.html`（格式、「最後更新」）、`sequences/`（商品存檔、刪除場次）；刪 App 重裝手動驗證套餐新增／照片／作廢／備份還原。**
-- [ ] **Step 5: 更新 §3、§4，請使用者確認後 commit。**
+- [x] **Step 1: 測試** `testBackupRoundTripKeepsBundlesAndImages`、`testImportRejectsPreviousFormatVersion`、`testMergeImportUnionsBundlesByOwnerRule`。
+- [x] **Step 2: 實作。**
+- [x] **Step 3: 全部測試、`check_field_classification.py`。**
+- [ ] **Step 4: 更新 `ARCHITECTURE.md` §4/§5、`backup.html`（格式、「最後更新」）、`sequences/`（商品存檔、刪除場次）；刪 App 重裝手動驗證套餐新增／照片／作廢／備份還原。**（文件已更新；刪 App 重裝手動驗證待使用者）
+- [x] **Step 5: 更新 §3、§4，請使用者確認後 commit。**
 
 ---
 
@@ -237,9 +237,9 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 **Interfaces:** `final class LedgerWriter: ObservableObject { func recordCheckout(_ record: CheckoutRecorder.Record, stockUpdates: [UUID: Int], deviceName: String) -> Bool; func recordVoid(_ record: VoidRecorder.Record, stockUpdates: [UUID: Int], deviceName: String) -> Bool }`（簽名與現有相同，只換擁有者）。
 
-- [ ] **Step 1: 把既有結帳／作廢測試的 `EventRepository` 改成 `LedgerWriter`，確認編譯失敗。**
-- [ ] **Step 2: 搬移。**
-- [ ] **Step 3: 全部測試。**
+- [x] **Step 1: 把既有結帳／作廢測試的 `EventRepository` 改成 `LedgerWriter`，確認編譯失敗。**
+- [x] **Step 2: 搬移。**
+- [x] **Step 3: 全部測試。**
 
 #### Task 3.2：複製場次、場次驗證分出
 
@@ -251,10 +251,10 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 **Interfaces:** `enum EventDateRules { static func validate(_ draft: EventModel, transactionRange: ClosedRange<Date>?) -> EventDateViolation?; static func defaultEndDate(for type: EventDateType, start: Date) -> Date? }`；`enum EventDateViolation: Equatable` 只帶 case，文字由 View 以 xcstrings 顯示（取代 `EventValidationResult` 寫死的中文）。
 
-- [ ] **Step 1: 測試** 每個 violation 一個 case（結束早於開始、交易落在新期間外、永久場次無結束日…）與 `testDefaultEndDateForMultiDayIsStartPlusOne`（依現有 `EventsView` L441–463 的規則）。
-- [ ] **Step 2: 實作、刪除舊的三份。**
-- [ ] **Step 3: 全部測試；`grep -rn '"[^"]*[一-鿿]' Tilli/Data` 不應再有使用者可見中文。**
-- [ ] **Step 4: 更新 `CONVENTIONS.md` 的 Repository 規則（一個 Repository 一種資料；流水帳只經 `LedgerWriter`）、§3、§4，請使用者確認後 commit。**
+- [x] **Step 1: 測試** 每個 violation 一個 case（結束早於開始、交易落在新期間外、永久場次無結束日…）與 `testDefaultEndDateForMultiDayIsStartPlusOne`（依現有 `EventsView` L441–463 的規則）。
+- [x] **Step 2: 實作、刪除舊的三份。**
+- [x] **Step 3: 全部測試；`grep -rn '"[^"]*[一-鿿]' Tilli/Data` 不應再有使用者可見中文。**
+- [x] **Step 4: 更新 `CONVENTIONS.md` 的 Repository 規則（一個 Repository 一種資料；流水帳只經 `LedgerWriter`）、§3、§4，請使用者確認後 commit。**
 
 ---
 
@@ -284,7 +284,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - 新增 `EventModel.currencyValue: Currency`，取代約 16 處 `Currency(rawValue: event.currency) ?? .twd`
 - Test: `EventStatusTests`（傳入 now）、`testCurrencyValueFallsBackToTWD`
 
-- [ ] **Step 1–4：測試 → 失敗 → 實作 → 全部測試；`grep -rn 'Currency(rawValue:' Tilli` 只剩 `EventModel`。**
+- [x] **Step 1–4：測試 → 失敗 → 實作 → 全部測試；`grep -rn 'Currency(rawValue:' Tilli` 只剩 `EventModel`。**（`Currency(rawValue:)` 剩下的例外見 §4 4.2）
 
 #### Task 4.3：Helper 收斂
 
@@ -400,7 +400,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 - [x] `docs/features/backup.html`、`oversold-stock.html` 規則、檔名、測試數、「最後更新」。
 - [x] `CLAUDE.md` 文件表與共用元件清單。
 - [ ] 確認 DEBUG 種子資料開關（`seedSampleData`，實際在 `TilliApp`，不在 `Persistence`）預設值是使用者要的。目前是 `true`，待使用者決定。
-- [ ] 本文件 §3 全部「完成」、§4 差異表補齊；請使用者確認後 commit。
+- [x] 本文件 §3 全部「完成」、§4 差異表補齊；請使用者確認後 commit。（2026-12-07 §4b-6 逐項對照 commit 與測試勾選；手動檢查、`seedSampleData` 維持不勾）
 
 ---
 
@@ -591,18 +591,32 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 ## 4b. 重構後追加修正（2026-12-07 使用者測試回饋，**全部有結論才實作**）
 
-| # | 項目 | 結論 |
-|---|------|------|
-| 1 | 複製場次天數超過 31 天時靜默不建立 | 改：開始日往前移時結束日縮到 `EventDateRules.maxEndDate`；被拒絕時視窗留著，並顯示新文案提醒：標題「無法複製場次」，內容「多日場次最多 31 天，請調整日期。」（存檔失敗也用同一個） |
-| 2 | 成功提示圓角 24（DESIGN.md 只允許 12／16） | 改成 16 |
-| 3 | 交易明細第一次滑到商品績效只滑一半 | 改用甲案：三個子頁報表計算移到背景，算完才更新畫面，計算中顯示載入中 |
-| 4 | 刪除收款碼／類別時列先消失又跳回，再跳確認視窗 | 改：滑動刪除鈕拿掉 `role: .destructive`，改 `.tint(alertRed)`；`QRCodeListView`、`AddEventCategorySection` 兩處 |
-| 5 | 5 個測試檔讀系統時間（跨午夜偶發失敗） | 改：測試設 `vm.now` 固定時間；報表頁子 VM 拿報表頁的 `now` |
-| 6 | 本文件 §3 打勾 | 改：逐項對照 commit 與測試，只勾實際做完的；手動測試與待使用者決定的維持不勾並註明 |
-| 7 | 合併時檔案裡的套餐沒有照片 → 保留這台原本的照片（商品則跟著檔案清掉） | 改成和商品一樣：採用檔案設定時照片照檔案（沒有就清掉）；同步更新 `docs/features/backup.html` |
-| 10 | 永久刪除改成硬刪除場次與底下所有資料（含交易），只留極小的刪除紀錄 | 改：<br>・手動永久刪除與刪除滿 30 天（啟動時自動、不另外提醒）都硬刪除場次與底下類別、商品、套餐、交易、作廢、庫存異動<br>・刪除紀錄放新資料表（只有場次 id 與刪除時間），整機備份帶著它<br>・匯入（合併／開檔）遇到已永久刪除的場次要問：標題「這個場次已永久刪除」，內容「要用檔案內容重新匯入嗎？只會有檔案裡的資料。」，按鈕「重新匯入」／「不要」；重新匯入只用檔案內容重建、拿掉刪除紀錄，擁有者照檔案；選「不要」略過，下次匯入同一檔案仍會再問<br>・整機還原：照備份回來，刪除紀錄以備份為準 |
-| 8 | 匯出 Excel 暫存檔分享完不刪 | 不改 |
-| 9 | 非正向照片裁切到左上角（`ImageProcessor.centerSquare`） | 不改 |
+| # | 項目 | 結論 | 狀態 |
+|---|------|------|------|
+| 1 | 複製場次天數超過 31 天時靜默不建立 | 改：開始日往前移時結束日縮到 `EventDateRules.maxEndDate`；被拒絕時視窗留著，並顯示新文案提醒：標題「無法複製場次」，內容「多日場次最多 31 天，請調整日期。」（存檔失敗也用同一個） | ✅ eeabfe4 |
+| 2 | 成功提示圓角 24（DESIGN.md 只允許 12／16） | 改成 16 | ✅ 431b339 |
+| 3 | 交易明細第一次滑到商品績效只滑一半 | 改用甲案：三個子頁報表計算移到背景，算完才更新畫面，計算中顯示載入中 | ✅ 0099f30（實作差異見下） |
+| 4 | 刪除收款碼／類別時列先消失又跳回，再跳確認視窗 | 改：滑動刪除鈕拿掉 `role: .destructive`，改 `.tint(alertRed)`；`QRCodeListView`、`AddEventCategorySection` 兩處 | ✅ c889227 |
+| 5 | 5 個測試檔讀系統時間（跨午夜偶發失敗） | 改：測試設 `vm.now` 固定時間；報表頁子 VM 拿報表頁的 `now` | ✅ bd9ed42 |
+| 6 | 本文件 §3 打勾 | 改：逐項對照 commit 與測試，只勾實際做完的；手動測試與待使用者決定的維持不勾並註明 | ✅ 本次（§3 勾選） |
+| 7 | 合併時檔案裡的套餐沒有照片 → 保留這台原本的照片（商品則跟著檔案清掉） | 改成和商品一樣：採用檔案設定時照片照檔案（沒有就清掉）；同步更新 `docs/features/backup.html` | ✅ f091569 |
+| 10 | 永久刪除改成硬刪除場次與底下所有資料（含交易），只留極小的刪除紀錄 | 改：<br>・手動永久刪除與刪除滿 30 天（啟動時自動、不另外提醒）都硬刪除場次與底下類別、商品、套餐、交易、作廢、庫存異動<br>・刪除紀錄放新資料表（只有場次 id 與刪除時間），整機備份帶著它<br>・匯入（合併／開檔）遇到已永久刪除的場次要問：標題「這個場次已永久刪除」，內容「要用檔案內容重新匯入嗎？只會有檔案裡的資料。」，按鈕「重新匯入」／「不要」；重新匯入只用檔案內容重建、拿掉刪除紀錄，擁有者照檔案；選「不要」略過，下次匯入同一檔案仍會再問<br>・整機還原：照備份回來，刪除紀錄以備份為準 | ✅ 446d9c1（實作差異見下；需刪 App 重裝） |
+| 8 | 匯出 Excel 暫存檔分享完不刪 | 不改 | —（不改） |
+| 9 | 非正向照片裁切到左上角（`ImageProcessor.centerSquare`） | 不改 | —（不改） |
+
+**實作與結論的差異**（2026-12-07）：
+
+| # | 結論寫的 | 實際做的 | 原因 |
+|---|---------|---------|------|
+| 3 | 三個子頁報表計算移到背景 | 商品績效、銷售分析在背景算（`Task.detached`＋世代編號，過期結果丟掉）；交易明細維持同步 | 交易明細只是記憶體內篩選，很輕；第一次滑到商品績效卡一半的原因是商品績效同步計算＋匯出按鈕狀態每次都寫入讓上層重畫 |
+| 3 | 計算中顯示載入中 | 報表還沒有結果（`report == nil`）就顯示載入中，沒有另外的 `isLoading` | 切到該頁時才算，沒有結果就一定是在算；少一個狀態 |
+| 3 | — | 匯出按鈕是否可按（`isCurrentTabExportDisabled`）值有變才寫入 | 避免每次切頁都讓報表頁上層重畫 |
+| 5 | 測試設 `vm.now` 固定時間 | 另外 `SectionFixture` 記下建立時的 `startDate`，報表頁測試把它當「現在」 | 共用 fixture 的場次日期也要跟測試的「現在」同一天 |
+| 10 | 選「不要」略過 | 單一場次檔只有一個場次，略過就是關閉匯入視窗、什麼都不寫 | — |
+| 10 | 清 `PaymentQRCodePreference`、`SharedEventRegistry` 的場次紀錄 | 另外清 `OwnershipLocalState` 的「自己排過順序」 | 同一類這台的場次紀錄；留著會讓日後重新匯入的場次被當成自己排過、保留這台順序 |
+| 10 | — | 寫入邊界：`BackupImporter.overwriteEvent`／`mergeEvent` 沒帶 `reimportPurged: true` 就丟 `BackupError.eventPurged`、不寫入；畫面先問所以一般走不到 | 守衛放在寫入邊界、只拒絕 |
+| 10 | — | 硬刪除只有一份實作 `EventPurge`（`Data/CoreData/`），單一場次覆蓋匯入清舊資料也改用它；新增循序圖 `08-permanent-delete.md` | 共用元件只准一份；新的主要流程要有循序圖 |
+
 
 ## 5. 版本記錄
 
@@ -614,3 +628,4 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2026-12-05 | 第 7 批 7.1：測試分資料夾、`TilliSmokeTests` 用 `#filePath`、審查帶過來的小修；§4 補 7.1 差異 |
 | 2026-12-05 | 第 7 批 7.2：文件總整理；§3 第 7 批完成；5.3 Step 3 改回未勾（手動檢查待使用者）；§4 補 6b 摘要查詢失敗的行為差異與 7.2 差異 |
 | 2026-12-07 | 最終整支分支審查修正：圖片欄位外部儲存、改價守衛查詢失敗拒絕、複製場次寫入邊界、`ProductLayoutMode` 分層、商品表單經 `EventDataSource`、個人資料／收款碼存檔結果、場次設定類別只讀一次、測試固定時鐘與整理、循序圖 01／02 失敗分支、DESIGN.md 過時名稱；§4 補最終審查差異 |
+| 2026-12-07 | §4b 重構後追加修正 1–7、10 完成（8、9 不改）；§3 逐項對照 commit 與測試打勾，手動檢查與 `seedSampleData` 維持不勾；§4b 補狀態與實作差異 |
