@@ -11247,6 +11247,23 @@
           }
         }
       }
+    },
+    "inventorySearchPrompt" : {
+      "comment" : "搜尋商品、套餐",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search items, sets, combos"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋商品、套餐"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -61,12 +61,12 @@ final class PageRefreshAfterImportTests: XCTestCase {
         let viewModel = InventoryViewModel(dataSource: dataSource)
         viewModel.loadData()
         let daifuku = try XCTUnwrap(fixture.productIds["大福"])
-        XCTAssertTrue(viewModel.inventoryItems.contains { $0.id == daifuku })
+        XCTAssertTrue(viewModel.sections.flatMap(\.products).contains { $0.id == daifuku })
 
         try importDeletes("大福")
-        waitUntil { !viewModel.inventoryItems.contains { $0.id == daifuku } }
+        waitUntil { !viewModel.sections.flatMap(\.products).contains { $0.id == daifuku } }
 
-        XCTAssertFalse(viewModel.inventoryItems.contains { $0.id == daifuku })
+        XCTAssertFalse(viewModel.sections.flatMap(\.products).contains { $0.id == daifuku })
     }
 
     func testReportsPageShowsTransactionsMergedByImport() throws {

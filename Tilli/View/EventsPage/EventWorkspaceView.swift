@@ -43,15 +43,14 @@ struct EventWorkspaceView: View {
     @State private var inventoryShowShareSheet = false
     @State private var reportsShowingShareSheet = false
 
-    // 商品新增/編輯表單的導航目標，由容器持有並在這裡宣告 navigationDestination，
-    // 子頁只透過 Binding 決定要不要開表單。
+    // 新增商品／套餐表單與商品／套餐詳細頁的導航目標，由容器持有並在這裡宣告 navigationDestination，
+    // 子頁只透過 Binding 決定要不要開。
     @State private var inventoryFormTarget: InventoryFormTarget?
+    @State private var inventoryDetailTarget: InventoryDetailTarget?
     // 交易明細頁的導航目標，理由同上（查看分析 → 交易紀錄卡片）
     @State private var selectedTransaction: TransactionModel?
     // 管理商品的排序畫面：「排序」按鈕在容器的 toolbar，呈現狀態也由容器持有
     @State private var isReordering = false
-    // 改價提醒「重新匯出」打開的匯出畫面
-    @State private var reexportingEvent: EventModel?
 
     init(event: EventModel, initialTab: WorkspaceTab) {
         _selectedTab = State(initialValue: initialTab)
@@ -69,7 +68,8 @@ struct EventWorkspaceView: View {
             InventoryView(
                 viewModel: inventoryVM,
                 showShareSheet: $inventoryShowShareSheet,
-                formTarget: $inventoryFormTarget
+                formTarget: $inventoryFormTarget,
+                detailTarget: $inventoryDetailTarget
             )
                 .tabItem {
                     Image(systemName: "shippingbox")
@@ -108,22 +108,16 @@ struct EventWorkspaceView: View {
                 bundleRepository: bundleRepository,
                 qrCodeRepository: qrCodeRepository
             )
-            // 從商品／套餐表單返回：表單已關閉，顯示待處理的改價提醒
+            // 從新增表單或套餐詳細頁（刪除套餐）返回：已關閉，顯示待處理的改價提醒
             inventoryVM.presentPendingRepriceReminder()
         }
         .onChange(of: inventoryFormTarget) {
             if inventoryFormTarget == nil { inventoryVM.presentPendingRepriceReminder() }
         }
-        // 這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？
-        .alert("repriceReminderMessage", isPresented: $inventoryVM.showsRepriceReminder) {
-            // 重新匯出
-            Button("repriceReminderExport") { reexportingEvent = dataSource.event }
-            // 稍後
-            Button("repriceReminderLater", role: .cancel) { }
+        .onChange(of: inventoryDetailTarget) {
+            if inventoryDetailTarget == nil { inventoryVM.presentPendingRepriceReminder() }
         }
-        .sheet(item: $reexportingEvent) { event in
-            ExportEventView(event: event, qrCodes: dataSource.exportableQRCodes)
-        }
+        .repriceReminderAlert(isPresented: $inventoryVM.showsRepriceReminder, dataSource: dataSource)
         .onChange(of: dataSource.isEventDeleted) {
             // 場次被刪除 → 整個工作區退回上一頁
             if dataSource.isEventDeleted { dismiss() }
@@ -142,12 +136,6 @@ struct EventWorkspaceView: View {
                                   products: dataSource.products, transactionIndex: dataSource.transactionIndex, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
-            case .edit(let product):
-                AddNewProductView(event: dataSource.event, categories: dataSource.categories,
-                                  products: dataSource.products, transactionIndex: dataSource.transactionIndex,
-                                  productToEdit: product, onSave: {
-                    inventoryVM.loadData()
-                }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             // 套餐／組合表單讀 dataSource 的最新快照（現有套餐、商品），不用進場時的 event
             case .newBundle(let kind):
                 BundleFormView(kind: kind, event: dataSource.event, bundles: dataSource.bundles,
@@ -155,12 +143,19 @@ struct EventWorkspaceView: View {
                                categories: dataSource.categories, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
-            case .editBundle(let bundle):
-                BundleFormView(kind: bundle.kind, editing: bundle, event: dataSource.event,
-                               bundles: dataSource.bundles, products: dataSource.products,
-                               categories: dataSource.categories, onSave: {
+            }
+        }
+        // 清單列 → 商品／套餐詳細頁（編輯、下架、刪除、調整庫存都在詳細頁；寫入後清單重新載入）
+        .navigationDestination(item: $inventoryDetailTarget) { target in
+            switch target {
+            case .product(let id):
+                InventoryProductDetailView(dataSource: dataSource, productId: id) {
                     inventoryVM.loadData()
-                }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
+                }
+            case .bundle(let id):
+                InventoryBundleDetailView(dataSource: dataSource, bundleId: id, onChanged: {
+                    inventoryVM.loadData()
+                }, onDeleted: { inventoryVM.noteBundleDeleted() })
             }
         }
         // 交易紀錄卡片 → 交易明細頁（讀交易快照與 dataSource 的作廢狀態，可作廢）。

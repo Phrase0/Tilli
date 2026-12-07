@@ -7,23 +7,31 @@
 
 import SwiftUI
 
-/// 商品／套餐／組合表單要顯示哪個內容，由容器（EventWorkspaceView）持有並決定何時 push。
+/// 新增商品／套餐／組合表單（清單的 ＋），由容器（EventWorkspaceView）持有並決定何時 push。
+/// 編輯在詳細頁的 ⋯ 選單。
 enum InventoryFormTarget: Identifiable, Hashable {
     case new
-    case edit(ProductModel)
     case newBundle(BundleKind)
-    case editBundle(BundleModel)
 
     var id: String {
         switch self {
         case .new:
             return "new"
-        case .edit(let product):
-            return product.id.uuidString
         case .newBundle(let kind):
             return "newBundle-\(kind.rawValue)"
-        case .editBundle(let bundle):
-            return "bundle-\(bundle.id.uuidString)"
+        }
+    }
+}
+
+/// 點清單列推入的詳細頁，由容器持有並宣告 navigationDestination
+enum InventoryDetailTarget: Identifiable, Hashable {
+    case product(UUID)
+    case bundle(UUID)
+
+    var id: String {
+        switch self {
+        case .product(let id): return "product-\(id.uuidString)"
+        case .bundle(let id): return "bundle-\(id.uuidString)"
         }
     }
 }
@@ -32,29 +40,33 @@ struct InventoryView: View {
     @ObservedObject var viewModel: InventoryViewModel
     @Binding var showShareSheet: Bool
     @Binding var formTarget: InventoryFormTarget?
+    @Binding var detailTarget: InventoryDetailTarget?
 
-    @EnvironmentObject var productRepository: ProductRepository
-    @EnvironmentObject var bundleRepository: BundleRepository
-
-    @State private var bundlePendingDeletion: BundleModel?
+    /// 捲動清單時收起鍵盤
+    @FocusState private var isSearchFocused: Bool
 
     init(
         viewModel: InventoryViewModel,
         showShareSheet: Binding<Bool>,
-        formTarget: Binding<InventoryFormTarget?>
+        formTarget: Binding<InventoryFormTarget?>,
+        detailTarget: Binding<InventoryDetailTarget?>
     ) {
         self.viewModel = viewModel
         self._showShareSheet = showShareSheet
         self._formTarget = formTarget
+        self._detailTarget = detailTarget
     }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 0) {
-                // 時間範圍選擇器
-                ReportTimeRangeSelector(event: viewModel.event, now: viewModel.today(), selectedRange: $viewModel.selectedTimeRange)
-                    .padding(.horizontal, DesignSystem.Spacing.md)
-                    .padding(.top, DesignSystem.Spacing.xs)
+                if viewModel.hasAnyProduct {
+                    // 搜尋商品、套餐
+                    SearchField(prompt: String.localized("inventorySearchPrompt"), text: $viewModel.searchText,
+                                isFocused: $isSearchFocused)
+                        .padding(.horizontal, DesignSystem.Spacing.md)
+                        .padding(.top, DesignSystem.Spacing.xs)
+                }
                 if !viewModel.event.isOwnedByThisDevice {
                     // 這是 %@ 的場次，只能收銀、作廢。要修改請在那台改完再傳過來。
                     Text("ownershipReadOnlyHint \(viewModel.event.ownership.deviceName ?? String.localized("ownershipNewPhone"))")
@@ -94,26 +106,6 @@ struct InventoryView: View {
             }
         }
         .background(DesignSystem.ColorToken.paper)
-        // 確認刪除 / 確定要刪除「%@」嗎？
-        .alert(
-            "productDetailConfirmDeleteTitle",
-            isPresented: Binding(
-                get: { bundlePendingDeletion != nil },
-                set: { if !$0 { bundlePendingDeletion = nil } }
-            ),
-            presenting: bundlePendingDeletion
-        ) { bundle in
-            Button("commonDelete", role: .destructive) {
-                viewModel.deleteBundle(bundle.id)
-            }
-            Button("commonCancel", role: .cancel) { }
-        } message: { bundle in
-            Text("bundleDeleteConfirm \(bundle.name)")
-        }
-        // 套餐刪除確認關閉後才顯示結果（例如存檔失敗）
-        .onChange(of: bundlePendingDeletion == nil) { _, isClosed in
-            if isClosed { viewModel.alertDidDismiss() }
-        }
         .shareSheet(
             isPresented: $showShareSheet,
             activityItems: { viewModel.currentShareItems },
@@ -138,51 +130,8 @@ struct InventoryView: View {
             // 無法產生 Excel 檔案，請再試一次
             Text("exportFailedMessage")
         }
-        .alert(item: $viewModel.alert) { alert(for: $0) }
-        // 確認視窗關閉後才顯示按鈕動作的結果（例如刪除失敗）
-        .onChange(of: viewModel.alert == nil) { _, isClosed in
-            if isClosed { viewModel.alertDidDismiss() }
-        }
         .onAppear {
-            viewModel.updateRepositories(productRepository: productRepository, bundleRepository: bundleRepository)
-        }
-    }
-
-    // MARK: - Alert
-
-    private func alert(for kind: InventoryAlertKind) -> Alert {
-        switch kind {
-        case .confirmRestore:
-            // 確認上架 / 確定要重新上架此商品嗎？ / 確認 / 取消
-            return Alert(
-                title: Text("productDetailConfirmRestoreTitle"),
-                message: Text("productDetailConfirmRestoreMessage"),
-                primaryButton: .default(Text("commonConfirm")) { viewModel.confirmAlert(kind) },
-                secondaryButton: .cancel(Text("commonCancel"))
-            )
-        case .confirmDisable:
-            // 確認下架 / 確認 / 取消
-            return Alert(
-                title: Text("productDetailConfirmDisableTitle"),
-                message: nil,
-                primaryButton: .default(Text("commonConfirm")) { viewModel.confirmAlert(kind) },
-                secondaryButton: .cancel(Text("commonCancel"))
-            )
-        case .confirmDelete(_, let title, let message):
-            // 確認刪除 / 刪除 / 取消
-            return Alert(
-                title: title.map { Text($0) } ?? Text("productDetailConfirmDeleteTitle"),
-                message: Text(message),
-                primaryButton: .destructive(Text("commonDelete")) { viewModel.confirmAlert(kind) },
-                secondaryButton: .cancel(Text("commonCancel"))
-            )
-        case .reminder(let message):
-            // 提醒 / 好
-            return Alert(
-                title: Text("commonReminder"),
-                message: Text(message),
-                dismissButton: .default(Text("commonOK"))
-            )
+            viewModel.loadData()
         }
     }
 
@@ -190,7 +139,7 @@ struct InventoryView: View {
 
     private var productList: some View {
         Group {
-            if viewModel.hasNoProducts {
+            if !viewModel.hasAnyProduct {
                 emptyState
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if viewModel.isSearchEmpty {
@@ -199,68 +148,55 @@ struct InventoryView: View {
             } else {
                 SectionedScrollView(
                     ids: viewModel.sectionIDs,
+                    // 搜尋中隱藏 chip 列
+                    showsChipRow: !viewModel.isSearching,
                     title: sectionTitleText,
                     topPadding: DesignSystem.Spacing.sm,
                     // 底部留白，避免最後一張卡片被右下角 FAB 蓋住
-                    bottomPadding: DesignSystem.Spacing.lg * 2
-                ) { section in
-                    sectionContent(section)
+                    bottomPadding: DesignSystem.Spacing.lg * 2,
+                    onUserScroll: { isSearchFocused = false }
+                ) { id in
+                    sectionContent(id)
                 }
             }
         }
     }
 
-    private func sectionTitleText(_ section: InventorySectionID) -> Text {
-        switch section {
-        case .comboBundles:
-            // 組合
-            return Text("bundleChipCombo")
-        case .fixedBundles:
-            // 套餐
-            return Text("bundleChipFixed")
-        case .category(let categoryId):
-            return Text(verbatim: viewModel.categoryTitle(categoryId))
-        }
+    private func sectionTitleText(_ id: InventorySectionID) -> Text {
+        Text(verbatim: viewModel.sections.first { $0.id == id }?.title ?? "")
     }
 
-    /// 一個區塊：標題（與收銀頁相同，跟內容一起捲動）＋卡片；已下架的商品留在原類別原位置
-    private func sectionContent(_ section: InventorySectionID) -> some View {
-        let bundleList = viewModel.bundleList
+    /// 一個區塊：標題（與收銀頁相同，跟內容一起捲動）＋一組列；列的資料已由 VM 算好
+    private func sectionContent(_ id: InventorySectionID) -> some View {
+        let section = viewModel.sections.first { $0.id == id }
         return VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            sectionTitle(sectionTitleText(section))
-            switch section {
-            case .comboBundles:
-                ForEach(bundleList.comboBundles) { bundleRow($0, in: bundleList) }
-            case .fixedBundles:
-                ForEach(bundleList.fixedBundles) { bundleRow($0, in: bundleList) }
-            case .category(let categoryId):
-                ForEach(viewModel.getItemsForCategory(categoryId)) { item in
-                    productRow(item)
+            sectionTitle(sectionTitleText(id))
+            if let section {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(section.bundles.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { rowDivider }
+                        Button { detailTarget = .bundle(item.id) } label: {
+                            InventoryBundleRow(item: item)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    ForEach(Array(section.products.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { rowDivider }
+                        Button { detailTarget = .product(item.id) } label: {
+                            InventoryProductRow(item: item)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
+                .inventoryRowGroup()
             }
         }
         .padding(.horizontal, DesignSystem.Spacing.md)
     }
 
-    private func productRow(_ item: InventoryProductItem) -> some View {
-        InventoryProductCard(
-            item: item,
-            filteredChanges: viewModel.filteredChanges(for: item),
-            currency: viewModel.event.currency,
-            showsDeviceNames: viewModel.showsDeviceNames,
-            onToggle: { viewModel.toggleExpanded(for: item.id) },
-            onEdit: {
-                formTarget = .edit(item.product)
-            },
-            onDisable: { viewModel.handleDisableAction(for: item.id) },
-            onRestore: { viewModel.handleRestoreAction(for: item.id) },
-            onDelete: { viewModel.handleDeleteAction(for: item.id) },
-            canDelete: viewModel.canDeleteProduct(item.id),
-            isEditable: viewModel.event.isOwnedByThisDevice
-        )
+    private var rowDivider: some View {
+        Divider().padding(.leading, DesignSystem.Spacing.sm)
     }
-
-    // MARK: - 套餐／組合
 
     /// 區塊標題：字級與收銀頁的類別標題相同（Body 半粗體）
     private func sectionTitle(_ title: Text) -> some View {
@@ -271,19 +207,6 @@ struct InventoryView: View {
                 .foregroundColor(DesignSystem.ColorToken.ink)
             Spacer()
         }
-    }
-
-    private func bundleRow(_ bundle: BundleModel, in bundleList: InventoryBundleSummary) -> some View {
-        InventoryBundleCard(
-            bundle: bundle,
-            summary: bundleList.summary(bundle),
-            warning: bundleList.warning(bundle),
-            currency: viewModel.event.currency,
-            onEdit: { formTarget = .editBundle(bundle) },
-            onToggleDisabled: { viewModel.setBundleDisabled(bundle.id, !bundle.isDisabled) },
-            onDelete: { bundlePendingDeletion = bundle },
-            isEditable: viewModel.event.isOwnedByThisDevice
-        )
     }
 
     // MARK: - 空狀態

@@ -109,7 +109,7 @@ a { color: var(--accent); }
   <header><h3>匯出這個場次</h3><code class="type">ExportEventView</code></header>
   <div class="desc"><p>場次 ⋯ →「匯出這個場次」：「要一起帶上哪些收款碼？」清單（列出這台所有收款碼，預設都不勾）。還沒設定收銀裝置名稱時先跳出填寫，沒填不能匯出。按「匯出」產生 <code>Tilli-&lt;場次名稱&gt;-yyyyMMdd_HHmmss.tilli</code>（編碼與寫檔在背景，畫面顯示進度）、跳分享面板；分享面板回報完成才把這個場次記為「共用中」（<code>UserDefaults</code>）並跳「匯出成功」，按確定後關掉匯出畫面；取消分享不記。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>場次工作區</code> <code>場次列表</code></dd>
+    <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>ExportEventViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupSnapshot</code> <code>SharedEventRegistry</code></dd>
@@ -134,9 +134,9 @@ a { color: var(--accent); }
 <ul><li>建立一份 <code>EventDataSource</code>，三個分頁共用同一份資料。</li><li>右上角的按鈕依目前分頁切換（新增商品、排序、匯出等）。</li><li>場次被刪除時自動退回場次列表。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
-    <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>匯出這個場次</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
+    <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>套餐詳細頁</code> <code>商品詳細頁</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -200,12 +200,12 @@ a { color: var(--accent); }
 <article class="card" id="page-InventoryView">
   <header><h3>管理商品</h3><code class="type">InventoryView</code></header>
   <div class="desc"><p>場次工作區的「管理商品」分頁。</p>
-<ul><li>依「組合｜套餐｜各類別」分區列出，上方 chip 列可跳到該區、捲動時自動高亮。</li><li>可搜尋；點商品卡片展開庫存異動紀錄。</li><li>新增商品、套餐、組合；「⋯」選單有編輯、下架（或上架），沒賣過的商品才有刪除（賣過的只能下架）。</li><li>右上角「匯出 Excel」：產生一個庫存檔（庫存總覽、庫存異動、說明三個分頁），時間範圍用這一頁自己選的；沒有商品時停用。</li><li>別台的場次（spec §9.7）：上方寫「這是 X 的場次，只能收銀、作廢」，沒有＋按鈕、卡片沒有編輯／下架／刪除選單；排序仍可用，只存這台。</li></ul></div>
+<ul><li>依「組合｜套餐｜各類別」分區列出精簡的列（縮圖、名稱、價格、庫存徽章或成員摘要），上方 chip 列可跳到該區、捲動時自動高亮。</li><li>上方搜尋框（商品名稱、套餐名稱）；輸入中隱藏 chip 列，沒有結果時顯示「查無結果」。</li><li>點商品進商品詳細頁、點套餐／組合進套餐詳細頁；編輯、下架、刪除、調整庫存都在詳細頁。</li><li>＋ 新增商品、套餐、組合。</li><li>右上角「匯出 Excel」：產生一個庫存檔（庫存總覽、庫存異動、說明三個分頁），一律整個場次；沒有商品時停用。</li><li>別台的場次（spec §9.7）：上方寫「這是 X 的場次，只能收銀、作廢」，沒有＋按鈕；詳細頁只能看；排序仍可用，只存這台。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><code>InventoryBundleSummary</code> <code>InventoryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleDeletionImpact</code> <code>BundleRepository</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>InventoryRules</code> <code>ProductRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
+    <dt>ViewModel</dt><dd><code>InventoryViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>InventoryRules</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -214,7 +214,7 @@ a { color: var(--accent); }
   <div class="desc"><p>管理商品清單或套餐詳細頁點商品進來。</p>
 <ul><li>現有庫存（大字＋超賣／庫存不足／庫存正常；已下架標「已下架」）、「調整庫存」打開調整面板。</li><li>異動紀錄：可選時間範圍，依日分組；同一天的銷售出庫合成一列（合計、筆數、時間），點開看單筆；其他異動逐筆列出。場次有兩台以上裝置時顯示裝置名稱。</li><li>右上 ⋯：編輯（商品表單）、下架／上架、刪除（沒賣過才有，確認視窗列出對套餐／組合的影響）；刪除後返回上一頁。</li><li>不連到套餐（導覽單向：清單 → 套餐 → 商品）。別台的場次沒有 ⋯ 與調整庫存。</li></ul></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>套餐詳細頁</code></dd>
+    <dt>從哪裡進來</dt><dd><code>場次工作區</code> <code>套餐詳細頁</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>調整庫存</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryChangeHistory</code> <code>InventoryProductDetailViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>BundleDeletionImpact</code> <code>EventDataSource</code> <code>ProductRepository</code></dd>
@@ -226,7 +226,7 @@ a { color: var(--accent); }
   <div class="desc"><p>管理商品清單點套餐或組合進來。</p>
 <ul><li>價格、狀態（已下架／缺貨等警告／可以賣）；組合另顯示「任選 N 個」。</li><li>成員（套餐）或候選商品（組合）依順序列出，各自顯示庫存；點商品進商品詳細頁調整（這一頁不調庫存）。</li><li>右上 ⋯：編輯（套餐表單）、下架／上架、刪除；刪除後返回清單。別台的場次沒有 ⋯。</li></ul></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
+    <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯套餐或組合</code> <code>商品詳細頁</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryBundleDetailViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>BundleRepository</code> <code>EventDataSource</code></dd>
@@ -501,7 +501,8 @@ a { color: var(--accent); }
   CheckoutSummaryView --&gt; EPaymentView
   EventWorkspaceView --&gt; AddNewProductView
   EventWorkspaceView --&gt; BundleFormView
-  EventWorkspaceView --&gt; ExportEventView
+  EventWorkspaceView --&gt; InventoryBundleDetailView
+  EventWorkspaceView --&gt; InventoryProductDetailView
   EventWorkspaceView --&gt; InventoryReorderView
   EventWorkspaceView --&gt; InventoryView
   EventWorkspaceView --&gt; POSView
@@ -839,7 +840,6 @@ a { color: var(--accent); }
   EventWorkspaceView --&gt; BundleRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
-  EventWorkspaceView --&gt; ExportEventView
   EventWorkspaceView --&gt; InventoryChangeRepository
   EventWorkspaceView --&gt; InventoryViewModel
   EventWorkspaceView --&gt; POSViewModel
@@ -876,12 +876,9 @@ a { color: var(--accent); }
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
-  InventoryViewModel --&gt; BundleDeletionImpact
-  InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
   InventoryViewModel --&gt; ExportFileStore
   InventoryViewModel --&gt; InventoryRules
-  InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; RepriceReminder
   InventoryViewModel --&gt; SharedEventRegistry
@@ -1125,9 +1122,8 @@ a { color: var(--accent); }
     direction TB
     AddNewProductView[&quot;AddNewProductView&quot;]
     BundleFormView[&quot;BundleFormView&quot;]
-    InventoryBundleCard[&quot;InventoryBundleCard&quot;]
     InventoryBundleDetailView[&quot;InventoryBundleDetailView&quot;]
-    InventoryProductCard[&quot;InventoryProductCard&quot;]
+    InventoryBundleRow[&quot;InventoryBundleRow&quot;]
     InventoryProductDetailView[&quot;InventoryProductDetailView&quot;]
     InventoryProductRow[&quot;InventoryProductRow&quot;]
     InventoryReorderView[&quot;InventoryReorderView&quot;]
@@ -1250,12 +1246,14 @@ a { color: var(--accent); }
   InventoryBundleDetailViewModel --&gt; EventDataSource
   InventoryBundleDetailViewModel --&gt; InventoryBundleSummary
   InventoryBundleDetailViewModel --&gt; InventoryListRows
+  InventoryBundleRow --&gt; InventoryListRows
+  InventoryBundleRow --&gt; InventoryProductRow
   InventoryBundleSummary --&gt; BundleAvailability
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
+  InventoryListRows --&gt; InventoryBundleSummary
   InventoryListRows --&gt; InventoryViewModel
-  InventoryProductCard --&gt; InventoryViewModel
   InventoryProductDetailView --&gt; AddNewProductView
   InventoryProductDetailView --&gt; EventDataSource
   InventoryProductDetailView --&gt; InventoryChangeHistory
@@ -1275,19 +1273,14 @@ a { color: var(--accent); }
   InventoryReorderViewModel --&gt; BundleRepository
   InventoryReorderViewModel --&gt; EventDataSource
   InventoryReorderViewModel --&gt; ProductRepository
-  InventoryView --&gt; BundleRepository
-  InventoryView --&gt; InventoryBundleCard
-  InventoryView --&gt; InventoryBundleSummary
-  InventoryView --&gt; InventoryProductCard
+  InventoryView --&gt; InventoryBundleRow
+  InventoryView --&gt; InventoryProductRow
   InventoryView --&gt; InventoryViewModel
-  InventoryView --&gt; ProductRepository
-  InventoryViewModel --&gt; BundleDeletionImpact
-  InventoryViewModel --&gt; BundleRepository
   InventoryViewModel --&gt; EventDataSource
   InventoryViewModel --&gt; ExportFileStore
   InventoryViewModel --&gt; InventoryBundleSummary
+  InventoryViewModel --&gt; InventoryListRows
   InventoryViewModel --&gt; InventoryRules
-  InventoryViewModel --&gt; ProductRepository
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; RepriceReminder
   InventoryViewModel --&gt; SharedEventRegistry
@@ -1748,10 +1741,10 @@ a { color: var(--accent); }
 ├── Debug/        SampleDataSeeder
 ├── View/         畫面
 │   ├── Root/            1 個檔案
-│   ├── Components/      17 個檔案
+│   ├── Components/      18 個檔案
 │   ├── EventsPage/      10 個檔案
 │   ├── POSPage/         10 個檔案
-│   ├── InventoryPage/   10 個檔案
+│   ├── InventoryPage/   9 個檔案
 │   ├── ReportsPage/     8 個檔案
 │   └── MyPage/          10 個檔案
 └── ViewModel/    畫面狀態與流程
@@ -1899,7 +1892,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>共用元件</h3><code class="type">View/Components/</code></header>
   <div class="desc"><p>兩個以上頁面會用到的畫面元件。</p></div>
-  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MetricSwitch</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
+  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MetricSwitch</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SearchField</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
 </article>
 <article class="card">
   <header><h3>場次</h3><code class="type">View/EventsPage/</code></header>
@@ -1914,7 +1907,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>管理商品</h3><code class="type">View/InventoryPage/</code></header>
   <div class="desc"><p>商品與套餐的列表、表單、排序。</p></div>
-  <div class="files"><code>AddNewProductView</code> <code>BundleFormView</code> <code>InventoryBundleCard</code> <code>InventoryBundleDetailView</code> <code>InventoryProductCard</code> <code>InventoryProductDetailView</code> <code>InventoryProductRow</code> <code>InventoryReorderView</code> <code>InventoryView</code> <code>StockAdjustmentView</code></div>
+  <div class="files"><code>AddNewProductView</code> <code>BundleFormView</code> <code>InventoryBundleDetailView</code> <code>InventoryBundleRow</code> <code>InventoryProductDetailView</code> <code>InventoryProductRow</code> <code>InventoryReorderView</code> <code>InventoryView</code> <code>StockAdjustmentView</code></div>
 </article>
 <article class="card">
   <header><h3>報表</h3><code class="type">View/ReportsPage/</code></header>

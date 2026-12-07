@@ -193,29 +193,10 @@ struct EventsView: View {
     // MARK: - Search Bar
 
     private var searchBar: some View {
-        HStack(spacing: DesignSystem.Spacing.xs) {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(DesignSystem.ColorToken.muted)
-
-            TextField(String.localized("eventsSearchPrompt"), text: $eventsVM.searchText)
-                .font(DesignSystem.Typography.body)
-                .focused($isSearchFocused)
-
-            if !eventsVM.searchText.isEmpty {
-                Button {
-                    eventsVM.searchText = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(DesignSystem.ColorToken.muted)
-                }
-            }
-        }
-        .padding(.horizontal, DesignSystem.Spacing.sm)
-        .padding(.vertical, DesignSystem.Spacing.xs)
-        .background(DesignSystem.ColorToken.quietFill)
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-        .padding(.horizontal, DesignSystem.Spacing.md)
-        .padding(.top, DesignSystem.Spacing.xs)
+        SearchField(prompt: String.localized("eventsSearchPrompt"), text: $eventsVM.searchText,
+                    isFocused: $isSearchFocused)
+            .padding(.horizontal, DesignSystem.Spacing.md)
+            .padding(.top, DesignSystem.Spacing.xs)
     }
 
     // MARK: - Segmented Control

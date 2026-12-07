@@ -2,11 +2,12 @@
 //  InventorySectionTests.swift
 //  TilliTests
 //
-//  管理商品頁：區塊清單（組合｜套餐｜類別），以及實際點 chip、捲動。
+//  管理商品頁：區塊清單（組合｜套餐｜類別，載入／搜尋時算好存起來）、搜尋、縮圖快取、匯出範圍，以及實際點 chip、捲動。
 //
 
 import XCTest
 import SwiftUI
+import CoreData
 @testable import Tilli
 
 @MainActor
@@ -19,10 +20,7 @@ final class InventorySectionTests: XCTestCase {
         try await super.setUp()
         fixture = try SectionFixture()
         viewModel = InventoryViewModel(dataSource: try fixture.makeDataSource())
-        viewModel.updateRepositories(
-            productRepository: ProductRepository(container: fixture.container),
-            bundleRepository: BundleRepository(container: fixture.container)
-        )
+        viewModel.loadData()
     }
 
     override func tearDown() async throws {
@@ -39,14 +37,67 @@ final class InventorySectionTests: XCTestCase {
         XCTAssertEqual(viewModel.sectionIDs, [.comboBundles, .fixedBundles, category("甜點"), category("飲料"), category("季節")])
     }
 
-    func testCategorySectionTitleIsTheCategoryName() {
-        XCTAssertEqual(viewModel.categoryTitle(fixture.categoryIds["飲料"]!), "飲料")
-        XCTAssertEqual(viewModel.categoryTitle(UUID()), "")
+    func testSectionsCarryPrecomputedRows() throws {
+        let combo = try XCTUnwrap(viewModel.sections.first { $0.id == .comboBundles })
+        XCTAssertEqual(combo.bundles.map(\.name), ["任選兩個"])
+        XCTAssertTrue(combo.bundles[0].isCombo)
+        let drinks = try XCTUnwrap(viewModel.sections.first { $0.id == category("飲料") })
+        XCTAssertEqual(drinks.title, "飲料")
+        XCTAssertEqual(drinks.products.map(\.name), ["紅茶", "綠茶", "奶茶", "咖啡"])
+        XCTAssertEqual(drinks.products[0].stockText, String.localized("inventoryChangePieceCount \(10)"))
     }
 
-    func testSearchListsOnlyMatchingSections() {
+    func testSearchHidesChipRowAndFiltersSections() throws {
+        XCTAssertFalse(viewModel.isSearching)
+
         viewModel.searchText = "咖啡"
+
+        XCTAssertTrue(viewModel.isSearching, "輸入中隱藏 chip 列")
         XCTAssertEqual(viewModel.sectionIDs, [category("飲料")])
+        XCTAssertEqual(viewModel.sections.first?.products.map(\.name), ["咖啡"])
+        XCTAssertFalse(viewModel.isSearchEmpty)
+
+        viewModel.searchText = "不存在"
+        XCTAssertTrue(viewModel.isSearchEmpty)
+
+        viewModel.searchText = ""
+        XCTAssertFalse(viewModel.isSearching)
+        XCTAssertEqual(viewModel.sectionIDs.count, 5)
+    }
+
+    func testThumbnailDecodedOnceForSameData() throws {
+        let cache = InventoryThumbnailCache()
+        let id = UUID()
+        let red = try XCTUnwrap(UIImage(systemName: "circle.fill")?.pngData())
+        let blue = try XCTUnwrap(UIImage(systemName: "square.fill")?.pngData())
+
+        let first = try XCTUnwrap(cache.image(for: id, data: red))
+        XCTAssertTrue(cache.image(for: id, data: red) === first, "同一份資料不重新解碼")
+        XCTAssertFalse(cache.image(for: id, data: blue) === first, "換了照片要重新解碼")
+        XCTAssertNil(cache.image(for: id, data: nil))
+    }
+
+    func testExportCoversWholeEvent() async throws {
+        // 無限期場次（異動紀錄預設最近 30 天），40 天前的盤點也要匯出
+        let context = fixture.container.viewContext
+        let event = try XCTUnwrap(context.fetch(CDEventEntity.fetchRequest()).first)
+        event.dateType = EventDateType.permanent.rawValue
+        let old = Date().addingTimeInterval(-40 * 86_400)
+        event.startDate = old.addingTimeInterval(-86_400)
+        let change = InventoryChangeModel(productId: fixture.productIds["大福"]!, change: -1, reason: .adjustment,
+                                          customReason: "很久以前的盤點", timestamp: old)
+        InventoryChangeRepository.insertChange(change, eventId: fixture.eventId, at: old, in: context)
+        try context.save()
+        let viewModel = InventoryViewModel(dataSource: try fixture.makeDataSource())
+        viewModel.loadData()
+
+        let succeeded = await viewModel.prepareExport()
+
+        XCTAssertTrue(succeeded)
+        let url = try XCTUnwrap(viewModel.currentShareItems.first as? URL)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let changes = try XLSXTestReader(data: Data(contentsOf: url)).cells(sheet: 1).values.compactMap(\.text)
+        XCTAssertTrue(changes.contains { $0.contains("很久以前的盤點") }, "匯出整個場次，不看時間範圍")
     }
 
     // MARK: - 實際點 chip、捲動
@@ -57,7 +108,8 @@ final class InventorySectionTests: XCTestCase {
                 InventoryView(
                     viewModel: viewModel,
                     showShareSheet: .constant(false),
-                    formTarget: .constant(nil)
+                    formTarget: .constant(nil),
+                    detailTarget: .constant(nil)
                 )
             }
             .environmentObject(ProductRepository(container: fixture.container))

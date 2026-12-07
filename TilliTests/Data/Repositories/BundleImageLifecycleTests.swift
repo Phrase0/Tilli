@@ -145,16 +145,16 @@ final class BundleImageLifecycleTests: XCTestCase {
                           transactionRepository: TransactionRepository(container: container),
                           inventoryChangeRepository: InventoryChangeRepository(container: container),
                           bundleRepository: BundleRepository(container: container))
-        let viewModel = InventoryViewModel(dataSource: dataSource)
-        viewModel.updateRepositories(productRepository: ProductRepository(container: container),
-                                     bundleRepository: BundleRepository(container: container))
-        viewModel.deleteBundle(bundle.id)
+        let viewModel = InventoryBundleDetailViewModel(dataSource: dataSource, bundleId: bundle.id)
+        viewModel.updateRepositories(bundleRepository: BundleRepository(container: container))
+        viewModel.handleDeleteAction()
+        XCTAssertTrue(viewModel.confirmAlert(try XCTUnwrap(viewModel.alert)))
 
         XCTAssertTrue(try event.storedBundles().isEmpty, "軟刪除")
         let deleted = try XCTUnwrap(try event.storedBundles(includeDeleted: true).first)
         XCTAssertNotNil(deleted.deletedAt)
         XCTAssertNil(deleted.imageData, "照片立刻清掉")
-        XCTAssertTrue(viewModel.fixedBundles.isEmpty, "管理頁重新載入")
+        XCTAssertNil(viewModel.bundle, "詳細頁重新載入，返回清單")
     }
 
     // MARK: - 刪除場次 → 套餐照片保留（30 天後由啟動清理處理）

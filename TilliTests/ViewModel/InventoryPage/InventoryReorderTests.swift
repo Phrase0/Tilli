@@ -22,10 +22,7 @@ final class InventoryReorderTests: XCTestCase {
         fixture = try SectionFixture()
         dataSource = try fixture.makeDataSource()
         inventory = InventoryViewModel(dataSource: dataSource)
-        inventory.updateRepositories(
-            productRepository: ProductRepository(container: fixture.container),
-            bundleRepository: BundleRepository(container: fixture.container)
-        )
+        inventory.loadData()
         viewModel = makeReorderViewModel()
     }
 
@@ -71,7 +68,7 @@ final class InventoryReorderTests: XCTestCase {
         XCTAssertTrue(viewModel.save())
         XCTAssertFalse(viewModel.saveFailed)
         XCTAssertEqual(makeReorderViewModel().draft.categories[1].products.map(\.name), ["咖啡", "紅茶", "綠茶", "奶茶"])
-        let drinks = inventory.getItemsForCategory(fixture.categoryIds["飲料"]!).map(\.product.name)
+        let drinks = inventory.sections.first { $0.id == .category(fixture.categoryIds["飲料"]!) }?.products.map(\.name)
         XCTAssertEqual(drinks, ["咖啡", "紅茶", "綠茶", "奶茶"], "管理頁重新載入")
     }
 
@@ -90,7 +87,7 @@ final class InventoryReorderTests: XCTestCase {
         viewModel.moveFixed(from: IndexSet(integer: 1), to: 0)
         XCTAssertTrue(viewModel.save())
 
-        XCTAssertEqual(inventory.fixedBundles.map(\.name), ["飲料套餐", "下午茶套餐"])
+        XCTAssertEqual(inventory.sections.first { $0.id == .fixedBundles }?.bundles.map(\.name), ["飲料套餐", "下午茶套餐"])
         let pos = POSViewModel(dataSource: try fixture.makeDataSource(), defaults: UserDefaults(suiteName: "InventoryReorderTests")!)
         pos.loadProducts()
         XCTAssertEqual(pos.fixedBundles.map(\.name), ["飲料套餐", "下午茶套餐"], "收銀頁套餐順序同步")
@@ -106,8 +103,7 @@ final class InventoryReorderTests: XCTestCase {
     func testSaveWithoutRepositoriesFailsAndReportsOnReorderScreen() {
         let unattached = InventoryReorderViewModel(dataSource: dataSource)
         XCTAssertFalse(unattached.save())
-        XCTAssertTrue(unattached.saveFailed)
-        XCTAssertNil(inventory.alert, "管理頁的提示不跳（被排序畫面蓋住）")
+        XCTAssertTrue(unattached.saveFailed, "失敗提示在排序畫面上（管理清單沒有提示視窗）")
     }
 
     func testComboApplyOrderUnaffectedBySortOrder() {

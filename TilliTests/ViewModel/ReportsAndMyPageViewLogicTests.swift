@@ -251,7 +251,8 @@ final class BundleMemberNamesTests: XCTestCase {
         let teaSet = try XCTUnwrap(pos.fixedBundles.first { $0.id == fixture.teaSetId })
 
         XCTAssertEqual(pos.memberNames(of: teaSet), ["大福", "抹茶"].joinedAsList())
-        XCTAssertEqual(inventory.bundleList.summary(teaSet), pos.memberNames(of: teaSet))
+        let row = try XCTUnwrap(inventory.sections.first { $0.id == .fixedBundles }?.bundles.first)
+        XCTAssertEqual(row.summary, pos.memberNames(of: teaSet))
     }
 }
 
