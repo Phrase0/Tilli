@@ -328,8 +328,8 @@ final class BackupImporterTests: XCTestCase {
 
     // MARK: - 合併：套餐
 
-    /// 幫手收到擁有者的檔：檔案沒有的套餐拿掉；檔案沒帶照片的套餐保留這台的照片
-    func testAdoptedMergeRemovesMissingBundlesAndKeepsLocalPhotoWhenFileHasNone() throws {
+    /// 幫手收到擁有者的檔：檔案沒有的套餐拿掉；檔案沒帶照片的套餐照片清掉（同商品）
+    func testAdoptedMergeRemovesMissingBundlesAndClearsPhotoWhenFileHasNone() throws {
         let ownerDevice = UUID()
         let e = makeEvent(context, title: "南港")
         e.ownership = Ownership(deviceId: ownerDevice, deviceName: "老闆", since: t0)
@@ -346,7 +346,7 @@ final class BackupImporterTests: XCTestCase {
 
         let stored = try XCTUnwrap(event(e.id)).storedBundles(includeDeleted: true)
         XCTAssertEqual(stored.map(\.id), [kept.id], "檔案沒有的套餐拿掉")
-        XCTAssertEqual(stored.first?.imageData, Data([1]), "檔案沒帶照片時保留這台的")
+        XCTAssertNil(stored.first?.imageData, "檔案沒帶照片時清掉這台的")
         XCTAssertFalse(context.hasChanges)
     }
 

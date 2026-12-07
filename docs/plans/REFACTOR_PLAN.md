@@ -589,6 +589,21 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 最終審查 | （測試整理） | `ReportTimeRangeTests` 全部改用固定的 `fixedNow`；`ReportTimeRangeSelectorLayoutTests`、`ReportWorkbooksTests` 兩個測試同樣改固定時間；`XCTAssertEqual(range, range)` 換成檢查今天範圍的起點；拿掉關聯時留下的重複賦值（約 40 行，分布在 20 個測試檔）；「從 JSON 拿掉」「原本在 View 裡」等註解改寫成目前行為。其他讀時鐘的測試（`ReportsAndMyPageViewLogicTests`、`SalesAnalyticsViewModelTests`、`ExportFlowTests`、`CheckoutSubmitterTests`、`EventDateRulesTests`）沒有改：要先讓這些 VM 的時間全部可注入 | 跨午夜跑測試不會偶發失敗；其餘需要改 VM，留待之後 |
 | 1.1 | 刪 App 重裝、手動走查 | 未執行 | 由實作子代理執行，無法操作實機；請使用者自行確認 |
 
+## 4b. 重構後追加修正（2026-12-07 使用者測試回饋，**全部有結論才實作**）
+
+| # | 項目 | 結論 |
+|---|------|------|
+| 1 | 複製場次天數超過 31 天時靜默不建立 | 改：開始日往前移時結束日縮到 `EventDateRules.maxEndDate`；被拒絕時視窗留著，並顯示新文案提醒：標題「無法複製場次」，內容「多日場次最多 31 天，請調整日期。」（存檔失敗也用同一個） |
+| 2 | 成功提示圓角 24（DESIGN.md 只允許 12／16） | 改成 16 |
+| 3 | 交易明細第一次滑到商品績效只滑一半 | 改用甲案：三個子頁報表計算移到背景，算完才更新畫面，計算中顯示載入中 |
+| 4 | 刪除收款碼／類別時列先消失又跳回，再跳確認視窗 | 改：滑動刪除鈕拿掉 `role: .destructive`，改 `.tint(alertRed)`；`QRCodeListView`、`AddEventCategorySection` 兩處 |
+| 5 | 5 個測試檔讀系統時間（跨午夜偶發失敗） | 改：測試設 `vm.now` 固定時間；報表頁子 VM 拿報表頁的 `now` |
+| 6 | 本文件 §3 打勾 | 改：逐項對照 commit 與測試，只勾實際做完的；手動測試與待使用者決定的維持不勾並註明 |
+| 7 | 合併時檔案裡的套餐沒有照片 → 保留這台原本的照片（商品則跟著檔案清掉） | 改成和商品一樣：採用檔案設定時照片照檔案（沒有就清掉）；同步更新 `docs/features/backup.html` |
+| 10 | 永久刪除改成硬刪除場次與底下所有資料（含交易），只留極小的刪除紀錄 | 改：<br>・手動永久刪除與刪除滿 30 天（啟動時自動、不另外提醒）都硬刪除場次與底下類別、商品、套餐、交易、作廢、庫存異動<br>・刪除紀錄放新資料表（只有場次 id 與刪除時間），整機備份帶著它<br>・匯入（合併／開檔）遇到已永久刪除的場次要問：標題「這個場次已永久刪除」，內容「要用檔案內容重新匯入嗎？只會有檔案裡的資料。」，按鈕「重新匯入」／「不要」；重新匯入只用檔案內容重建、拿掉刪除紀錄，擁有者照檔案；選「不要」略過，下次匯入同一檔案仍會再問<br>・整機還原：照備份回來，刪除紀錄以備份為準 |
+| 8 | 匯出 Excel 暫存檔分享完不刪 | 不改 |
+| 9 | 非正向照片裁切到左上角（`ImageProcessor.centerSquare`） | 不改 |
+
 ## 5. 版本記錄
 
 | 日期 | 內容 |

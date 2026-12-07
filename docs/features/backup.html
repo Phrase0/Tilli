@@ -142,7 +142,7 @@ ol.steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 <div class="wrap">
   <h1>Tilli 備份功能導覽</h1>
   <p class="lede">第 2 批的備份與還原：整個 App 的備份、單一場次的匯出與合併、iCloud 自動備份，以及擁有者制。這頁依程式碼整理每個檔案做什麼，下方有三個可以操作的模擬。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-05（依 refactor/FolderStructure 分支的程式碼；備份格式版本 2：套餐改成頂層 <code>bundles</code>，照片在 record 內；開關與紀錄集中在 <code>AutoBackupSettings</code>、還原前備份在 <code>PreRestoreBackup</code>；<code>BackupExporter</code>／<code>BackupImporter</code> 只用實例 API）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-07（套餐照片合併改成和商品一樣照檔案；依 refactor/FolderStructure 分支的程式碼；備份格式版本 2：套餐改成頂層 <code>bundles</code>，照片在 record 內；開關與紀錄集中在 <code>AutoBackupSettings</code>、還原前備份在 <code>PreRestoreBackup</code>；<code>BackupExporter</code>／<code>BackupImporter</code> 只用實例 API）</p>
 
   <nav class="toc" aria-label="目錄">
     <a href="#overview">全貌</a><a href="#layers">分層</a><a href="#files">檔案地圖</a><a href="#flows">流程</a><a href="#demo-merge">Demo：攤主與幫手</a><a href="#demo-auto">Demo：自動備份</a><a href="#demo-restore">Demo：整包還原</a><a href="#tests">測試</a>
@@ -342,7 +342,7 @@ const FILES = [
     "內部的 <code>Writer</code>：設定依 id 寫入，流水帳只新增還沒有的 id；類別、套餐、庫存異動的 <code>eventId</code> 或商品的 <code>categoryId</code> 指到不存在的場次／類別就整份不寫（CoreData 沒有關聯，參照由這裡把關）",
     "Record → Model 走 <code>toModel()</code>，Model → Entity 走 <code>update(from:)</code>；只有匯入會寫的欄位（id、建立時間、刪除狀態、永久刪除時間、擁有者）在 <code>Writer</code> 明確寫入",
     "整個 App 覆蓋先清空資料模型裡的每個 entity（從 <code>managedObjectModel</code> 取，不寫死清單）",
-    "寫入場次時這個場次的套餐整份換成檔案裡的 <code>BundleRecord</code>（照片寫進 <code>imageData</code>；檔案沒帶照片時保留這台原本的；刪除狀態照 record）",
+    "寫入場次時這個場次的套餐整份換成檔案裡的 <code>BundleRecord</code>（照片寫進 <code>imageData</code>，照檔案：檔案沒有照片就清掉，同商品；刪除狀態照 record）",
     "全部寫完一次 <code>save()</code>（套餐與照片在同一次存檔），失敗就 rollback；之後重算庫存、發 <code>localDataDidChange</code>"] },
   { f: "BackupStore.swift", p: "Tilli/Data/Backup/", l: "data", d: [
     "App 自己寫的備份放在哪：iCloud 容器 <code>Documents/</code> 或本機 <code>Documents/</code>",

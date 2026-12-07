@@ -398,14 +398,13 @@ private final class Writer {
         events[r.id] = e
     }
 
-    /// 場次的套餐整份換成檔案裡的：檔案沒有的刪掉；照片用檔案的，檔案沒帶照片時保留這台原本的
+    /// 場次的套餐整份換成檔案裡的：檔案沒有的刪掉；照片照檔案（檔案沒有照片就清掉，同商品）
     private func replaceBundles(eventId: UUID, with records: [BundleRecord]) throws {
         let existing = Dictionary(try bundleEntities(eventId: eventId).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let incomingIds = Set(records.map(\.id))
         for (id, entity) in existing where !incomingIds.contains(id) { context.delete(entity) }
         for r in records {
-            var model = r.toModel()
-            if model.imageData == nil { model.imageData = existing[r.id]?.imageData }
+            let model = r.toModel()
             let b = existing[r.id] ?? CDBundleEntity(context: context)
             b.deletedAt = nil  // `update(from:)` 不寫已刪除套餐的照片，先清掉再寫
             b.update(from: model)
