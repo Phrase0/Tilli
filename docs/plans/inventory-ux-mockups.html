@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>管理商品頁 UI/UX 版面草稿</title>
+<style>
+  :root{--ink:#000;--paper:#F2F2F7;--card:#FFF;--muted:#8E8E93;--quiet:#E5E5EA;--red:#FF3B30;--green:#34C759;--border:rgba(0,0,0,.06)}
+  *{box-sizing:border-box}
+  body{margin:0;background:#d9d9de;font-family:-apple-system,"SF Pro","PingFang TC",system-ui,sans-serif;color:var(--ink)}
+  header.page{max-width:1200px;margin:0 auto;padding:24px 16px 8px}
+  header.page h1{font-size:28px;margin:0 0 8px}
+  header.page p{margin:4px 0;color:#333;font-size:14px;line-height:1.5}
+  section.group{max-width:1200px;margin:0 auto;padding:16px}
+  section.group>h2{font-size:22px;margin:24px 0 4px}
+  section.group>p.lead{margin:0 0 12px;font-size:14px;color:#333;line-height:1.5}
+  .row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  .option{width:340px}
+  .option h3{font-size:16px;margin:0 0 4px}
+  .option .pros{font-size:12px;line-height:1.5;color:#333;margin:8px 0 0;padding-left:16px}
+  .option .pros li.con{color:#a33}
+  .phone{width:340px;height:680px;background:var(--paper);border-radius:36px;border:8px solid #111;overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .nav{padding:12px 16px 8px;background:var(--paper)}
+  .nav .back{font-size:16px;color:var(--ink)}
+  .nav .title{font-size:22px;font-weight:600;margin-top:4px}
+  .scroll{flex:1;overflow-y:auto;padding:0 16px 80px}
+  .chips{display:flex;gap:8px;padding:0 16px 8px;overflow-x:auto}
+  .chip{padding:4px 12px;border-radius:999px;background:var(--quiet);font-size:12px;white-space:nowrap}
+  .chip.on{background:var(--ink);color:#fff}
+  .seg{display:flex;background:var(--quiet);border-radius:12px;padding:2px;margin:0 16px 8px}
+  .seg div{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:12px;cursor:pointer}
+  .seg div.on{background:#fff;font-weight:600}
+  .search{margin:0 16px 8px;background:var(--quiet);border-radius:12px;padding:8px 12px;font-size:14px;color:var(--muted)}
+  .sec-title{font-size:12px;color:var(--muted);margin:16px 0 8px}
+  .card{background:var(--card);border-radius:16px;border:.5px solid var(--border);padding:12px;margin-bottom:8px}
+  .pcard{display:flex;align-items:center;gap:12px;cursor:pointer}
+  .img{width:56px;height:56px;border-radius:12px;background:var(--quiet);flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px}
+  .img.sm{width:40px;height:40px;font-size:14px}
+  .pinfo{flex:1;min-width:0}
+  .pname{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .price{font-size:12px;color:var(--muted)}
+  .badge{font-size:12px;color:var(--muted);white-space:nowrap}
+  .badge.low{color:var(--red)}
+  .chev{color:#c7c7cc;font-size:16px}
+  .menu{color:var(--muted);padding:0 4px}
+  .dim{opacity:.55}
+  .tag{font-size:12px;background:var(--quiet);border-radius:999px;padding:2px 8px;color:var(--muted);margin-left:4px;font-weight:400}
+  .listrow{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--card);border-bottom:.5px solid var(--quiet)}
+  .listgroup{border-radius:16px;overflow:hidden;border:.5px solid var(--border)}
+  .listgroup .listrow:last-child{border-bottom:none}
+  .big{font-size:34px;font-weight:700;line-height:1.1}
+  .unit{font-size:12px;color:var(--muted)}
+  .pill{display:inline-block;font-size:12px;padding:4px 8px;border-radius:999px;background:var(--quiet);color:var(--muted)}
+  .pill.red{background:rgba(255,59,48,.1);color:var(--red)}
+  .rec{display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 0;border-bottom:.5px solid var(--quiet)}
+  .rec:last-child{border-bottom:none}
+  .rec .reason{background:var(--quiet);border-radius:999px;padding:2px 8px;font-weight:500}
+  .rec .delta{font-weight:600}
+  .rec .time{margin-left:auto;color:var(--muted)}
+  .rec .sub{color:var(--muted)}
+  .daygroup{cursor:pointer}
+  .daydetail{display:none;padding-left:12px}
+  .daygroup.open + .daydetail{display:block}
+  .btn{display:block;width:100%;text-align:center;border-radius:16px;padding:14px 0;font-size:16px;font-weight:600;border:none;cursor:pointer}
+  .btn.primary{background:var(--ink);color:#fff}
+  .btn.secondary{background:var(--quiet);color:var(--ink)}
+  .btn.half{display:inline-block;width:calc(50% - 4px)}
+  .stepper{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .stepbtn{width:56px;height:56px;border-radius:16px;background:var(--quiet);font-size:28px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+  .stepval{font-size:34px;font-weight:700;text-align:center;flex:1}
+  .stepval small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+  .reasons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .reasons span{font-size:12px;padding:6px 10px;border-radius:999px;background:var(--quiet);cursor:pointer}
+  .reasons span.on{background:var(--ink);color:#fff}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:16px 16px 0 0;padding:16px;box-shadow:0 -4px 24px rgba(0,0,0,.15)}
+  .sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--quiet);margin:0 auto 12px}
+  .sheet h4{margin:0 0 12px;font-size:16px;text-align:center}
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.25)}
+  .preview{font-size:12px;color:var(--muted);text-align:center;margin:8px 0}
+  .fab{position:absolute;right:16px;bottom:16px;width:52px;height:52px;border-radius:26px;background:var(--ink);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center}
+  .field{background:var(--quiet);border-radius:12px;padding:12px;font-size:16px;display:flex;justify-content:space-between}
+  .note{font-size:12px;color:var(--muted);margin-top:6px}
+  .warn{font-size:12px;color:var(--red);margin-top:6px}
+  .three{display:flex;gap:8px}
+  .three .btn{flex:1;font-size:14px;padding:12px 0}
+  .flow{display:flex;align-items:flex-start;gap:8px;overflow-x:auto;padding-bottom:12px}
+  .flowstep{flex:none;width:340px}
+  .stepno{display:inline-block;width:24px;height:24px;border-radius:12px;background:var(--ink);color:#fff;text-align:center;line-height:24px;font-size:12px;font-weight:600;margin-right:6px}
+  .steptitle{display:inline;font-size:13px;font-weight:600}
+  .flowstep .phone{margin-top:8px}
+  .flowarrow{flex:none;align-self:center;font-size:28px;color:#555;text-align:center;width:72px}
+  .flowarrow small{display:block;font-size:11px;line-height:1.3}
+  .flowh{font-size:18px;margin:24px 0 4px}
+  .flowp{font-size:14px;font-weight:600;margin:12px 0 6px;color:#333}
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>管理商品頁：版面草稿</h1>
+  <p>2026-12-07 討論用，對應 <code>INVENTORY_UX_BRAINSTORM.md</code> 第 4 節。三組各選一個（或混搭），選項代號：A1／A2、B1／B2、C1／C2／C3。</p>
+  <p>可以操作：A 的卡片點了會切到 B；B2 點日期會展開明細；C 的 ＋／− 和原因可以點。</p>
+</header>
+
+<!-- ============ A 清單頁 ============ -->
+<section class="group">
+  <h2>A. 清單頁（不再展開，點商品進下一頁）</h2>
+  <p class="lead">兩種都只顯示名稱、價格、庫存徽章；異動紀錄移到 B。上方時間範圍選擇器移到 B（清單只看「現在的庫存」，不需要時間範圍）。</p>
+  <div class="row">
+    <div class="option">
+      <h3>A1：卡片（沿用現在的樣子，縮小圖片）</h3>
+      <div class="phone">
+        <div class="nav"><div class="title">管理商品</div></div>
+        <div class="search">🔍 搜尋商品</div>
+        <div class="chips"><span class="chip">套餐</span><span class="chip on">飲料</span><span class="chip">點心</span><span class="chip">周邊</span></div>
+        <div class="scroll">
+          <div class="sec-title">飲料</div>
+          <div class="card pcard" onclick="go('b')"><div class="img">🧋</div><div class="pinfo"><div class="pname">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="menu">⋮</span></div>
+          <div class="card pcard" onclick="go('b')"><div class="img">🍋</div><div class="pinfo"><div class="pname">檸檬愛玉</div><div class="price">$50</div></div><span class="badge low">⚠ 3 件</span><span class="menu">⋮</span></div>
+          <div class="card pcard" onclick="go('b')"><div class="img">☕</div><div class="pinfo"><div class="pname">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="menu">⋮</span></div>
+          <div class="card pcard dim"><div class="img">🍵</div><div class="pinfo"><div class="pname">抹茶拿鐵<span class="tag">已下架</span></div><div class="price">$70</div></div><span class="badge">0 件</span><span class="menu">⋮</span></div>
+          <div class="sec-title">點心</div>
+          <div class="card pcard" onclick="go('b')"><div class="img">🍪</div><div class="pinfo"><div class="pname">手工餅乾</div><div class="price">$40</div></div><span class="badge">120 件</span><span class="menu">⋮</span></div>
+          <div class="card pcard" onclick="go('b')"><div class="img">🧁</div><div class="pinfo"><div class="pname">杯子蛋糕</div><div class="price">$65</div></div><span class="badge">18 件</span><span class="menu">⋮</span></div>
+        </div>
+        <div class="fab">＋</div>
+      </div>
+      <ul class="pros"><li>跟收銀頁視覺一致，使用者熟悉</li><li>一個畫面約 6–7 個商品</li><li class="con">商品多時要捲比較久</li></ul>
+    </div>
+
+    <div class="option">
+      <h3>A2：精簡列表（像 iOS 設定）✅ 已選</h3>
+      <div class="phone">
+        <div class="nav"><div class="title">管理商品</div></div>
+        <div class="search">🔍 搜尋商品</div>
+        <div class="chips"><span class="chip">套餐</span><span class="chip on">飲料</span><span class="chip">點心</span><span class="chip">周邊</span></div>
+        <div class="scroll">
+          <div class="sec-title">飲料</div>
+          <div class="listgroup">
+            <div class="listrow pcard" onclick="go('b')"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div>
+            <div class="listrow pcard" onclick="go('b')"><div class="img sm">🍋</div><div class="pinfo"><div class="pname" style="font-size:15px">檸檬愛玉</div><div class="price">$50</div></div><span class="badge low">⚠ 3 件</span><span class="chev">›</span></div>
+            <div class="listrow pcard" onclick="go('b')"><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div>
+            <div class="listrow pcard dim"><div class="img sm">🍵</div><div class="pinfo"><div class="pname" style="font-size:15px">抹茶拿鐵<span class="tag">已下架</span></div><div class="price">$70</div></div><span class="badge">0 件</span><span class="chev">›</span></div>
+          </div>
+          <div class="sec-title">點心</div>
+          <div class="listgroup">
+            <div class="listrow pcard" onclick="go('b')"><div class="img sm">🍪</div><div class="pinfo"><div class="pname" style="font-size:15px">手工餅乾</div><div class="price">$40</div></div><span class="badge">120 件</span><span class="chev">›</span></div>
+            <div class="listrow pcard" onclick="go('b')"><div class="img sm">🧁</div><div class="pinfo"><div class="pname" style="font-size:15px">杯子蛋糕</div><div class="price">$65</div></div><span class="badge">18 件</span><span class="chev">›</span></div>
+            <div class="listrow pcard" onclick="go('b')"><div class="img sm">🥮</div><div class="pinfo"><div class="pname" style="font-size:15px">鳳梨酥</div><div class="price">$35</div></div><span class="badge">64 件</span><span class="chev">›</span></div>
+          </div>
+        </div>
+        <div class="fab">＋</div>
+      </div>
+      <ul class="pros"><li>一個畫面約 9–10 個商品，好找</li><li>編輯／下架／刪除移到 B 頁，清單更乾淨</li><li class="con">跟收銀頁的卡片樣子不同</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ B 商品庫存頁 ============ -->
+<section class="group" id="b">
+  <h2>B. 商品庫存頁（新頁，點清單的商品進來）</h2>
+  <p class="lead">上方現有庫存大字＋調整按鈕（按鈕長什麼樣看 C），下方異動紀錄用 Lazy 清單，只畫看得到的。右上「編輯」進原本的商品表單（名稱、價格、圖片…）。不是這台的場次：沒有調整按鈕和編輯。</p>
+  <div class="row">
+    <div class="option">
+      <h3>B1：每筆異動一列（跟現在一樣，只是換頁）</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">‹ 管理商品</span><span style="float:right">編輯</span><div class="title">珍珠奶茶</div></div>
+        <div class="scroll">
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+            <div><div class="unit">現有庫存</div><span class="big">42</span> <span class="unit">件</span></div><span class="pill">庫存正常</span>
+          </div>
+          <button class="btn primary" style="margin:4px 0 8px">調整庫存</button>
+          <div class="seg" style="margin:8px 0"><div class="on">今日</div><div>7 天</div><div>30 天</div><div>全部</div></div>
+          <div class="card">
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−1</span><span class="time">14:32</span></div>
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−2</span><span class="time">14:30</span></div>
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−1</span><span class="sub">來自〈午茶套餐〉</span><span class="time">14:21</span></div>
+            <div class="rec"><span class="reason">作廢回流</span><span class="delta">+1</span><span class="time">14:05</span></div>
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−1</span><span class="time">13:58</span></div>
+            <div class="rec"><span class="reason">進貨入庫</span><span class="delta">+30</span><span class="time">13:40</span></div>
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−1</span><span class="time">13:22</span></div>
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−3</span><span class="time">13:10</span></div>
+            <div class="rec" style="justify-content:center;color:var(--muted)">… 往下捲還有 213 筆</div>
+          </div>
+        </div>
+      </div>
+      <ul class="pros"><li>最簡單，跟現在的資訊一樣</li><li class="con">熱賣商品幾乎全是「銷售出庫」，進貨、盤損這種手動異動會被淹沒</li></ul>
+    </div>
+
+    <div class="option">
+      <h3>B2：銷售依日合併，手動異動單獨列 ✅ 已選</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">‹ 管理商品</span><span style="float:right;font-size:20px">⋯</span><div class="title">珍珠奶茶</div></div>
+        <div class="scroll">
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+            <div><div class="unit">現有庫存</div><span class="big">42</span> <span class="unit">件</span></div><span class="pill">庫存正常</span>
+          </div>
+          <button class="btn primary" style="margin:4px 0 8px">調整庫存</button>
+          <div class="seg" style="margin:8px 0"><div>今日</div><div class="on">7 天</div><div>30 天</div><div>全部</div></div>
+          <div class="sec-title">12/07（今天）</div>
+          <div class="card">
+            <div class="rec daygroup" onclick="this.classList.toggle('open')"><span class="reason">銷售出庫</span><span class="delta">−86</span><span class="sub">共 61 筆 ▾</span><span class="time">10:02–14:32</span></div>
+            <div class="daydetail">
+              <div class="rec"><span class="delta">−1</span><span class="time">14:32</span></div>
+              <div class="rec"><span class="delta">−2</span><span class="time">14:30</span></div>
+              <div class="rec"><span class="delta">−1</span><span class="sub">來自〈午茶套餐〉</span><span class="time">14:21</span></div>
+              <div class="rec" style="color:var(--muted)">…</div>
+            </div>
+            <div class="rec"><span class="reason">作廢回流</span><span class="delta">+1</span><span class="time">14:05</span></div>
+            <div class="rec"><span class="reason">進貨入庫</span><span class="delta">+30</span><span class="time">13:40</span></div>
+          </div>
+          <div class="sec-title">12/06</div>
+          <div class="card">
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−104</span><span class="sub">共 77 筆 ▸</span><span class="time">09:55–18:10</span></div>
+            <div class="rec"><span class="reason">盤損</span><span class="delta">−2</span><span class="time">18:30</span></div>
+            <div class="rec"><span class="reason">進貨入庫</span><span class="delta">+100</span><span class="time">09:30</span></div>
+          </div>
+          <div class="sec-title">12/05</div>
+          <div class="card">
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−95</span><span class="sub">共 70 筆 ▸</span><span class="time">10:10–17:48</span></div>
+          </div>
+        </div>
+      </div>
+      <ul class="pros"><li>手動異動（進貨、盤損）一眼看到</li><li>一天一行銷售總數，順便看出每天賣多少</li><li>畫的列數少，最快</li><li class="con">要點開才看到單筆銷售；多一層</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ C ＋／− 調整 ============ -->
+<section class="group">
+  <h2>C. 調整庫存（按 B 的「調整庫存」後）</h2>
+  <p class="lead">已選 C1；原因依正負過濾有 C1-a／C1-b 兩版，請選一個（兩版都可以點：＋／−、切到盤點改數字、選「其他」）。三種都是「累計好再按儲存，只記一筆異動」。超賣規則沿用：盤點填的實際數量不能是負數；＋／− 調整後若會變負數，「−」按不下去（照「寧可限制」的原則）。</p>
+  <div class="row">
+    <div class="option">
+      <h3>C1-a：原因全部列出，方向不符的灰掉不能按</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">‹ 管理商品</span><div class="title">珍珠奶茶</div></div>
+        <div class="scroll"><div class="card"><div class="unit">現有庫存</div><span class="big">42</span></div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h4>調整庫存</h4>
+          <div class="seg" style="margin:0 0 12px"><div class="on" onclick="rmode('ra',this,'delta')">增減數量</div><div onclick="rmode('ra',this,'count')">盤點實際數量</div></div>
+          <div id="ra-delta" style="height:104px">
+            <div class="stepper"><div class="stepbtn" onclick="rstep('ra',-1)">−</div><div class="stepval"><span id="ra-v">+0</span></div><div class="stepbtn" onclick="rstep('ra',1)">＋</div></div>
+            <div class="preview" id="ra-p">42 → 42 件</div>
+          </div>
+          <div id="ra-count" style="display:none;height:104px;padding-top:4px">
+            <div class="field" style="height:56px;align-items:center"><span>實際剩下</span><span><input id="ra-in" type="number" min="0" value="42" oninput="rcount('ra')" style="width:64px;font-size:16px;font-weight:700;text-align:right;border:none;background:transparent;font-family:inherit"> 件</span></div>
+            <div class="preview" id="ra-cp">42 → 42 件（差 0）</div>
+          </div>
+          <div class="unit">原因</div>
+          <div class="rlist" id="ra-r" style="min-height:66px"></div>
+          <div id="ra-other" style="display:none;margin-top:8px"><input id="ra-oin" oninput="rsync('ra')" placeholder="請輸入原因" style="width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--ink);background:#fff;font-family:inherit"></div>
+          <button class="btn primary" id="ra-save" style="margin-top:16px">儲存</button>
+        </div>
+      </div>
+      <ul class="pros"><li>原因位置固定，面板高度不會變</li><li>使用者看得出「為什麼不能選」（方向不符）</li><li>數量是 0 時全部灰掉、儲存按不下去</li><li class="con">一次看到 7 個，比較多</li></ul>
+    </div>
+
+    <div class="option">
+      <h3>C1-b：只顯示符合方向的原因</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">‹ 管理商品</span><div class="title">珍珠奶茶</div></div>
+        <div class="scroll"><div class="card"><div class="unit">現有庫存</div><span class="big">42</span></div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h4>調整庫存</h4>
+          <div class="seg" style="margin:0 0 12px"><div class="on" onclick="rmode('rb',this,'delta')">增減數量</div><div onclick="rmode('rb',this,'count')">盤點實際數量</div></div>
+          <div id="rb-delta" style="height:104px">
+            <div class="stepper"><div class="stepbtn" onclick="rstep('rb',-1)">−</div><div class="stepval"><span id="rb-v">+0</span></div><div class="stepbtn" onclick="rstep('rb',1)">＋</div></div>
+            <div class="preview" id="rb-p">42 → 42 件</div>
+          </div>
+          <div id="rb-count" style="display:none;height:104px;padding-top:4px">
+            <div class="field" style="height:56px;align-items:center"><span>實際剩下</span><span><input id="rb-in" type="number" min="0" value="42" oninput="rcount('rb')" style="width:64px;font-size:16px;font-weight:700;text-align:right;border:none;background:transparent;font-family:inherit"> 件</span></div>
+            <div class="preview" id="rb-cp">42 → 42 件（差 0）</div>
+          </div>
+          <div class="unit">原因</div>
+          <div class="rlist" id="rb-r" style="min-height:66px"></div>
+          <div id="rb-other" style="display:none;margin-top:8px"><input id="rb-oin" oninput="rsync('rb')" placeholder="請輸入原因" style="width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--ink);background:#fff;font-family:inherit"></div>
+          <button class="btn primary" id="rb-save" style="margin-top:16px">儲存</button>
+        </div>
+      </div>
+      <ul class="pros"><li>＋ 只有 3 個（進貨入庫、退貨入庫、其他），− 只有 5 個（盤損調整、損壞報廢、過期銷毀、內部領用、其他）</li><li>數量是 0 時顯示「先按 ＋ 或 −」</li><li>原因區保留兩行高度，切換正負時面板不跳</li><li class="con">原因會隨按鈕出現／消失</li></ul>
+    </div>
+
+    <div class="option">
+      <h3>C2：庫存頁上直接 ＋／−，下方出現儲存列</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">‹ 管理商品</span><span style="float:right">編輯</span><div class="title">珍珠奶茶</div></div>
+        <div class="scroll">
+          <div class="card">
+            <div class="unit" style="text-align:center">現有庫存</div>
+            <div class="stepper" style="margin-top:8px"><div class="stepbtn" onclick="step('c2',-1)">−</div><div class="stepval"><span id="c2s">42</span><small id="c2v">件</small></div><div class="stepbtn" onclick="step('c2',1)">＋</div></div>
+            <div class="note" style="text-align:center">點數字可以直接輸入實際數量（盤點）</div>
+          </div>
+          <div class="sec-title">異動紀錄</div>
+          <div class="card" style="opacity:.5">
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−1</span><span class="time">14:32</span></div>
+            <div class="rec"><span class="reason">銷售出庫</span><span class="delta">−2</span><span class="time">14:30</span></div>
+          </div>
+        </div>
+        <div class="sheet" id="c2bar" style="display:none">
+          <div class="unit">原因</div>
+          <div class="reasons" id="c2r"><span class="on">進貨入庫</span><span>退貨入庫</span><span>其他</span></div>
+          <div style="margin-top:12px"><button class="btn secondary half" onclick="c2reset()">取消</button> <button class="btn primary half">儲存</button></div>
+        </div>
+      </div>
+      <ul class="pros"><li>最直覺、步驟最少</li><li>原因列只在數字改過才出現</li><li class="con">容易誤觸；B 頁變擠，異動紀錄被推下去</li></ul>
+    </div>
+
+    <div class="option">
+      <h3>C3：依「目的」分三個按鈕</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">‹ 管理商品</span><div class="title">珍珠奶茶</div></div>
+        <div class="scroll">
+          <div class="card"><div class="unit">現有庫存</div><span class="big">42</span></div>
+          <div class="three"><button class="btn primary">＋ 補貨</button><button class="btn secondary">− 減少</button><button class="btn secondary">盤點</button></div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h4>＋ 補貨</h4>
+          <div class="stepper"><div class="stepbtn" onclick="step('c3',-1)">−</div><div class="stepval"><span id="c3v">+0</span><small>件</small></div><div class="stepbtn" onclick="step('c3',1)">＋</div></div>
+          <div class="preview" id="c3p">42 → 42 件</div>
+          <div class="unit">原因</div>
+          <div class="reasons" id="c3r"><span class="on">進貨入庫</span><span>退貨入庫</span><span>其他</span></div>
+          <button class="btn primary" style="margin-top:16px">儲存</button>
+        </div>
+      </div>
+      <ul class="pros"><li>按鈕直接說出目的；原因清單變短（補貨只列入庫類、減少只列出庫類）</li><li>不會選錯「＋ 卻選盤損」</li><li class="con">三個按鈕佔版面；盤點畫面另外一個（填實際數量）</li></ul>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ D 搜尋 ============ -->
+<section class="group">
+  <h2>D. 搜尋商品</h2>
+  <p class="lead">⚠ 現在的管理商品頁其實<b>沒有搜尋框</b>：ViewModel 裡有 <code>searchText</code> 和「找不到」的空狀態，但畫面上沒有任何地方能輸入（應該是之前留下來沒接上的）。草稿 A 是我自己加的。要不要做請你決定；做的話長這樣：</p>
+  <div class="row">
+    <div class="option">
+      <h3>D1：輸入中（跨類別篩選）✅ 要做</h3>
+      <div class="phone">
+        <div class="nav"><div class="title">管理商品</div></div>
+        <div class="search" style="color:var(--ink);background:#fff;border:1px solid var(--ink)">🔍 奶<span style="float:right;color:var(--muted)">ⓧ</span></div>
+        <div class="scroll">
+          <div class="sec-title">套餐</div>
+          <div class="listgroup">
+            <div class="listrow"><div class="img sm">🍱</div><div class="pinfo"><div class="pname" style="font-size:15px">午茶套餐</div><div class="price">$90・含 珍珠<b>奶</b>茶</div></div><span class="chev">›</span></div>
+          </div>
+          <div class="sec-title">飲料</div>
+          <div class="listgroup">
+            <div class="listrow"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠<b>奶</b>茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div>
+            <div class="listrow dim"><div class="img sm">🍵</div><div class="pinfo"><div class="pname" style="font-size:15px">抹茶<b>奶</b>綠<span class="tag">已下架</span></div><div class="price">$70</div></div><span class="badge">0 件</span><span class="chev">›</span></div>
+          </div>
+        </div>
+      </div>
+      <ul class="pros"><li>輸入時類別 chip 列隱藏，只顯示有結果的區塊</li><li>沿用現有規則：比對商品名稱；套餐比對套餐名或內含商品</li><li>搜尋框跟著清單捲走（不固定在上方），不佔版面</li></ul>
+    </div>
+    <div class="option">
+      <h3>D2：找不到</h3>
+      <div class="phone">
+        <div class="nav"><div class="title">管理商品</div></div>
+        <div class="search" style="color:var(--ink);background:#fff;border:1px solid var(--ink)">🔍 蛋捲<span style="float:right;color:var(--muted)">ⓧ</span></div>
+        <div class="scroll" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+          <div style="font-size:40px;color:var(--muted)">🔍</div>
+          <div style="font-size:16px;font-weight:600;margin-top:8px">找不到商品</div>
+          <div class="unit" style="margin-top:4px">沒有名稱包含「蛋捲」的商品或套餐</div>
+        </div>
+      </div>
+      <ul class="pros"><li>沿用現有的空狀態文字（<code>inventoryChangeSearchNoResultMessage</code>）</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ E 詳細頁的選單與編輯 ============ -->
+<section class="group">
+  <h2>E. 下架、刪除、編輯放哪</h2>
+  <p class="lead">A2 清單上沒有 ⋮，所以編輯、下架／上架、刪除都移到詳細頁右上的 ⋯ 選單（跟現在卡片上的 ⋮ 選單內容一樣）。不是這台的場次：沒有 ⋯。</p>
+  <div class="row">
+    <div class="option">
+      <h3>E1：詳細頁右上 ⋯ 選單</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">‹ 管理商品</span><span style="float:right;font-size:20px">⋯</span><div class="title">珍珠奶茶</div></div>
+        <div class="scroll">
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center">
+            <div><div class="unit">現有庫存</div><span class="big">42</span> <span class="unit">件</span></div><span class="pill">庫存正常</span>
+          </div>
+          <button class="btn primary" style="margin:4px 0 8px">調整庫存</button>
+        </div>
+        <div style="position:absolute;right:12px;top:52px;width:200px;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.2);font-size:15px">
+          <div style="padding:12px;border-bottom:.5px solid var(--quiet)">✏️ 編輯商品</div>
+          <div style="padding:12px;border-bottom:.5px solid var(--quiet)">⊖ 下架</div>
+          <div style="padding:12px;color:var(--red)">🗑 刪除</div>
+        </div>
+      </div>
+      <ul class="pros"><li>已下架的商品：「下架」變「上架」</li><li>賣過的商品沒有「刪除」（只能下架），規則不變</li><li>刪除後回到清單</li></ul>
+    </div>
+    <div class="option">
+      <h3>E2：按「編輯商品」出現的表單 ✅ 拿掉庫存欄</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">取消</span><span style="float:right;font-weight:600">儲存</span><div class="title">編輯商品</div></div>
+        <div class="scroll">
+          <div class="sec-title">圖片</div>
+          <div class="card" style="display:flex;justify-content:center"><div class="img" style="width:96px;height:96px;font-size:40px">🧋</div></div>
+          <div class="sec-title">名稱</div>
+          <div class="card">珍珠奶茶</div>
+          <div class="sec-title">價格</div>
+          <div class="card">60</div>
+          <div class="sec-title">類別</div>
+          <div class="card" style="display:flex;justify-content:space-between"><span>飲料</span><span class="chev">›</span></div>
+          <div class="note">庫存請在商品頁按「調整庫存」修改</div>
+        </div>
+      </div>
+      <ul class="pros"><li>就是現在的商品表單，<b>拿掉「庫存」欄</b>：庫存只從「調整庫存」改，不會有兩個入口</li><li>新增商品時表單仍有「初始庫存」欄（那時還沒有詳細頁）</li><li>改價提醒等其他規則不變</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ F 匯出 ============ -->
+<section class="group">
+  <h2>F. 匯出庫存報表（右上 ⬆ 按鈕）</h2>
+  <p class="lead">現在的匯出依清單上方的時間範圍：「總覽」表的期間入庫／出庫，和「異動明細」表只列範圍內的異動（現有庫存、每筆之後的庫存一律從全部紀錄算，不受範圍影響）。時間範圍移到詳細頁後，匯出有兩種做法：</p>
+  <div class="row">
+    <div class="option">
+      <h3>F1：一律匯出整個場次 ✅ 已選</h3>
+      <div class="phone">
+        <div class="nav"><span style="float:right">⬆</span><div class="title">管理商品</div></div>
+        <div class="scroll"><div class="listgroup"><div class="listrow"><div class="pinfo">按 ⬆ 直接產生檔案、跳分享面板（跟現在一樣，只是不用選範圍）</div></div></div></div>
+      </div>
+      <ul class="pros"><li>庫存是流水帳，完整紀錄才對得起來；Excel 裡可以自己依日期篩選</li><li>市集場次通常一到數天，資料量不大</li><li>少一個選擇、少一步（符合「寧可限制」）</li><li class="con">想只看「今天進了多少貨」要在 Excel 裡篩</li></ul>
+    </div>
+    <div class="option">
+      <h3>F2：按 ⬆ 先選範圍再匯出</h3>
+      <div class="phone">
+        <div class="nav"><span style="float:right">⬆</span><div class="title">管理商品</div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h4>匯出庫存報表</h4>
+          <div class="seg" style="margin:0 0 16px"><div>今日</div><div>7 天</div><div>30 天</div><div class="on">全部</div></div>
+          <button class="btn primary">匯出 Excel</button>
+        </div>
+      </div>
+      <ul class="pros"><li>跟現在能做的事一樣</li><li class="con">多一個畫面；查看分析頁也有自己的時間範圍，兩邊規則不同容易混淆</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ G 套餐與組合 ============ -->
+<section class="group">
+  <h2>G. 套餐與組合：兩版的完整路徑</h2>
+  <p class="lead">現在：清單最上方「組合」「套餐」兩區，卡片右邊 ⋮ 選單有編輯、下架／上架、刪除（套餐不管賣過沒都能刪）；編輯打開套餐表單。套餐沒有庫存，<b>表單裡也不能改成員的庫存</b>，要改庫存一定得去那個商品的庫存頁。黑框是下一步要點的地方。組合（點心任選）的路徑跟套餐一樣，詳細頁多顯示「任選幾個」與各候選商品的庫存。</p>
+
+  <h3 class="flowh">G1：點列直接開套餐表單，列尾 ⋯ 選單</h3>
+  <p class="flowp">① 編輯套餐</p><div class="flow"><div class="flowstep"><div class="stepno">1</div><div class="steptitle">清單：套餐列尾有 ⋯</div><div class="phone"><div class="nav"><div class="title">管理商品</div></div><div class="search">🔍 搜尋商品</div><div class="chips"><span class="chip on">組合</span><span class="chip">套餐</span><span class="chip">飲料</span><span class="chip">點心</span></div><div class="scroll"><div class="sec-title">組合</div><div class="listgroup"><div class="listrow"><div class="pinfo"><div class="pname" style="font-size:15px">點心任選</div><div class="price">$100・任選 3 個：手工餅乾、杯子蛋糕、鳳梨酥</div></div><span class="menu">⋯</span></div></div><div class="sec-title">套餐</div><div class="listgroup"><div class="listrow"><div class="img sm">🍱</div><div class="pinfo"><div class="pname" style="font-size:15px">午茶套餐</div><div class="price">$90・珍珠奶茶、手工餅乾</div></div><span class="menu">⋯</span></div><div class="listrow" style="outline:2px solid var(--ink);outline-offset:-2px"><div class="img sm">🎁</div><div class="pinfo"><div class="pname" style="font-size:15px">咖啡組</div><div class="price">$110・冷萃咖啡、杯子蛋糕</div><div class="price" style="color:var(--red)">⚠ 冷萃咖啡 庫存不足</div></div><span class="menu">⋯</span></div></div><div class="sec-title">飲料</div><div class="listgroup"><div class="listrow"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div><div class="listrow" style=""><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div></div></div></div></div><div class="flowarrow">→<small>點列</small></div><div class="flowstep"><div class="stepno">2</div><div class="steptitle">直接打開套餐表單（從下方滑上來）</div><div class="phone"><div class="nav"><span class="back">取消</span><span style="float:right;font-weight:600">儲存</span><div class="title">編輯套餐</div></div><div class="scroll"><div class="sec-title">名稱</div><div class="card">咖啡組</div><div class="sec-title">圖片</div><div class="card" style="display:flex;justify-content:center"><div class="img">🎁</div></div><div class="sec-title">成員</div><div class="listgroup"><div class="listrow">☑ 冷萃咖啡<span style="margin-left:auto" class="badge low">超賣 2 件</span></div><div class="listrow">☑ 杯子蛋糕<span style="margin-left:auto" class="badge">18 件</span></div><div class="listrow">☐ 手工餅乾<span style="margin-left:auto" class="badge">120 件</span></div></div><div class="sec-title">價格</div><div class="card">110</div><div class="note">（現有的套餐表單，不變；表單裡不能改成員的庫存）</div></div></div></div></div>
+  <p class="flowp">② 下架／刪除</p><div class="flow"><div class="flowstep"><div class="stepno">1</div><div class="steptitle">清單：按列尾 ⋯</div><div class="phone"><div class="nav"><div class="title">管理商品</div></div><div class="search">🔍 搜尋商品</div><div class="chips"><span class="chip on">組合</span><span class="chip">套餐</span><span class="chip">飲料</span><span class="chip">點心</span></div><div class="scroll"><div class="sec-title">組合</div><div class="listgroup"><div class="listrow"><div class="pinfo"><div class="pname" style="font-size:15px">點心任選</div><div class="price">$100・任選 3 個：手工餅乾、杯子蛋糕、鳳梨酥</div></div><span class="menu">⋯</span></div></div><div class="sec-title">套餐</div><div class="listgroup"><div class="listrow"><div class="img sm">🍱</div><div class="pinfo"><div class="pname" style="font-size:15px">午茶套餐</div><div class="price">$90・珍珠奶茶、手工餅乾</div></div><span class="menu">⋯</span></div><div class="listrow" style=""><div class="img sm">🎁</div><div class="pinfo"><div class="pname" style="font-size:15px">咖啡組</div><div class="price">$110・冷萃咖啡、杯子蛋糕</div><div class="price" style="color:var(--red)">⚠ 冷萃咖啡 庫存不足</div></div><span class="menu">⋯</span></div></div><div class="sec-title">飲料</div><div class="listgroup"><div class="listrow"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div><div class="listrow" style=""><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div></div></div></div></div><div class="flowarrow">→<small>按 ⋯</small></div><div class="flowstep"><div class="stepno">2</div><div class="steptitle">選單：編輯／下架／刪除</div><div class="phone"><div class="nav"><div class="title">管理商品</div></div><div class="search">🔍 搜尋商品</div><div class="chips"><span class="chip on">組合</span><span class="chip">套餐</span><span class="chip">飲料</span><span class="chip">點心</span></div><div class="scroll"><div class="sec-title">組合</div><div class="listgroup"><div class="listrow"><div class="pinfo"><div class="pname" style="font-size:15px">點心任選</div><div class="price">$100・任選 3 個：手工餅乾、杯子蛋糕、鳳梨酥</div></div><span class="menu">⋯</span></div></div><div class="sec-title">套餐</div><div class="listgroup"><div class="listrow"><div class="img sm">🍱</div><div class="pinfo"><div class="pname" style="font-size:15px">午茶套餐</div><div class="price">$90・珍珠奶茶、手工餅乾</div></div><span class="menu">⋯</span></div><div class="listrow" style=""><div class="img sm">🎁</div><div class="pinfo"><div class="pname" style="font-size:15px">咖啡組</div><div class="price">$110・冷萃咖啡、杯子蛋糕</div><div class="price" style="color:var(--red)">⚠ 冷萃咖啡 庫存不足</div></div><span class="menu">⋯</span></div></div><div class="sec-title">飲料</div><div class="listgroup"><div class="listrow"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div><div class="listrow" style=""><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div></div></div><div style="position:absolute;right:12px;top:300px;width:200px;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.2);font-size:15px"><div style="padding:12px;border-bottom:.5px solid var(--quiet);">✏️ 編輯</div><div style="padding:12px;border-bottom:.5px solid var(--quiet);">⊖ 下架</div><div style="padding:12px;border-bottom:.5px solid var(--quiet);color:var(--red)">🗑 刪除</div></div></div></div></div>
+  <p class="flowp">③ 套餐警告「庫存不足」→ 去補成員的庫存（要回清單自己找商品）</p><div class="flow"><div class="flowstep"><div class="stepno">1</div><div class="steptitle">看到「咖啡組 ⚠ 冷萃咖啡 庫存不足」</div><div class="phone"><div class="nav"><div class="title">管理商品</div></div><div class="search">🔍 搜尋商品</div><div class="chips"><span class="chip on">組合</span><span class="chip">套餐</span><span class="chip">飲料</span><span class="chip">點心</span></div><div class="scroll"><div class="sec-title">組合</div><div class="listgroup"><div class="listrow"><div class="pinfo"><div class="pname" style="font-size:15px">點心任選</div><div class="price">$100・任選 3 個：手工餅乾、杯子蛋糕、鳳梨酥</div></div><span class="menu">⋯</span></div></div><div class="sec-title">套餐</div><div class="listgroup"><div class="listrow"><div class="img sm">🍱</div><div class="pinfo"><div class="pname" style="font-size:15px">午茶套餐</div><div class="price">$90・珍珠奶茶、手工餅乾</div></div><span class="menu">⋯</span></div><div class="listrow" style="outline:2px solid var(--ink);outline-offset:-2px"><div class="img sm">🎁</div><div class="pinfo"><div class="pname" style="font-size:15px">咖啡組</div><div class="price">$110・冷萃咖啡、杯子蛋糕</div><div class="price" style="color:var(--red)">⚠ 冷萃咖啡 庫存不足</div></div><span class="menu">⋯</span></div></div><div class="sec-title">飲料</div><div class="listgroup"><div class="listrow"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div><div class="listrow" style=""><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div></div></div></div></div><div class="flowarrow">→<small>自己往下捲<br>找冷萃咖啡</small></div><div class="flowstep"><div class="stepno">2</div><div class="steptitle">在「飲料」區找到冷萃咖啡（或用搜尋）</div><div class="phone"><div class="nav"><div class="title">管理商品</div></div><div class="search">🔍 搜尋商品</div><div class="chips"><span class="chip">組合</span><span class="chip">套餐</span><span class="chip on">飲料</span><span class="chip">點心</span></div><div class="scroll"><div class="sec-title">套餐</div><div class="listgroup"><div class="listrow"><div class="img sm">🍱</div><div class="pinfo"><div class="pname" style="font-size:15px">午茶套餐</div><div class="price">$90・珍珠奶茶、手工餅乾</div></div><span class="menu">⋯</span></div><div class="listrow" style=""><div class="img sm">🎁</div><div class="pinfo"><div class="pname" style="font-size:15px">咖啡組</div><div class="price">$110・冷萃咖啡、杯子蛋糕</div><div class="price" style="color:var(--red)">⚠ 冷萃咖啡 庫存不足</div></div><span class="menu">⋯</span></div></div><div class="sec-title">飲料</div><div class="listgroup"><div class="listrow"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div><div class="listrow" style="outline:2px solid var(--ink);outline-offset:-2px"><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div></div></div></div></div><div class="flowarrow">→<small>點列</small></div><div class="flowstep"><div class="stepno">3</div><div class="steptitle">冷萃咖啡的庫存頁（返回鍵：‹ 管理商品）</div><div class="phone"><div class="nav"><span class="back">‹ 管理商品</span><span style="float:right;font-size:20px">⋯</span><div class="title">冷萃咖啡</div></div><div class="scroll"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div class="unit">現有庫存</div><span class="big">−2</span> <span class="unit">件</span></div><span class="pill red">⚠ 超賣</span></div><button class="btn primary" style="margin:4px 0 8px">調整庫存</button><div class="seg" style="margin:8px 0"><div>今日</div><div class="on">7 天</div><div>30 天</div><div>全部</div></div><div class="sec-title">12/07（今天）</div><div class="card"><div class="rec"><span class="reason">銷售出庫</span><span class="delta">−32</span><span class="sub">共 28 筆 ▸</span></div></div></div></div></div><div class="flowarrow">→<small>調整庫存</small></div><div class="flowstep"><div class="stepno">4</div><div class="steptitle">調整、儲存</div><div class="phone"><div class="nav"><span class="back">‹ 管理商品</span><span style="float:right;font-size:20px">⋯</span><div class="title">冷萃咖啡</div></div><div class="scroll"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div class="unit">現有庫存</div><span class="big">−2</span> <span class="unit">件</span></div><span class="pill red">⚠ 超賣</span></div><button class="btn primary" style="margin:4px 0 8px">調整庫存</button><div class="seg" style="margin:8px 0"><div>今日</div><div class="on">7 天</div><div>30 天</div><div>全部</div></div><div class="sec-title">12/07（今天）</div><div class="card"><div class="rec"><span class="reason">銷售出庫</span><span class="delta">−32</span><span class="sub">共 28 筆 ▸</span></div></div></div><div class="scrim"></div><div class="sheet"><div class="grab"></div><h4>調整庫存</h4><div class="seg" style="margin:0 0 12px"><div class="on">增減數量</div><div>盤點實際數量</div></div><div style="height:104px"><div class="stepper"><div class="stepbtn">−</div><div class="stepval">+20</div><div class="stepbtn">＋</div></div><div class="preview">−2 → 18 件</div></div><div class="unit">原因</div><div class="reasons"><span class="on">進貨入庫</span><span>退貨入庫</span><span>其他</span></div><button class="btn primary" style="margin-top:16px">儲存</button></div></div></div><div class="flowarrow">→<small>儲存後<br>返回</small></div><div class="flowstep"><div class="stepno">5</div><div class="steptitle">回到清單，咖啡組的警告消失</div><div class="phone"><div class="nav"><div class="title">管理商品</div></div><div class="search">🔍 搜尋商品</div><div class="chips"><span class="chip on">組合</span><span class="chip">套餐</span><span class="chip">飲料</span><span class="chip">點心</span></div><div class="scroll"><div class="sec-title">套餐</div><div class="listgroup"><div class="listrow"><div class="img sm">🍱</div><div class="pinfo"><div class="pname" style="font-size:15px">午茶套餐</div><div class="price">$90・珍珠奶茶、手工餅乾</div></div><span class="menu">⋯</span></div><div class="listrow"><div class="img sm">🎁</div><div class="pinfo"><div class="pname" style="font-size:15px">咖啡組</div><div class="price">$110・冷萃咖啡、杯子蛋糕</div></div><span class="menu">⋯</span></div></div><div class="sec-title">飲料</div><div class="listgroup"><div class="listrow"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div><div class="listrow" style=""><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div></div></div></div></div></div>
+
+  <h3 class="flowh">G2：跟商品一樣點進詳細頁，⋯ 在詳細頁右上（建議）</h3>
+  <p class="flowp">① 編輯套餐／下架／刪除（同一條路）</p><div class="flow"><div class="flowstep"><div class="stepno">1</div><div class="steptitle">清單：每列都是 ›</div><div class="phone"><div class="nav"><div class="title">管理商品</div></div><div class="search">🔍 搜尋商品</div><div class="chips"><span class="chip on">組合</span><span class="chip">套餐</span><span class="chip">飲料</span><span class="chip">點心</span></div><div class="scroll"><div class="sec-title">組合</div><div class="listgroup"><div class="listrow"><div class="pinfo"><div class="pname" style="font-size:15px">點心任選</div><div class="price">$100・任選 3 個：手工餅乾、杯子蛋糕、鳳梨酥</div></div><span class="chev">›</span></div></div><div class="sec-title">套餐</div><div class="listgroup"><div class="listrow"><div class="img sm">🍱</div><div class="pinfo"><div class="pname" style="font-size:15px">午茶套餐</div><div class="price">$90・珍珠奶茶、手工餅乾</div></div><span class="chev">›</span></div><div class="listrow" style="outline:2px solid var(--ink);outline-offset:-2px"><div class="img sm">🎁</div><div class="pinfo"><div class="pname" style="font-size:15px">咖啡組</div><div class="price">$110・冷萃咖啡、杯子蛋糕</div><div class="price" style="color:var(--red)">⚠ 冷萃咖啡 庫存不足</div></div><span class="chev">›</span></div></div><div class="sec-title">飲料</div><div class="listgroup"><div class="listrow"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div><div class="listrow" style=""><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div></div></div></div></div><div class="flowarrow">→<small>點列</small></div><div class="flowstep"><div class="stepno">2</div><div class="steptitle">套餐詳細頁：價格、能不能賣、成員與庫存</div><div class="phone"><div class="nav"><span class="back">‹ 管理商品</span><span style="float:right;font-size:20px">⋯</span><div class="title">咖啡組</div></div><div class="scroll"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div class="unit">套餐價格</div><span class="big">$110</span></div><span class="pill red">⚠ 庫存不足</span></div><div class="sec-title">內容（點商品進它的庫存頁）</div><div class="listgroup"><div class="listrow" style="outline:2px solid var(--ink);outline-offset:-2px"><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡 × 1</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div><div class="listrow"><div class="img sm">🧁</div><div class="pinfo"><div class="pname" style="font-size:15px">杯子蛋糕 × 1</div></div><span class="badge">18 件</span><span class="chev">›</span></div></div></div></div></div><div class="flowarrow">→<small>按 ⋯</small></div><div class="flowstep"><div class="stepno">3</div><div class="steptitle">選單：編輯套餐／下架／刪除</div><div class="phone"><div class="nav"><span class="back">‹ 管理商品</span><span style="float:right;font-size:20px">⋯</span><div class="title">咖啡組</div></div><div class="scroll"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div class="unit">套餐價格</div><span class="big">$110</span></div><span class="pill red">⚠ 庫存不足</span></div><div class="sec-title">內容（點商品進它的庫存頁）</div><div class="listgroup"><div class="listrow" style="outline:2px solid var(--ink);outline-offset:-2px"><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡 × 1</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div><div class="listrow"><div class="img sm">🧁</div><div class="pinfo"><div class="pname" style="font-size:15px">杯子蛋糕 × 1</div></div><span class="badge">18 件</span><span class="chev">›</span></div></div></div><div style="position:absolute;right:12px;top:52px;width:200px;background:rgba(255,255,255,.97);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.2);font-size:15px"><div style="padding:12px;border-bottom:.5px solid var(--quiet);">✏️ 編輯套餐</div><div style="padding:12px;border-bottom:.5px solid var(--quiet);">⊖ 下架</div><div style="padding:12px;border-bottom:.5px solid var(--quiet);color:var(--red)">🗑 刪除</div></div></div></div><div class="flowarrow">→<small>編輯套餐</small></div><div class="flowstep"><div class="stepno">4</div><div class="steptitle">打開套餐表單（從下方滑上來）</div><div class="phone"><div class="nav"><span class="back">取消</span><span style="float:right;font-weight:600">儲存</span><div class="title">編輯套餐</div></div><div class="scroll"><div class="sec-title">名稱</div><div class="card">咖啡組</div><div class="sec-title">圖片</div><div class="card" style="display:flex;justify-content:center"><div class="img">🎁</div></div><div class="sec-title">成員</div><div class="listgroup"><div class="listrow">☑ 冷萃咖啡<span style="margin-left:auto" class="badge low">超賣 2 件</span></div><div class="listrow">☑ 杯子蛋糕<span style="margin-left:auto" class="badge">18 件</span></div><div class="listrow">☐ 手工餅乾<span style="margin-left:auto" class="badge">120 件</span></div></div><div class="sec-title">價格</div><div class="card">110</div><div class="note">（現有的套餐表單，不變；表單裡不能改成員的庫存）</div></div></div></div></div>
+  <p class="flowp">② 套餐警告「庫存不足」→ 去補成員的庫存（從套餐頁直接點過去，補完返回就看到結果）</p><div class="flow"><div class="flowstep"><div class="stepno">1</div><div class="steptitle">清單：點咖啡組</div><div class="phone"><div class="nav"><div class="title">管理商品</div></div><div class="search">🔍 搜尋商品</div><div class="chips"><span class="chip on">組合</span><span class="chip">套餐</span><span class="chip">飲料</span><span class="chip">點心</span></div><div class="scroll"><div class="sec-title">組合</div><div class="listgroup"><div class="listrow"><div class="pinfo"><div class="pname" style="font-size:15px">點心任選</div><div class="price">$100・任選 3 個：手工餅乾、杯子蛋糕、鳳梨酥</div></div><span class="chev">›</span></div></div><div class="sec-title">套餐</div><div class="listgroup"><div class="listrow"><div class="img sm">🍱</div><div class="pinfo"><div class="pname" style="font-size:15px">午茶套餐</div><div class="price">$90・珍珠奶茶、手工餅乾</div></div><span class="chev">›</span></div><div class="listrow" style="outline:2px solid var(--ink);outline-offset:-2px"><div class="img sm">🎁</div><div class="pinfo"><div class="pname" style="font-size:15px">咖啡組</div><div class="price">$110・冷萃咖啡、杯子蛋糕</div><div class="price" style="color:var(--red)">⚠ 冷萃咖啡 庫存不足</div></div><span class="chev">›</span></div></div><div class="sec-title">飲料</div><div class="listgroup"><div class="listrow"><div class="img sm">🧋</div><div class="pinfo"><div class="pname" style="font-size:15px">珍珠奶茶</div><div class="price">$60</div></div><span class="badge">42 件</span><span class="chev">›</span></div><div class="listrow" style=""><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡</div><div class="price">$80</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div></div></div></div></div><div class="flowarrow">→<small>點列</small></div><div class="flowstep"><div class="stepno">2</div><div class="steptitle">套餐詳細頁：一眼看到冷萃咖啡超賣</div><div class="phone"><div class="nav"><span class="back">‹ 管理商品</span><span style="float:right;font-size:20px">⋯</span><div class="title">咖啡組</div></div><div class="scroll"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div class="unit">套餐價格</div><span class="big">$110</span></div><span class="pill red">⚠ 庫存不足</span></div><div class="sec-title">內容（點商品進它的庫存頁）</div><div class="listgroup"><div class="listrow" style="outline:2px solid var(--ink);outline-offset:-2px"><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡 × 1</div></div><span class="badge low">⚠ 超賣 2 件</span><span class="chev">›</span></div><div class="listrow"><div class="img sm">🧁</div><div class="pinfo"><div class="pname" style="font-size:15px">杯子蛋糕 × 1</div></div><span class="badge">18 件</span><span class="chev">›</span></div></div></div></div></div><div class="flowarrow">→<small>點冷萃咖啡</small></div><div class="flowstep"><div class="stepno">3</div><div class="steptitle">冷萃咖啡的庫存頁（返回鍵：‹ 咖啡組）</div><div class="phone"><div class="nav"><span class="back">‹ 咖啡組</span><span style="float:right;font-size:20px">⋯</span><div class="title">冷萃咖啡</div></div><div class="scroll"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div class="unit">現有庫存</div><span class="big">−2</span> <span class="unit">件</span></div><span class="pill red">⚠ 超賣</span></div><button class="btn primary" style="margin:4px 0 8px">調整庫存</button><div class="seg" style="margin:8px 0"><div>今日</div><div class="on">7 天</div><div>30 天</div><div>全部</div></div><div class="sec-title">12/07（今天）</div><div class="card"><div class="rec"><span class="reason">銷售出庫</span><span class="delta">−32</span><span class="sub">共 28 筆 ▸</span></div></div></div></div></div><div class="flowarrow">→<small>調整庫存</small></div><div class="flowstep"><div class="stepno">4</div><div class="steptitle">調整、儲存</div><div class="phone"><div class="nav"><span class="back">‹ 咖啡組</span><span style="float:right;font-size:20px">⋯</span><div class="title">冷萃咖啡</div></div><div class="scroll"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div class="unit">現有庫存</div><span class="big">−2</span> <span class="unit">件</span></div><span class="pill red">⚠ 超賣</span></div><button class="btn primary" style="margin:4px 0 8px">調整庫存</button><div class="seg" style="margin:8px 0"><div>今日</div><div class="on">7 天</div><div>30 天</div><div>全部</div></div><div class="sec-title">12/07（今天）</div><div class="card"><div class="rec"><span class="reason">銷售出庫</span><span class="delta">−32</span><span class="sub">共 28 筆 ▸</span></div></div></div><div class="scrim"></div><div class="sheet"><div class="grab"></div><h4>調整庫存</h4><div class="seg" style="margin:0 0 12px"><div class="on">增減數量</div><div>盤點實際數量</div></div><div style="height:104px"><div class="stepper"><div class="stepbtn">−</div><div class="stepval">+20</div><div class="stepbtn">＋</div></div><div class="preview">−2 → 18 件</div></div><div class="unit">原因</div><div class="reasons"><span class="on">進貨入庫</span><span>退貨入庫</span><span>其他</span></div><button class="btn primary" style="margin-top:16px">儲存</button></div></div></div><div class="flowarrow">→<small>儲存後<br>返回</small></div><div class="flowstep"><div class="stepno">5</div><div class="steptitle">回到套餐詳細頁，變成「可以賣」</div><div class="phone"><div class="nav"><span class="back">‹ 管理商品</span><span style="float:right;font-size:20px">⋯</span><div class="title">咖啡組</div></div><div class="scroll"><div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div class="unit">套餐價格</div><span class="big">$110</span></div><span class="pill">可以賣</span></div><div class="sec-title">內容（點商品進它的庫存頁）</div><div class="listgroup"><div class="listrow"><div class="img sm">☕</div><div class="pinfo"><div class="pname" style="font-size:15px">冷萃咖啡 × 1</div></div><span class="badge">18 件</span><span class="chev">›</span></div><div class="listrow"><div class="img sm">🧁</div><div class="pinfo"><div class="pname" style="font-size:15px">杯子蛋糕 × 1</div></div><span class="badge">18 件</span><span class="chev">›</span></div></div></div></div></div><div class="flowarrow">→<small>返回</small></div></div>
+  <ul class="pros" style="max-width:720px"><li>G1：改套餐少一步（1 步 vs G2 的 3 步）；但清單上商品列「›」、套餐列「⋯」兩種操作混在一起，補成員庫存要自己回清單找</li><li>G2：清單每一列都是 › 進下一頁；⋯ 選單一律在詳細頁右上，商品、套餐一致；補成員庫存最順</li><li>不是這台的場次：兩版都沒有 ⋯，G2 詳細頁仍可看、可點成員看庫存</li></ul>
+</section>
+
+<section class="group">
+  <h2>要你決定的</h2>
+  <p class="lead">已選：A2、B2、C1、D 做搜尋、E 拿掉庫存欄、F1。還要決定：C1-a 或 C1-b？G1 或 G2？</p>
+</section>
+
+<script>
+  const base=42, vals={c1:0,c2:0,c3:0};
+  const inR=['進貨入庫','退貨入庫','其他'], outR=['盤損','損壞報廢','過期銷毀','內部領用','其他'];
+  function step(k,d){
+    if(base+vals[k]+d<0) return; // 不能調到負數：− 按不下去
+    if(k==='c3' && vals[k]+d<0) return;
+    vals[k]+=d; const v=vals[k], s=(v>0?'+':v<0?'−':'+')+Math.abs(v);
+    if(k==='c1'){c1v.textContent=s;c1p.textContent=`42 → ${base+v} 件`;setDefault('c1r',v)}
+    if(k==='c2'){c2s.textContent=base+v;c2v.textContent=v?`件（${s}）`:'件';c2bar.style.display=v?'block':'none';fill('c2r',v<0?outR:inR)}
+    if(k==='c3'){c3v.textContent=s;c3p.textContent=`42 → ${base+v} 件`}
+  }
+  function setDefault(id,v){const el=document.getElementById(id);if([...el.children].some(c=>c.classList.contains('on')&&c.textContent==='其他'))return;[...el.children].forEach(c=>c.classList.toggle('on',c.textContent===(v<0?'盤損':'進貨入庫')))}
+  function fill(id,list){const el=document.getElementById(id);if(el.dataset.l===list.join())return;el.dataset.l=list.join();el.innerHTML=list.map((r,i)=>`<span class="${i?'':'on'}">${r}</span>`).join('')}
+  function c2reset(){vals.c2=0;step('c2',0);c2bar.style.display='none'}
+  function c1mode(el,m){[...el.parentNode.children].forEach(c=>c.classList.remove('on'));el.classList.add('on');document.querySelector('.c1-delta').style.display=m==='delta'?'block':'none';document.querySelector('.c1-count').style.display=m==='count'?'block':'none'}
+  function toggleMenu(id){const m=document.getElementById(id);m.style.display=m.style.display==='none'?'block':'none'}
+  document.addEventListener('click',e=>{if(e.target.parentNode&&e.target.parentNode.classList&&e.target.parentNode.classList.contains('reasons')){[...e.target.parentNode.children].forEach(c=>c.classList.remove('on'));e.target.classList.add('on');if(e.target.parentNode.id==='c1r'){const o=e.target.textContent==='其他';c1other.style.display=o?'block':'none';if(o)c1otherInput.focus();c1sync()}}});
+  function c1sync(){const o=c1other.style.display==='block'&&!c1otherInput.value.trim();c1save.style.opacity=o?.3:1}
+  document.addEventListener('input',e=>{if(e.target.id==='c1otherInput')c1sync()});
+  function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
+
+  // ---- C1-a / C1-b：原因依正負 ----
+  const IN=['進貨入庫','退貨入庫'], OUT=['盤損調整','損壞報廢','過期銷毀','內部領用'], ALL=['進貨入庫','退貨入庫','盤損調整','損壞報廢','過期銷毀','內部領用','其他'];
+  const R={ra:{d:0,mode:'delta',sel:null},rb:{d:0,mode:'delta',sel:null}};
+  function rdelta(k){const r=R[k];return r.mode==='delta'?r.d:(parseInt(document.getElementById(k+'-in').value||'0')-42)}
+  function allowed(d){return d>0?[...IN,'其他']:d<0?[...OUT,'其他']:[]}
+  function rrender(k){
+    const d=rdelta(k), ok=allowed(d), el=document.getElementById(k+'-r'), r=R[k];
+    if(!ok.includes(r.sel)) r.sel=ok[0]||null;   // 預設：方向的第一個
+    let html='';
+    if(k==='ra'){ html='<div class="reasons">'+ALL.map(x=>`<span class="${x===r.sel?'on':''}" style="${ok.includes(x)?'':'opacity:.3;pointer-events:none'}" onclick="rpick('${k}','${x}')">${x}</span>`).join('')+'</div>'; }
+    else { html = ok.length? '<div class="reasons">'+ok.map(x=>`<span class="${x===r.sel?'on':''}" onclick="rpick('${k}','${x}')">${x}</span>`).join('')+'</div>' : '<div class="note" style="padding-top:8px">先按 ＋ 或 −（或填實際數量），再選原因</div>'; }
+    el.innerHTML=html;
+    document.getElementById(k+'-other').style.display=r.sel==='其他'?'block':'none';
+    rsync(k);
+  }
+  function rpick(k,x){R[k].sel=x;rrender(k);if(x==='其他')document.getElementById(k+'-oin').focus()}
+  function rsync(k){const d=rdelta(k),r=R[k];const bad=d===0||(r.sel==='其他'&&!document.getElementById(k+'-oin').value.trim());document.getElementById(k+'-save').style.opacity=bad?.3:1}
+  function rstep(k,x){const r=R[k];if(42+r.d+x<0)return;r.d+=x;const v=r.d;document.getElementById(k+'-v').textContent=(v<0?'−':'+')+Math.abs(v);document.getElementById(k+'-p').textContent=`42 → ${42+v} 件`;rrender(k)}
+  function rcount(k){const i=document.getElementById(k+'-in');if(+i.value<0)i.value=0;const d=rdelta(k);document.getElementById(k+'-cp').textContent=`42 → ${42+d} 件（差 ${d>0?'+':d<0?'−':''}${Math.abs(d)}）`;rrender(k)}
+  function rmode(k,el,m){[...el.parentNode.children].forEach(c=>c.classList.remove('on'));el.classList.add('on');R[k].mode=m;document.getElementById(k+'-delta').style.display=m==='delta'?'block':'none';document.getElementById(k+'-count').style.display=m==='count'?'block':'none';rrender(k)}
+  rrender('ra');rrender('rb');
+</script>
+</body>
+</html>
