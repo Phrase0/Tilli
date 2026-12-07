@@ -291,3 +291,10 @@ extension CDEventEntity {
         }
     }
 }
+
+extension ReportsViewModel {
+    /// 等進報表頁時在背景預先算的分頁算完
+    func waitForPrefetch() async {
+        await prefetchTask?.value
+    }
+}

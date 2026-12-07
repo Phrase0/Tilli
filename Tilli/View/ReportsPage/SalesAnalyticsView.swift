@@ -23,8 +23,9 @@ struct SalesAnalyticsView: View {
     var body: some View {
         Group {
             if viewModel.report == nil {
-                // 還沒算（切到這一頁時才算）：不閃空狀態
-                Color.clear
+                // 還在背景算（進報表頁時就開始算，通常滑過來前就算好）：顯示載入中，不閃空狀態
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if viewModel.isEmpty {
                 ScrollView {
                     EmptyStateView(

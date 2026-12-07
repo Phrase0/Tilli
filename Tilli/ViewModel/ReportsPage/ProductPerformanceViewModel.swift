@@ -41,12 +41,32 @@ final class ProductPerformanceViewModel: ObservableObject {
 
     // MARK: - 載入
 
-    /// 重新計算。沒傳範圍時用「全部」。
+    /// 每次載入加一；背景算完時不是最新一次就丟掉結果
+    private var loadGeneration = 0
+
+    /// 當下重新計算（下拉重新整理、正在看的分頁）。沒傳範圍時用「全部」。
     func loadData(timeRange: ReportTimeRange? = nil) {
+        let input = prepareInput(timeRange)
+        report = ReportCalculator.products(input)
+    }
+
+    /// 在背景計算，算完才更新 `report`；期間又載入過就丟掉這次的結果。
+    /// 報表頁進來時先把沒在看的分頁算好，滑過去時頁面內容不會在滑動途中被換掉。
+    func loadDataInBackground(timeRange: ReportTimeRange) async {
+        let input = prepareInput(timeRange)
+        let generation = loadGeneration
+        let result = await Task.detached(priority: .userInitiated) { ReportCalculator.products(input) }.value
+        guard generation == loadGeneration else { return }
+        report = result
+    }
+
+    /// 記下範圍、取好計算用的資料（主執行緒），並讓還在背景算的舊結果作廢
+    private func prepareInput(_ timeRange: ReportTimeRange?) -> ReportInput {
+        loadGeneration += 1
         let current = now()
         let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: current)
         currentTimeRange = range
-        report = ReportCalculator.products(ReportInput(
+        return ReportInput(
             event: dataSource.event,
             products: dataSource.products,
             categories: dataSource.categories,
@@ -56,7 +76,7 @@ final class ProductPerformanceViewModel: ObservableObject {
             qrCodes: dataSource.qrCodes,
             range: range,
             now: current
-        ))
+        )
     }
 
     // MARK: - 狀態

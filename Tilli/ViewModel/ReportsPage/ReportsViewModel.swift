@@ -52,12 +52,18 @@ class ReportsViewModel: ObservableObject {
     let productPerformanceViewModel: ProductPerformanceViewModel
     let salesAnalyticsViewModel: SalesAnalyticsViewModel
 
-    /// 切到還沒算過的分頁時才算（進頁面只算正在看的那一頁）
+    /// 切頁只在那一頁還沒算、也沒在背景算時才當下算（一般進頁面時已經在背景算好）
     @Published var selectedTab: ReportsTab = .transactions {
         didSet { loadSelectedTabIfNeeded() }
     }
-    /// 目前時間範圍與資料下，已經算過的分頁
+    /// 目前時間範圍與資料下，已經算好的分頁
     private var loadedTabs: Set<ReportsTab> = []
+    /// 正在背景算的分頁
+    private var pendingTabs: Set<ReportsTab> = []
+    /// 每次重算加一；背景算完時不是最新一次就不記成已算好
+    private var loadGeneration = 0
+    /// 最近一次在背景預先算其他分頁的工作（測試用來等它算完）
+    private(set) var prefetchTask: Task<Void, Never>?
     /// 上次計算用的資料版本（`EventDataSource.dataVersion`）
     private var loadedDataVersion = -1
     /// 上次計算用的實際起訖（半開區間）
@@ -100,25 +106,60 @@ class ReportsViewModel: ObservableObject {
     ///
     /// 三張報表共用 `dataSource` 的同一份 `transactions`，切換 timeRange 純粹是
     /// 換記憶體裡的篩選條件，不查 DB。
+    ///
+    /// 交易明細（只在記憶體篩選，很輕）與正在看的那一頁當下算；其他分頁立刻在背景算好。
+    /// 滑動切頁時頁面內容若在滑到一半時才被換掉，翻頁動畫會停在一半，所以要在滑過去之前就算好。
     func loadAllData() {
         currentTimeRange = timeRange
         loadedDataVersion = dataSource.dataVersion
         loadedInterval = timeRange.dateInterval(now: now())
         loadedTabs = []
+        pendingTabs = []
+        loadGeneration += 1
+        prefetchTask?.cancel()
         loadSelectedTabIfNeeded()
+        if !loadedTabs.contains(.transactions), let range = currentTimeRange {
+            transactionViewModel.loadData(timeRange: range)
+            loadedTabs.insert(.transactions)
+        }
+        prefetchRemainingTabs()
         // 匯出按鈕狀態跟著新的結果（匯入後重算時沒有其他 `@Published` 變動）
         objectWillChange.send()
     }
 
-    /// 切到還沒算過的分頁時當下就算
+    /// 還沒算也沒在背景算的分頁，當下就算（例如還沒預先算完就點過去）
     private func loadSelectedTabIfNeeded() {
-        guard let range = currentTimeRange, !loadedTabs.contains(selectedTab) else { return }
+        guard let range = currentTimeRange,
+              !loadedTabs.contains(selectedTab), !pendingTabs.contains(selectedTab) else { return }
         switch selectedTab {
         case .transactions: transactionViewModel.loadData(timeRange: range)
         case .performance: productPerformanceViewModel.loadData(timeRange: range)
         case .analytics: salesAnalyticsViewModel.loadData(timeRange: range)
         }
         loadedTabs.insert(selectedTab)
+    }
+
+    /// 商品績效、銷售分析中還沒算的，依序在背景算；算完的是正在看的分頁就更新匯出按鈕
+    private func prefetchRemainingTabs() {
+        guard let range = currentTimeRange else { return }
+        let tabs = [ReportsTab.performance, .analytics].filter { !loadedTabs.contains($0) }
+        guard !tabs.isEmpty else { return }
+        let generation = loadGeneration
+        pendingTabs = Set(tabs)
+        prefetchTask = Task { [weak self] in
+            for tab in tabs {
+                guard let self, generation == self.loadGeneration else { return }
+                switch tab {
+                case .performance: await self.productPerformanceViewModel.loadDataInBackground(timeRange: range)
+                case .analytics: await self.salesAnalyticsViewModel.loadDataInBackground(timeRange: range)
+                case .transactions: break
+                }
+                guard generation == self.loadGeneration else { return }
+                self.pendingTabs.remove(tab)
+                self.loadedTabs.insert(tab)
+                if tab == self.selectedTab { self.objectWillChange.send() }
+            }
+        }
     }
 
     func handleExportSuccess() {

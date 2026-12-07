@@ -131,7 +131,7 @@ final class ReportsTimeRangeTests: XCTestCase {
         XCTAssertEqual(viewModel.transactionViewModel.transactions.count, 1)
     }
 
-    func testExportDisabledFollowsTheLoadedTab() throws {
+    func testExportDisabledFollowsTheLoadedTab() async throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
         viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
@@ -140,16 +140,18 @@ final class ReportsTimeRangeTests: XCTestCase {
         try saveTransaction()
         viewModel.reloadAllData()
         XCTAssertFalse(viewModel.isCurrentTabExportDisabled)
+        await viewModel.waitForPrefetch()
         viewModel.selectedTab = .analytics
         XCTAssertFalse(viewModel.isCurrentTabExportDisabled)
     }
 
     /// 切頁只發出切頁本身那一次變動：多發一次會讓整個工作區重畫、滑動切頁停在一半
-    func testSwitchingTabsPublishesOnlyTheTabChange() throws {
+    func testSwitchingTabsPublishesOnlyTheTabChange() async throws {
         try saveTransaction()
         let viewModel = ReportsViewModel(dataSource: dataSource)
         viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
+        await viewModel.waitForPrefetch()
         var changes = 0
         let observer = viewModel.objectWillChange.sink { changes += 1 }
         defer { observer.cancel() }
@@ -157,8 +159,41 @@ final class ReportsTimeRangeTests: XCTestCase {
         viewModel.selectedTab = .performance
 
         XCTAssertEqual(changes, 1)
-        XCTAssertNotNil(viewModel.productPerformanceViewModel.report, "切頁當下就算好")
+        XCTAssertNotNil(viewModel.productPerformanceViewModel.report)
         XCTAssertFalse(viewModel.isCurrentTabExportDisabled)
+    }
+
+    /// 進報表頁時，沒在看的分頁立刻在背景算好：滑過去時頁面內容不會在滑到一半時才被換掉
+    func testEnteringTheReportsPagePrecomputesTheOtherTabsInTheBackground() async throws {
+        try saveTransaction()
+        let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.now = { [start = fixture.startDate] in start }
+
+        viewModel.reloadAllData()
+        XCTAssertEqual(viewModel.transactionViewModel.transactions.count, 1, "正在看的分頁當下就算")
+        XCTAssertNil(viewModel.productPerformanceViewModel.report, "其他分頁在背景算")
+
+        await viewModel.waitForPrefetch()
+        XCTAssertEqual(viewModel.productPerformanceViewModel.report?.products.count, 1)
+        XCTAssertEqual(viewModel.salesAnalyticsViewModel.report?.count, 1)
+    }
+
+    /// 改時間範圍時三頁都重算；上一次還在背景算的結果丟掉，不會蓋掉新的
+    func testChangingTheRangeRecomputesEveryTabAndDropsStaleResults() async throws {
+        try saveTransaction()
+        let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.now = { [start = fixture.startDate] in start }
+        viewModel.reloadAllData()
+
+        let before = fixture.startDate.addingTimeInterval(-10 * 86400)
+        viewModel.timeRange.customStart = before
+        viewModel.timeRange.customEnd = before
+        viewModel.timeRange.type = .custom
+        await viewModel.waitForPrefetch()
+
+        XCTAssertTrue(viewModel.transactionViewModel.transactions.isEmpty)
+        XCTAssertEqual(viewModel.productPerformanceViewModel.report?.products.count, 0, "舊範圍的結果沒有蓋過來")
+        XCTAssertEqual(viewModel.salesAnalyticsViewModel.report?.count, 0)
     }
 
     /// 還沒進過報表頁時，匯入後不算（停在別的分頁不浪費時間）

@@ -595,7 +595,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 |---|------|------|------|
 | 1 | 複製場次天數超過 31 天時靜默不建立 | 改：開始日往前移時結束日縮到 `EventDateRules.maxEndDate`；被拒絕時視窗留著，並顯示新文案提醒：標題「無法複製場次」，內容「多日場次最多 31 天，請調整日期。」（存檔失敗也用同一個） | ✅ eeabfe4 |
 | 2 | 成功提示圓角 24（DESIGN.md 只允許 12／16） | 改成 16 | ✅ 431b339 |
-| 3 | 交易明細第一次滑到商品績效只滑一半 | 原結論：三個子頁報表計算移到背景，計算中顯示載入中（0099f30）。比對重構前後後改為：回到重構前的寫法——切頁當下就算、匯出按鈕是否可按改回畫面畫的時候才判斷（不存成 `@Published`），拿掉背景計算與載入中 | ✅ 本次（實作差異見下） |
+| 3 | 交易明細第一次滑到商品績效只滑一半 | 真正原因（使用者切回 `feature/ReportsAndExport` 確認重構前就有）：12-03 效能修正 db8a509 改成「切到哪頁才算哪頁」，用手滑到一半時才算、頁面從空白換成報表，翻頁動畫就停在一半（用點的不會）。改：進報表頁（或範圍、資料改變）時交易明細與正在看的那頁當下算，其他分頁立刻在背景算好；還沒算完就滑過去顯示載入中；匯出按鈕改回畫面畫的時候才判斷 | ✅ 本次（實作差異見下） |
 | 4 | 刪除收款碼／類別時列先消失又跳回，再跳確認視窗 | 改：滑動刪除鈕拿掉 `role: .destructive`，改 `.tint(alertRed)`；`QRCodeListView`、`AddEventCategorySection` 兩處 | ✅ c889227 |
 | 5 | 5 個測試檔讀系統時間（跨午夜偶發失敗） | 改：測試設 `vm.now` 固定時間；報表頁子 VM 拿報表頁的 `now` | ✅ bd9ed42 |
 | 6 | 本文件 §3 打勾 | 改：逐項對照 commit 與測試，只勾實際做完的；手動測試與待使用者決定的維持不勾並註明 | ✅ 本次（§3 勾選） |
@@ -612,7 +612,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 | # | 結論寫的 | 實際做的 | 原因 |
 |---|---------|---------|------|
-| 3 | 三個子頁報表計算移到背景 | 不做背景計算，回到重構前切頁當下就算 | 重構前也是當下算卻不會卡；真正的差異是 5.3b 把「匯出按鈕是否可按」改成切頁時寫入的 `@Published` 值，切頁那一刻多一次變動讓整個工作區重畫、打斷滑動。0099f30 的背景計算沒對到原因（第一次滑過去這個值仍會變），已撤回；`testSwitchingTabsPublishesOnlyTheTabChange` 鎖住「切頁只發出一次變動」 |
+| 3 | 三個子頁報表計算移到背景、計算中顯示載入中 | 進報表頁時沒在看的分頁在背景預先算（`ReportsViewModel.prefetchRemainingTabs`、子頁 `loadDataInBackground`＋世代編號丟掉舊結果）；正在看的那頁與交易明細當下算 | 第一次（0099f30，切頁時才在背景算）與第二次（6bc4e20，回到切頁當下算）都沒對到原因：只要頁面內容在滑到一半時被換掉就會卡。原則是滑過去之前就要算好；`testEnteringTheReportsPagePrecomputesTheOtherTabsInTheBackground`、`testChangingTheRangeRecomputesEveryTabAndDropsStaleResults`、`testSwitchingTabsPublishesOnlyTheTabChange` |
 | 5 | 測試設 `vm.now` 固定時間 | 另外 `SectionFixture` 記下建立時的 `startDate`，報表頁測試把它當「現在」 | 共用 fixture 的場次日期也要跟測試的「現在」同一天 |
 | 4 | 拿掉 `.destructive` 修好「列先消失又跳回」 | 同結論 | 重構前也用 `.destructive` 卻不會跳；推測（未實際驗證）是重構後清單改放在頁面自己的 ViewModel（收款碼）或拆成子區塊（類別），按刪除記下「準備刪哪一個」時清單跟著重算，碰上系統的移除動畫。使用者 2026-12-07 確認已修好、不追 |
 | 審查 | 整機還原 | 還原後備份裡沒有的場次，清掉這台的場次紀錄（`EventPurge.clearLocalRecords`）；有刪除紀錄但這台還有這個場次時不算已永久刪除 | 最終審查小問題 4、5 |
@@ -636,3 +636,4 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 2026-12-07 | 最終整支分支審查修正：圖片欄位外部儲存、改價守衛查詢失敗拒絕、複製場次寫入邊界、`ProductLayoutMode` 分層、商品表單經 `EventDataSource`、個人資料／收款碼存檔結果、場次設定類別只讀一次、測試固定時鐘與整理、循序圖 01／02 失敗分支、DESIGN.md 過時名稱；§4 補最終審查差異 |
 | 2026-12-07 | §4b 重構後追加修正 1–7、10 完成（8、9 不改）；§3 逐項對照 commit 與測試打勾，手動檢查與 `seedSampleData` 維持不勾；§4b 補狀態與實作差異 |
 | 2026-12-07 | §4b 第二輪：3 改回重構前寫法（撤回背景計算）；10 改在背景刪除；11 存檔失敗提示；記下 12–14 不改；審查小問題（文件用詞、字串註解、整機還原清場次紀錄、這台還有的場次不算已永久刪除、補測試、MARK 順序） |
+| 2026-12-07 | §4b-3 第三次：查到真正原因（12-03 db8a509 切頁才算），改成進報表頁時在背景預先算其他分頁 |

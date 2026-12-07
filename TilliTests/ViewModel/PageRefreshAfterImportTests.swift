@@ -140,8 +140,8 @@ final class PageRefreshAfterImportTests: XCTestCase {
         XCTAssertEqual(viewModel.transactionViewModel.transactions.count, 1)
     }
 
-    /// 停在別的分頁時匯入，切到該分頁才算，而且用的是匯入後的資料
-    func testSwitchingTabAfterImportShowsTheImportedData() throws {
+    /// 停在別的分頁時匯入，其他分頁也用匯入後的資料重算
+    func testSwitchingTabAfterImportShowsTheImportedData() async throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
         let range = ReportTimeRange(event: dataSource.event, now: Date())
         viewModel.timeRange = range
@@ -149,7 +149,12 @@ final class PageRefreshAfterImportTests: XCTestCase {
 
         try saveHelperTransaction()
         NotificationCenter.default.post(name: .localDataDidChange, object: nil)
-        waitUntil { !viewModel.transactionViewModel.transactions.isEmpty }
+        // async 測試裡不能轉 RunLoop 等通知：改成讓出主執行緒等匯入後的重算
+        let deadline = Date().addingTimeInterval(3)
+        while viewModel.transactionViewModel.transactions.isEmpty, Date() < deadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        await viewModel.waitForPrefetch()
         viewModel.selectedTab = .analytics
 
         XCTAssertEqual(viewModel.salesAnalyticsViewModel.report?.count, 1)
