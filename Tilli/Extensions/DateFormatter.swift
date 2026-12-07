@@ -43,6 +43,13 @@ extension DateFormatter {
 
     // MARK: - 日期時間格式
 
+    /// 時間：HH:mm（例：14:30）- 用於管理商品詳細頁的異動紀錄（日期在分組標題）
+    static let timeOnly: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+
     /// 日期時間：yyyy/MM/dd HH:mm（例：2026/01/04 14:30）
     static let dateTime: DateFormatter = {
         let formatter = DateFormatter()

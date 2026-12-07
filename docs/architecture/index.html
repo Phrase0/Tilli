@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">217 個 Swift 檔、31 個畫面、10 個 CoreData entity、8 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">220 個 Swift 檔、32 個畫面、10 個 CoreData entity、8 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -209,12 +209,24 @@ a { color: var(--accent); }
     
   </dl>
 </article>
+<article class="card" id="page-InventoryProductDetailView">
+  <header><h3>商品詳細頁</h3><code class="type">InventoryProductDetailView</code></header>
+  <div class="desc"><p>管理商品清單或套餐詳細頁點商品進來。</p>
+<ul><li>現有庫存（大字＋超賣／庫存不足／庫存正常；已下架標「已下架」）、「調整庫存」打開調整面板。</li><li>異動紀錄：可選時間範圍，依日分組；同一天的銷售出庫合成一列（合計、筆數、時間），點開看單筆；其他異動逐筆列出。場次有兩台以上裝置時顯示裝置名稱。</li><li>右上 ⋯：編輯（商品表單）、下架／上架、刪除（沒賣過才有，確認視窗列出對套餐／組合的影響）；刪除後返回上一頁。</li><li>不連到套餐（導覽單向：清單 → 套餐 → 商品）。別台的場次沒有 ⋯ 與調整庫存。</li></ul></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
+    <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>調整庫存</code></dd>
+    <dt>ViewModel</dt><dd><code>InventoryChangeHistory</code> <code>InventoryProductDetailViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleDeletionImpact</code> <code>EventDataSource</code> <code>ProductRepository</code></dd>
+    
+  </dl>
+</article>
 <article class="card" id="page-AddNewProductView">
   <header><h3>新增／編輯商品</h3><code class="type">AddNewProductView</code></header>
   <div class="desc"><p>商品表單：圖片、名稱、類別、價格、庫存。</p>
 <ul><li>新增時填初始庫存；編輯時調整庫存要選原因，庫存與異動紀錄同一次存檔。</li><li>同類別不能同名；有交易後名稱、類別不能改，價格可以改。</li></ul></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
+    <dt>從哪裡進來</dt><dd><code>場次工作區</code> <code>商品詳細頁</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>AddNewProductViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>ProductRepository</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionIndex</code></dd>
@@ -226,7 +238,7 @@ a { color: var(--accent); }
   <div class="desc"><p>商品詳細頁按「調整庫存」打開的面板（只有這台的場次有）。</p>
 <ul><li>兩種模式：增減數量（＋／−）、盤點實際數量（填實際剩下的，差額就是變化量）；切換時面板高度不變。</li><li>七個原因全部列出，方向不符的灰掉不能按（＋ 進貨入庫、退貨入庫、其他調整；− 盤損調整、損壞報廢、過期銷毀、內部領用、其他調整）；選「其他調整」要填原因。</li><li>變化量 0、調整後是負數時不能存；超賣的商品要調到 0 件以上。庫存與一筆異動同一次存檔。</li></ul></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
+    <dt>從哪裡進來</dt><dd><code>商品詳細頁</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>StockAdjustmentEditor</code> <code>StockAdjustmentViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>ProductRepository</code></dd>
@@ -446,6 +458,7 @@ a { color: var(--accent); }
   subgraph F_InventoryPage[&quot;管理商品&quot;]
     AddNewProductView[&quot;新增／編輯商品&lt;br/&gt;&lt;small&gt;AddNewProductView&lt;/small&gt;&quot;]
     BundleFormView[&quot;新增／編輯套餐或組合&lt;br/&gt;&lt;small&gt;BundleFormView&lt;/small&gt;&quot;]
+    InventoryProductDetailView[&quot;商品詳細頁&lt;br/&gt;&lt;small&gt;InventoryProductDetailView&lt;/small&gt;&quot;]
     InventoryReorderView[&quot;排序&lt;br/&gt;&lt;small&gt;InventoryReorderView&lt;/small&gt;&quot;]
     InventoryView[&quot;管理商品&lt;br/&gt;&lt;small&gt;InventoryView&lt;/small&gt;&quot;]
     StockAdjustmentView[&quot;調整庫存&lt;br/&gt;&lt;small&gt;StockAdjustmentView&lt;/small&gt;&quot;]
@@ -486,6 +499,8 @@ a { color: var(--accent); }
   EventsView --&gt; EventsCalendarView
   EventsView --&gt; ExportEventView
   EventsView --&gt; MyView
+  InventoryProductDetailView --&gt; AddNewProductView
+  InventoryProductDetailView --&gt; StockAdjustmentView
   MyView --&gt; BackupView
   MyView --&gt; DeviceNameEditView
   MyView --&gt; ProfileEditView
@@ -1097,6 +1112,7 @@ a { color: var(--accent); }
     BundleFormView[&quot;BundleFormView&quot;]
     InventoryBundleCard[&quot;InventoryBundleCard&quot;]
     InventoryProductCard[&quot;InventoryProductCard&quot;]
+    InventoryProductDetailView[&quot;InventoryProductDetailView&quot;]
     InventoryReorderView[&quot;InventoryReorderView&quot;]
     InventoryView[&quot;InventoryView&quot;]
     StockAdjustmentView[&quot;StockAdjustmentView&quot;]
@@ -1107,6 +1123,7 @@ a { color: var(--accent); }
     BundleFormViewModel[&quot;BundleFormViewModel&quot;]
     InventoryBundleSummary[&quot;InventoryBundleSummary&quot;]
     InventoryChangeHistory[&quot;InventoryChangeHistory&quot;]
+    InventoryProductDetailViewModel[&quot;InventoryProductDetailViewModel&quot;]
     InventoryReorderViewModel[&quot;InventoryReorderViewModel&quot;]
     InventoryViewModel[&quot;InventoryViewModel&quot;]
     StockAdjustmentEditor[&quot;StockAdjustmentEditor&quot;]
@@ -1209,6 +1226,17 @@ a { color: var(--accent); }
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   InventoryProductCard --&gt; InventoryViewModel
+  InventoryProductDetailView --&gt; AddNewProductView
+  InventoryProductDetailView --&gt; EventDataSource
+  InventoryProductDetailView --&gt; InventoryChangeHistory
+  InventoryProductDetailView --&gt; InventoryProductDetailViewModel
+  InventoryProductDetailView --&gt; ProductRepository
+  InventoryProductDetailView --&gt; StockAdjustmentView
+  InventoryProductDetailViewModel --&gt; BundleDeletionImpact
+  InventoryProductDetailViewModel --&gt; EventDataSource
+  InventoryProductDetailViewModel --&gt; InventoryChangeHistory
+  InventoryProductDetailViewModel --&gt; InventoryViewModel
+  InventoryProductDetailViewModel --&gt; ProductRepository
   InventoryReorderView --&gt; BundleRepository
   InventoryReorderView --&gt; EventDataSource
   InventoryReorderView --&gt; InventoryReorderViewModel
@@ -1689,17 +1717,17 @@ a { color: var(--accent); }
 ├── Debug/        SampleDataSeeder
 ├── View/         畫面
 │   ├── Root/            1 個檔案
-│   ├── Components/      16 個檔案
+│   ├── Components/      17 個檔案
 │   ├── EventsPage/      10 個檔案
 │   ├── POSPage/         10 個檔案
-│   ├── InventoryPage/   7 個檔案
+│   ├── InventoryPage/   8 個檔案
 │   ├── ReportsPage/     8 個檔案
 │   └── MyPage/          10 個檔案
 └── ViewModel/    畫面狀態與流程
     ├── Root/            1 個檔案
     ├── EventsPage/      7 個檔案
     ├── POSPage/         7 個檔案
-    ├── InventoryPage/   9 個檔案
+    ├── InventoryPage/   10 個檔案
     ├── ReportsPage/     6 個檔案
     └── MyPage/          7 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
 <article class="card">
@@ -1840,7 +1868,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>共用元件</h3><code class="type">View/Components/</code></header>
   <div class="desc"><p>兩個以上頁面會用到的畫面元件。</p></div>
-  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MetricSwitch</code> <code>QuantityStepper</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
+  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MetricSwitch</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
 </article>
 <article class="card">
   <header><h3>場次</h3><code class="type">View/EventsPage/</code></header>
@@ -1855,7 +1883,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>管理商品</h3><code class="type">View/InventoryPage/</code></header>
   <div class="desc"><p>商品與套餐的列表、表單、排序。</p></div>
-  <div class="files"><code>AddNewProductView</code> <code>BundleFormView</code> <code>InventoryBundleCard</code> <code>InventoryProductCard</code> <code>InventoryReorderView</code> <code>InventoryView</code> <code>StockAdjustmentView</code></div>
+  <div class="files"><code>AddNewProductView</code> <code>BundleFormView</code> <code>InventoryBundleCard</code> <code>InventoryProductCard</code> <code>InventoryProductDetailView</code> <code>InventoryReorderView</code> <code>InventoryView</code> <code>StockAdjustmentView</code></div>
 </article>
 <article class="card">
   <header><h3>報表</h3><code class="type">View/ReportsPage/</code></header>
@@ -1890,7 +1918,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>管理商品</h3><code class="type">ViewModel/InventoryPage/</code></header>
   <div class="desc"><p>對應 <code>View/InventoryPage</code>。</p></div>
-  <div class="files"><code>AddNewProductViewModel</code> <code>BundleFormViewModel</code> <code>InventoryBundleSummary</code> <code>InventoryChangeHistory</code> <code>InventoryReorderViewModel</code> <code>InventoryViewModel</code> <code>StockAdjustmentEditor</code> <code>StockAdjustmentViewModel</code> <code>StockChangeEditor</code></div>
+  <div class="files"><code>AddNewProductViewModel</code> <code>BundleFormViewModel</code> <code>InventoryBundleSummary</code> <code>InventoryChangeHistory</code> <code>InventoryProductDetailViewModel</code> <code>InventoryReorderViewModel</code> <code>InventoryViewModel</code> <code>StockAdjustmentEditor</code> <code>StockAdjustmentViewModel</code> <code>StockChangeEditor</code></div>
 </article>
 <article class="card">
   <header><h3>報表</h3><code class="type">ViewModel/ReportsPage/</code></header>
