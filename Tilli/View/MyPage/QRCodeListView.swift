@@ -39,12 +39,14 @@ struct QRCodeListView: View {
                         }
                         .listRowBackground(DesignSystem.ColorToken.cardSurface)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
+                            // 不用 `.destructive`：那會先播移除動畫，列會先消失再跳回，才跳出確認視窗
+                            Button {
                                 viewModel.pendingDelete = code
                             } label: {
                                 // 刪除
                                 Text("commonDelete")
                             }
+                            .tint(DesignSystem.ColorToken.alertRed)
                         }
                     }
                     .onMove { source, destination in

@@ -90,10 +90,11 @@ struct AddEventCategorySection: View {
                         .foregroundColor(DesignSystem.ColorToken.muted)
                         .swipeActions(edge: .trailing) {
                             if canDelete(category.id) {
-                                // 刪除
-                                Button("commonDelete", role: .destructive) {
+                                // 刪除（不用 `.destructive`：那會先播移除動畫，要確認時列會先消失再跳回）
+                                Button("commonDelete") {
                                     onDelete(category)
                                 }
+                                .tint(DesignSystem.ColorToken.alertRed)
                             }
                             // 復原
                             Button("addEventRestore") {
@@ -155,10 +156,11 @@ struct AddEventCategorySection: View {
     @ViewBuilder
     private func swipeActionsContent(for category: CategoryModel) -> some View {
         if canDelete(category.id) {
-            // 刪除
-            Button("commonDelete", role: .destructive) {
+            // 刪除（不用 `.destructive`：那會先播移除動畫，要確認時列會先消失再跳回）
+            Button("commonDelete") {
                 onDelete(category)
             }
+            .tint(DesignSystem.ColorToken.alertRed)
         }
         // 停用
         Button("addEventDisable") {
