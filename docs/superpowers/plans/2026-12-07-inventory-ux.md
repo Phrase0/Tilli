@@ -62,7 +62,7 @@ struct StockAdjustmentEditor: Equatable {
 ```
 `StockChangeEditor` 改成 `init()`，只留 `quantity`、`formatQuantity`、`newStock`（≥ 0）、`stockDigits`／`shouldShowStockHint`、`change(productId:timestamp:)`（> 0 記進貨入庫）。
 
-- [ ] Step 1：寫 `StockAdjustmentEditorTests`：
+- [x] Step 1：寫 `StockAdjustmentEditorTests`：
   - `testPlusEnablesInboundReasonsOnly`（+1 後進貨、退貨、其他可選，盤損不可）
   - `testMinusSwitchesDefaultReasonToInventoryLoss`（選進貨後按 − 兩次 → reason == .inventoryLoss）
   - `testZeroDeltaDisablesAllReasonsAndSave`
@@ -73,11 +73,11 @@ struct StockAdjustmentEditor: Equatable {
   - `testCountModeUsesDifferenceFromCurrentStock`（原 42、填 "40" → stockDelta −2、reason .inventoryLoss）
   - `testCountInputKeepsDigitsOnlyUpToNine`（"12a-3" → "123"；10 位截 9）
   - `testChangeCarriesCustomReasonOnlyForAdjustment`
-- [ ] Step 2：跑測試確認編譯失敗。
-- [ ] Step 3：實作 `StockAdjustmentEditor`；`StockChangeEditor` 刪掉編輯用成員；`AddNewProductViewModel`：`StockChangeEditor()`，`isValid` 只在新增時檢查庫存，編輯時 `stock: editing.stock`、不傳 `stockChange`；`AddNewProductView` 庫存區塊只在新增顯示（拿掉原因 Picker、異動提示、超賣提示）。
-- [ ] Step 4：改 `InventoryValueTypeTests`（刪 `testEditingRecordsDeltaWithChosenReason`、`testOversoldOriginalValueIsKeptUntilEdited`，`testManualStockMustBeNonNegativeUnlessUnchangedOversold` 改呼叫 `StockAdjustmentEditor.isManualStockAllowed`）、`InventoryOversoldTests`（刪表單編輯庫存的測試，保留商品超賣判斷與裝置名稱），加 `testEditingProductKeepsStockAndRecordsNoChange`（`ProductEditLockTests` 的 fixture：編輯價格後庫存不變、異動筆數不變）。
-- [ ] Step 5：跑 `StockAdjustmentEditorTests`、`InventoryValueTypeTests`、`InventoryOversoldTests`、`ProductEditLockTests` 全過。
-- [ ] Step 6：commit。
+- [x] Step 2：跑測試確認編譯失敗。
+- [x] Step 3：實作 `StockAdjustmentEditor`；`StockChangeEditor` 刪掉編輯用成員；`AddNewProductViewModel`：`StockChangeEditor()`，`isValid` 只在新增時檢查庫存，編輯時 `stock: editing.stock`、不傳 `stockChange`；`AddNewProductView` 庫存區塊只在新增顯示（拿掉原因 Picker、異動提示、超賣提示）。
+- [x] Step 4：改 `InventoryValueTypeTests`（刪 `testEditingRecordsDeltaWithChosenReason`、`testOversoldOriginalValueIsKeptUntilEdited`，`testManualStockMustBeNonNegativeUnlessUnchangedOversold` 改呼叫 `StockAdjustmentEditor.isManualStockAllowed`）、`InventoryOversoldTests`（刪表單編輯庫存的測試，保留商品超賣判斷與裝置名稱），加 `testEditingProductKeepsStockAndRecordsNoChange`（`ProductEditLockTests` 的 fixture：編輯價格後庫存不變、異動筆數不變）。
+- [x] Step 5：跑 `StockAdjustmentEditorTests`、`InventoryValueTypeTests`、`InventoryOversoldTests`、`ProductEditLockTests` 全過。
+- [x] Step 6：commit。
 
 ### Task 2: `InventoryChangeHistory`
 
@@ -96,9 +96,9 @@ enum InventoryChangeHistory {
     static func days(_ changes: [InventoryChangeModel], in interval: DateInterval, calendar: Calendar) -> [InventoryChangeDay]
 }
 ```
-- [ ] Step 1：測試 `testSalesOfADayMergeIntoOneEntry`（3 筆銷售 −1、−2、−1 → total −4、count 3）、`testManualChangesStayIndividual`、`testDaysAndEntriesAreNewestFirst`（銷售列以最後一筆時間排序）、`testChangesOutsideRangeAreDropped`（半開區間 `containsHalfOpen`）。
-- [ ] Step 2–4：失敗 → 實作 → 通過。
-- [ ] Step 5：commit。
+- [x] Step 1：測試 `testSalesOfADayMergeIntoOneEntry`（3 筆銷售 −1、−2、−1 → total −4、count 3）、`testManualChangesStayIndividual`、`testDaysAndEntriesAreNewestFirst`（銷售列以最後一筆時間排序）、`testChangesOutsideRangeAreDropped`（半開區間 `containsHalfOpen`）。
+- [x] Step 2–4：失敗 → 實作 → 通過。
+- [x] Step 5：commit。
 
 ### Task 3: 調整庫存面板
 
@@ -115,9 +115,9 @@ enum InventoryChangeHistory {
 }
 struct StockAdjustmentView: View { init(product: ProductModel, onSaved: @escaping () -> Void) }
 ```
-- [ ] Step 1：測試（in-memory container，比照 `InventoryDeletionFlowTests` 的 fixture）：`testSavingWritesStockAndOneChangeTogether`（10 → +5 原因進貨：stock 15、多一筆 change +5 `.purchase`）、`testSaveRefusedWhenNotSavable`（delta 0 回 false、什麼都不寫）、`testNotOwnerCannotSave`（場次擁有者是別台 → false、`saveFailedMessage` 非 nil、stock 不變）。
-- [ ] Step 2–4：失敗 → 實作（商品 = 原 product 只改 `stock`）→ 通過。View：分段控制、固定高度內容區、7 個原因 chip（`TagLabel` 不適用，用膠囊按鈕，選中黑底白字、不可選 opacity 0.3）、其他調整輸入框、儲存（primary 黑色、`canSave` false 時停用）、失敗 alert。`presentationDetents([.medium, .large])`。
-- [ ] Step 5：commit。
+- [x] Step 1：測試（in-memory container，比照 `InventoryDeletionFlowTests` 的 fixture）：`testSavingWritesStockAndOneChangeTogether`（10 → +5 原因進貨：stock 15、多一筆 change +5 `.purchase`）、`testSaveRefusedWhenNotSavable`（delta 0 回 false、什麼都不寫）、`testNotOwnerCannotSave`（場次擁有者是別台 → false、`saveFailedMessage` 非 nil、stock 不變）。
+- [x] Step 2–4：失敗 → 實作（商品 = 原 product 只改 `stock`）→ 通過。View：分段控制、固定高度內容區、7 個原因 chip（`TagLabel` 不適用，用膠囊按鈕，選中黑底白字、不可選 opacity 0.3）、其他調整輸入框、儲存（primary 黑色、`canSave` false 時停用）、失敗 alert。`presentationDetents([.medium, .large])`。
+- [x] Step 5：commit。
 
 ### Task 4: 商品詳細頁
 
@@ -145,9 +145,9 @@ enum InventoryProductDetailAlertKind: Identifiable { case confirmRestore, confir
 }
 extension View { func repriceReminderAlert(isPresented: Binding<Bool>, dataSource: EventDataSource) -> some View }
 ```
-- [ ] Step 1：搬測試（`testDeleteConfirmationListsImpact`、`testDeleteConfirmationWithoutImpactKeepsPlainText`、`testConfirmedDeleteCascadesAndClearsProduct`、`testOnlyUnsoldProductsCanBeDeleted`、`testFailureMessageShownAfterConfirmationCloses`、`testRestoreAndDisableStillWorkAfterFailedDelete`），新增 `testDaysFollowSelectedTimeRange`、`testDetailRefreshesAfterImportReload`。
-- [ ] Step 2–4：失敗 → 實作（邏輯從 `InventoryViewModel` 搬，不另寫一份）→ 通過。View：nav ⋯ 選單、庫存卡片、調整庫存按鈕（sheet `StockAdjustmentView`，存檔後 `loadData` 與 `onChanged`）、`ReportTimeRangeSelector`、`LazyVStack` 異動、編輯 → `navigationDestination(isPresented:)` 推 `AddNewProductView`；`product == nil` 時 `dismiss()`；`repriceReminderAlert`。
-- [ ] Step 5：commit。
+- [x] Step 1：搬測試（`testDeleteConfirmationListsImpact`、`testDeleteConfirmationWithoutImpactKeepsPlainText`、`testConfirmedDeleteCascadesAndClearsProduct`、`testOnlyUnsoldProductsCanBeDeleted`、`testFailureMessageShownAfterConfirmationCloses`、`testRestoreAndDisableStillWorkAfterFailedDelete`），新增 `testDaysFollowSelectedTimeRange`、`testDetailRefreshesAfterImportReload`。
+- [x] Step 2–4：失敗 → 實作（邏輯從 `InventoryViewModel` 搬，不另寫一份）→ 通過。View：nav ⋯ 選單、庫存卡片、調整庫存按鈕（sheet `StockAdjustmentView`，存檔後 `loadData` 與 `onChanged`）、`ReportTimeRangeSelector`、`LazyVStack` 異動、編輯 → `navigationDestination(isPresented:)` 推 `AddNewProductView`；`product == nil` 時 `dismiss()`；`repriceReminderAlert`。
+- [x] Step 5：commit。
 
 ### Task 5: 套餐詳細頁
 
@@ -170,9 +170,9 @@ enum InventoryBundleDetailAlertKind: Identifiable { case confirmDelete(name: Str
 }
 ```
 （Task 6 的 `InventoryProductRowItem` 先在這裡建立，Task 6 共用。）
-- [ ] Step 1：測試 `testMembersFollowProductOrderWithStock`、`testStatusShowsWarningOrSellable`、`testFailedDeleteShowsMessageAfterDialogCloses`、`testFailedDisableShowsMessageDirectly`、`testDeleteClearsBundleAndNotesRepriceWhenShared`。
-- [ ] Step 2–4：失敗 → 實作 → 通過。View：成員點了推入 `InventoryProductDetailView`（`navigationDestination(item:)`），商品頁不連回套餐。
-- [ ] Step 5：commit。
+- [x] Step 1：測試 `testMembersFollowProductOrderWithStock`、`testStatusShowsWarningOrSellable`、`testFailedDeleteShowsMessageAfterDialogCloses`、`testFailedDisableShowsMessageDirectly`、`testDeleteClearsBundleAndNotesRepriceWhenShared`（實際：刪除寫在 `testDisableAndDeleteUpdateTheBundle`；改價提醒改由清單判斷，測在 `RepriceReminderTests`）。
+- [x] Step 2–4：失敗 → 實作 → 通過。View：成員點了推入 `InventoryProductDetailView`（`navigationDestination(item:)`），商品頁不連回套餐。
+- [x] Step 5：commit。
 
 ### Task 6: 清單（效能＋A2＋搜尋）
 
@@ -190,18 +190,18 @@ struct InventoryListSection: Identifiable, Equatable { let id: InventorySectionI
 var sectionIDs: [InventorySectionID]; var isSearching: Bool; var isSearchEmpty: Bool
 func prepareExport() async -> Bool               // range = .all
 ```
-- [ ] Step 1：測試：`InventorySectionTests` 改讀 `sections`；新增 `testSearchHidesChipRowAndFiltersSections`、`testThumbnailDecodedOnceForSameData`、`testExportCoversWholeEvent`（`ExportFlowTests` 若有引用時間範圍一併改）。
-- [ ] Step 2–4：失敗 → 實作 → 通過。移除 `selectedTimeRange`、`toggleExpanded`、`filteredChanges`、`showsDeviceNames`、商品／套餐操作與 alert；`applySnapshot` 不再算異動。
-- [ ] Step 5：commit。
+- [x] Step 1：測試：`InventorySectionTests` 改讀 `sections`；新增 `testSearchHidesChipRowAndFiltersSections`、`testThumbnailDecodedOnceForSameData`、`testExportCoversWholeEvent`（`ExportFlowTests` 若有引用時間範圍一併改）。
+- [x] Step 2–4：失敗 → 實作 → 通過。移除 `selectedTimeRange`、`toggleExpanded`、`filteredChanges`、`showsDeviceNames`、商品／套餐操作與 alert；`applySnapshot` 不再算異動。
+- [x] Step 5：commit。
 
 ### Task 7: 工作區接線
 
 **Files:** Modify `EventWorkspaceView.swift`、`InventoryView.swift`（`InventoryFormTarget` 只剩 `.new`、`.newBundle`；新增 `InventoryDetailTarget`）
 
-- [ ] Step 1：`@State inventoryDetail: InventoryDetailTarget?` → `navigationDestination(item:)` 推兩個詳細頁（`onChanged: inventoryVM.loadData`；套餐刪除且需改價 → `inventoryVM.noteRepriceSaved()`）；改價提醒改用 `repriceReminderAlert`。
-- [ ] Step 2：build＋全部測試通過。
-- [ ] Step 3：commit。
+- [x] Step 1：`@State inventoryDetail: InventoryDetailTarget?` → `navigationDestination(item:)` 推兩個詳細頁（`onChanged: inventoryVM.loadData`；套餐刪除且需改價 → `inventoryVM.noteRepriceSaved()`）；改價提醒改用 `repriceReminderAlert`。
+- [x] Step 2：build＋全部測試通過。
+- [x] Step 3：commit。
 
 ### Task 8: 文件
 
-- [ ] 依 spec §5 更新各文件；`python3 scripts/build_docs.py`；全部測試；commit。
+- [x] 依 spec §5 更新各文件；`python3 scripts/build_docs.py`；全部測試；commit。

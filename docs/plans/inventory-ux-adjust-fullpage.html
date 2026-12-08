@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>調整庫存：改成整頁（草稿）</title>
+<style>
+  :root{--ink:#000;--paper:#F2F2F7;--card:#FFF;--muted:#8E8E93;--quiet:#E5E5EA;--red:#FF3B30;--border:rgba(0,0,0,.06)}
+  *{box-sizing:border-box}
+  body{margin:0;background:#d9d9de;font-family:-apple-system,"SF Pro","PingFang TC",system-ui,sans-serif;color:var(--ink)}
+  header.page,section.group{max-width:1200px;margin:0 auto;padding:16px}
+  h1{font-size:28px;margin:8px 0}
+  h2{font-size:22px;margin:24px 0 4px}
+  p.lead,header p{margin:4px 0 12px;font-size:14px;color:#333;line-height:1.6}
+  .row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  .option{width:340px}
+  .option h3{font-size:16px;margin:0 0 6px}
+  .option ul{font-size:12px;line-height:1.6;color:#333;margin:8px 0 0;padding-left:16px}
+  .option li.con{color:#a33}
+  .phone{width:340px;height:680px;background:#555;border-radius:36px;border:8px solid #111;overflow:hidden;position:relative}
+  /* 整頁 sheet：上面露出一點點上一頁 */
+  .fs{position:absolute;left:0;right:0;top:10px;bottom:0;background:var(--card);border-radius:14px 14px 0 0;display:flex;flex-direction:column}
+  .grab{width:36px;height:5px;border-radius:3px;background:var(--quiet);margin:6px auto 0;flex:none}
+  .bar{height:44px;display:flex;align-items:center;justify-content:center;position:relative;flex:none;font-weight:600;font-size:16px}
+  .bar .x{position:absolute;right:16px;color:var(--muted);font-size:18px;font-weight:400}
+  .body{flex:1;overflow:hidden;padding:0 16px}
+  .head{background:var(--paper);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;height:64px}
+  .img{width:44px;height:44px;border-radius:10px;background:var(--quiet);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .head .n{font-size:15px;font-weight:600}
+  .head .s{font-size:12px;color:var(--muted)}
+  .head .stock{margin-left:auto;text-align:right}
+  .head .stock b{font-size:24px}
+  .head .stock.neg b{color:var(--red)}
+  .seg{display:flex;background:var(--quiet);border-radius:9px;padding:2px;margin:14px 0 0;height:32px}
+  .seg div{flex:1;text-align:center;font-size:13px;line-height:28px;border-radius:7px;cursor:pointer}
+  .seg div.on{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .input{height:112px;margin-top:14px;display:flex;flex-direction:column;justify-content:center}
+  .stepper{display:flex;align-items:center;gap:12px}
+  .stepbtn{width:56px;height:56px;border-radius:16px;background:var(--quiet);font-size:26px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+  .stepbtn.off{color:var(--muted)}
+  .stepval{flex:1;text-align:center;font-size:34px;font-weight:700}
+  .field{height:56px;background:var(--quiet);border-radius:12px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:16px}
+  .field input{width:80px;font-size:22px;font-weight:600;text-align:right;border:none;background:transparent;font-family:inherit}
+  .preview{font-size:12px;color:var(--muted);text-align:center;margin-top:8px;height:16px}
+  .hint{font-size:12px;color:var(--red);height:16px;margin-top:4px}
+  .lbl{font-size:12px;color:var(--muted);margin:12px 0 6px}
+  .reasons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .reasons span{font-size:12px;text-align:center;padding:7px 0;border-radius:999px;background:var(--quiet);cursor:pointer;white-space:nowrap}
+  .reasons span.on{background:var(--ink);color:#fff}
+  .reasons span.off{opacity:.3;pointer-events:none}
+  .other{height:48px;margin-top:8px}
+  .other input{width:100%;height:44px;font-size:15px;padding:0 12px;border-radius:12px;border:none;background:var(--quiet);font-family:inherit}
+  .foot{flex:none;border-top:.5px solid var(--quiet);padding:10px 16px 22px;background:var(--card)}
+  .btn{display:block;width:100%;text-align:center;border-radius:14px;padding:14px 0;font-size:16px;font-weight:600;border:none;background:var(--ink);color:#fff;font-family:inherit}
+  .btn.off{opacity:.3}
+  .kb{flex:none;height:216px;background:#d1d3d9;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px}
+  .kb div{background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .kb div.blank{background:transparent}
+  .kbtool{flex:none;height:40px;background:#f6f6f8;border-top:.5px solid #ccc;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;color:#007aff;font-weight:600;font-size:15px}
+  .ruler{position:absolute;left:-2px;width:4px;background:#ff9500;border-radius:2px}
+  .tag{display:inline-block;background:#ff9500;color:#fff;font-size:10px;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:middle}
+  table{border-collapse:collapse;font-size:13px;background:#fff;margin-top:8px}
+  td,th{border:1px solid #ccc;padding:6px 10px;text-align:left;vertical-align:top}
+  .demo{font-size:12px;margin-top:8px}
+  .demo button{font-size:12px;margin-right:6px}
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>調整庫存：改成整頁（草稿）</h1>
+  <p>2026-12-08 討論用。打開方式比照結帳（訂單摘要）：一開就是整頁高度、上方有拖曳條、右上 ✕ 關閉，不再先開半頁。<br>
+  每一塊的位置固定：切換「增減數量／盤點實際數量」、切換正負、選不選「其他調整」，下面的東西都不會跳。「儲存」釘在最底下。</p>
+</header>
+
+<section class="group">
+  <h2>1. 可以操作的版本</h2>
+  <p class="lead">按 ＋／−、切到盤點改數字、點「其他調整」都可以試。下面的按鈕可以切成超賣商品（庫存 −3）。</p>
+  <div class="row">
+    <div class="option">
+      <h3>整頁：一般狀態</h3>
+      <div class="phone">
+        <div class="fs">
+          <div class="grab"></div>
+          <div class="bar">調整庫存<span class="x">✕</span></div>
+          <div class="body">
+            <div class="head"><div class="img">🧋</div><div><div class="n">珍珠奶茶</div><div class="s">現有庫存</div></div><div class="stock" id="hs"><b id="hsv">42</b> 件</div></div>
+            <div class="seg"><div class="on" id="m-d" onclick="mode('delta')">增減數量</div><div id="m-c" onclick="mode('count')">盤點實際數量</div></div>
+            <div class="input">
+              <div id="in-d" class="stepper"><div class="stepbtn" id="minus" onclick="step(-1)">−</div><div class="stepval" id="dv">+0</div><div class="stepbtn" onclick="step(1)">＋</div></div>
+              <div id="in-c" class="field" style="display:none"><span>實際剩下</span><span><input id="cnt" type="number" min="0" value="42" oninput="render()"> 件</span></div>
+              <div class="preview" id="pv">42 → 42 件</div>
+              <div class="hint" id="hint"></div>
+            </div>
+            <div class="lbl">原因</div>
+            <div class="reasons" id="rs"></div>
+            <div class="other"><input id="oin" placeholder="請輸入調整原因" oninput="render()" style="display:none"></div>
+          </div>
+          <div class="foot"><button class="btn off" id="save">儲存</button></div>
+        </div>
+      </div>
+      <div class="demo"><button onclick="setBase(42)">庫存 42</button><button onclick="setBase(-3)">超賣（庫存 −3）</button></div>
+      <ul>
+        <li>上方一張小卡顯示商品名稱與現有庫存（整頁會蓋住詳細頁，所以這裡要再顯示一次）</li>
+        <li>輸入區固定高度（預覽與超賣提示都留好位置）</li>
+        <li>原因一排 4 個、固定兩排；「其他調整」的輸入框位置一直留著，沒選時是空白</li>
+        <li>「儲存」釘在底部，跟結帳的付款按鈕同一個位置</li>
+      </ul>
+    </div>
+
+    <div class="option">
+      <h3>整頁：盤點模式＋數字鍵盤</h3>
+      <div class="phone">
+        <div class="fs">
+          <div class="grab"></div>
+          <div class="bar">調整庫存<span class="x">✕</span></div>
+          <div class="body">
+            <div class="head"><div class="img">🧋</div><div><div class="n">珍珠奶茶</div><div class="s">現有庫存</div></div><div class="stock"><b>42</b> 件</div></div>
+            <div class="seg"><div>增減數量</div><div class="on">盤點實際數量</div></div>
+            <div class="input">
+              <div class="field" style="outline:2px solid #007aff"><span>實際剩下</span><span><b style="font-size:22px">38</b> 件</span></div>
+              <div class="preview">42 → 38 件（差 −4）</div>
+              <div class="hint"></div>
+            </div>
+            <div class="lbl">原因</div>
+            <div class="reasons"><span class="off">進貨入庫</span><span class="off">退貨入庫</span><span class="on">盤損調整</span><span>損壞報廢</span></div>
+          </div>
+          <div class="foot" style="padding-bottom:10px"><button class="btn">儲存</button></div>
+          <div class="kbtool">完成</div>
+          <div class="kb"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div class="blank"></div><div>0</div><div>⌫</div></div>
+        </div>
+      </div>
+      <ul>
+        <li>鍵盤出來時「儲存」跟著鍵盤往上，打完數字可以直接存</li>
+        <li>原因第二排被鍵盤蓋住：按鍵盤上方的「完成」或點空白處收起鍵盤再選</li>
+        <li class="con">數字鍵盤沒有 Return 鍵，所以要加「完成」（目前程式沒有）</li>
+      </ul>
+    </div>
+
+    <div class="option">
+      <h3>整頁：選「其他調整」＋文字鍵盤</h3>
+      <div class="phone">
+        <div class="fs">
+          <div class="grab"></div>
+          <div class="bar">調整庫存<span class="x">✕</span></div>
+          <div class="body" style="overflow:hidden">
+            <div style="margin-top:-150px">
+            <div class="head"><div class="img">🧋</div><div><div class="n">珍珠奶茶</div><div class="s">現有庫存</div></div><div class="stock"><b>42</b> 件</div></div>
+            <div class="seg"><div class="on">增減數量</div><div>盤點實際數量</div></div>
+            <div class="input">
+              <div class="stepper"><div class="stepbtn">−</div><div class="stepval">+5</div><div class="stepbtn">＋</div></div>
+              <div class="preview">42 → 47 件</div>
+              <div class="hint"></div>
+            </div>
+            <div class="lbl">原因</div>
+            <div class="reasons"><span>進貨入庫</span><span>退貨入庫</span><span class="off">盤損調整</span><span class="off">損壞報廢</span><span class="off">過期銷毀</span><span class="off">內部領用</span><span class="on">其他調整</span></div>
+            <div class="other"><input value="朋友寄賣" style="outline:2px solid #007aff"></div>
+            </div>
+          </div>
+          <div class="foot" style="padding-bottom:10px"><button class="btn">儲存</button></div>
+          <div class="kb" style="height:216px;grid-template-columns:repeat(10,1fr);gap:4px;padding:8px 3px;font-size:14px">
+            <div>ㄅ</div><div>ㄉ</div><div>ˇ</div><div>ˋ</div><div>ㄓ</div><div>ˊ</div><div>˙</div><div>ㄚ</div><div>ㄞ</div><div>ㄢ</div>
+            <div>ㄆ</div><div>ㄊ</div><div>ㄍ</div><div>ㄐ</div><div>ㄔ</div><div>ㄗ</div><div>ㄧ</div><div>ㄛ</div><div>ㄟ</div><div>ㄣ</div>
+            <div>ㄇ</div><div>ㄋ</div><div>ㄎ</div><div>ㄑ</div><div>ㄕ</div><div>ㄘ</div><div>ㄨ</div><div>ㄜ</div><div>ㄠ</div><div>ㄤ</div>
+            <div class="blank"></div><div class="blank"></div><div class="blank"></div><div style="grid-column:span 4">空白</div><div class="blank"></div><div class="blank"></div><div class="blank"></div>
+          </div>
+        </div>
+      </div>
+      <ul>
+        <li>輸入框會自動捲到鍵盤上方，看得到自己在打什麼</li>
+        <li>上方的商品卡與 ＋／− 暫時被捲上去，收起鍵盤就回來</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="group">
+  <h2>2. 跟現在（半頁）的差別</h2>
+  <table>
+    <tr><th></th><th>現在</th><th>整頁（這份草稿）</th></tr>
+    <tr><td>打開</td><td>先開半頁，可往上拉成整頁</td><td>直接整頁，跟結帳一樣（只有一個高度）</td></tr>
+    <tr><td>關閉</td><td>左上「取消」</td><td>右上 ✕（跟結帳一樣），也可以往下拉</td></tr>
+    <tr><td>商品與現有庫存</td><td>半頁時看得到後面詳細頁的庫存卡</td><td>頁面最上方一張小卡</td></tr>
+    <tr><td>儲存</td><td>跟著內容，在原因下面</td><td>釘在最底下；有鍵盤時在鍵盤上方</td></tr>
+    <tr><td>「其他調整」輸入框</td><td>選了才插進來</td><td>位置一直留著，沒選時空白（不會推動東西）</td></tr>
+    <tr><td>原因排列</td><td>依寬度自動排（約 3 個一排）</td><td>固定一排 4 個、兩排</td></tr>
+    <tr><td>數字鍵盤</td><td>沒有「完成」</td><td>加「完成」收起鍵盤</td></tr>
+  </table>
+</section>
+
+<script>
+  const ALL=['進貨入庫','退貨入庫','盤損調整','損壞報廢','過期銷毀','內部領用','其他調整'];
+  const IN=['進貨入庫','退貨入庫','其他調整'], OUT=['盤損調整','損壞報廢','過期銷毀','內部領用','其他調整'];
+  let base=42, d=0, m='delta', sel=null;
+  function delta(){return m==='delta'?d:(parseInt(cnt.value||'0')-base)}
+  function ok(x){return x>0?IN:x<0?OUT:[]}
+  function setBase(b){base=b;d=0;cnt.value=Math.max(b,0);render()}
+  function mode(x){m=x;document.getElementById('m-d').classList.toggle('on',x==='delta');document.getElementById('m-c').classList.toggle('on',x==='count');document.getElementById('in-d').style.display=x==='delta'?'flex':'none';document.getElementById('in-c').style.display=x==='count'?'flex':'none';render()}
+  function step(x){if(x<0&&base+d-1<0)return;d+=x;render()}
+  function pick(x){sel=x;render();if(x==='其他調整')oin.focus()}
+  function render(){
+    if(+cnt.value<0)cnt.value=0;
+    const v=delta(), list=ok(v), nw=base+v;
+    if(!list.includes(sel))sel=list[0]||null;
+    hsv.textContent=base;hs.classList.toggle('neg',base<0);
+    dv.textContent=(d<0?'−':'+')+Math.abs(d);
+    minus.classList.toggle('off',base+d-1<0);
+    pv.textContent=m==='delta'?`${base} → ${nw} 件`:`${base} → ${nw} 件（差 ${v>0?'+':v<0?'−':''}${Math.abs(v)}）`;
+    hint.textContent=base<0?`目前超賣 ${-base} 件，調整後要 0 件以上才能儲存`:'';
+    rs.innerHTML=ALL.map(x=>`<span class="${x===sel?'on':''} ${list.includes(x)?'':'off'}" onclick="pick('${x}')">${x}</span>`).join('');
+    oin.style.display=sel==='其他調整'?'block':'none';
+    const bad=v===0||nw<0||(sel==='其他調整'&&!oin.value.trim());
+    save.classList.toggle('off',bad);
+  }
+  render();
+</script>
+</body>
+</html>
