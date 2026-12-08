@@ -8,6 +8,7 @@
 
 import XCTest
 import CoreData
+import UIKit
 @testable import Tilli
 
 @MainActor
@@ -109,5 +110,22 @@ final class StockAdjustmentViewModelTests: XCTestCase {
     func testOversoldProductShowsHint() {
         let viewModel = StockAdjustmentViewModel(product: .mock(stock: -3))
         XCTAssertEqual(viewModel.oversoldHint, String.localized("stockAdjustOversoldHint \(3)"))
+    }
+
+    func testHeaderShowsCurrentStockAndThumbnail() throws {
+        let withoutImage = StockAdjustmentViewModel(product: .mock(stock: -3))
+        XCTAssertEqual(withoutImage.currentStockText, "-3")
+        XCTAssertTrue(withoutImage.isCurrentStockNegative, "超賣的現有庫存用紅字")
+        XCTAssertNil(withoutImage.thumbnail)
+
+        var withImage = ProductModel.mock(stock: 5)
+        withImage.imageData = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).pngData { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        }
+        let viewModel = StockAdjustmentViewModel(product: withImage)
+        XCTAssertEqual(viewModel.currentStockText, "5")
+        XCTAssertFalse(viewModel.isCurrentStockNegative)
+        XCTAssertNotNil(viewModel.thumbnail)
     }
 }

@@ -7,7 +7,7 @@
 <title>超賣庫存調整規則</title>
 <style>
 body { margin: 0; }
-/* Layout: 左側說明＋規則，右側仿 iOS 調整庫存面板與庫存流水帳；窄螢幕上下堆疊 */
+/* Layout: 左側說明＋規則，右側仿 iOS 調整庫存頁與庫存流水帳；窄螢幕上下堆疊 */
 :root {
   --paper: #F2F2F7; --card: #FFFFFF; --ink: #1C1C1E; --muted: #8E8E93;
   --line: rgba(60,60,67,0.16); --green: #248A3D; --green-bg: #D8F5DE;
@@ -92,8 +92,8 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
 
 <div class="wrap">
   <h1>超賣庫存調整規則</h1>
-  <p class="lede">結帳可以賣超過庫存，庫存會變成負數，代表帳上欠了幾件。手動調整是在商品詳細頁的「調整庫存」面板，調整後的庫存只能是 0 以上。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-07（管理商品頁改版：庫存從編輯表單移到商品詳細頁的調整面板，<code>StockAdjustmentEditor</code>）</p>
+  <p class="lede">結帳可以賣超過庫存，庫存會變成負數，代表帳上欠了幾件。手動調整是在商品詳細頁的「調整庫存」頁（跟結帳一樣直接整頁），調整後的庫存只能是 0 以上。</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-08（調整庫存改成整頁，頁首顯示現有庫存，超賣時紅字；2026-12-07 庫存從編輯表單移到商品詳細頁的調整庫存，<code>StockAdjustmentEditor</code>）</p>
 
   <div class="grid">
     <div class="col">
@@ -101,7 +101,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
         <h2>改了什麼</h2>
         <div class="compare">
           <div class="before"><b>原本</b>編輯商品表單有庫存欄，填新的數字、選原因。超賣時欄位顯示負數，沒動就照原值存。</div>
-          <div class="after"><b>現在</b>編輯表單沒有庫存欄，存檔庫存不動（超賣的負數照存、不記異動）。庫存只在商品詳細頁的「調整庫存」面板改。</div>
+          <div class="after"><b>現在</b>編輯表單沒有庫存欄，存檔庫存不動（超賣的負數照存、不記異動）。庫存只在商品詳細頁的「調整庫存」頁改。</div>
         </div>
       </section>
 
@@ -109,7 +109,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
         <h2>規則</h2>
         <ul class="rules">
           <li>超賣（庫存為負）只會由結帳產生。</li>
-          <li>面板兩種模式：<b>增減數量</b>（＋／−，每按一次一件）、<b>盤點實際數量</b>（填手上剩下的，差額就是變化量）。兩種模式的輸入區高度一樣。</li>
+          <li>頁首顯示商品與現有庫存（超賣時紅字）。兩種模式：<b>增減數量</b>（＋／−，每按一次一件）、<b>盤點實際數量</b>（填手上剩下的，差額就是變化量）。兩種模式的輸入區高度一樣。</li>
           <li>調整後的庫存要 ≥ 0，變化量不能是 0。存檔前用 <code>StockAdjustmentEditor.isManualStockAllowed</code> 檢查，不符合就不能存，也不會自動改成別的值。</li>
           <li>超賣時：− 按不了（已經低於 0）；盤點欄位一開始是空白（不放負數）；下方紅字「目前超賣 N 件，調整後要 0 件以上才能儲存」。</li>
           <li>原因七個全部列出，方向不符的灰掉不能按：＋ 進貨入庫、退貨入庫、其他調整；− 盤損調整、損壞報廢、過期銷毀、內部領用、其他調整。正負改變而目前原因不能用時，自動換成第一個（＋ 進貨入庫、− 盤損調整）。</li>

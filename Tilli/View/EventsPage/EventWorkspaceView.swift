@@ -149,9 +149,9 @@ struct EventWorkspaceView: View {
         .navigationDestination(item: $inventoryDetailTarget) { target in
             switch target {
             case .product(let id):
-                InventoryProductDetailView(dataSource: dataSource, productId: id) {
+                InventoryProductDetailView(dataSource: dataSource, productId: id, onChanged: {
                     inventoryVM.loadData()
-                }
+                }, onBundlesDeleted: { inventoryVM.noteBundleDeleted() })
             case .bundle(let id):
                 InventoryBundleDetailView(dataSource: dataSource, bundleId: id, onChanged: {
                     inventoryVM.loadData()

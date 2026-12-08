@@ -4,12 +4,12 @@
 //
 //  Created by Peiyun on 2026/12/7.
 //
-//  調整庫存面板（商品詳細頁打開的 sheet）。輸入與規則在 `StockAdjustmentEditor`；
+//  調整庫存頁（商品詳細頁打開的整頁 sheet）。輸入與規則在 `StockAdjustmentEditor`；
 //  存檔經 `ProductRepository.updateProduct(_:productModel:stockChange:)`：商品庫存與一筆異動同一次存檔，
 //  失敗時都不留、留在面板顯示提醒。
 //
 
-import Foundation
+import UIKit
 
 @MainActor
 final class StockAdjustmentViewModel: ObservableObject {
@@ -18,6 +18,8 @@ final class StockAdjustmentViewModel: ObservableObject {
     @Published var saveFailedMessage: String?
 
     private let product: ProductModel
+    /// 頁首的商品縮圖（打開時解碼一次）
+    let thumbnail: UIImage?
     /// 異動時間（測試時注入）
     private let today: () -> Date
 
@@ -25,9 +27,16 @@ final class StockAdjustmentViewModel: ObservableObject {
         self.product = product
         self.today = today
         editor = StockAdjustmentEditor(originalStock: product.stock)
+        thumbnail = product.imageData.flatMap(UIImage.init(data:))
     }
 
     var productName: String { product.name }
+
+    /// 頁首的現有庫存（調整前）
+    var currentStockText: String { "\(editor.originalStock)" }
+
+    /// 超賣：頁首的現有庫存用紅字
+    var isCurrentStockNegative: Bool { editor.originalStock < 0 }
 
     // MARK: - 顯示
 

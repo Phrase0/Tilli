@@ -109,14 +109,13 @@ final class InventoryBundleDetailViewModel: ObservableObject {
         return String.localized("bundleChooseCount \(count)")
     }
 
-    /// 已下架 → 「已下架」；有警告 → 警告文字；其他 → 「可以賣」
-    var statusText: String {
+    /// 已下架或成員庫存警告；可以賣時不顯示
+    var statusText: String? {
         if bundle?.isDisabled == true {
             // 已下架
             return String.localized("bundleMemberDisabledTag")
         }
-        // 可以賣
-        return warning ?? String.localized("inventoryBundleSellable")
+        return warning
     }
 
     var statusIsAlert: Bool {

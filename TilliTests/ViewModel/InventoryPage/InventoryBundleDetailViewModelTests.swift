@@ -87,16 +87,16 @@ final class InventoryBundleDetailViewModelTests: XCTestCase {
                        [String.localized("inventoryChangePieceCount \(5)"), String.localized("inventoryChangePieceCount \(10)")])
     }
 
-    func testStatusShowsWarningOrSellable() throws {
+    func testStatusShowsOnlyWarningOrDisabled() throws {
         let sellable = try makeViewModel(teaSet)
-        XCTAssertEqual(sellable.statusText, String.localized("inventoryBundleSellable"))
+        XCTAssertNil(sellable.statusText, "可以賣時不顯示狀態")
         XCTAssertFalse(sellable.statusIsAlert)
 
         products["紅豆"]!.stock = 0
         try context.save()
         let soldOut = try makeViewModel(teaSet)
         XCTAssertTrue(soldOut.statusIsAlert, "成員缺貨要警告")
-        XCTAssertNotEqual(soldOut.statusText, String.localized("inventoryBundleSellable"))
+        XCTAssertNotNil(soldOut.statusText, "成員缺貨顯示警告文字")
 
         XCTAssertEqual(try makeViewModel(combo).comboCountText, String.localized("bundleChooseCount \(2)"))
         XCTAssertNil(sellable.comboCountText, "套餐沒有任選幾個")

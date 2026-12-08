@@ -1,6 +1,6 @@
 # 調整庫存
 
-商品詳細頁的「調整庫存」面板：增減數量或盤點實際數量。庫存與一筆異動經 `ProductRepository.updateProduct(_:productModel:stockChange:)` 同一次存檔，沒有只寫異動或只改庫存的 API。
+商品詳細頁的「調整庫存」頁（整頁 sheet）：增減數量或盤點實際數量。庫存與一筆異動經 `ProductRepository.updateProduct(_:productModel:stockChange:)` 同一次存檔，沒有只寫異動或只改庫存的 API。
 
 ```mermaid
 sequenceDiagram
@@ -15,7 +15,7 @@ sequenceDiagram
     participant InventoryViewModel
 
     U->>InventoryProductDetailView: 調整庫存（只有這台的場次）
-    InventoryProductDetailView->>StockAdjustmentView: 打開面板（帶目前的商品）
+    InventoryProductDetailView->>StockAdjustmentView: 打開調整庫存頁（帶目前的商品）
     U->>StockAdjustmentView: 選模式：＋／− 或填實際數量
     StockAdjustmentView->>StockAdjustmentEditor: increment／decrement／setCount
     StockAdjustmentEditor->>StockAdjustmentEditor: 算變化量；正負改變時原因改成可選清單的第一個
@@ -29,9 +29,9 @@ sequenceDiagram
     ProductRepository->>DB: 商品＋一筆異動，同一次存檔
     alt 存檔失敗
         ProductRepository-->>StockAdjustmentViewModel: 失敗
-        StockAdjustmentViewModel-->>U: 「儲存失敗」，留在面板
+        StockAdjustmentViewModel-->>U: 「儲存失敗」，留在調整庫存頁
     else 成功
-        StockAdjustmentView->>InventoryProductDetailView: 存檔成功回呼，關閉面板
+        StockAdjustmentView->>InventoryProductDetailView: 存檔成功回呼，關閉調整庫存頁
         InventoryProductDetailView->>InventoryProductDetailViewModel: loadData（EventDataSource.reload，重算異動紀錄）
         InventoryProductDetailView->>InventoryViewModel: loadData（清單的庫存徽章同步）
     end

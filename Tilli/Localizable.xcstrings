@@ -4621,22 +4621,6 @@
         }
       }
     },
-    "inventoryChangeNormalStock" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stock Normal"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "庫存正常"
-          }
-        }
-      }
-    },
     "inventoryChangeOversold" : {
       "localizations" : {
         "en" : {
@@ -11115,57 +11099,6 @@
         }
       }
     },
-    "inventoryBundleSellable" : {
-      "comment" : "可以賣",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Available"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可以賣"
-          }
-        }
-      }
-    },
-    "inventoryBundleMembers" : {
-      "comment" : "內容（點商品可看庫存）",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Items (tap to see stock)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "內容（點商品可看庫存）"
-          }
-        }
-      }
-    },
-    "inventoryComboCandidates" : {
-      "comment" : "候選商品（點商品可看庫存）",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choices (tap to see stock)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "候選商品（點商品可看庫存）"
-          }
-        }
-      }
-    },
     "inventoryBundlePriceLabel" : {
       "comment" : "價格",
       "localizations" : {
@@ -11196,6 +11129,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋商品、套餐"
+          }
+        }
+      }
+    },
+    "inventoryBundleMembers" : {
+      "comment" : "品項",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Items"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "品項"
           }
         }
       }

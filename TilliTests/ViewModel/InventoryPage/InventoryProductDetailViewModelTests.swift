@@ -70,9 +70,11 @@ final class InventoryProductDetailViewModelTests: XCTestCase {
         return EventDataSource.attached(model, container: container)
     }
 
-    private func makeViewModel(_ name: String, dataSource: EventDataSource? = nil) throws -> InventoryProductDetailViewModel {
+    private func makeViewModel(_ name: String, dataSource: EventDataSource? = nil,
+                               isOpenedFromBundle: Bool = false) throws -> InventoryProductDetailViewModel {
         let viewModel = InventoryProductDetailViewModel(dataSource: try dataSource ?? makeDataSource(),
-                                                        productId: products[name]!.id)
+                                                        productId: products[name]!.id,
+                                                        isOpenedFromBundle: isOpenedFromBundle)
         viewModel.updateRepositories(productRepository: ProductRepository(container: container))
         return viewModel
     }
@@ -142,9 +144,24 @@ final class InventoryProductDetailViewModelTests: XCTestCase {
 
         XCTAssertNil(viewModel.product, "刪除後沒有商品，畫面返回上一頁")
         XCTAssertEqual(dataSource.bundles.filter { $0.kind == .fixed }.map(\.name), [], "套餐一併刪除")
+        XCTAssertTrue(viewModel.didDeleteBundles, "連帶刪掉套餐：清單要判斷是否提醒改價")
         XCTAssertEqual(dataSource.bundles.first { $0.kind == .chooseAny }?.productIds.count, 2, "組合拿掉大福")
         await dismissAlert(viewModel)
         XCTAssertNil(viewModel.alert, "成功時不跳提示")
+    }
+
+    func testDeleteThatOnlyTrimsComboDeletesNoBundle() throws {
+        let dataSource = try makeDataSource()
+        let viewModel = try makeViewModel("紅豆", dataSource: dataSource)
+        viewModel.handleDeleteAction()
+        let confirmation = try XCTUnwrap(viewModel.alert)
+        viewModel.alert = nil
+
+        viewModel.confirmAlert(confirmation)
+
+        XCTAssertNil(viewModel.product)
+        XCTAssertEqual(dataSource.bundles.count, 2, "組合只拿掉紅豆，沒有刪除套餐或組合")
+        XCTAssertFalse(viewModel.didDeleteBundles)
     }
 
     func testOnlyUnsoldProductsCanBeDeleted() throws {
@@ -241,12 +258,27 @@ final class InventoryProductDetailViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.product?.stock, 3)
     }
 
-    func testStockStatusFollowsStock() throws {
+    func testOversoldShowsWarning() throws {
         products["大福"]!.stock = -2
         try context.save()
         let viewModel = try makeViewModel("大福")
 
-        XCTAssertEqual(viewModel.stockStatus?.text, String.localized("inventoryChangeOversold"))
-        XCTAssertEqual(viewModel.stockStatus?.isAlert, true)
+        XCTAssertEqual(viewModel.stockWarning, String.localized("inventoryChangeOversold"))
+    }
+
+    func testNormalStockShowsNoWarning() throws {
+        XCTAssertNil(try makeViewModel("大福").stockWarning, "庫存正常時不顯示狀態")
+    }
+
+    // MARK: - 從套餐進來
+
+    func testOpenedFromBundleOnlyViewsAndAdjustsStock() throws {
+        let fromBundle = try makeViewModel("大福", isOpenedFromBundle: true)
+        XCTAssertFalse(fromBundle.showsActionMenu, "從套餐進來沒有 ⋯（編輯、下架、刪除）")
+        XCTAssertTrue(fromBundle.canAdjustStock, "可以調整庫存")
+
+        let fromList = try makeViewModel("大福")
+        XCTAssertTrue(fromList.showsActionMenu)
+        XCTAssertTrue(fromList.canAdjustStock)
     }
 }

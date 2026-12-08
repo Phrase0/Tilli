@@ -81,13 +81,18 @@ final class InventoryProductDetailViewModel: ObservableObject {
 
     let dataSource: EventDataSource
     let productId: UUID
+    /// 從套餐詳細頁點成員進來：只能看庫存、調整庫存（編輯、下架、刪除只從清單進去做）
+    let isOpenedFromBundle: Bool
+    /// 最近一次刪除連帶刪掉了套餐／組合（清單據此判斷要不要提醒改價）
+    private(set) var didDeleteBundles = false
     private var productRepository: ProductRepository?
     private var changes: [InventoryChangeModel] = []
     private var importObserver: AnyCancellable?
 
-    init(dataSource: EventDataSource, productId: UUID) {
+    init(dataSource: EventDataSource, productId: UUID, isOpenedFromBundle: Bool) {
         self.dataSource = dataSource
         self.productId = productId
+        self.isOpenedFromBundle = isOpenedFromBundle
         selectedTimeRange = ReportTimeRange(event: dataSource.event, now: Date())
         applySnapshot()
         // 匯入後資料源重新載入時，停在這一頁也更新（跟著這個物件釋放而取消）
@@ -98,8 +103,11 @@ final class InventoryProductDetailViewModel: ObservableObject {
 
     var event: EventModel { dataSource.event }
 
-    /// 不是這台的場次：沒有 ⋯ 選單、沒有調整庫存
-    var isEditable: Bool { event.isOwnedByThisDevice }
+    /// 調整庫存：這台的場次才可以（不是這台的場次只能收銀、作廢）
+    var canAdjustStock: Bool { event.isOwnedByThisDevice }
+
+    /// ⋯ 選單（編輯、下架／上架、刪除）：這台的場次、而且是從清單進來
+    var showsActionMenu: Bool { event.isOwnedByThisDevice && !isOpenedFromBundle }
 
     // MARK: - 載入
 
@@ -134,19 +142,18 @@ final class InventoryProductDetailViewModel: ObservableObject {
         product.map { InventoryProductItem(id: $0.id, product: $0, changes: []) }
     }
 
-    /// 庫存狀態標籤（超賣／庫存不足／庫存正常）；已下架不顯示
-    var stockStatus: (text: String, isAlert: Bool)? {
+    /// 庫存警告（超賣／庫存不足）；庫存正常、已下架時不顯示
+    var stockWarning: String? {
         guard let item = stockItem, !item.product.isDisabled else { return nil }
         if item.isOversold {
             // 超賣
-            return (String.localized("inventoryChangeOversold"), true)
+            return String.localized("inventoryChangeOversold")
         }
         if item.isLowStock {
             // 庫存不足
-            return (String.localized("inventoryChangeLowStock"), true)
+            return String.localized("inventoryChangeLowStock")
         }
-        // 庫存正常
-        return (String.localized("inventoryChangeNormalStock"), false)
+        return nil
     }
 
     // MARK: - 異動紀錄的顯示文字
@@ -200,13 +207,9 @@ final class InventoryProductDetailViewModel: ObservableObject {
         alert = .confirmRestore
     }
 
-    /// 被套餐／組合使用時，確認視窗先列出影響（與 `ProductRepository.deleteProduct` 同一份規則）
+    /// 被套餐／組合使用時，確認視窗先列出影響
     func handleDeleteAction() {
-        let impact = BundleDeletionImpact.impact(
-            ofDeleting: [productId],
-            bundles: dataSource.bundles,
-            activeProductIds: Set(dataSource.products.map(\.id))
-        )
+        let impact = deletionImpact()
         if impact.isEmpty {
             // 確定要刪除此產品嗎？
             alert = .confirmDelete(title: nil, message: String.localized("productDetailConfirmDelete"))
@@ -217,6 +220,15 @@ final class InventoryProductDetailViewModel: ObservableObject {
                 message: impact.confirmationMessage(for: .product)
             )
         }
+    }
+
+    /// 刪除這個商品對套餐／組合的影響（與 `ProductRepository.deleteProduct` 同一份規則）
+    private func deletionImpact() -> BundleDeletionImpact {
+        BundleDeletionImpact.impact(
+            ofDeleting: [productId],
+            bundles: dataSource.bundles,
+            activeProductIds: Set(dataSource.products.map(\.id))
+        )
     }
 
     /// 確認視窗按下確認：下架、刪除或重新上架後重新載入（一般提醒不做事）。
@@ -235,7 +247,11 @@ final class InventoryProductDetailViewModel: ObservableObject {
                 pendingResultMessage = String.localized("productSaveFailed")
             }
         case .confirmDelete:
-            if case .failed(let message) = productRepository.deleteProduct(productId) {
+            let impact = deletionImpact()
+            switch productRepository.deleteProduct(productId) {
+            case .deleted:
+                didDeleteBundles = !impact.deletedRecordIds.isEmpty
+            case .failed(let message):
                 pendingResultMessage = message
             }
         case .reminder:

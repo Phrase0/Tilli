@@ -212,7 +212,7 @@ a { color: var(--accent); }
 <article class="card" id="page-InventoryProductDetailView">
   <header><h3>商品詳細頁</h3><code class="type">InventoryProductDetailView</code></header>
   <div class="desc"><p>管理商品清單或套餐詳細頁點商品進來。</p>
-<ul><li>現有庫存（大字＋超賣／庫存不足／庫存正常；已下架標「已下架」）、「調整庫存」打開調整面板。</li><li>異動紀錄：可選時間範圍，依日分組；同一天的銷售出庫合成一列（合計、筆數、時間），點開看單筆；其他異動逐筆列出。場次有兩台以上裝置時顯示裝置名稱。</li><li>右上 ⋯：編輯（商品表單）、下架／上架、刪除（沒賣過才有，確認視窗列出對套餐／組合的影響）；刪除後返回上一頁。</li><li>不連到套餐（導覽單向：清單 → 套餐 → 商品）。別台的場次沒有 ⋯ 與調整庫存。</li></ul></div>
+<ul><li>現有庫存（大字；超賣／庫存不足時紅色警告，正常時不標；已下架標「已下架」）、「調整庫存」打開調整庫存頁。</li><li>異動紀錄：可選時間範圍，依日分組；同一天的銷售出庫合成一列（合計、筆數、時間），點開看單筆；其他異動逐筆列出。場次有兩台以上裝置時顯示裝置名稱。</li><li>右上 ⋯（只有從清單進來才有）：編輯（商品表單）、下架／上架、刪除（沒賣過才有，確認視窗列出對套餐／組合的影響）；刪除後返回清單，連帶刪掉套餐時，共用中的場次回到清單跳改價提醒。</li><li>從套餐詳細頁點品項進來：只能看庫存、調整庫存，沒有 ⋯。</li><li>不連到套餐（導覽單向：清單 → 套餐 → 商品）。別台的場次沒有 ⋯ 與調整庫存。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code> <code>套餐詳細頁</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>調整庫存</code></dd>
@@ -224,7 +224,7 @@ a { color: var(--accent); }
 <article class="card" id="page-InventoryBundleDetailView">
   <header><h3>套餐詳細頁</h3><code class="type">InventoryBundleDetailView</code></header>
   <div class="desc"><p>管理商品清單點套餐或組合進來。</p>
-<ul><li>價格、狀態（已下架／缺貨等警告／可以賣）；組合另顯示「任選 N 個」。</li><li>成員（套餐）或候選商品（組合）依順序列出，各自顯示庫存；點商品進商品詳細頁調整（這一頁不調庫存）。</li><li>右上 ⋯：編輯（套餐表單）、下架／上架、刪除；刪除後返回清單。別台的場次沒有 ⋯。</li></ul></div>
+<ul><li>價格、狀態（已下架／缺貨等警告；可以賣時不標）；組合另顯示「任選 N 個」。</li><li>「品項」：套餐的成員或組合的候選商品依順序列出，各自顯示庫存；點商品進商品詳細頁看庫存、調整（這一頁不調庫存）。</li><li>右上 ⋯：編輯（套餐表單）、下架／上架、刪除；刪除後返回清單。別台的場次沒有 ⋯。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯套餐或組合</code> <code>商品詳細頁</code></dd>
@@ -247,8 +247,8 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-StockAdjustmentView">
   <header><h3>調整庫存</h3><code class="type">StockAdjustmentView</code></header>
-  <div class="desc"><p>商品詳細頁按「調整庫存」打開的面板（只有這台的場次有）。</p>
-<ul><li>兩種模式：增減數量（＋／−）、盤點實際數量（填實際剩下的，差額就是變化量）；切換時面板高度不變。</li><li>七個原因全部列出，方向不符的灰掉不能按（＋ 進貨入庫、退貨入庫、其他調整；− 盤損調整、損壞報廢、過期銷毀、內部領用、其他調整）；選「其他調整」要填原因。</li><li>變化量 0、調整後是負數時不能存；超賣的商品要調到 0 件以上。庫存與一筆異動同一次存檔。</li></ul></div>
+  <div class="desc"><p>商品詳細頁按「調整庫存」打開，跟結帳一樣直接整頁、右上 ✕ 關閉（只有這台的場次有）。</p>
+<ul><li>由上而下位置固定：商品與現有庫存、模式切換、輸入區（含預覽與超賣提示）、原因（一排 4 個）、「其他調整」輸入框的位置；「儲存」釘在底部，有鍵盤時在鍵盤上方，鍵盤上方有「完成」。</li><li>兩種模式：增減數量（＋／−）、盤點實際數量（填實際剩下的，差額就是變化量）；切換時下面的東西不會移動。</li><li>七個原因全部列出，方向不符的灰掉不能按（＋ 進貨入庫、退貨入庫、其他調整；− 盤損調整、損壞報廢、過期銷毀、內部領用、其他調整）；選「其他調整」要填原因。</li><li>變化量 0、調整後是負數時不能存；超賣的商品要調到 0 件以上。庫存與一筆異動同一次存檔。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>商品詳細頁</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -1308,6 +1308,7 @@ a { color: var(--accent); }
   SoftDelete --&gt; JSONFieldCodec
   SoftDelete --&gt; StockRecalculator
   StockAdjustmentView --&gt; BundleFormView
+  StockAdjustmentView --&gt; InventoryProductRow
   StockAdjustmentView --&gt; ProductRepository
   StockAdjustmentView --&gt; StockAdjustmentEditor
   StockAdjustmentView --&gt; StockAdjustmentViewModel
@@ -2370,7 +2371,7 @@ a { color: var(--accent); }
     opt 手動永久刪除
         RecentlyDeletedViewModel-&gt;&gt;EventRepository: fetchRecentlyDeletedEvents 重新列出
     end
-</pre></div></section><section class="seq" id="seq-09-adjust-stock"><h2>調整庫存</h2><p>商品詳細頁的「調整庫存」面板：增減數量或盤點實際數量。庫存與一筆異動經 <code>ProductRepository.updateProduct(_:productModel:stockChange:)</code> 同一次存檔，沒有只寫異動或只改庫存的 API。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-09-adjust-stock"><h2>調整庫存</h2><p>商品詳細頁的「調整庫存」頁（整頁 sheet）：增減數量或盤點實際數量。庫存與一筆異動經 <code>ProductRepository.updateProduct(_:productModel:stockChange:)</code> 同一次存檔，沒有只寫異動或只改庫存的 API。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant InventoryProductDetailView
     participant StockAdjustmentView
@@ -2382,7 +2383,7 @@ a { color: var(--accent); }
     participant InventoryViewModel
 
     U-&gt;&gt;InventoryProductDetailView: 調整庫存（只有這台的場次）
-    InventoryProductDetailView-&gt;&gt;StockAdjustmentView: 打開面板（帶目前的商品）
+    InventoryProductDetailView-&gt;&gt;StockAdjustmentView: 打開調整庫存頁（帶目前的商品）
     U-&gt;&gt;StockAdjustmentView: 選模式：＋／− 或填實際數量
     StockAdjustmentView-&gt;&gt;StockAdjustmentEditor: increment／decrement／setCount
     StockAdjustmentEditor-&gt;&gt;StockAdjustmentEditor: 算變化量；正負改變時原因改成可選清單的第一個
@@ -2396,9 +2397,9 @@ a { color: var(--accent); }
     ProductRepository-&gt;&gt;DB: 商品＋一筆異動，同一次存檔
     alt 存檔失敗
         ProductRepository--&gt;&gt;StockAdjustmentViewModel: 失敗
-        StockAdjustmentViewModel--&gt;&gt;U: 「儲存失敗」，留在面板
+        StockAdjustmentViewModel--&gt;&gt;U: 「儲存失敗」，留在調整庫存頁
     else 成功
-        StockAdjustmentView-&gt;&gt;InventoryProductDetailView: 存檔成功回呼，關閉面板
+        StockAdjustmentView-&gt;&gt;InventoryProductDetailView: 存檔成功回呼，關閉調整庫存頁
         InventoryProductDetailView-&gt;&gt;InventoryProductDetailViewModel: loadData（EventDataSource.reload，重算異動紀錄）
         InventoryProductDetailView-&gt;&gt;InventoryViewModel: loadData（清單的庫存徽章同步）
     end

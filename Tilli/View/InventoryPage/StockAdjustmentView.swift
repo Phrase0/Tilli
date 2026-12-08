@@ -4,8 +4,10 @@
 //
 //  Created by Peiyun on 2026/12/7.
 //
-//  調整庫存面板（商品詳細頁按「調整庫存」打開的 sheet）。
-//  兩種模式切換時內容區高度固定，面板不跳動；七個原因全部列出，方向不符的灰掉不能按。
+//  調整庫存頁（商品詳細頁按「調整庫存」打開，與結帳相同直接整頁、右上 ✕ 關閉）。
+//  由上而下位置固定：商品與現有庫存、模式切換、輸入區（含預覽與超賣提示）、原因（一排 4 個）、
+//  「其他調整」輸入框的位置（沒選時空著）；儲存釘在底部，有鍵盤時在鍵盤上方。
+//  七個原因全部列出，方向不符的灰掉不能按。
 //
 
 import SwiftUI
@@ -16,14 +18,16 @@ struct StockAdjustmentView: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: Field?
 
-    /// 存檔成功（面板關閉前）呼叫，讓上一頁重新載入
+    /// 存檔成功（頁面關閉前）呼叫，讓上一頁重新載入
     private let onSaved: () -> Void
 
     private enum Field { case count, customReason }
 
-    /// 兩種模式共用的內容區高度（＋／− 按鈕 56 ＋ 預覽一行）
-    private let inputHeight: CGFloat = 96
-    private let reasonColumns = [GridItem(.adaptive(minimum: 88), spacing: DesignSystem.Spacing.xs)]
+    /// 兩種模式共用的輸入區高度（＋／− 按鈕 56 ＋ 預覽一行 ＋ 超賣提示一行）
+    private let inputHeight: CGFloat = 104
+    /// 「其他調整」輸入框的高度（沒選時保留同樣的空白）
+    private let customReasonHeight: CGFloat = 44
+    private let reasonColumns = Array(repeating: GridItem(.flexible(), spacing: DesignSystem.Spacing.xs), count: 4)
 
     init(product: ProductModel, onSaved: @escaping () -> Void) {
         _viewModel = StateObject(wrappedValue: StockAdjustmentViewModel(product: product))
@@ -34,30 +38,37 @@ struct StockAdjustmentView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
+                    productHeader
                     modePicker
                     inputArea
-                        .frame(height: inputHeight)
-                    if let hint = viewModel.oversoldHint {
-                        Text(hint)
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.alertRed)
-                    }
+                        .frame(height: inputHeight, alignment: .top)
                     reasonSection
-                    saveButton
                 }
                 .padding(DesignSystem.Spacing.md)
             }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) { saveBar }
             .background(DesignSystem.ColorToken.cardSurface)
             .navigationTitle(Text("stockAdjustTitle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    // 取消
-                    Button("commonCancel") { dismiss() }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .foregroundColor(DesignSystem.ColorToken.muted)
+                    }
+                    // 關閉
+                    .accessibilityLabel(Text("commonClose"))
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    // 完成 —— 收起鍵盤（數字鍵盤沒有 Return）
+                    Button("commonDone") { focusedField = nil }
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
         // 提醒 / 儲存失敗的訊息 / 好
         .alert("commonReminder", isPresented: Binding(
             get: { viewModel.saveFailedMessage != nil },
@@ -67,6 +78,38 @@ struct StockAdjustmentView: View {
         } message: {
             Text(viewModel.saveFailedMessage ?? "")
         }
+    }
+
+    // MARK: - 商品與現有庫存（整頁蓋住詳細頁，這裡再顯示一次）
+
+    private var productHeader: some View {
+        HStack(spacing: DesignSystem.Spacing.sm) {
+            InventoryRowThumbnail(image: viewModel.thumbnail, isDisabled: false)
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
+                Text(verbatim: viewModel.productName)
+                    .font(DesignSystem.Typography.body)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+                // 現有庫存
+                Text("inventoryChangeCurrentStock")
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+            }
+            Spacer()
+            HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.xxs) {
+                Text(verbatim: viewModel.currentStockText)
+                    .font(DesignSystem.Typography.title1)
+                    .monospacedDigit()
+                    .foregroundColor(viewModel.isCurrentStockNegative ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.ink)
+                // 件
+                Text("inventoryChangeUnit")
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+            }
+        }
+        .padding(DesignSystem.Spacing.sm)
+        .background(DesignSystem.ColorToken.paper)
+        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
     }
 
     // MARK: - 模式
@@ -87,11 +130,11 @@ struct StockAdjustmentView: View {
         .pickerStyle(.segmented)
     }
 
-    @ViewBuilder
+    /// 輸入（＋／− 或實際數量）＋預覽＋超賣提示；提示沒有時保留一行空白
     private var inputArea: some View {
-        switch viewModel.editor.mode {
-        case .delta:
-            VStack(spacing: DesignSystem.Spacing.xs) {
+        VStack(spacing: DesignSystem.Spacing.xs) {
+            switch viewModel.editor.mode {
+            case .delta:
                 HStack(spacing: DesignSystem.Spacing.sm) {
                     // 減少一件
                     stepButton(systemImage: "minus", label: "stockAdjustDecrease",
@@ -104,19 +147,19 @@ struct StockAdjustmentView: View {
                     stepButton(systemImage: "plus", label: "stockAdjustIncrease",
                                isEnabled: viewModel.editor.canIncrement) { viewModel.editor.increment() }
                 }
-                previewLine
-            }
-        case .count:
-            VStack(spacing: DesignSystem.Spacing.xs) {
+            case .count:
                 HStack {
                     // 實際剩下
                     Text("stockAdjustCountLabel")
                         .font(DesignSystem.Typography.body)
                     Spacer()
-                    TextField("0", text: Binding(
+                    TextField(text: Binding(
                         get: { viewModel.editor.countText },
                         set: { viewModel.editor.setCount($0) }
-                    ))
+                    ), prompt: Text(verbatim: "0")) {
+                        // 實際剩下
+                        Text("stockAdjustCountLabel")
+                    }
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
                     .font(.system(size: 22, weight: .semibold))
@@ -129,8 +172,14 @@ struct StockAdjustmentView: View {
                 .frame(height: 56)
                 .background(DesignSystem.ColorToken.quietFill)
                 .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-                previewLine
             }
+            previewLine
+            Text(verbatim: viewModel.oversoldHint ?? " ")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.ColorToken.alertRed)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
     }
 
@@ -174,15 +223,22 @@ struct StockAdjustmentView: View {
                     reasonChip(reason)
                 }
             }
-            if viewModel.editor.reason == .adjustment && viewModel.editor.isReasonEnabled(.adjustment) {
-                // 請輸入調整原因
-                TextField("stockAdjustCustomReasonPlaceholder", text: $viewModel.editor.customReason)
-                    .font(DesignSystem.Typography.body)
-                    .padding(DesignSystem.Spacing.sm)
-                    .background(DesignSystem.ColorToken.quietFill)
-                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-                    .focused($focusedField, equals: .customReason)
+            // 「其他調整」的輸入框：位置一直保留，沒選時空著
+            Group {
+                if viewModel.editor.reason == .adjustment && viewModel.editor.isReasonEnabled(.adjustment) {
+                    // 請輸入調整原因
+                    TextField("stockAdjustCustomReasonPlaceholder", text: $viewModel.editor.customReason)
+                        .font(DesignSystem.Typography.body)
+                        .padding(.horizontal, DesignSystem.Spacing.sm)
+                        .frame(maxHeight: .infinity)
+                        .background(DesignSystem.ColorToken.quietFill)
+                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
+                        .focused($focusedField, equals: .customReason)
+                } else {
+                    Color.clear
+                }
             }
+            .frame(height: customReasonHeight)
         }
     }
 
@@ -196,6 +252,7 @@ struct StockAdjustmentView: View {
             Text(verbatim: reason.displayName)
                 .font(DesignSystem.Typography.caption)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, DesignSystem.Spacing.xs)
                 .foregroundColor(isSelected ? DesignSystem.ColorToken.onButtonFilled : DesignSystem.ColorToken.ink)
@@ -207,19 +264,24 @@ struct StockAdjustmentView: View {
         .opacity(isEnabled ? 1 : 0.3)
     }
 
-    // MARK: - 儲存
+    // MARK: - 儲存（釘在底部）
 
-    private var saveButton: some View {
-        Button {
-            if viewModel.save(using: productRepository) {
-                onSaved()
-                dismiss()
+    private var saveBar: some View {
+        VStack(spacing: 0) {
+            Divider()
+            Button {
+                if viewModel.save(using: productRepository) {
+                    onSaved()
+                    dismiss()
+                }
+            } label: {
+                // 儲存
+                BackupButtonLabel(title: "stockAdjustSave", isEnabled: viewModel.editor.canSave)
             }
-        } label: {
-            // 儲存
-            BackupButtonLabel(title: "stockAdjustSave", isEnabled: viewModel.editor.canSave)
+            .buttonStyle(.plain)
+            .disabled(!viewModel.editor.canSave)
+            .padding(DesignSystem.Spacing.md)
         }
-        .buttonStyle(.plain)
-        .disabled(!viewModel.editor.canSave)
+        .background(DesignSystem.ColorToken.cardSurface)
     }
 }

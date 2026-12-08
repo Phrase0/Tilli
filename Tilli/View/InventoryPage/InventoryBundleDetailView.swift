@@ -4,8 +4,8 @@
 //
 //  Created by Peiyun on 2026/12/7.
 //
-//  套餐／組合詳細頁（管理商品清單點套餐進來）：價格、狀態、成員或候選商品與各自庫存；
-//  右上 ⋯：編輯、下架／上架、刪除。點成員進商品詳細頁（導覽單向，商品頁不連回套餐）。
+//  套餐／組合詳細頁（管理商品清單點套餐進來）：價格、狀態（已下架或庫存警告；可以賣時不顯示）、品項與各自庫存；
+//  右上 ⋯：編輯、下架／上架、刪除。點品項進商品詳細頁（導覽單向，商品頁不連回套餐，也沒有 ⋯）。
 //  這一頁不調庫存。不是這台的場次只能看。
 //
 
@@ -63,7 +63,7 @@ struct InventoryBundleDetailView: View {
             }
         }
         .navigationDestination(item: $memberProductId) { productId in
-            InventoryProductDetailView(dataSource: viewModel.dataSource, productId: productId) {
+            InventoryProductDetailView(memberOf: viewModel.dataSource, productId: productId) {
                 viewModel.loadData()
                 onChanged()
             }
@@ -109,7 +109,7 @@ struct InventoryBundleDetailView: View {
                 Label("inventoryMenuDelete", systemImage: "trash")
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
         }
         // 更多動作
         .accessibilityLabel(Text("inventoryDetailMoreActions"))
@@ -147,10 +147,8 @@ struct InventoryBundleDetailView: View {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
                 summaryCard(bundle)
 
-                // 內容／候選商品（點商品進它的庫存頁）
-                Text(bundle.kind == .fixed
-                     ? LocalizedStringKey("inventoryBundleMembers")
-                     : LocalizedStringKey("inventoryComboCandidates"))
+                // 品項（點商品進它的庫存頁）
+                Text("inventoryBundleMembers")
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
 
@@ -186,20 +184,22 @@ struct InventoryBundleDetailView: View {
                 }
             }
             Spacer()
-            HStack(spacing: DesignSystem.Spacing.xxs) {
-                if viewModel.statusIsAlert {
-                    Image(systemName: "exclamationmark.triangle.fill")
+            if let status = viewModel.statusText {
+                HStack(spacing: DesignSystem.Spacing.xxs) {
+                    if viewModel.statusIsAlert {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                    }
+                    Text(verbatim: status)
+                        .lineLimit(2)
                 }
-                Text(verbatim: viewModel.statusText)
-                    .lineLimit(2)
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(viewModel.statusIsAlert ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
+                .padding(.horizontal, DesignSystem.Spacing.sm)
+                .padding(.vertical, DesignSystem.Spacing.xxs)
+                .background(Capsule().fill(viewModel.statusIsAlert
+                                           ? DesignSystem.ColorToken.alertRed.opacity(0.1)
+                                           : DesignSystem.ColorToken.quietFill))
             }
-            .font(DesignSystem.Typography.caption)
-            .foregroundColor(viewModel.statusIsAlert ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
-            .padding(.horizontal, DesignSystem.Spacing.sm)
-            .padding(.vertical, DesignSystem.Spacing.xxs)
-            .background(Capsule().fill(viewModel.statusIsAlert
-                                       ? DesignSystem.ColorToken.alertRed.opacity(0.1)
-                                       : DesignSystem.ColorToken.quietFill))
         }
         .padding(DesignSystem.Spacing.md)
         .background(DesignSystem.ColorToken.cardSurface)

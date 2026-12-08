@@ -5,7 +5,7 @@
 //  Created by Peiyun on 2026/12/7.
 //
 //  商品詳細頁（管理商品清單或套餐詳細頁點商品進來）：現有庫存、調整庫存、依日分組的異動紀錄；
-//  右上 ⋯：編輯、下架／上架、刪除（沒賣過才有）。不是這台的場次只能看。
+//  右上 ⋯：編輯、下架／上架、刪除（沒賣過才有），只有從清單進來才有。不是這台的場次只能看。
 //  導覽單向：這一頁不連到套餐。
 //
 
@@ -23,10 +23,24 @@ struct InventoryProductDetailView: View {
 
     /// 這一頁寫入後通知上一頁重新載入
     private let onChanged: () -> Void
+    /// 刪除商品連帶刪掉套餐／組合時通知清單（共用中的場次要提醒改價）
+    private let onBundlesDeleted: () -> Void
 
-    init(dataSource: EventDataSource, productId: UUID, onChanged: @escaping () -> Void) {
-        _viewModel = StateObject(wrappedValue: InventoryProductDetailViewModel(dataSource: dataSource, productId: productId))
+    /// 從清單進來：可以編輯、下架、刪除
+    init(dataSource: EventDataSource, productId: UUID,
+         onChanged: @escaping () -> Void, onBundlesDeleted: @escaping () -> Void) {
+        _viewModel = StateObject(wrappedValue: InventoryProductDetailViewModel(
+            dataSource: dataSource, productId: productId, isOpenedFromBundle: false))
         self.onChanged = onChanged
+        self.onBundlesDeleted = onBundlesDeleted
+    }
+
+    /// 從套餐詳細頁點成員進來：只能看庫存、調整庫存（沒有 ⋯，不會刪到商品）
+    init(memberOf dataSource: EventDataSource, productId: UUID, onChanged: @escaping () -> Void) {
+        _viewModel = StateObject(wrappedValue: InventoryProductDetailViewModel(
+            dataSource: dataSource, productId: productId, isOpenedFromBundle: true))
+        self.onChanged = onChanged
+        self.onBundlesDeleted = {}
     }
 
     var body: some View {
@@ -41,7 +55,7 @@ struct InventoryProductDetailView: View {
         .navigationTitle(Text(verbatim: viewModel.product?.name ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if viewModel.isEditable, let product = viewModel.product {
+            if viewModel.showsActionMenu, let product = viewModel.product {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     actionMenu(product)
                 }
@@ -111,7 +125,7 @@ struct InventoryProductDetailView: View {
                 }
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
         }
         // 更多動作
         .accessibilityLabel(Text("inventoryDetailMoreActions"))
@@ -121,6 +135,7 @@ struct InventoryProductDetailView: View {
         let confirm = {
             viewModel.confirmAlert(kind)
             onChanged()
+            if viewModel.didDeleteBundles { onBundlesDeleted() }
         }
         switch kind {
         case .confirmRestore:
@@ -164,7 +179,7 @@ struct InventoryProductDetailView: View {
             LazyVStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
                 stockCard(product)
 
-                if viewModel.isEditable {
+                if viewModel.canAdjustStock {
                     Button { isAdjusting = true } label: {
                         // 調整庫存
                         BackupButtonLabel(title: "stockAdjustTitle")
@@ -216,18 +231,16 @@ struct InventoryProductDetailView: View {
             if product.isDisabled {
                 // 已下架
                 TagLabel("bundleMemberDisabledTag")
-            } else if let status = viewModel.stockStatus {
+            } else if let warning = viewModel.stockWarning {
                 HStack(spacing: DesignSystem.Spacing.xxs) {
-                    Image(systemName: status.isAlert ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    Text(verbatim: status.text)
+                    Image(systemName: "exclamationmark.triangle.fill")
+                    Text(verbatim: warning)
                 }
                 .font(DesignSystem.Typography.caption)
-                .foregroundColor(status.isAlert ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
+                .foregroundColor(DesignSystem.ColorToken.alertRed)
                 .padding(.horizontal, DesignSystem.Spacing.sm)
                 .padding(.vertical, DesignSystem.Spacing.xxs)
-                .background(Capsule().fill(status.isAlert
-                                           ? DesignSystem.ColorToken.alertRed.opacity(0.1)
-                                           : DesignSystem.ColorToken.quietFill))
+                .background(Capsule().fill(DesignSystem.ColorToken.alertRed.opacity(0.1)))
             }
         }
         .padding(DesignSystem.Spacing.md)
