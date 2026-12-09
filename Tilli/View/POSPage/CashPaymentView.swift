@@ -116,9 +116,9 @@ struct CashPaymentView: View {
             }
 
             NumericKeypad(
-                showsDecimalPoint: viewModel.supportsDecimal,
+                leadingKey: viewModel.supportsDecimal ? .decimalPoint : .none,
                 onDigit: { viewModel.appendToReceivedAmount($0) },
-                onDecimalPoint: { viewModel.appendToReceivedAmount(".") },
+                onLeadingKey: { viewModel.appendToReceivedAmount(".") },
                 onDelete: { viewModel.deleteLastDigit() }
             )
 
@@ -195,69 +195,6 @@ struct CashPaymentView: View {
         let amount = viewModel.totalAmount
         DispatchQueue.main.async {
             closeFlow(amount)
-        }
-    }
-}
-
-// MARK: - 自訂數字鍵盤
-
-private struct NumericKeypad: View {
-    let showsDecimalPoint: Bool
-    let onDigit: (String) -> Void
-    let onDecimalPoint: () -> Void
-    let onDelete: () -> Void
-
-    private let digitRows: [[String]] = [
-        ["1", "2", "3"],
-        ["4", "5", "6"],
-        ["7", "8", "9"]
-    ]
-
-    /// 有小數點時最後一列是「. 0 ⌫」；沒有小數點時「0」佔兩格、左邊不留空白
-    var body: some View {
-        Grid(horizontalSpacing: DesignSystem.Spacing.sm, verticalSpacing: DesignSystem.Spacing.sm) {
-            ForEach(digitRows, id: \.self) { row in
-                GridRow {
-                    ForEach(row, id: \.self) { digit in
-                        keyButton(label: digit) { onDigit(digit) }
-                    }
-                }
-            }
-
-            GridRow {
-                if showsDecimalPoint {
-                    keyButton(label: ".") { onDecimalPoint() }
-                    keyButton(label: "0") { onDigit("0") }
-                } else {
-                    keyButton(label: "0") { onDigit("0") }
-                        .gridCellColumns(2)
-                }
-                keyButton(systemImage: "delete.left") { onDelete() }
-            }
-        }
-    }
-
-    private func keyButton(label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
-                .font(.system(size: 22, weight: .medium))
-                .foregroundColor(DesignSystem.ColorToken.ink)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(DesignSystem.ColorToken.quietFill)
-                .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-        }
-    }
-
-    private func keyButton(systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 20, weight: .medium))
-                .foregroundColor(DesignSystem.ColorToken.ink)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(DesignSystem.ColorToken.quietFill)
-                .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
         }
     }
 }
