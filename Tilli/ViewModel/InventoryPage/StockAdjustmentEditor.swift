@@ -4,8 +4,9 @@
 //
 //  Created by Peiyun on 2026/12/7.
 //
-//  調整庫存面板的輸入（值型別，由 `StockAdjustmentViewModel` 以 `@Published var editor` 持有）。
-//  兩種模式：增減數量（＋／− 一次 1 件，或直接打件數、± 切換正負）、盤點實際數量（變化量 = 實際數量 − 現有庫存）。
+//  調整庫存頁的輸入（值型別，由 `StockAdjustmentViewModel` 以 `@Published var editor` 持有），按鍵來自 `NumericKeypad`。
+//  兩種模式：增減數量（打件數、± 切換增加／減少）、盤點實際數量（變化量 = 實際數量 − 現有庫存）。
+//  切到一個模式後（含剛打開）第一個數字鍵取代原本的數字，之後接在後面；前面的 0 不留；最多 9 位。
 //  原因七個固定順序全部列出，依變化量正負決定能不能選（`InventoryChangeReason.availableReasons(for:)`）；
 //  變化量 0、調整後是負數或超過 9 位數、「其他調整」沒填原因時不能存（打的數字不會被自動改掉）。
 //
@@ -36,13 +37,15 @@ struct StockAdjustmentEditor: Equatable {
     /// 打開面板時的庫存；可以是負數（超賣）
     let originalStock: Int
     private(set) var mode: Mode = .delta
-    /// 增減模式的件數（使用者打的數字，只有數字、最多 9 位；空白算 0）
+    /// 增減模式的件數（只有數字、最多 9 位；空白算 0）
     private(set) var deltaMagnitudeText = "0"
     /// 增減模式的方向；件數是 0 時也記得（先按 ± 再打數字）
     private(set) var isDeltaNegative = false
     /// 盤點模式填的實際數量
     private(set) var countText: String
     private(set) var reason: InventoryChangeReason = .purchase
+    /// 下一個數字鍵取代目前模式的數字（切換模式時重設；打了數字或刪除後結束）
+    private(set) var replacesOnNextDigit = true
     /// 「其他調整」的自訂原因
     var customReason = ""
 
@@ -73,32 +76,34 @@ struct StockAdjustmentEditor: Equatable {
 
     var isOversold: Bool { originalStock < 0 }
 
-    /// 「＋」：調整後不超過 9 位數
-    var canIncrement: Bool { originalStock + delta < Self.maxStock }
+    // MARK: - 按鍵
 
-    /// 「−」：調整後不會變負數
-    var canDecrement: Bool { originalStock + delta - 1 >= 0 }
-
-    mutating func increment() {
-        guard canIncrement else { return }
-        setDelta(delta + 1)
+    /// 數字鍵：第一個取代、之後接在後面；前面的 0 不留；超過 9 位不收
+    mutating func appendDigit(_ digit: Character) {
+        guard digit.isASCII, digit.isNumber else { return }
+        var text = replacesOnNextDigit ? "" : currentText
+        replacesOnNextDigit = false
+        if text == "0" { text = "" }
+        guard text.count < Self.maxDigits else { return }
+        text.append(digit)
+        setCurrentText(text)
     }
 
-    mutating func decrement() {
-        guard canDecrement else { return }
-        setDelta(delta - 1)
+    /// ⌫：刪最後一位（也結束「取代」）
+    mutating func deleteLastDigit() {
+        replacesOnNextDigit = false
+        setCurrentText(String(currentText.dropLast()))
     }
 
-    /// ＋／− 之後：方向跟著結果（結果是 0 時保留原方向）
-    private mutating func setDelta(_ value: Int) {
-        if value != 0 { isDeltaNegative = value < 0 }
-        deltaMagnitudeText = String(abs(value))
-        updateDefaultReasonIfNeeded()
+    private var currentText: String {
+        mode == .delta ? deltaMagnitudeText : countText
     }
 
-    /// 增減模式直接打的件數：只留數字、最多 9 位，方向不變
-    mutating func setDeltaMagnitude(_ text: String) {
-        deltaMagnitudeText = String(text.filter(\.isNumber).prefix(Self.maxDigits))
+    private mutating func setCurrentText(_ text: String) {
+        switch mode {
+        case .delta: deltaMagnitudeText = text
+        case .count: countText = text
+        }
         updateDefaultReasonIfNeeded()
     }
 
@@ -113,12 +118,7 @@ struct StockAdjustmentEditor: Equatable {
 
     mutating func setMode(_ mode: Mode) {
         self.mode = mode
-        updateDefaultReasonIfNeeded()
-    }
-
-    /// 盤點欄位：只留數字、最多 9 位（不能是負數）
-    mutating func setCount(_ text: String) {
-        countText = String(text.filter(\.isNumber).prefix(Self.maxDigits))
+        replacesOnNextDigit = true
         updateDefaultReasonIfNeeded()
     }
 

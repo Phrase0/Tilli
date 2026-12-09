@@ -62,7 +62,7 @@ final class StockAdjustmentViewModelTests: XCTestCase {
     func testSavingWritesStockAndOneChangeTogether() throws {
         let time = Date(timeIntervalSince1970: 1_000)
         let viewModel = StockAdjustmentViewModel(product: product.toModel(), today: { time })
-        for _ in 0..<5 { viewModel.editor.increment() }
+        viewModel.editor.appendDigit("5")
 
         XCTAssertTrue(viewModel.save(using: ProductRepository(container: container)))
 
@@ -90,7 +90,8 @@ final class StockAdjustmentViewModelTests: XCTestCase {
         event.ownership = Ownership(deviceId: UUID(), deviceName: "老闆", since: Date())
         try context.save()
         let viewModel = StockAdjustmentViewModel(product: product.toModel())
-        viewModel.editor.decrement()
+        viewModel.editor.toggleSign()
+        viewModel.editor.appendDigit("1")
 
         XCTAssertFalse(viewModel.save(using: ProductRepository(container: container)))
 
@@ -102,24 +103,56 @@ final class StockAdjustmentViewModelTests: XCTestCase {
 
     func testPreviewShowsBeforeAndAfter() {
         let viewModel = StockAdjustmentViewModel(product: product.toModel())
-        viewModel.editor.decrement()
+        viewModel.editor.toggleSign()
+        viewModel.editor.appendDigit("1")
         XCTAssertEqual(viewModel.previewText, String.localized("stockAdjustPreview \(10) \(9)"))
         XCTAssertNil(viewModel.hintText)
+    }
+
+    func testFieldLabelFollowsSign() {
+        let viewModel = StockAdjustmentViewModel(product: product.toModel())
+        XCTAssertEqual(viewModel.fieldLabel, String.localized("stockAdjustIncreaseLabel"))
+        XCTAssertEqual(viewModel.fieldValueText, "0")
+        viewModel.editor.toggleSign()
+        viewModel.editor.appendDigit("5")
+        XCTAssertEqual(viewModel.fieldLabel, String.localized("stockAdjustDecreaseLabel"))
+        XCTAssertEqual(viewModel.fieldValueText, "5", "件數不帶正負號")
+        viewModel.editor.deleteLastDigit()
+        XCTAssertEqual(viewModel.fieldValueText, "0", "刪光顯示 0")
+
+        viewModel.editor.setMode(.count)
+        XCTAssertEqual(viewModel.fieldLabel, String.localized("stockAdjustCountLabel"))
+        XCTAssertEqual(viewModel.fieldValueText, "10")
+        viewModel.editor.deleteLastDigit()
+        viewModel.editor.deleteLastDigit()
+        XCTAssertEqual(viewModel.fieldValueText, "", "盤點空白時欄位顯示灰色 0（View 處理）")
+    }
+
+    func testDifferenceShownInBothModes() {
+        let viewModel = StockAdjustmentViewModel(product: product.toModel())
+        XCTAssertNil(viewModel.differenceText, "變化量 0 不顯示")
+        viewModel.editor.appendDigit("5")
+        XCTAssertEqual(viewModel.differenceText, String.localized("stockAdjustDifference \("+5")"))
+        viewModel.editor.setMode(.count)
+        viewModel.editor.appendDigit("8")
+        XCTAssertEqual(viewModel.differenceText, String.localized("stockAdjustDifference \("−2")"))
     }
 
     func testHintShowsOversoldFirst() {
         let viewModel = StockAdjustmentViewModel(product: .mock(stock: -3))
         XCTAssertEqual(viewModel.hintText, String.localized("stockAdjustOversoldHint \(3)"))
-        viewModel.editor.setDeltaMagnitude("1")
+        viewModel.editor.appendDigit("1")
         XCTAssertEqual(viewModel.hintText, String.localized("stockAdjustOversoldHint \(3)"), "調整後仍是負數，提示超賣")
     }
 
     func testHintShowsMaxDecreaseWhenBeyondStock() {
         let viewModel = StockAdjustmentViewModel(product: product.toModel())
         viewModel.editor.toggleSign()
-        viewModel.editor.setDeltaMagnitude("15")
+        viewModel.editor.appendDigit("1")
+        viewModel.editor.appendDigit("5")
         XCTAssertEqual(viewModel.hintText, String.localized("stockAdjustMaxDecrease \(10)"))
-        viewModel.editor.setDeltaMagnitude("10")
+        viewModel.editor.deleteLastDigit()
+        viewModel.editor.appendDigit("0")
         XCTAssertNil(viewModel.hintText)
     }
 

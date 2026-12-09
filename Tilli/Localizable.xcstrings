@@ -11031,40 +11031,6 @@
         }
       }
     },
-    "stockAdjustDecrease" : {
-      "comment" : "減少一件",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove one"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "減少一件"
-          }
-        }
-      }
-    },
-    "stockAdjustIncrease" : {
-      "comment" : "增加一件",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add one"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "增加一件"
-          }
-        }
-      }
-    },
     "inventoryHistoryCount %lld" : {
       "comment" : "共 %lld 筆",
       "localizations" : {
@@ -11180,6 +11146,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切換正負"
+          }
+        }
+      }
+    },
+    "stockAdjustIncreaseLabel" : {
+      "comment" : "增加",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增加"
+          }
+        }
+      }
+    },
+    "stockAdjustDecreaseLabel" : {
+      "comment" : "減少",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "減少"
           }
         }
       }

@@ -2,17 +2,24 @@
 //  StockAdjustmentEditorTests.swift
 //  TilliTests
 //
-//  調整庫存面板：增減／盤點兩種模式、原因依正負可選、能不能存。
+//  調整庫存頁：增減／盤點兩種模式（數字鍵盤輸入）、原因依正負可選、能不能存。
 //
 
 import XCTest
 @testable import Tilli
 
+private extension StockAdjustmentEditor {
+    /// 依序按數字鍵
+    mutating func type(_ digits: String) {
+        digits.forEach { appendDigit($0) }
+    }
+}
+
 final class StockAdjustmentEditorTests: XCTestCase {
 
     func testPlusEnablesInboundReasonsOnly() {
         var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.increment()
+        editor.type("1")
         XCTAssertTrue(editor.isReasonEnabled(.purchase))
         XCTAssertTrue(editor.isReasonEnabled(.returnIn))
         XCTAssertTrue(editor.isReasonEnabled(.adjustment))
@@ -22,17 +29,16 @@ final class StockAdjustmentEditorTests: XCTestCase {
 
     func testMinusSwitchesDefaultReasonToInventoryLoss() {
         var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.increment()
+        editor.type("1")
         editor.selectReason(.returnIn)
-        editor.decrement()
-        editor.decrement()
+        editor.toggleSign()
         XCTAssertEqual(editor.stockDelta, -1)
         XCTAssertEqual(editor.reason, .inventoryLoss, "退貨入庫不能用在減少，換成減少的第一個")
     }
 
     func testDisabledReasonCannotBeSelected() {
         var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.increment()
+        editor.type("1")
         editor.selectReason(.damaged)
         XCTAssertEqual(editor.reason, .purchase)
     }
@@ -54,16 +60,15 @@ final class StockAdjustmentEditorTests: XCTestCase {
 
     func testAdjustmentReasonSurvivesDirectionChange() {
         var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.increment()
+        editor.type("1")
         editor.selectReason(.adjustment)
-        editor.decrement()
-        editor.decrement()
+        editor.toggleSign()
         XCTAssertEqual(editor.reason, .adjustment, "其他調整兩個方向都能選，不換")
     }
 
     func testAdjustmentNeedsNonBlankCustomReason() {
         var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.increment()
+        editor.type("1")
         editor.selectReason(.adjustment)
         editor.customReason = "  "
         XCTAssertFalse(editor.canSave)
@@ -71,36 +76,23 @@ final class StockAdjustmentEditorTests: XCTestCase {
         XCTAssertTrue(editor.canSave)
     }
 
-    func testDecrementStopsAtZero() {
-        var editor = StockAdjustmentEditor(originalStock: 1)
-        XCTAssertTrue(editor.canDecrement)
-        editor.decrement()
-        XCTAssertEqual(editor.newStock, 0)
-        XCTAssertFalse(editor.canDecrement)
-        editor.decrement()
-        XCTAssertEqual(editor.newStock, 0, "按不下去時不變")
-    }
-
-    func testIncrementStopsAtNineDigits() {
-        var editor = StockAdjustmentEditor(originalStock: 999_999_999)
-        XCTAssertFalse(editor.canIncrement)
-        editor.increment()
-        XCTAssertEqual(editor.stockDelta, 0)
-    }
-
     func testOversoldNeedsZeroOrMoreToSave() {
         var editor = StockAdjustmentEditor(originalStock: -2)
         XCTAssertTrue(editor.isOversold)
-        XCTAssertFalse(editor.canDecrement)
-        editor.increment()
+        editor.type("1")
         XCTAssertFalse(editor.canSave, "−1 還是負數，不能存")
-        editor.increment()
+        editor.type("2")
+        XCTAssertEqual(editor.stockDelta, 12)
+        editor.deleteLastDigit()
+        editor.deleteLastDigit()
+        editor.type("2")
+        XCTAssertEqual(editor.newStock, 0)
         XCTAssertTrue(editor.canSave)
 
         var counting = StockAdjustmentEditor(originalStock: -2)
         counting.setMode(.count)
         XCTAssertEqual(counting.countText, "", "超賣時盤點欄位是空的")
-        counting.setCount("0")
+        counting.type("0")
         XCTAssertEqual(counting.stockDelta, 2)
         XCTAssertTrue(counting.canSave)
     }
@@ -110,30 +102,21 @@ final class StockAdjustmentEditorTests: XCTestCase {
         editor.setMode(.count)
         XCTAssertEqual(editor.countText, "42")
         XCTAssertEqual(editor.stockDelta, 0)
-        editor.setCount("40")
+        editor.type("40")
         XCTAssertEqual(editor.stockDelta, -2)
         XCTAssertEqual(editor.newStock, 40)
         XCTAssertEqual(editor.reason, .inventoryLoss)
-        editor.setCount("")
+        editor.deleteLastDigit()
+        editor.deleteLastDigit()
         XCTAssertFalse(editor.canSave, "空白不能存")
-    }
-
-    func testCountInputKeepsDigitsOnlyUpToNine() {
-        var editor = StockAdjustmentEditor(originalStock: 0)
-        editor.setMode(.count)
-        editor.setCount("12a-3")
-        XCTAssertEqual(editor.countText, "123")
-        editor.setCount("1234567890")
-        XCTAssertEqual(editor.countText, "123456789")
     }
 
     func testChangeCarriesCustomReasonOnlyForAdjustment() throws {
         let productId = UUID()
         let time = Date(timeIntervalSince1970: 100)
         var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.decrement()
-        editor.decrement()
-        editor.decrement()
+        editor.toggleSign()
+        editor.type("3")
         editor.selectReason(.adjustment)
         editor.customReason = " 試吃 "
         let change = try XCTUnwrap(editor.change(productId: productId, timestamp: time))
@@ -155,25 +138,24 @@ final class StockAdjustmentEditorTests: XCTestCase {
         XCTAssertFalse(StockAdjustmentEditor.isManualStockAllowed(-1, originalStock: 3))
     }
 
-    // MARK: - 增減數量直接打數字
+    // MARK: - 增減數量：件數＋方向
 
     func testTypedMagnitudeKeepsPositiveDirection() {
         var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.setDeltaMagnitude("120")
+        editor.type("120")
         XCTAssertEqual(editor.stockDelta, 120)
-        XCTAssertEqual(editor.deltaMagnitudeText, "120")
         XCTAssertFalse(editor.isDeltaNegative)
         XCTAssertEqual(editor.reason, .purchase)
     }
 
-    func testToggleSignThenTypeGivesNegative() {
+    func testToggleSignFlipsDirectionAndReason() {
         var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.setDeltaMagnitude("3")
+        editor.type("3")
         editor.toggleSign()
         XCTAssertEqual(editor.stockDelta, -3)
         XCTAssertEqual(editor.reason, .inventoryLoss, "正負改變，原因換成減少的第一個")
-        editor.setDeltaMagnitude("5")
-        XCTAssertEqual(editor.stockDelta, -5, "打數字保留方向")
+        editor.toggleSign()
+        XCTAssertEqual(editor.stockDelta, 3)
     }
 
     func testToggleSignAtZeroIsRemembered() {
@@ -181,29 +163,21 @@ final class StockAdjustmentEditorTests: XCTestCase {
         editor.toggleSign()
         XCTAssertTrue(editor.isDeltaNegative)
         XCTAssertEqual(editor.stockDelta, 0)
-        editor.setDeltaMagnitude("5")
+        editor.type("5")
         XCTAssertEqual(editor.stockDelta, -5)
-        editor.setDeltaMagnitude("")
+        editor.deleteLastDigit()
         XCTAssertEqual(editor.stockDelta, 0, "刪光數字是 0")
         XCTAssertTrue(editor.isDeltaNegative, "方向還記得")
-        XCTAssertEqual(editor.deltaMagnitudeText, "")
-    }
-
-    func testTypingKeepsDigitsOnlyUpToNine() {
-        var editor = StockAdjustmentEditor(originalStock: 0)
-        editor.setDeltaMagnitude("1a2-3 4567890")
-        XCTAssertEqual(editor.deltaMagnitudeText, "123456789")
-        XCTAssertEqual(editor.stockDelta, 123_456_789)
     }
 
     func testDecreaseBeyondStockCannotSave() {
         var editor = StockAdjustmentEditor(originalStock: 10)
         editor.toggleSign()
-        editor.setDeltaMagnitude("12")
+        editor.type("12")
         XCTAssertEqual(editor.stockDelta, -12, "不自動改數字")
         XCTAssertEqual(editor.newStock, -2)
         XCTAssertFalse(editor.canSave)
-        editor.setDeltaMagnitude("10")
+        editor.deleteLastDigit()
         XCTAssertTrue(editor.canSave)
     }
 
@@ -215,24 +189,90 @@ final class StockAdjustmentEditorTests: XCTestCase {
         XCTAssertTrue(StockAdjustmentEditor(originalStock: 0).canToggleSign)
     }
 
-    func testStepButtonsUpdateDirection() {
-        var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.decrement()
-        XCTAssertTrue(editor.isDeltaNegative)
-        XCTAssertEqual(editor.deltaMagnitudeText, "1")
-        editor.increment()
-        editor.increment()
-        XCTAssertFalse(editor.isDeltaNegative)
-        XCTAssertEqual(editor.stockDelta, 1)
-        XCTAssertEqual(editor.deltaMagnitudeText, "1")
-    }
-
     func testAboveMaxStockCannotSave() {
         var editor = StockAdjustmentEditor(originalStock: 5)
-        editor.setDeltaMagnitude("999999999")
+        editor.type("999999999")
         XCTAssertFalse(editor.canSave, "調整後超過 9 位數")
-        XCTAssertFalse(editor.canIncrement)
-        editor.setDeltaMagnitude("999999994")
+        editor.deleteLastDigit()
         XCTAssertTrue(editor.canSave)
+    }
+
+    // MARK: - 數字鍵盤
+
+    func testFirstDigitReplacesPrefilledCount() {
+        var editor = StockAdjustmentEditor(originalStock: 42)
+        editor.setMode(.count)
+        editor.type("38")
+        XCTAssertEqual(editor.countText, "38", "不是 4238")
+        XCTAssertEqual(editor.stockDelta, -4)
+    }
+
+    func testDigitsAppendAfterFirst() {
+        var editor = StockAdjustmentEditor(originalStock: 10)
+        editor.type("12")
+        editor.type("0")
+        XCTAssertEqual(editor.deltaMagnitudeText, "120")
+        XCTAssertEqual(editor.stockDelta, 120)
+    }
+
+    func testLeadingZeroDropped() {
+        var editor = StockAdjustmentEditor(originalStock: 10)
+        editor.type("0")
+        editor.type("05")
+        XCTAssertEqual(editor.deltaMagnitudeText, "5")
+
+        var counting = StockAdjustmentEditor(originalStock: -3)
+        counting.setMode(.count)
+        counting.type("007")
+        XCTAssertEqual(counting.countText, "7")
+    }
+
+    func testDeleteEndsReplacing() {
+        var editor = StockAdjustmentEditor(originalStock: 42)
+        editor.setMode(.count)
+        editor.deleteLastDigit()
+        editor.type("1")
+        XCTAssertEqual(editor.countText, "41", "先刪一位後，再打的數字接在後面")
+    }
+
+    func testDeleteToEmpty() {
+        var editor = StockAdjustmentEditor(originalStock: 10)
+        editor.type("5")
+        editor.deleteLastDigit()
+        editor.deleteLastDigit()
+        XCTAssertEqual(editor.stockDelta, 0)
+        XCTAssertEqual(editor.deltaMagnitudeText, "")
+
+        var counting = StockAdjustmentEditor(originalStock: 4)
+        counting.setMode(.count)
+        counting.deleteLastDigit()
+        XCTAssertEqual(counting.countText, "")
+        XCTAssertFalse(counting.canSave)
+    }
+
+    func testSwitchingModeReplacesAgain() {
+        var editor = StockAdjustmentEditor(originalStock: 10)
+        editor.type("3")
+        editor.setMode(.count)
+        editor.setMode(.delta)
+        editor.type("7")
+        XCTAssertEqual(editor.deltaMagnitudeText, "7")
+    }
+
+    func testTenthDigitIgnored() {
+        var editor = StockAdjustmentEditor(originalStock: 0)
+        editor.type("1234567890")
+        XCTAssertEqual(editor.deltaMagnitudeText, "123456789")
+        editor.setMode(.count)
+        editor.type("9876543210")
+        XCTAssertEqual(editor.countText, "987654321")
+    }
+
+    func testToggleSignKeepsTypingAppending() {
+        var editor = StockAdjustmentEditor(originalStock: 50)
+        editor.type("1")
+        editor.toggleSign()
+        editor.type("2")
+        XCTAssertEqual(editor.stockDelta, -12, "± 不會讓下一個數字取代")
     }
 }

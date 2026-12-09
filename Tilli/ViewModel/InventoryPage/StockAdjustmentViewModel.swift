@@ -40,7 +40,25 @@ final class StockAdjustmentViewModel: ObservableObject {
 
     // MARK: - 顯示
 
-    /// 變化量文字（盤點模式的差額用）：+3、−2、+0
+    /// 輸入欄位左邊：增減數量依方向「增加」「減少」，盤點「實際剩下」
+    var fieldLabel: String {
+        switch editor.mode {
+        // 增加／減少
+        case .delta: return String.localized(editor.isDeltaNegative ? "stockAdjustDecreaseLabel" : "stockAdjustIncreaseLabel")
+        // 實際剩下
+        case .count: return String.localized("stockAdjustCountLabel")
+        }
+    }
+
+    /// 輸入欄位的數字：增減是件數（不帶正負號，空白顯示 0）；盤點是填的數字（空白回傳空字串，View 顯示灰色 0）
+    var fieldValueText: String {
+        switch editor.mode {
+        case .delta: return editor.deltaMagnitudeText.isEmpty ? "0" : editor.deltaMagnitudeText
+        case .count: return editor.countText
+        }
+    }
+
+    /// 變化量文字（預覽括號用）：+3、−2
     var deltaText: String {
         let delta = editor.stockDelta
         return delta < 0 ? "−\(-delta)" : "+\(delta)"
@@ -51,9 +69,9 @@ final class StockAdjustmentViewModel: ObservableObject {
         String.localized("stockAdjustPreview \(editor.originalStock) \(editor.newStock)")
     }
 
-    /// 盤點模式的差額（差 −2）；欄位空白時不顯示
+    /// 預覽括號裡的變化量（兩種模式都有）；變化量 0 時不顯示
     var differenceText: String? {
-        guard editor.mode == .count, !editor.countText.isEmpty else { return nil }
+        guard editor.stockDelta != 0 else { return nil }
         return String.localized("stockAdjustDifference \(deltaText)")
     }
 
