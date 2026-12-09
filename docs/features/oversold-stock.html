@@ -84,6 +84,15 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
 .chip[aria-pressed="true"] { background: var(--blue); color: #fff; font-weight: 600; }
 .chip:disabled { opacity: .3; cursor: not-allowed; }
 .preview { text-align: center; font-size: 14px; color: var(--muted); }
+.field { height: 56px; display: flex; align-items: center; gap: 4px; padding: 0 14px; background: var(--field); border-radius: 10px; }
+.field .fv { margin-left: auto; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.field .fv.ph { color: var(--muted); }
+.caret { display: inline-block; width: 2px; height: 26px; background: var(--blue); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pad button { height: 48px; border: 0; border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 21px; cursor: pointer; }
+.pad button.span2 { grid-column: span 2; }
+.pad button:disabled { color: var(--muted); opacity: .5; cursor: not-allowed; }
 .savebtn { width: 100%; border: 0; border-radius: 12px; padding: 12px; font: inherit; font-weight: 600; background: var(--blue); color: #fff; cursor: pointer; }
 .savebtn:disabled { opacity: .35; cursor: not-allowed; }
 </style>
@@ -93,7 +102,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
 <div class="wrap">
   <h1>超賣庫存調整規則</h1>
   <p class="lede">結帳可以賣超過庫存，庫存會變成負數，代表帳上欠了幾件。手動調整是在商品詳細頁的「調整庫存」頁（跟結帳一樣直接整頁），調整後的庫存只能是 0 以上。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-09（增減數量可直接打件數、鍵盤上方 ± 切換正負，減超過現有庫存提示「最多只能減 N 件」；2026-12-08 調整庫存改成整頁，頁首顯示現有庫存，超賣時紅字；2026-12-07 庫存從編輯表單移到商品詳細頁的調整庫存，<code>StockAdjustmentEditor</code>）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-09（調整庫存改用常駐數字鍵盤：「增加／減少　N 件」、鍵盤左下 ± 切換、第一個按鍵取代，減超過現有庫存提示「最多只能減 N 件」；2026-12-08 調整庫存改成整頁，頁首顯示現有庫存，超賣時紅字；2026-12-07 庫存從編輯表單移到商品詳細頁的調整庫存，<code>StockAdjustmentEditor</code>）</p>
 
   <div class="grid">
     <div class="col">
@@ -109,9 +118,9 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
         <h2>規則</h2>
         <ul class="rules">
           <li>超賣（庫存為負）只會由結帳產生。</li>
-          <li>頁首顯示商品與現有庫存（超賣時紅字）。兩種模式：<b>增減數量</b>（＋／− 每按一次一件；點數字跳數字鍵盤直接打件數，鍵盤上方 ± 切換正負）、<b>盤點實際數量</b>（填手上剩下的，差額就是變化量）。兩種模式的輸入區高度一樣。</li>
+          <li>頁首顯示商品與現有庫存（超賣時紅字）。下方一直顯示數字鍵盤（跟現金收銀共用 <code>NumericKeypad</code>），儲存在最底下。兩種模式的輸入欄位同一個位置：<b>增減數量</b>「增加／減少　N 件」（打件數，鍵盤左下 ± 切換增加、減少）、<b>盤點實際數量</b>「實際剩下　N 件」（填手上剩下的，差額就是變化量；鍵盤 0 佔兩格）。切到一個模式後第一個按鍵取代原本的數字，之後接在後面。</li>
           <li>調整後的庫存要 ≥ 0，變化量不能是 0。存檔前用 <code>StockAdjustmentEditor.isManualStockAllowed</code> 檢查，不符合就不能存，也不會自動改成別的值；打的件數讓調整後變負數時，紅字「最多只能減 N 件」。</li>
-          <li>超賣時：− 按不了（已經低於 0），鍵盤上方的 ± 也灰掉；盤點欄位一開始是空白（不放負數）；下方紅字「目前超賣 N 件，調整後要 0 件以上才能儲存」。</li>
+          <li>超賣時：± 灰掉（只能增加）；盤點欄位一開始是空白（不放負數）；下方紅字「目前超賣 N 件，調整後要 0 件以上才能儲存」。</li>
           <li>原因七個全部列出，方向不符的灰掉不能按：＋ 進貨入庫、退貨入庫、其他調整；− 盤損調整、損壞報廢、過期銷毀、內部領用、其他調整。正負改變而目前原因不能用時，自動換成第一個（＋ 進貨入庫、− 盤損調整）。</li>
           <li>選「其他調整」要填原因才能存。</li>
           <li>庫存與一筆異動經 <code>ProductRepository.updateProduct(_:productModel:stockChange:)</code> 同一次存檔；庫存一律等於流水帳加總（<code>InventoryLedger</code>），-1 盤點成 0 會記一筆 +1。</li>
@@ -125,8 +134,8 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
           <table>
             <thead><tr><th>操作</th><th>變化量</th><th>調整後</th><th>能存嗎</th></tr></thead>
             <tbody>
-              <tr><td>增減：按 ＋ 一次</td><td class="num">+1</td><td class="num">-1</td><td class="bad">不行，還是負數</td></tr>
-              <tr><td>增減：按 ＋ 兩次</td><td class="num">+2</td><td class="num">0</td><td class="ok">可以</td></tr>
+              <tr><td>增減：增加 1</td><td class="num">+1</td><td class="num">-1</td><td class="bad">不行，還是負數</td></tr>
+              <tr><td>增減：增加 2</td><td class="num">+2</td><td class="num">0</td><td class="ok">可以</td></tr>
               <tr><td>盤點：填 3</td><td class="num">+5</td><td class="num">3</td><td class="ok">可以</td></tr>
               <tr><td>盤點：空白</td><td class="num">0</td><td class="num">-2</td><td class="bad">不行，沒有變化</td></tr>
             </tbody>
@@ -138,7 +147,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
         <h2>試試看</h2>
         <ul class="rules">
           <li>按「顧客結帳 1 件」讓庫存變負數，再按「調整庫存」。</li>
-          <li>用 ＋ 加到 0 以上，或切到「盤點實際數量」填剩下的數量。</li>
+          <li>用數字鍵盤打要增加的件數，或切到「盤點實際數量」打剩下的數量；有庫存時按 ± 試試「減少」超過庫存。</li>
           <li>看原因怎麼隨正負灰掉；選「其他調整」要填原因。</li>
         </ul>
       </section>
@@ -158,27 +167,19 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
 
         <div id="panel" hidden>
           <div class="navbar">
-            <button class="navbtn" id="btn-cancel">取消</button>
-            <strong>調整庫存</strong>
             <span style="width:40px"></span>
+            <strong>調整庫存</strong>
+            <button class="navbtn" id="btn-cancel" aria-label="關閉">✕</button>
           </div>
           <div style="height:10px"></div>
           <div class="mode" role="group" aria-label="調整模式">
             <button id="m-delta" aria-pressed="true">增減數量</button>
             <button id="m-count" aria-pressed="false">盤點實際數量</button>
           </div>
-          <div class="group" style="margin-top:10px">
-            <div class="panel-input" id="delta-area">
-              <button class="round" id="btn-dec" aria-label="減少一件">−</button>
-              <span class="big" id="delta-text">0</span>
-              <button class="round" id="btn-inc" aria-label="增加一件">＋</button>
-            </div>
-            <div class="panel-input" id="count-area" hidden>
-              <label for="count" class="cap mut">實際剩下</label>
-              <input id="count" class="count" inputmode="numeric" autocomplete="off">
-            </div>
-            <div class="row preview" id="preview"></div>
-            <div class="row cap red" id="oversold-hint" hidden></div>
+          <div style="margin-top:10px">
+            <div class="field"><span id="f-label"></span><span class="fv" id="f-val"></span><span class="caret"></span><span>件</span></div>
+            <div class="preview" id="preview" style="margin-top:6px"></div>
+            <div class="cap red" id="hint" style="min-height:17px;margin-top:2px"></div>
           </div>
           <div class="sec-h" style="margin-top:12px">原因</div>
           <div class="group">
@@ -186,6 +187,8 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
             <div class="row" id="custom-row" hidden><input id="custom" placeholder="請輸入調整原因" aria-label="調整原因"></div>
           </div>
           <div style="height:12px"></div>
+          <div class="pad" id="pad"></div>
+          <div style="height:10px"></div>
           <button class="savebtn" id="btn-save">儲存</button>
         </div>
 
@@ -209,7 +212,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
 const ORDER = ["進貨入庫", "退貨入庫", "盤損調整", "損壞報廢", "過期銷毀", "內部領用", "其他調整"];
 const INC = ["進貨入庫", "退貨入庫", "其他調整"];
 const DEC = ["盤損調整", "損壞報廢", "過期銷毀", "內部領用", "其他調整"];
-let ledger, original, mode, delta, countText, reason;
+let ledger, original, mode, deltaText, negative, countText, fresh, reason;
 const $ = id => document.getElementById(id);
 const stock = () => ledger.reduce((s, c) => s + c.change, 0);
 const available = d => d > 0 ? INC : d < 0 ? DEC : [];
@@ -219,7 +222,7 @@ function reset() {
   closePanel(); toast(""); render();
 }
 function stockDelta() {
-  if (mode === "delta") return delta;
+  if (mode === "delta") return (parseInt(deltaText || "0", 10)) * (negative ? -1 : 1);
   return countText === "" ? 0 : parseInt(countText, 10) - original;
 }
 function syncReason() {
@@ -228,7 +231,7 @@ function syncReason() {
 }
 function canSave() {
   const d = stockDelta(), next = original + d;
-  if (d === 0 || next < 0) return false;
+  if (d === 0 || (next < 0 && next !== original)) return false;
   if (!available(d).includes(reason)) return false;
   return reason !== "其他調整" || $("custom").value.trim() !== "";
 }
@@ -248,14 +251,18 @@ function renderPanel() {
   const d = stockDelta(), next = original + d;
   $("m-delta").setAttribute("aria-pressed", mode === "delta");
   $("m-count").setAttribute("aria-pressed", mode === "count");
-  $("delta-area").hidden = mode !== "delta";
-  $("count-area").hidden = mode !== "count";
-  $("delta-text").textContent = delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : "0";
-  $("btn-dec").disabled = next - (mode === "delta" ? 1 : 0) < 0 || mode !== "delta";
-  $("preview").textContent = mode === "count" && countText !== ""
-    ? `${original} → ${next} 件（差 ${d > 0 ? "+" : ""}${d}）` : `${original} → ${next} 件`;
-  $("oversold-hint").hidden = original >= 0;
-  $("oversold-hint").textContent = `目前超賣 ${-original} 件，調整後要 0 件以上才能儲存`;
+  $("f-label").textContent = mode === "delta" ? (negative ? "減少" : "增加") : "實際剩下";
+  const shown = mode === "delta" ? (deltaText || "0") : countText;
+  $("f-val").textContent = shown === "" ? "0" : shown;
+  $("f-val").className = "fv" + (shown === "" ? " ph" : "");
+  $("preview").textContent = `${original} → ${next} 件` + (d !== 0 ? `（差 ${d > 0 ? "+" : "−"}${Math.abs(d)}）` : "");
+  $("hint").textContent = original < 0 ? `目前超賣 ${-original} 件，調整後要 0 件以上才能儲存`
+    : next < 0 ? `最多只能減 ${original} 件` : "";
+  const last = mode === "delta"
+    ? `<button data-k="pm"${original < 0 ? " disabled" : ""} aria-label="切換增加／減少">±</button><button data-k="0">0</button>`
+    : `<button data-k="0" class="span2">0</button>`;
+  $("pad").innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join("")
+    + last + `<button data-k="del" aria-label="刪除">⌫</button>`;
   const list = available(d);
   $("chips").innerHTML = ORDER.map(r =>
     `<button class="chip" data-r="${r}" aria-pressed="${r === reason && list.includes(r)}"${list.includes(r) ? "" : " disabled"}>${r}</button>`
@@ -265,22 +272,29 @@ function renderPanel() {
 }
 
 function openPanel() {
-  original = stock(); mode = "delta"; delta = 0; reason = "進貨入庫";
+  original = stock(); mode = "delta"; deltaText = "0"; negative = false; fresh = true; reason = "進貨入庫";
   countText = original < 0 ? "" : String(original);
-  $("count").value = countText; $("custom").value = "";
+  $("custom").value = "";
   $("panel").hidden = false; toast(""); renderPanel();
 }
 function closePanel() { $("panel").hidden = true; }
 function toast(msg) { $("toast").hidden = !msg; $("toast").textContent = msg; }
 
-$("btn-inc").addEventListener("click", () => { delta += 1; syncReason(); renderPanel(); });
-$("btn-dec").addEventListener("click", () => { if (original + delta - 1 >= 0) { delta -= 1; syncReason(); renderPanel(); } });
-$("m-delta").addEventListener("click", () => { mode = "delta"; syncReason(); renderPanel(); });
-$("m-count").addEventListener("click", () => { mode = "count"; syncReason(); renderPanel(); });
-$("count").addEventListener("input", e => {
-  const v = e.target.value.replace(/\D/g, "").slice(0, 9);
-  if (v !== e.target.value) e.target.value = v;
-  countText = v; syncReason(); renderPanel();
+$("m-delta").addEventListener("click", () => { mode = "delta"; fresh = true; syncReason(); renderPanel(); });
+$("m-count").addEventListener("click", () => { mode = "count"; fresh = true; syncReason(); renderPanel(); });
+// 與 StockAdjustmentEditor.appendDigit／deleteLastDigit／toggleSign 相同：第一個數字鍵取代、前面的 0 不留、最多 9 位
+$("pad").addEventListener("click", e => {
+  const k = e.target.dataset && e.target.dataset.k;
+  if (!k) return;
+  if (k === "pm") { if (original >= 0) negative = !negative; }
+  else {
+    let t = fresh && k !== "del" ? "" : (mode === "delta" ? deltaText : countText);
+    fresh = false;
+    if (k === "del") t = t.slice(0, -1);
+    else { if (t === "0") t = ""; if (t.length < 9) t += k; }
+    if (mode === "delta") deltaText = t; else countText = t;
+  }
+  syncReason(); renderPanel();
 });
 $("chips").addEventListener("click", e => {
   const r = e.target.dataset && e.target.dataset.r;

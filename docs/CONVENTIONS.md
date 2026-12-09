@@ -169,6 +169,7 @@ struct VoidTransactionView: View {
 | `PaymentQRCodePreference` | `Data/Local/PaymentQRCodePreference.swift` | （新）收款碼的「這台」偏好（2026-11-12 第 1 批；2026-11-17 拿掉預設收款碼）：場次上次用的、`resolve`（場次上次用的 → 排序第一個，指到已刪除的就用排序第一個） | 在 VM／View 自己讀寫場次上次用的收款碼；把這些寫進 CoreData／場次資料；自己決定電子支付預設顯示哪一個 |
 | `QuantityStepper` | `View/Components/QuantityStepper.swift` | 收銀頁列表／格狀卡片、套餐卡片各自的 `minus.circle.fill`／`plus.circle.fill` 增減列（2026-10-29） | 卡片或訂單摘要自己畫 ＋/− 按鈕列；自己管「哪一項展開」（一律用 `POSViewModel.expandedItem`／`increment`／`decrement`／`canIncrement`） |
 | `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動匯出各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
+| `NumericKeypad` | `View/Components/NumericKeypad.swift` | （新）現金收銀付款頁私有的數字鍵盤（2026-12-09 抽出，調整庫存頁共用）：左下角 `.decimalPoint`／`.toggleSign`／`.none`（0 佔兩格） | 頁面自己畫 1–9＋0＋刪除的數字鍵盤；調整庫存改用系統數字鍵盤 |
 | `SearchField` | `View/Components/SearchField.swift` | （新）場次頁與管理商品頁的搜尋框（2026-12-07，從 `EventsView` 抽出） | 頁面自己排放大鏡＋`TextField`＋清除鈕的搜尋框 |
 | `repriceReminderAlert(isPresented:dataSource:)` | `View/Components/RepriceReminderAlert.swift` | （新）「要重新傳給對方嗎？」提醒＋「重新匯出」打開的 `ExportEventView`（2026-12-07）：場次工作區、商品詳細頁、套餐詳細頁共用，提醒在表單關閉後回到的那一頁顯示 | 頁面自己寫 `repriceReminderMessage` alert 與重新匯出的 sheet |
 | `DiscountBreakdownView` | `View/Components/DiscountBreakdownView.swift` | 交易明細頁與訂單摘要各自畫的「小計／組合／折扣／總計」（2026-10-29） | 自己排小計、組合優惠、折扣、總計與「共省」；自己寫 `"-" + 金額` 的折抵格式 |

@@ -16,9 +16,9 @@ sequenceDiagram
 
     U->>InventoryProductDetailView: 調整庫存（只有這台的場次）
     InventoryProductDetailView->>StockAdjustmentView: 打開調整庫存頁（帶目前的商品）
-    U->>StockAdjustmentView: 選模式：＋／−、直接打件數＋±，或填實際數量
-    StockAdjustmentView->>StockAdjustmentEditor: increment／decrement／setDeltaMagnitude／toggleSign／setCount
-    StockAdjustmentEditor->>StockAdjustmentEditor: 算變化量；正負改變時原因改成可選清單的第一個
+    U->>StockAdjustmentView: 選模式，用數字鍵盤打件數（± 切換增加／減少）或實際數量
+    StockAdjustmentView->>StockAdjustmentEditor: setMode／appendDigit／deleteLastDigit／toggleSign
+    StockAdjustmentEditor->>StockAdjustmentEditor: 第一個數字鍵取代原本的數字；算變化量；正負改變時原因改成可選清單的第一個
     U->>StockAdjustmentView: 選原因（方向不符的灰掉不能按；其他調整要填原因）
     StockAdjustmentView->>StockAdjustmentEditor: selectReason
     U->>StockAdjustmentView: 儲存（canSave：變化量 ≠ 0、調整後 ≥ 0 且不超過 9 位數、原因可選）
