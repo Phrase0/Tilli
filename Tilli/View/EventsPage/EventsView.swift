@@ -171,7 +171,7 @@ struct EventsView: View {
         .sheet(isPresented: $duplicateVM.isPresented) {
             DuplicateEventSheet(viewModel: duplicateVM, onDuplicated: { eventsVM.load() })
         }
-        // 這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？
+        // 這個場次已和其他手機共用，對方手機上還是舊資訊。要現在重新傳給對方嗎？
         .alert(
             "repriceReminderMessage",
             isPresented: Binding(

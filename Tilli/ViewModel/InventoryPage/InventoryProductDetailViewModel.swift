@@ -159,11 +159,6 @@ final class InventoryProductDetailViewModel: ObservableObject {
         DateFormatter.timeOnly.string(from: date)
     }
 
-    /// 組的時間：只有一筆時顯示那一筆的時間，否則「最早–最晚」
-    func timeRangeText(_ group: InventoryChangeGroup) -> String {
-        group.count == 1 ? timeText(group.last) : "\(timeText(group.first))–\(timeText(group.last))"
-    }
-
     /// 共 %lld 筆
     func countText(_ group: InventoryChangeGroup) -> String {
         String.localized("inventoryHistoryCount \(group.count)")

@@ -263,7 +263,7 @@ struct InventoryProductDetailView: View {
         }
     }
 
-    /// 同一天同一個原因合成一列（只有一筆也是）；點一下展開單筆
+    /// 同一天同一個原因合成一列（只有一筆也是；不寫時間）；點一下展開單筆
     private func groupRow(_ group: InventoryChangeGroup) -> some View {
         let isExpanded = viewModel.isExpanded(group)
         return VStack(spacing: 0) {
@@ -277,8 +277,6 @@ struct InventoryProductDetailView: View {
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .foregroundColor(DesignSystem.ColorToken.muted)
                     Spacer()
-                    Text(verbatim: viewModel.timeRangeText(group))
-                        .foregroundColor(DesignSystem.ColorToken.muted)
                 }
                 .font(DesignSystem.Typography.caption)
                 .padding(.vertical, DesignSystem.Spacing.xs)
