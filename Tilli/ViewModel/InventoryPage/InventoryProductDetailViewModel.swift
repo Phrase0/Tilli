@@ -83,8 +83,8 @@ final class InventoryProductDetailViewModel: ObservableObject {
     let productId: UUID
     /// 從套餐詳細頁點成員進來：只能看庫存、調整庫存（編輯、下架、刪除只從清單進去做）
     let isOpenedFromBundle: Bool
-    /// 最近一次刪除連帶刪掉了套餐／組合（清單據此判斷要不要提醒改價）
-    private(set) var didDeleteBundles = false
+    /// 最近一次刪除影響到套餐／組合（一併刪除或組合少了品項；清單據此判斷要不要提醒改價）
+    private(set) var didAffectBundles = false
     private var productRepository: ProductRepository?
     private var changes: [InventoryChangeModel] = []
     private var importObserver: AnyCancellable?
@@ -250,7 +250,7 @@ final class InventoryProductDetailViewModel: ObservableObject {
             let impact = deletionImpact()
             switch productRepository.deleteProduct(productId) {
             case .deleted:
-                didDeleteBundles = !impact.deletedRecordIds.isEmpty
+                didAffectBundles = !impact.isEmpty
             case .failed(let message):
                 pendingResultMessage = message
             }

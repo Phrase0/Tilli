@@ -220,8 +220,9 @@ class InventoryViewModel: ObservableObject {
         repriceReminderPending = true
     }
 
-    /// 場次共用中時，刪除套餐也會改變收款金額（套餐詳細頁刪除套餐、商品詳細頁刪除商品連帶刪掉套餐時回報，返回清單後顯示）
-    func noteBundleDeleted() {
+    /// 場次共用中時，套餐／組合被刪除或少了品項也會改變收款金額
+    /// （套餐詳細頁刪除套餐、商品詳細頁刪除商品影響到套餐／組合時回報，返回清單後顯示）
+    func noteBundlesChanged() {
         if RepriceReminder.isNeededAfterDeletingBundle(
             eventIsShared: SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
         ) {

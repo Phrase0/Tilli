@@ -151,11 +151,11 @@ struct EventWorkspaceView: View {
             case .product(let id):
                 InventoryProductDetailView(dataSource: dataSource, productId: id, onChanged: {
                     inventoryVM.loadData()
-                }, onBundlesDeleted: { inventoryVM.noteBundleDeleted() })
+                }, onBundlesAffected: { inventoryVM.noteBundlesChanged() })
             case .bundle(let id):
                 InventoryBundleDetailView(dataSource: dataSource, bundleId: id, onChanged: {
                     inventoryVM.loadData()
-                }, onDeleted: { inventoryVM.noteBundleDeleted() })
+                }, onDeleted: { inventoryVM.noteBundlesChanged() })
             }
         }
         // 交易紀錄卡片 → 交易明細頁（讀交易快照與 dataSource 的作廢狀態，可作廢）。

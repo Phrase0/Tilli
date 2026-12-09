@@ -23,16 +23,16 @@ struct InventoryProductDetailView: View {
 
     /// 這一頁寫入後通知上一頁重新載入
     private let onChanged: () -> Void
-    /// 刪除商品連帶刪掉套餐／組合時通知清單（共用中的場次要提醒改價）
-    private let onBundlesDeleted: () -> Void
+    /// 刪除商品影響到套餐／組合（一併刪除或組合少了品項）時通知清單（共用中的場次要提醒改價）
+    private let onBundlesAffected: () -> Void
 
     /// 從清單進來：可以編輯、下架、刪除
     init(dataSource: EventDataSource, productId: UUID,
-         onChanged: @escaping () -> Void, onBundlesDeleted: @escaping () -> Void) {
+         onChanged: @escaping () -> Void, onBundlesAffected: @escaping () -> Void) {
         _viewModel = StateObject(wrappedValue: InventoryProductDetailViewModel(
             dataSource: dataSource, productId: productId, isOpenedFromBundle: false))
         self.onChanged = onChanged
-        self.onBundlesDeleted = onBundlesDeleted
+        self.onBundlesAffected = onBundlesAffected
     }
 
     /// 從套餐詳細頁點成員進來：只能看庫存、調整庫存（沒有 ⋯，不會刪到商品）
@@ -40,7 +40,7 @@ struct InventoryProductDetailView: View {
         _viewModel = StateObject(wrappedValue: InventoryProductDetailViewModel(
             dataSource: dataSource, productId: productId, isOpenedFromBundle: true))
         self.onChanged = onChanged
-        self.onBundlesDeleted = {}
+        self.onBundlesAffected = {}
     }
 
     var body: some View {
@@ -135,7 +135,7 @@ struct InventoryProductDetailView: View {
         let confirm = {
             viewModel.confirmAlert(kind)
             onChanged()
-            if viewModel.didDeleteBundles { onBundlesDeleted() }
+            if viewModel.didAffectBundles { onBundlesAffected() }
         }
         switch kind {
         case .confirmRestore:

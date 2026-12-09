@@ -195,13 +195,13 @@ final class RepriceReminderTests: XCTestCase {
         XCTAssertFalse(vm.repriceReminderPending)
     }
 
-    func testDeletingBundleOnSharedEventQueuesReminder() {
+    func testBundlesChangedOnSharedEventQueuesReminder() {
         let shared = inventoryVM(event: sharedEvent())
-        shared.noteBundleDeleted()
+        shared.noteBundlesChanged()
         XCTAssertTrue(shared.repriceReminderPending)
 
         let unshared = inventoryVM(event: EventModel.mock(endDate: nil))
-        unshared.noteBundleDeleted()
+        unshared.noteBundlesChanged()
         XCTAssertFalse(unshared.repriceReminderPending)
     }
 }

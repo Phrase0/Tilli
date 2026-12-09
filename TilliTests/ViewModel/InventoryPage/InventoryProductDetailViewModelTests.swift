@@ -144,13 +144,13 @@ final class InventoryProductDetailViewModelTests: XCTestCase {
 
         XCTAssertNil(viewModel.product, "刪除後沒有商品，畫面返回上一頁")
         XCTAssertEqual(dataSource.bundles.filter { $0.kind == .fixed }.map(\.name), [], "套餐一併刪除")
-        XCTAssertTrue(viewModel.didDeleteBundles, "連帶刪掉套餐：清單要判斷是否提醒改價")
+        XCTAssertTrue(viewModel.didAffectBundles, "連帶刪掉套餐：清單要判斷是否提醒改價")
         XCTAssertEqual(dataSource.bundles.first { $0.kind == .chooseAny }?.productIds.count, 2, "組合拿掉大福")
         await dismissAlert(viewModel)
         XCTAssertNil(viewModel.alert, "成功時不跳提示")
     }
 
-    func testDeleteThatOnlyTrimsComboDeletesNoBundle() throws {
+    func testDeleteThatOnlyTrimsComboStillAffectsBundles() throws {
         let dataSource = try makeDataSource()
         let viewModel = try makeViewModel("紅豆", dataSource: dataSource)
         viewModel.handleDeleteAction()
@@ -161,7 +161,21 @@ final class InventoryProductDetailViewModelTests: XCTestCase {
 
         XCTAssertNil(viewModel.product)
         XCTAssertEqual(dataSource.bundles.count, 2, "組合只拿掉紅豆，沒有刪除套餐或組合")
-        XCTAssertFalse(viewModel.didDeleteBundles)
+        XCTAssertTrue(viewModel.didAffectBundles, "組合少了品項也會改變收款金額")
+    }
+
+    func testDeleteWithoutBundleImpactAffectsNoBundle() throws {
+        try event.removeAllBundles()
+        try context.save()
+        let viewModel = try makeViewModel("紅豆")
+        viewModel.handleDeleteAction()
+        let confirmation = try XCTUnwrap(viewModel.alert)
+        viewModel.alert = nil
+
+        viewModel.confirmAlert(confirmation)
+
+        XCTAssertNil(viewModel.product)
+        XCTAssertFalse(viewModel.didAffectBundles)
     }
 
     func testOnlyUnsoldProductsCanBeDeleted() throws {
