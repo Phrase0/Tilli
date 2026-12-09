@@ -93,7 +93,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
 <div class="wrap">
   <h1>超賣庫存調整規則</h1>
   <p class="lede">結帳可以賣超過庫存，庫存會變成負數，代表帳上欠了幾件。手動調整是在商品詳細頁的「調整庫存」頁（跟結帳一樣直接整頁），調整後的庫存只能是 0 以上。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-08（調整庫存改成整頁，頁首顯示現有庫存，超賣時紅字；2026-12-07 庫存從編輯表單移到商品詳細頁的調整庫存，<code>StockAdjustmentEditor</code>）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-09（增減數量可直接打件數、鍵盤上方 ± 切換正負，減超過現有庫存提示「最多只能減 N 件」；2026-12-08 調整庫存改成整頁，頁首顯示現有庫存，超賣時紅字；2026-12-07 庫存從編輯表單移到商品詳細頁的調整庫存，<code>StockAdjustmentEditor</code>）</p>
 
   <div class="grid">
     <div class="col">
@@ -109,9 +109,9 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
         <h2>規則</h2>
         <ul class="rules">
           <li>超賣（庫存為負）只會由結帳產生。</li>
-          <li>頁首顯示商品與現有庫存（超賣時紅字）。兩種模式：<b>增減數量</b>（＋／−，每按一次一件）、<b>盤點實際數量</b>（填手上剩下的，差額就是變化量）。兩種模式的輸入區高度一樣。</li>
-          <li>調整後的庫存要 ≥ 0，變化量不能是 0。存檔前用 <code>StockAdjustmentEditor.isManualStockAllowed</code> 檢查，不符合就不能存，也不會自動改成別的值。</li>
-          <li>超賣時：− 按不了（已經低於 0）；盤點欄位一開始是空白（不放負數）；下方紅字「目前超賣 N 件，調整後要 0 件以上才能儲存」。</li>
+          <li>頁首顯示商品與現有庫存（超賣時紅字）。兩種模式：<b>增減數量</b>（＋／− 每按一次一件；點數字跳數字鍵盤直接打件數，鍵盤上方 ± 切換正負）、<b>盤點實際數量</b>（填手上剩下的，差額就是變化量）。兩種模式的輸入區高度一樣。</li>
+          <li>調整後的庫存要 ≥ 0，變化量不能是 0。存檔前用 <code>StockAdjustmentEditor.isManualStockAllowed</code> 檢查，不符合就不能存，也不會自動改成別的值；打的件數讓調整後變負數時，紅字「最多只能減 N 件」。</li>
+          <li>超賣時：− 按不了（已經低於 0），鍵盤上方的 ± 也灰掉；盤點欄位一開始是空白（不放負數）；下方紅字「目前超賣 N 件，調整後要 0 件以上才能儲存」。</li>
           <li>原因七個全部列出，方向不符的灰掉不能按：＋ 進貨入庫、退貨入庫、其他調整；− 盤損調整、損壞報廢、過期銷毀、內部領用、其他調整。正負改變而目前原因不能用時，自動換成第一個（＋ 進貨入庫、− 盤損調整）。</li>
           <li>選「其他調整」要填原因才能存。</li>
           <li>庫存與一筆異動經 <code>ProductRepository.updateProduct(_:productModel:stockChange:)</code> 同一次存檔；庫存一律等於流水帳加總（<code>InventoryLedger</code>），-1 盤點成 0 會記一筆 +1。</li>

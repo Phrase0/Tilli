@@ -16,12 +16,12 @@ sequenceDiagram
 
     U->>InventoryProductDetailView: 調整庫存（只有這台的場次）
     InventoryProductDetailView->>StockAdjustmentView: 打開調整庫存頁（帶目前的商品）
-    U->>StockAdjustmentView: 選模式：＋／− 或填實際數量
-    StockAdjustmentView->>StockAdjustmentEditor: increment／decrement／setCount
+    U->>StockAdjustmentView: 選模式：＋／−、直接打件數＋±，或填實際數量
+    StockAdjustmentView->>StockAdjustmentEditor: increment／decrement／setDeltaMagnitude／toggleSign／setCount
     StockAdjustmentEditor->>StockAdjustmentEditor: 算變化量；正負改變時原因改成可選清單的第一個
     U->>StockAdjustmentView: 選原因（方向不符的灰掉不能按；其他調整要填原因）
     StockAdjustmentView->>StockAdjustmentEditor: selectReason
-    U->>StockAdjustmentView: 儲存（canSave：變化量 ≠ 0、調整後 ≥ 0、原因可選）
+    U->>StockAdjustmentView: 儲存（canSave：變化量 ≠ 0、調整後 ≥ 0 且不超過 9 位數、原因可選）
     StockAdjustmentView->>StockAdjustmentViewModel: save
     StockAdjustmentViewModel->>StockAdjustmentEditor: change（變化量、原因、自訂原因只在其他調整時帶）
     StockAdjustmentViewModel->>ProductRepository: updateProduct(商品（庫存 = 原庫存＋變化量）, stockChange: 異動)
