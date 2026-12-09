@@ -250,4 +250,57 @@ final class RepriceReminderRuleTests: XCTestCase {
         XCTAssertTrue(RepriceReminder.isNeededAfterDeletingBundle(eventIsShared: true))
         XCTAssertFalse(RepriceReminder.isNeededAfterDeletingBundle(eventIsShared: false))
     }
+
+    // MARK: - 套餐／組合的品項、件數、新增組合
+
+    func testBundleMembersChangedNeedsReminder() {
+        let bundle = BundleModel.fixedMock(price: 50)
+        var edited = bundle
+        edited.productIds = [bundle.productIds[0], UUID()]
+        XCTAssertTrue(RepriceReminder.isNeeded(original: bundle, saved: edited, eventIsShared: true))
+        XCTAssertFalse(RepriceReminder.isNeeded(original: bundle, saved: edited, eventIsShared: false))
+    }
+
+    func testBundleMembersReorderedNeedsNoReminder() {
+        let bundle = BundleModel.fixedMock(price: 50)
+        var reordered = bundle
+        reordered.productIds.reverse()
+        XCTAssertFalse(RepriceReminder.isNeeded(original: bundle, saved: reordered, eventIsShared: true))
+    }
+
+    func testComboCountChangedNeedsReminder() {
+        let combo = BundleModel.comboMock(count: 2)
+        var edited = combo
+        edited.mode = .chooseAny(count: 3)
+        XCTAssertTrue(RepriceReminder.isNeeded(original: combo, saved: edited, eventIsShared: true))
+    }
+
+    func testNewComboNeedsReminder() {
+        XCTAssertTrue(RepriceReminder.isNeeded(original: nil, saved: BundleModel.comboMock(), eventIsShared: true))
+        XCTAssertFalse(RepriceReminder.isNeeded(original: nil, saved: BundleModel.comboMock(), eventIsShared: false))
+    }
+
+    func testNewFixedBundleNeedsNoReminder() {
+        XCTAssertFalse(RepriceReminder.isNeeded(original: nil, saved: BundleModel.fixedMock(), eventIsShared: true))
+    }
+
+    // MARK: - 刪商品／類別的影響
+
+    func testDeletionImpactNeedsReminderWhenShared() {
+        let deletedBundle = BundleDeletionImpact(deletedBundles: [.fixedMock()], trimmedCombos: [], deletedCombos: [])
+        let deletedCombo = BundleDeletionImpact(deletedBundles: [], trimmedCombos: [], deletedCombos: [.comboMock()])
+        let trimmedCombo = BundleDeletionImpact(deletedBundles: [], trimmedCombos: [.comboMock()], deletedCombos: [])
+
+        for impact in [deletedBundle, deletedCombo, trimmedCombo] {
+            XCTAssertTrue(RepriceReminder.isNeeded(afterDeleting: impact, eventIsShared: true))
+            XCTAssertFalse(RepriceReminder.isNeeded(afterDeleting: impact, eventIsShared: false))
+        }
+    }
+
+    func testEmptyImpactDoesNotReadSharedState() {
+        var read = false
+        func shared() -> Bool { read = true; return true }
+        XCTAssertFalse(RepriceReminder.isNeeded(afterDeleting: .none, eventIsShared: shared()))
+        XCTAssertFalse(read)
+    }
 }

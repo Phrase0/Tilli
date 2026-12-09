@@ -243,13 +243,13 @@ final class BundleFormViewModel: ObservableObject {
 
     // MARK: - 共用中場次的改價提醒（規則見 `RepriceReminder`）
 
-    /// 存檔成功後：場次共用中，且這次改了既有套餐／組合的價格。表單關閉後由上一頁負責顯示提醒。
+    /// 存檔成功後：場次共用中，且這次改了會影響收款金額的地方（規則見 `RepriceReminder`）。表單關閉後由上一頁負責顯示提醒。
     @Published var showsRepriceReminder = false
     /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
     var sharedDefaults: UserDefaults = .standard
     var today: () -> Date = { Date() }
 
-    /// 編輯既有套餐／組合且價格與原本不同，並且這個場次共用中。新增、改名、改圖不算。
+    /// 新增組合，或既有套餐／組合的價格、品項、件數有改，並且這個場次共用中。
     func repriceReminderNeeded(for saved: BundleModel) -> Bool {
         RepriceReminder.isNeeded(
             original: editing, saved: saved,
