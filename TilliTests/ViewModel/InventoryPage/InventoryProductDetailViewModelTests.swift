@@ -243,20 +243,32 @@ final class InventoryProductDetailViewModelTests: XCTestCase {
 
     // MARK: - 異動紀錄
 
-    func testDaysFollowSelectedTimeRange() throws {
+    func testAllChangesListedRegardlessOfEventDates() throws {
         let now = Date()
         try addChange(5, to: products["大福"]!, at: now.addingTimeInterval(-60))
-        try addChange(3, to: products["大福"]!, at: now.addingTimeInterval(-3 * 86_400))
+        try addChange(3, to: products["大福"]!, at: now.addingTimeInterval(-40 * 86_400))
         try addChange(9, to: products["抹茶"]!, at: now.addingTimeInterval(-60))
         let viewModel = try makeViewModel("大福")
-        viewModel.today = { now }
         viewModel.loadData()
 
-        XCTAssertEqual(viewModel.days.count, 2, "無限期場次預設最近 30 天")
-        XCTAssertEqual(viewModel.days.flatMap(\.entries).count, 2, "只列這個商品的異動")
+        XCTAssertEqual(viewModel.days.count, 2, "場次開始前（40 天前）的進貨也列出")
+        XCTAssertEqual(viewModel.days.flatMap(\.groups).count, 2, "只列這個商品的異動")
+    }
 
-        viewModel.selectedTimeRange.type = .today
-        XCTAssertEqual(viewModel.days.count, 1)
+    func testGroupExpandsAndCollapses() throws {
+        let now = Date()
+        try addChange(5, to: products["大福"]!, at: now.addingTimeInterval(-120))
+        try addChange(2, to: products["大福"]!, at: now.addingTimeInterval(-60))
+        let viewModel = try makeViewModel("大福")
+        viewModel.loadData()
+        let group = try XCTUnwrap(viewModel.days.first?.groups.first)
+
+        XCTAssertEqual(group.count, 2)
+        XCTAssertFalse(viewModel.isExpanded(group), "預設收合")
+        viewModel.toggle(group)
+        XCTAssertTrue(viewModel.isExpanded(group))
+        viewModel.toggle(group)
+        XCTAssertFalse(viewModel.isExpanded(group))
     }
 
     func testDetailRefreshesAfterImportReload() throws {

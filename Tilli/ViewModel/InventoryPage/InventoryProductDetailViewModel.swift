@@ -57,14 +57,10 @@ enum InventoryProductDetailAlertKind: Identifiable {
 final class InventoryProductDetailViewModel: ObservableObject {
     /// 目前的商品；nil = 已刪除（View 返回上一頁）
     @Published private(set) var product: ProductModel?
-    /// 異動紀錄的時間範圍（預設同管理頁原本：無限期場次最近 30 天、其他全部）
-    @Published var selectedTimeRange: ReportTimeRange {
-        didSet { rebuildDays() }
-    }
-    /// 時間範圍內的異動，依日分組
+    /// 這個商品的全部異動，依日、依原因分組
     @Published private(set) var days: [InventoryChangeDay] = []
-    /// 展開單筆銷售的日子
-    @Published private(set) var expandedSalesDays: Set<Date> = []
+    /// 展開的組（`InventoryChangeGroup.id`：天＋原因）
+    @Published private(set) var expandedGroupIds: Set<String> = []
     /// 目前顯示的提醒視窗；關閉時 View 設回 nil
     @Published var alert: InventoryProductDetailAlertKind?
     /// 確認視窗按鈕動作產生的結果訊息，等確認視窗關閉（`alertDidDismiss`）後才顯示。
@@ -76,8 +72,6 @@ final class InventoryProductDetailViewModel: ObservableObject {
 
     /// 場次有兩台以上裝置記過異動時，異動列才顯示裝置名稱（載入時算一次）
     private(set) var showsDeviceNames = false
-    /// 「今天」（時間範圍用），測試時注入
-    var today: () -> Date = { Date() }
 
     let dataSource: EventDataSource
     let productId: UUID
@@ -93,7 +87,6 @@ final class InventoryProductDetailViewModel: ObservableObject {
         self.dataSource = dataSource
         self.productId = productId
         self.isOpenedFromBundle = isOpenedFromBundle
-        selectedTimeRange = ReportTimeRange(event: dataSource.event, now: Date())
         applySnapshot()
         // 匯入後資料源重新載入時，停在這一頁也更新（跟著這個物件釋放而取消）
         importObserver = dataSource.didReloadAfterImport.sink { [weak self] in
@@ -132,7 +125,7 @@ final class InventoryProductDetailViewModel: ObservableObject {
 
     private func rebuildDays() {
         days = InventoryChangeHistory.days(
-            changes, in: selectedTimeRange.dateInterval(now: today()), calendar: .current
+            changes, calendar: .current
         )
     }
 
@@ -166,29 +159,29 @@ final class InventoryProductDetailViewModel: ObservableObject {
         DateFormatter.timeOnly.string(from: date)
     }
 
-    /// 銷售合併列的時間：只有一筆時顯示那一筆的時間，否則「最早–最晚」
-    func timeRangeText(_ summary: InventorySalesSummary) -> String {
-        summary.count == 1 ? timeText(summary.last) : "\(timeText(summary.first))–\(timeText(summary.last))"
+    /// 組的時間：只有一筆時顯示那一筆的時間，否則「最早–最晚」
+    func timeRangeText(_ group: InventoryChangeGroup) -> String {
+        group.count == 1 ? timeText(group.last) : "\(timeText(group.first))–\(timeText(group.last))"
     }
 
     /// 共 %lld 筆
-    func salesCountText(_ summary: InventorySalesSummary) -> String {
-        String.localized("inventoryHistorySalesCount \(summary.count)")
+    func countText(_ group: InventoryChangeGroup) -> String {
+        String.localized("inventoryHistoryCount \(group.count)")
     }
 
     func changeText(_ amount: Int) -> String {
         amount >= 0 ? "+\(amount)" : "\(amount)"
     }
 
-    func isSalesExpanded(_ summary: InventorySalesSummary) -> Bool {
-        expandedSalesDays.contains(summary.day)
+    func isExpanded(_ group: InventoryChangeGroup) -> Bool {
+        expandedGroupIds.contains(group.id)
     }
 
-    func toggleSales(_ summary: InventorySalesSummary) {
-        if expandedSalesDays.contains(summary.day) {
-            expandedSalesDays.remove(summary.day)
+    func toggle(_ group: InventoryChangeGroup) {
+        if expandedGroupIds.contains(group.id) {
+            expandedGroupIds.remove(group.id)
         } else {
-            expandedSalesDays.insert(summary.day)
+            expandedGroupIds.insert(group.id)
         }
     }
 

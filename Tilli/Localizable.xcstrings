@@ -4610,13 +4610,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No change records in this time range"
+            "value" : "No change records yet"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此時間範圍內無異動紀錄"
+            "value" : "尚無異動紀錄"
           }
         }
       }
@@ -11065,13 +11065,13 @@
         }
       }
     },
-    "inventoryHistorySalesCount %lld" : {
+    "inventoryHistoryCount %lld" : {
       "comment" : "共 %lld 筆",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld sales"
+            "value" : "%lld entries"
           }
         },
         "zh-Hant" : {

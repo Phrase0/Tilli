@@ -4,7 +4,7 @@
 //
 //  Created by Peiyun on 2026/12/7.
 //
-//  商品詳細頁（管理商品清單或套餐詳細頁點商品進來）：現有庫存、調整庫存、依日分組的異動紀錄；
+//  商品詳細頁（管理商品清單或套餐詳細頁點商品進來）：現有庫存、調整庫存、全部異動紀錄（依日分組、每個原因一列收合）；
 //  右上 ⋯：編輯、下架／上架、刪除（沒賣過才有），只有從清單進來才有。不是這台的場次只能看。
 //  導覽單向：這一頁不連到套餐。
 //
@@ -187,16 +187,13 @@ struct InventoryProductDetailView: View {
                     .buttonStyle(.plain)
                 }
 
-                ReportTimeRangeSelector(event: viewModel.event, now: viewModel.today(),
-                                        selectedRange: $viewModel.selectedTimeRange)
-
                 // 異動紀錄
                 Text("inventoryChangeRecords")
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
 
                 if viewModel.days.isEmpty {
-                    // 此時間範圍內無異動紀錄
+                    // 尚無異動紀錄
                     Text("inventoryChangeNoRecord")
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.muted)
@@ -256,13 +253,8 @@ struct InventoryProductDetailView: View {
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.muted)
             VStack(spacing: 0) {
-                ForEach(day.entries) { entry in
-                    switch entry {
-                    case .sales(let summary):
-                        salesRow(summary)
-                    case .change(let change):
-                        changeRow(reason: change.displayReasonName, change: change)
-                    }
+                ForEach(day.groups) { group in
+                    groupRow(group)
                 }
             }
             .padding(.horizontal, DesignSystem.Spacing.sm)
@@ -271,21 +263,21 @@ struct InventoryProductDetailView: View {
         }
     }
 
-    /// 一天的銷售出庫合成一列；點一下展開單筆
-    private func salesRow(_ summary: InventorySalesSummary) -> some View {
-        let isExpanded = viewModel.isSalesExpanded(summary)
+    /// 同一天同一個原因合成一列（只有一筆也是）；點一下展開單筆
+    private func groupRow(_ group: InventoryChangeGroup) -> some View {
+        let isExpanded = viewModel.isExpanded(group)
         return VStack(spacing: 0) {
-            Button { viewModel.toggleSales(summary) } label: {
+            Button { viewModel.toggle(group) } label: {
                 HStack(spacing: DesignSystem.Spacing.xs) {
-                    reasonPill(InventoryChangeReason.salesOut.displayName)
-                    Text(verbatim: viewModel.changeText(summary.total))
+                    reasonPill(group.reason.displayName)
+                    Text(verbatim: viewModel.changeText(group.total))
                         .fontWeight(.semibold)
-                    Text(verbatim: viewModel.salesCountText(summary))
+                    Text(verbatim: viewModel.countText(group))
                         .foregroundColor(DesignSystem.ColorToken.muted)
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .foregroundColor(DesignSystem.ColorToken.muted)
                     Spacer()
-                    Text(verbatim: viewModel.timeRangeText(summary))
+                    Text(verbatim: viewModel.timeRangeText(group))
                         .foregroundColor(DesignSystem.ColorToken.muted)
                 }
                 .font(DesignSystem.Typography.caption)
@@ -295,22 +287,24 @@ struct InventoryProductDetailView: View {
             .buttonStyle(.plain)
 
             if isExpanded {
-                ForEach(summary.changes) { change in
-                    changeRow(reason: nil, change: change)
+                ForEach(group.changes) { change in
+                    changeRow(change)
                         .padding(.leading, DesignSystem.Spacing.md)
                 }
             }
         }
     }
 
-    /// 一筆異動：原因（銷售明細不重複顯示）、變化量、來自〈套餐〉、裝置名稱、時間
-    private func changeRow(reason: String?, change: InventoryChangeModel) -> some View {
+    /// 展開後的一筆：變化量、「其他調整」的自訂原因或來自〈套餐〉、裝置名稱、時間
+    private func changeRow(_ change: InventoryChangeModel) -> some View {
         HStack(spacing: DesignSystem.Spacing.xs) {
-            if let reason {
-                reasonPill(reason)
-            }
             Text(verbatim: viewModel.changeText(change.change))
                 .fontWeight(.semibold)
+            if change.displayReasonName != change.reason.displayName {
+                Text(verbatim: change.displayReasonName)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+                    .lineLimit(1)
+            }
             if let bundleName = change.bundleName {
                 // 來自〈%@〉
                 Text("inventoryChangeFromBundle \(bundleName)")
