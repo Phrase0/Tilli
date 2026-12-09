@@ -10946,23 +10946,6 @@
         }
       }
     },
-    "stockAdjustDifference %@" : {
-      "comment" : "差 %@",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "差 %@"
-          }
-        }
-      }
-    },
     "stockAdjustReasonLabel" : {
       "comment" : "原因",
       "localizations" : {
@@ -10976,23 +10959,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原因"
-          }
-        }
-      }
-    },
-    "stockAdjustCustomReasonPlaceholder" : {
-      "comment" : "請輸入調整原因",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a reason"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請輸入調整原因"
           }
         }
       }

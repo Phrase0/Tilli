@@ -7,8 +7,8 @@
 //  調整庫存頁的輸入（值型別，由 `StockAdjustmentViewModel` 以 `@Published var editor` 持有），按鍵來自 `NumericKeypad`。
 //  兩種模式：增減數量（打件數、± 切換增加／減少）、盤點實際數量（變化量 = 實際數量 − 現有庫存）。
 //  切到一個模式後（含剛打開）第一個數字鍵取代原本的數字，之後接在後面；前面的 0 不留；最多 9 位。
-//  原因七個固定順序全部列出，依變化量正負決定能不能選（`InventoryChangeReason.availableReasons(for:)`）；
-//  變化量 0、調整後是負數或超過 9 位數、「其他調整」沒填原因時不能存（打的數字不會被自動改掉）。
+//  原因六個固定順序全部列出，依變化量正負決定能不能選（`InventoryChangeReason.availableReasons(for:)`）；
+//  變化量 0、調整後是負數或超過 9 位數時不能存（打的數字不會被自動改掉）。
 //
 
 import Foundation
@@ -23,9 +23,9 @@ struct StockAdjustmentEditor: Equatable {
 
     /// 庫存數量最大位數
     static let maxDigits = 9
-    /// 面板上原因的順序（手動能用的全部原因；銷售出庫、作廢回流是自動記錄，不列）
+    /// 調整庫存頁上原因的順序（手動能用的全部原因；銷售出庫、作廢回流是自動記錄，其他調整不提供，都不列）
     static let reasonOrder: [InventoryChangeReason] = [
-        .purchase, .returnIn, .inventoryLoss, .damaged, .expired, .internalUse, .adjustment
+        .purchase, .returnIn, .inventoryLoss, .damaged, .expired, .internalUse
     ]
     private static let maxStock = 999_999_999
 
@@ -46,8 +46,6 @@ struct StockAdjustmentEditor: Equatable {
     private(set) var reason: InventoryChangeReason = .purchase
     /// 下一個數字鍵取代目前模式的數字（切換模式時重設；打了數字或刪除後結束）
     private(set) var replacesOnNextDigit = true
-    /// 「其他調整」的自訂原因
-    var customReason = ""
 
     init(originalStock: Int) {
         self.originalStock = originalStock
@@ -142,10 +140,6 @@ struct StockAdjustmentEditor: Equatable {
         }
     }
 
-    private var trimmedCustomReason: String {
-        customReason.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     // MARK: - 存檔
 
     var canSave: Bool {
@@ -153,7 +147,6 @@ struct StockAdjustmentEditor: Equatable {
             && Self.isManualStockAllowed(newStock, originalStock: originalStock)
             && newStock <= Self.maxStock
             && isReasonEnabled(reason)
-            && (reason != .adjustment || !trimmedCustomReason.isEmpty)
     }
 
     /// 要記的異動；不能存時為 nil
@@ -163,7 +156,7 @@ struct StockAdjustmentEditor: Equatable {
             productId: productId,
             change: stockDelta,
             reason: reason,
-            customReason: reason == .adjustment ? trimmedCustomReason : nil,
+            customReason: nil,
             timestamp: timestamp
         )
     }

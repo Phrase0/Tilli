@@ -50,15 +50,15 @@ enum InventoryChangeReason: String, Codable, CaseIterable {
 
     // MARK: - 靜態方法：根據庫存變化方向取得可用原因
 
-    /// 根據庫存變化量取得可用原因（不包含 salesOut、voidRestock，因為那是自動記錄的）
+    /// 根據庫存變化量取得可手動選的原因（不包含 salesOut、voidRestock，因為那是自動記錄的；也不包含 adjustment）
     static func availableReasons(for stockDelta: Int) -> [InventoryChangeReason] {
         if stockDelta > 0 {
-            // 增加庫存：進貨入庫、退貨入庫、其他調整
-            return [.purchase, .returnIn, .adjustment]
+            // 增加庫存：進貨入庫、退貨入庫
+            return [.purchase, .returnIn]
         } else if stockDelta < 0 {
-            // 減少庫存：盤損調整、損壞報廢、過期銷毀、內部領用、其他調整
-            // 注意：不包含 salesOut，因為銷售出庫是結帳時自動記錄
-            return [.inventoryLoss, .damaged, .expired, .internalUse, .adjustment]
+            // 減少庫存：盤損調整、損壞報廢、過期銷毀、內部領用
+            // 注意：不包含 salesOut，因為銷售出庫是結帳時自動記錄；不提供 adjustment（舊紀錄與備份才有）
+            return [.inventoryLoss, .damaged, .expired, .internalUse]
         } else {
             return []
         }

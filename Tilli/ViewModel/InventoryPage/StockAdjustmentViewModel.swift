@@ -69,10 +69,9 @@ final class StockAdjustmentViewModel: ObservableObject {
         String.localized("stockAdjustPreview \(editor.originalStock) \(editor.newStock)")
     }
 
-    /// 預覽括號裡的變化量（兩種模式都有）；變化量 0 時不顯示
+    /// 預覽括號裡的變化量（兩種模式都有，+5、−2）；變化量 0 時不顯示
     var differenceText: String? {
-        guard editor.stockDelta != 0 else { return nil }
-        return String.localized("stockAdjustDifference \(deltaText)")
+        editor.stockDelta != 0 ? deltaText : nil
     }
 
     /// 提示行：超賣的商品優先提示（調整後要 0 件以上才能存）；否則減超過現有庫存時「最多只能減 N 件」

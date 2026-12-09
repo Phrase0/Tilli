@@ -132,10 +132,10 @@ final class StockAdjustmentViewModelTests: XCTestCase {
         let viewModel = StockAdjustmentViewModel(product: product.toModel())
         XCTAssertNil(viewModel.differenceText, "變化量 0 不顯示")
         viewModel.editor.appendDigit("5")
-        XCTAssertEqual(viewModel.differenceText, String.localized("stockAdjustDifference \("+5")"))
+        XCTAssertEqual(viewModel.differenceText, "+5", "不寫「差」")
         viewModel.editor.setMode(.count)
         viewModel.editor.appendDigit("8")
-        XCTAssertEqual(viewModel.differenceText, String.localized("stockAdjustDifference \("−2")"))
+        XCTAssertEqual(viewModel.differenceText, "−2")
     }
 
     func testHintShowsOversoldFirst() {

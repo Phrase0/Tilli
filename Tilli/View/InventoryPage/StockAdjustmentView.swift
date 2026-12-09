@@ -5,11 +5,10 @@
 //  Created by Peiyun on 2026/12/7.
 //
 //  調整庫存頁（商品詳細頁按「調整庫存」打開，與結帳相同直接整頁、右上 ✕ 關閉）。
-//  由上而下：商品與現有庫存、模式切換、輸入欄位、預覽與提示行、原因（一排 4 個）、「其他調整」輸入框的位置
-//  （沒選時空著）；上面這些放不下時可以捲動。數字鍵盤（`NumericKeypad`）一直顯示，儲存在最底下。
+//  由上而下：商品與現有庫存、模式切換、輸入欄位、預覽與提示行、原因（一排 4 個）；
+//  上面這些放不下時可以捲動。數字鍵盤（`NumericKeypad`）一直顯示，儲存在最底下，整頁沒有系統鍵盤。
 //  輸入欄位只是顯示文字，游標一直在數字後面：增減數量「增加／減少　N 件」（鍵盤左下 ± 切換），
-//  盤點「實際剩下　N 件」（鍵盤 0 佔兩格）。七個原因全部列出，方向不符的灰掉不能按。
-//  「其他調整」的輸入框用系統鍵盤（會蓋住數字鍵盤與儲存，Return 收起）。
+//  盤點「實際剩下　N 件」（鍵盤 0 佔兩格）。六個原因全部列出，方向不符的灰掉不能按。
 //
 
 import SwiftUI
@@ -18,15 +17,12 @@ struct StockAdjustmentView: View {
     @StateObject private var viewModel: StockAdjustmentViewModel
     @EnvironmentObject private var productRepository: ProductRepository
     @Environment(\.dismiss) private var dismiss
-    @FocusState private var isCustomReasonFocused: Bool
 
     /// 存檔成功（頁面關閉前）呼叫，讓上一頁重新載入
     private let onSaved: () -> Void
 
     /// 輸入欄位高度（兩種模式相同）
     private let fieldHeight: CGFloat = 56
-    /// 「其他調整」輸入框的高度（沒選時保留同樣的空白）
-    private let customReasonHeight: CGFloat = 44
     private let reasonColumns = Array(repeating: GridItem(.flexible(), spacing: DesignSystem.Spacing.xs), count: 4)
 
     init(product: ProductModel, onSaved: @escaping () -> Void) {
@@ -45,7 +41,6 @@ struct StockAdjustmentView: View {
                 }
                 .padding(DesignSystem.Spacing.md)
             }
-            .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) { keypadAndSave }
             .background(DesignSystem.ColorToken.cardSurface)
             .navigationTitle(Text("stockAdjustTitle"))
@@ -151,7 +146,7 @@ struct StockAdjustmentView: View {
             }
             .font(.system(size: 24, weight: .bold))
             .monospacedDigit()
-            BlinkingCaret(isActive: !isCustomReasonFocused)
+            BlinkingCaret()
             // 件
             Text("inventoryChangeUnit")
                 .font(DesignSystem.Typography.body)
@@ -189,23 +184,6 @@ struct StockAdjustmentView: View {
                     reasonChip(reason)
                 }
             }
-            // 「其他調整」的輸入框：位置一直保留，沒選時空著
-            Group {
-                if viewModel.editor.reason == .adjustment && viewModel.editor.isReasonEnabled(.adjustment) {
-                    // 請輸入調整原因
-                    TextField("stockAdjustCustomReasonPlaceholder", text: $viewModel.editor.customReason)
-                        .font(DesignSystem.Typography.body)
-                        .submitLabel(.done)
-                        .padding(.horizontal, DesignSystem.Spacing.sm)
-                        .frame(maxHeight: .infinity)
-                        .background(DesignSystem.ColorToken.quietFill)
-                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-                        .focused($isCustomReasonFocused)
-                } else {
-                    Color.clear
-                }
-            }
-            .frame(height: customReasonHeight)
         }
     }
 
@@ -214,7 +192,6 @@ struct StockAdjustmentView: View {
         let isSelected = isEnabled && viewModel.editor.reason == reason
         return Button {
             viewModel.editor.selectReason(reason)
-            if reason == .adjustment { isCustomReasonFocused = true }
         } label: {
             Text(verbatim: reason.displayName)
                 .font(DesignSystem.Typography.caption)
@@ -262,16 +239,15 @@ struct StockAdjustmentView: View {
     }
 }
 
-/// 輸入欄位的游標：數字鍵盤輸入時閃爍；在打「其他調整」時隱藏
+/// 輸入欄位的游標（閃爍的直線）
 private struct BlinkingCaret: View {
-    let isActive: Bool
     @State private var isVisible = true
 
     var body: some View {
         Rectangle()
             .fill(Color.accentColor)
             .frame(width: 2, height: 26)
-            .opacity(isActive && isVisible ? 1 : 0)
+            .opacity(isVisible ? 1 : 0)
             .onAppear {
                 withAnimation(.easeInOut(duration: 0.5).repeatForever()) { isVisible = false }
             }

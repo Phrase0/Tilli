@@ -22,7 +22,7 @@ final class StockAdjustmentEditorTests: XCTestCase {
         editor.type("1")
         XCTAssertTrue(editor.isReasonEnabled(.purchase))
         XCTAssertTrue(editor.isReasonEnabled(.returnIn))
-        XCTAssertTrue(editor.isReasonEnabled(.adjustment))
+        XCTAssertFalse(editor.isReasonEnabled(.adjustment), "其他調整不提供")
         XCTAssertFalse(editor.isReasonEnabled(.inventoryLoss))
         XCTAssertFalse(editor.isReasonEnabled(.damaged))
     }
@@ -53,27 +53,25 @@ final class StockAdjustmentEditorTests: XCTestCase {
         XCTAssertNil(editor.change(productId: UUID(), timestamp: Date()))
     }
 
-    func testReasonOrderListsSevenManualReasons() {
+    func testReasonOrderListsSixManualReasons() {
         XCTAssertEqual(StockAdjustmentEditor.reasonOrder,
-                       [.purchase, .returnIn, .inventoryLoss, .damaged, .expired, .internalUse, .adjustment])
+                       [.purchase, .returnIn, .inventoryLoss, .damaged, .expired, .internalUse])
     }
 
-    func testAdjustmentReasonSurvivesDirectionChange() {
+    func testEveryListedReasonIsSelectableInItsDirection() {
         var editor = StockAdjustmentEditor(originalStock: 10)
         editor.type("1")
-        editor.selectReason(.adjustment)
+        for reason in [InventoryChangeReason.purchase, .returnIn] {
+            editor.selectReason(reason)
+            XCTAssertEqual(editor.reason, reason)
+            XCTAssertTrue(editor.canSave, "選了原因就能存，不用再填別的")
+        }
         editor.toggleSign()
-        XCTAssertEqual(editor.reason, .adjustment, "其他調整兩個方向都能選，不換")
-    }
-
-    func testAdjustmentNeedsNonBlankCustomReason() {
-        var editor = StockAdjustmentEditor(originalStock: 10)
-        editor.type("1")
-        editor.selectReason(.adjustment)
-        editor.customReason = "  "
-        XCTAssertFalse(editor.canSave)
-        editor.customReason = "送樣品"
-        XCTAssertTrue(editor.canSave)
+        for reason in [InventoryChangeReason.inventoryLoss, .damaged, .expired, .internalUse] {
+            editor.selectReason(reason)
+            XCTAssertEqual(editor.reason, reason)
+            XCTAssertTrue(editor.canSave)
+        }
     }
 
     func testOversoldNeedsZeroOrMoreToSave() {
@@ -111,23 +109,19 @@ final class StockAdjustmentEditorTests: XCTestCase {
         XCTAssertFalse(editor.canSave, "空白不能存")
     }
 
-    func testChangeCarriesCustomReasonOnlyForAdjustment() throws {
+    func testChangeCarriesDeltaReasonAndNoCustomReason() throws {
         let productId = UUID()
         let time = Date(timeIntervalSince1970: 100)
         var editor = StockAdjustmentEditor(originalStock: 10)
         editor.toggleSign()
         editor.type("3")
-        editor.selectReason(.adjustment)
-        editor.customReason = " 試吃 "
+        editor.selectReason(.damaged)
         let change = try XCTUnwrap(editor.change(productId: productId, timestamp: time))
         XCTAssertEqual(change.change, -3)
-        XCTAssertEqual(change.reason, .adjustment)
-        XCTAssertEqual(change.customReason, "試吃")
+        XCTAssertEqual(change.reason, .damaged)
+        XCTAssertNil(change.customReason)
         XCTAssertEqual(change.productId, productId)
         XCTAssertEqual(change.timestamp, time)
-
-        editor.selectReason(.damaged)
-        XCTAssertNil(try XCTUnwrap(editor.change(productId: productId, timestamp: time)).customReason)
     }
 
     func testManualStockMustBeZeroOrMoreUnlessUnchanged() {
