@@ -122,7 +122,7 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 2px s
           <li>調整後的庫存要 ≥ 0，變化量不能是 0。存檔前用 <code>StockAdjustmentEditor.isManualStockAllowed</code> 檢查，不符合就不能存，也不會自動改成別的值；打的件數讓調整後變負數時，紅字「最多只能減 N 件」。</li>
           <li>超賣時：± 灰掉（只能增加）；盤點欄位一開始是空白（不放負數）；下方紅字「目前超賣 N 件，調整後要 0 件以上才能儲存」。</li>
           <li>原因六個全部列出，方向不符的灰掉不能按：＋ 進貨入庫、退貨入庫；− 盤損調整、損壞報廢、過期銷毀、內部領用。正負改變而目前原因不能用時，自動換成第一個（＋ 進貨入庫、− 盤損調整）。</li>
-          <li>調整庫存不提供「其他調整」，頁面上沒有需要打字的欄位，不會跳出系統鍵盤；舊紀錄裡的「其他調整」照常顯示。</li>
+          <li>調整庫存沒有「其他調整」，頁面上沒有需要打字的欄位，不會跳出系統鍵盤。</li>
           <li>庫存與一筆異動經 <code>ProductRepository.updateProduct(_:productModel:stockChange:)</code> 同一次存檔；庫存一律等於流水帳加總（<code>InventoryLedger</code>），-1 盤點成 0 會記一筆 +1。</li>
           <li>新增商品仍在表單填初始庫存（<code>StockChangeEditor</code>，0 以上，大於 0 時記一筆進貨入庫）。</li>
         </ul>

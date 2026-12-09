@@ -89,7 +89,6 @@ final class EventDuplicator: ObservableObject {
                                 productId: newProductEntity.id,
                                 change: Int(originalProduct.stock),
                                 reason: .purchase,
-                                customReason: nil,
                                 timestamp: now,
                                 eventId: newEventEntity.id
                             ),

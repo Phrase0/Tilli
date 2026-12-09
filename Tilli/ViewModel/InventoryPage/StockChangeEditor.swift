@@ -49,7 +49,6 @@ struct StockChangeEditor: Equatable {
             productId: productId,
             change: initialStock,
             reason: .purchase,
-            customReason: nil,
             timestamp: timestamp
         )
     }

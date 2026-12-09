@@ -22,7 +22,6 @@ final class StockAdjustmentEditorTests: XCTestCase {
         editor.type("1")
         XCTAssertTrue(editor.isReasonEnabled(.purchase))
         XCTAssertTrue(editor.isReasonEnabled(.returnIn))
-        XCTAssertFalse(editor.isReasonEnabled(.adjustment), "其他調整不提供")
         XCTAssertFalse(editor.isReasonEnabled(.inventoryLoss))
         XCTAssertFalse(editor.isReasonEnabled(.damaged))
     }
@@ -119,7 +118,6 @@ final class StockAdjustmentEditorTests: XCTestCase {
         let change = try XCTUnwrap(editor.change(productId: productId, timestamp: time))
         XCTAssertEqual(change.change, -3)
         XCTAssertEqual(change.reason, .damaged)
-        XCTAssertNil(change.customReason)
         XCTAssertEqual(change.productId, productId)
         XCTAssertEqual(change.timestamp, time)
     }

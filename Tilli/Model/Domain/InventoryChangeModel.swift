@@ -15,7 +15,6 @@ enum InventoryChangeReason: String, Codable, CaseIterable {
     case expired        // 過期銷毀（超過有效期限）
     case internalUse    // 內部領用（公司自用或樣品提供）
     case purchase       // 進貨入庫（廠商採購）
-    case adjustment     // 其他調整
     case voidRestock    // 作廢回流（交易作廢時回補庫存，自動記錄）
 
     var displayName: String {
@@ -27,7 +26,6 @@ enum InventoryChangeReason: String, Codable, CaseIterable {
         case .expired: return String.localized("inventoryReasonExpired") // 過期銷毀
         case .internalUse: return String.localized("inventoryReasonInternalUse") // 內部領用
         case .purchase: return String.localized("inventoryReasonPurchase") // 進貨入庫
-        case .adjustment: return String.localized("inventoryReasonAdjustment") // 其他調整
         case .voidRestock: return String.localized("inventoryReasonVoidRestock") // 作廢回流
         }
     }
@@ -50,14 +48,14 @@ enum InventoryChangeReason: String, Codable, CaseIterable {
 
     // MARK: - 靜態方法：根據庫存變化方向取得可用原因
 
-    /// 根據庫存變化量取得可手動選的原因（不包含 salesOut、voidRestock，因為那是自動記錄的；也不包含 adjustment）
+    /// 根據庫存變化量取得可手動選的原因（不包含 salesOut、voidRestock，因為那是自動記錄的）
     static func availableReasons(for stockDelta: Int) -> [InventoryChangeReason] {
         if stockDelta > 0 {
             // 增加庫存：進貨入庫、退貨入庫
             return [.purchase, .returnIn]
         } else if stockDelta < 0 {
             // 減少庫存：盤損調整、損壞報廢、過期銷毀、內部領用
-            // 注意：不包含 salesOut，因為銷售出庫是結帳時自動記錄；不提供 adjustment（舊紀錄與備份才有）
+            // 注意：不包含 salesOut，因為銷售出庫是結帳時自動記錄
             return [.inventoryLoss, .damaged, .expired, .internalUse]
         } else {
             return []
@@ -71,7 +69,6 @@ struct InventoryChangeModel: Identifiable, Codable, Equatable {
     var productId: UUID
     var change: Int                        // +10 進貨，-3 銷售
     var reason: InventoryChangeReason      // 異動原因
-    var customReason: String?              // 「其他調整」時的自定義原因
     var transactionId: UUID?               // 關聯的交易 ID（銷售出庫與作廢回流時有值）
     var timestamp: Date
     var eventId: UUID?                     // 所屬場次
@@ -86,13 +83,5 @@ struct InventoryChangeModel: Identifiable, Codable, Equatable {
         } else {
             return "\(change)"
         }
-    }
-
-    /// 顯示用的原因名稱（若為「其他調整」且有自定義原因，則顯示自定義原因）
-    var displayReasonName: String {
-        if reason == .adjustment, let custom = customReason, !custom.isEmpty {
-            return custom
-        }
-        return reason.displayName
     }
 }

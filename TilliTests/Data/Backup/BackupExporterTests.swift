@@ -111,7 +111,6 @@ final class BackupExporterTests: XCTestCase {
         change.productId = product.id
         change.change = 5
         change.reason = InventoryChangeReason.purchase.rawValue
-        change.customReason = "自訂"
         change.transactionId = transaction.id
         change.timestamp = now
         change.bundleName = "套餐"

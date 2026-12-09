@@ -213,7 +213,6 @@ CoreData    10 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有
 | `productId` | R | 現有 | 參照 → `CDProductEntity.id`（有 index） |
 | `change` | S | 現有 | +10 進貨 / −3 銷售 |
 | `reason` | S | 現有 | |
-| `customReason` | S | 現有 | |
 | `transactionId` | R | 現有 | 銷售出庫與作廢回流時有值 |
 | `timestamp` | S | 現有 | |
 | `eventId` | R | 現有 | 參照 → `CDEventEntity.id`（必填、有 index） |

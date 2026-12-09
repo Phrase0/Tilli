@@ -156,7 +156,6 @@ struct StockAdjustmentEditor: Equatable {
             productId: productId,
             change: stockDelta,
             reason: reason,
-            customReason: nil,
             timestamp: timestamp
         )
     }

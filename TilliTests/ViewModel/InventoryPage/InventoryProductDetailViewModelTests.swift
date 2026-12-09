@@ -94,7 +94,7 @@ final class InventoryProductDetailViewModelTests: XCTestCase {
 
     private func addChange(_ amount: Int, to product: CDProductEntity, at time: Date) throws {
         let change = InventoryChangeModel(productId: product.id, change: amount, reason: .purchase,
-                                          customReason: nil, timestamp: time)
+                                          timestamp: time)
         InventoryChangeRepository.insertChange(change, eventId: event.id, at: time, in: context)
         try context.save()
     }

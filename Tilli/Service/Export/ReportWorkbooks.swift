@@ -346,7 +346,7 @@ enum ReportWorkbooks {
                 .dateTime(entry.change.timestamp),
                 hasTransaction ? entry.change.transactionId.map { .text(TransactionModel.displayNumber(for: $0)) } ?? .empty : .empty,
                 .text(entry.item.product.name), .text(categoryNames[entry.item.product.categoryId] ?? ""),
-                .text(entry.change.displayReasonName), .number(Decimal(entry.change.change)), .number(Decimal(entry.after)),
+                .text(entry.change.reason.displayName), .number(Decimal(entry.change.change)), .number(Decimal(entry.after)),
                 textOrEmpty(entry.change.bundleName ?? "")
             ])
         }

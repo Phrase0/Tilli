@@ -34,7 +34,6 @@
     <entity name="CDInventoryChangeEntity" representedClassName="CDInventoryChangeEntity" syncable="YES">
         <attribute name="bundleName" optional="YES" attributeType="String"/>
         <attribute name="change" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>
-        <attribute name="customReason" optional="YES" attributeType="String"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="productId" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="reason" attributeType="String"/>

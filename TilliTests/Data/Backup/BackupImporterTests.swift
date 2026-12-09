@@ -219,7 +219,6 @@ final class BackupImporterTests: XCTestCase {
         let change = makeChange(ctx, product: p, delta: 1, reason: .voidRestock, transactionId: tx.id)
         change.voidId = void.id
         change.bundleName = "套餐"
-        change.customReason = "自訂"
 
         let deleted = makeEvent(ctx, title: "已刪除", deletedAt: t0)
         deleted.createdAt = t(1)

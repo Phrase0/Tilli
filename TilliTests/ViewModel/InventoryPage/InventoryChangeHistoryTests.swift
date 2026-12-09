@@ -20,9 +20,8 @@ final class InventoryChangeHistoryTests: XCTestCase {
         calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
     }
 
-    private func change(_ amount: Int, _ reason: InventoryChangeReason, at time: Date,
-                        custom: String? = nil) -> InventoryChangeModel {
-        InventoryChangeModel(productId: UUID(), change: amount, reason: reason, customReason: custom, timestamp: time)
+    private func change(_ amount: Int, _ reason: InventoryChangeReason, at time: Date) -> InventoryChangeModel {
+        InventoryChangeModel(productId: UUID(), change: amount, reason: reason, timestamp: time)
     }
 
     func testSameReasonOfADayMergesIntoOneGroup() throws {
@@ -53,18 +52,6 @@ final class InventoryChangeHistoryTests: XCTestCase {
         XCTAssertEqual(days[0].groups.count, 1)
         XCTAssertEqual(days[0].groups[0].count, 1)
         XCTAssertEqual(days[0].groups[0].first, days[0].groups[0].last)
-    }
-
-    func testAdjustmentsWithDifferentCustomReasonsShareAGroup() {
-        let changes = [
-            change(3, .adjustment, at: date(7, 9), custom: "朋友送的"),
-            change(-1, .adjustment, at: date(7, 11), custom: "試吃"),
-        ]
-        let days = InventoryChangeHistory.days(changes, calendar: calendar)
-
-        XCTAssertEqual(days[0].groups.count, 1)
-        XCTAssertEqual(days[0].groups[0].total, 2)
-        XCTAssertEqual(days[0].groups[0].changes.map(\.displayReasonName), ["試吃", "朋友送的"])
     }
 
     func testDaysAndGroupsAreNewestFirst() {

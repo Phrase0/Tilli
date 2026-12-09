@@ -167,7 +167,7 @@ private struct Seeder {
                                      categoryId: category.id, imageData: nil, isDisabled: false)
             let initial = item.stock > 0
                 ? InventoryChangeModel(productId: model.id, change: item.stock, reason: .purchase,
-                                       customReason: nil, timestamp: spec.start)
+                                       timestamp: spec.start)
                 : nil
             _ = products.addProduct(to: category.id, productModel: model, initialChange: initial)
             productModels.append(model)
@@ -332,7 +332,7 @@ private struct Seeder {
     private func adjustStock(spec: EventSpec, eventId: UUID, rng: inout SeededGenerator) {
         let reasons: [(InventoryChangeReason, Int)] = [
             (.damaged, -3), (.expired, -5), (.internalUse, -2), (.inventoryLoss, -1),
-            (.purchase, 40), (.returnIn, 1), (.adjustment, 5)
+            (.purchase, 40), (.returnIn, 1)
         ]
         let current = products.fetchProducts(forEventId: eventId)
         for (index, entry) in reasons.enumerated() where index < current.count {
@@ -340,7 +340,6 @@ private struct Seeder {
             model.stock += entry.1
             let change = InventoryChangeModel(
                 productId: model.id, change: entry.1, reason: entry.0,
-                customReason: entry.0 == .adjustment ? "盤點修正" : nil,
                 timestamp: min(spec.end ?? Date(), Date())
             )
             products.updateProduct(model.id, productModel: model, stockChange: change)

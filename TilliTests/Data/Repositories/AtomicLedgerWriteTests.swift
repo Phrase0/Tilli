@@ -118,7 +118,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
         XCTAssertTrue(repository.recordCheckout(checkout, stockUpdates: [productId: 8]))
         // 初始庫存 10 不在異動裡：補一筆進貨 +10
         let purchase = InventoryChangeModel(productId: productId, change: 10, reason: .purchase,
-                                            customReason: nil, timestamp: Date(timeIntervalSince1970: 1), eventId: eventId)
+                                            timestamp: Date(timeIntervalSince1970: 1), eventId: eventId)
         InventoryChangeRepository.insertChange(purchase, eventId: eventId, at: Date(), in: context)
         try! context.save()
 
@@ -321,7 +321,7 @@ final class AtomicLedgerWriteTests: XCTestCase {
     }
 
     private func purchase(of id: UUID, _ amount: Int) -> InventoryChangeModel {
-        InventoryChangeModel(productId: id, change: amount, reason: .purchase, customReason: nil, timestamp: Date())
+        InventoryChangeModel(productId: id, change: amount, reason: .purchase, timestamp: Date())
     }
 
     func testAddProductSavesProductAndInitialChangeTogether() {

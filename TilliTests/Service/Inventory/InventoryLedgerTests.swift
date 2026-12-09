@@ -23,7 +23,6 @@ final class InventoryLedgerTests: XCTestCase {
             productId: productId ?? product,
             change: amount,
             reason: reason,
-            customReason: nil,
             transactionId: transactionId,
             timestamp: Date(),
             voidId: voidId

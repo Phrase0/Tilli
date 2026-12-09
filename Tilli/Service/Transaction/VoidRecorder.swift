@@ -54,7 +54,6 @@ enum VoidRecorder {
                         productId: original.productId,
                         change: -original.change,
                         reason: .voidRestock,
-                        customReason: nil,
                         transactionId: transaction.id,
                         timestamp: now,
                         eventId: original.eventId,

@@ -4781,22 +4781,6 @@
         }
       }
     },
-    "inventoryReasonAdjustment" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adjustment"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他調整"
-          }
-        }
-      }
-    },
     "inventoryReasonDamaged" : {
       "localizations" : {
         "en" : {

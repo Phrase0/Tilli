@@ -117,12 +117,22 @@ final class EntityMappingRoundTripTests: XCTestCase {
     }
 
     func testInventoryChangeRoundTripKeepsAllEditableFields() {
-        let original = InventoryChangeModel(id: UUID(), productId: UUID(), change: -4, reason: .adjustment,
-                                            customReason: "盤點修正", transactionId: UUID(), timestamp: t1,
+        let original = InventoryChangeModel(id: UUID(), productId: UUID(), change: -4, reason: .inventoryLoss,
+                                            transactionId: UUID(), timestamp: t1,
                                             eventId: UUID(), bundleName: "雙拼", deviceName: "攤位 iPad",
                                             voidId: UUID())
         let entity = CDInventoryChangeEntity.make(from: original, in: context)
         XCTAssertEqual(entity.toModel(), original)
+    }
+
+    func testUnknownStoredReasonFallsBackByDirection() {
+        let entity = CDInventoryChangeEntity.make(
+            from: InventoryChangeModel(productId: UUID(), change: 3, reason: .purchase, timestamp: t1, eventId: UUID()),
+            in: context)
+        entity.reason = "somethingNew"
+        XCTAssertEqual(entity.toModel().reason, .purchase, "不認得的原因：增加庫存當進貨入庫")
+        entity.change = -3
+        XCTAssertEqual(entity.toModel().reason, .inventoryLoss, "減少庫存當盤損調整")
     }
 
     func testQRCodeRoundTripKeepsAllEditableFields() {

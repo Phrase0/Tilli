@@ -78,14 +78,14 @@ final class InventorySectionTests: XCTestCase {
     }
 
     func testExportCoversWholeEvent() async throws {
-        // 無限期場次（異動紀錄預設最近 30 天），40 天前的盤點也要匯出
+        // 無限期場次（異動紀錄預設最近 30 天），40 天前的異動也要匯出
         let context = fixture.container.viewContext
         let event = try XCTUnwrap(context.fetch(CDEventEntity.fetchRequest()).first)
         event.dateType = EventDateType.permanent.rawValue
         let old = Date().addingTimeInterval(-40 * 86_400)
         event.startDate = old.addingTimeInterval(-86_400)
-        let change = InventoryChangeModel(productId: fixture.productIds["大福"]!, change: -1, reason: .adjustment,
-                                          customReason: "很久以前的盤點", timestamp: old)
+        let change = InventoryChangeModel(productId: fixture.productIds["大福"]!, change: -1, reason: .internalUse,
+                                          timestamp: old)
         InventoryChangeRepository.insertChange(change, eventId: fixture.eventId, at: old, in: context)
         try context.save()
         let viewModel = InventoryViewModel(dataSource: try fixture.makeDataSource())
@@ -97,7 +97,7 @@ final class InventorySectionTests: XCTestCase {
         let url = try XCTUnwrap(viewModel.currentShareItems.first as? URL)
         defer { try? FileManager.default.removeItem(at: url) }
         let changes = try XLSXTestReader(data: Data(contentsOf: url)).cells(sheet: 1).values.compactMap(\.text)
-        XCTAssertTrue(changes.contains { $0.contains("很久以前的盤點") }, "匯出整個場次，不看時間範圍")
+        XCTAssertTrue(changes.contains { $0.contains(InventoryChangeReason.internalUse.displayName) }, "匯出整個場次，不看時間範圍")
     }
 
     // MARK: - 實際點 chip、捲動

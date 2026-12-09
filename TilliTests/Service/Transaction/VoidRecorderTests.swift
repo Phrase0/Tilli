@@ -18,7 +18,6 @@ final class VoidRecorderTests: XCTestCase {
             productId: productId,
             change: change,
             reason: reason,
-            customReason: nil,
             transactionId: transactionId,
             timestamp: Date(timeIntervalSince1970: 1_000),
             eventId: eventId,
@@ -74,7 +73,6 @@ final class VoidRecorderTests: XCTestCase {
         let record = try make(transaction: tx, changes: changes).get()
         XCTAssertEqual(record.inventoryChanges.count, 2)
         XCTAssertTrue(record.inventoryChanges.allSatisfy { $0.bundleName == "套餐A" })
-        XCTAssertTrue(record.inventoryChanges.allSatisfy { $0.customReason == nil })
     }
 
     func testRestockSumsSameProductAcrossRows() {

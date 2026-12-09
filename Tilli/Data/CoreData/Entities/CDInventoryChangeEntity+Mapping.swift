@@ -16,8 +16,7 @@ extension CDInventoryChangeEntity {
             id: id,
             productId: productId,
             change: Int(change),
-            reason: InventoryChangeReason(rawValue: reason) ?? .adjustment,
-            customReason: customReason,
+            reason: InventoryChangeReason(rawValue: reason) ?? (change < 0 ? .inventoryLoss : .purchase),
             transactionId: transactionId,
             timestamp: timestamp,
             eventId: eventId,
@@ -31,7 +30,6 @@ extension CDInventoryChangeEntity {
         productId = model.productId
         change = Int32(clamping: model.change)
         reason = model.reason.rawValue
-        customReason = model.customReason
         transactionId = model.transactionId
         timestamp = model.timestamp
         if let eventId = model.eventId { self.eventId = eventId }

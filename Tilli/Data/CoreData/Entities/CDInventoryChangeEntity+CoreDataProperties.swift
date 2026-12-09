@@ -18,7 +18,6 @@ extension CDInventoryChangeEntity {
     @NSManaged public var productId: UUID
     @NSManaged public var change: Int32
     @NSManaged public var reason: String
-    @NSManaged public var customReason: String?
     @NSManaged public var transactionId: UUID?
     @NSManaged public var timestamp: Date
     @NSManaged public var bundleName: String?    // 組合名稱快照

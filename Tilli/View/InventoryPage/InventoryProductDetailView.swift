@@ -293,16 +293,11 @@ struct InventoryProductDetailView: View {
         }
     }
 
-    /// 展開後的一筆：變化量、「其他調整」的自訂原因或來自〈套餐〉、裝置名稱、時間
+    /// 展開後的一筆：變化量、來自〈套餐〉、裝置名稱、時間
     private func changeRow(_ change: InventoryChangeModel) -> some View {
         HStack(spacing: DesignSystem.Spacing.xs) {
             Text(verbatim: viewModel.changeText(change.change))
                 .fontWeight(.semibold)
-            if change.displayReasonName != change.reason.displayName {
-                Text(verbatim: change.displayReasonName)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
-                    .lineLimit(1)
-            }
             if let bundleName = change.bundleName {
                 // 來自〈%@〉
                 Text("inventoryChangeFromBundle \(bundleName)")
