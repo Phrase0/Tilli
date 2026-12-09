@@ -40,7 +40,7 @@ final class StockAdjustmentViewModel: ObservableObject {
 
     // MARK: - 顯示
 
-    /// 增減模式的數字：+3、−2、+0
+    /// 變化量文字（盤點模式的差額用）：+3、−2、+0
     var deltaText: String {
         let delta = editor.stockDelta
         return delta < 0 ? "−\(-delta)" : "+\(delta)"
@@ -57,9 +57,15 @@ final class StockAdjustmentViewModel: ObservableObject {
         return String.localized("stockAdjustDifference \(deltaText)")
     }
 
-    /// 超賣的商品：調整後要 0 件以上才能存
-    var oversoldHint: String? {
-        editor.isOversold ? String.localized("stockAdjustOversoldHint \(-editor.originalStock)") : nil
+    /// 提示行：超賣的商品優先提示（調整後要 0 件以上才能存）；否則減超過現有庫存時「最多只能減 N 件」
+    var hintText: String? {
+        if editor.isOversold {
+            return String.localized("stockAdjustOversoldHint \(-editor.originalStock)")
+        }
+        if editor.newStock < 0 {
+            return String.localized("stockAdjustMaxDecrease \(editor.originalStock)")
+        }
+        return nil
     }
 
     // MARK: - 存檔

@@ -11149,6 +11149,40 @@
           }
         }
       }
+    },
+    "stockAdjustMaxDecrease %lld" : {
+      "comment" : "最多只能減 %lld 件",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can remove at most %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多只能減 %lld 件"
+          }
+        }
+      }
+    },
+    "stockAdjustToggleSign" : {
+      "comment" : "切換正負",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Sign"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換正負"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

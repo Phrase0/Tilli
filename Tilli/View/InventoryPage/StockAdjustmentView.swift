@@ -5,8 +5,9 @@
 //  Created by Peiyun on 2026/12/7.
 //
 //  調整庫存頁（商品詳細頁按「調整庫存」打開，與結帳相同直接整頁、右上 ✕ 關閉）。
-//  由上而下位置固定：商品與現有庫存、模式切換、輸入區（含預覽與超賣提示）、原因（一排 4 個）、
+//  由上而下位置固定：商品與現有庫存、模式切換、輸入區（含預覽與提示行）、原因（一排 4 個）、
 //  「其他調整」輸入框的位置（沒選時空著）；儲存釘在底部，有鍵盤時在鍵盤上方。
+//  增減數量：＋／− 一次 1 件；點中間的數字跳數字鍵盤直接打件數（打開時全選），鍵盤上方 ± 切換正負。
 //  七個原因全部列出，方向不符的灰掉不能按。
 //
 
@@ -21,7 +22,7 @@ struct StockAdjustmentView: View {
     /// 存檔成功（頁面關閉前）呼叫，讓上一頁重新載入
     private let onSaved: () -> Void
 
-    private enum Field { case count, customReason }
+    private enum Field { case delta, count, customReason }
 
     /// 兩種模式共用的輸入區高度（＋／− 按鈕 56 ＋ 預覽一行 ＋ 超賣提示一行）
     private let inputHeight: CGFloat = 104
@@ -61,6 +62,15 @@ struct StockAdjustmentView: View {
                     .accessibilityLabel(Text("commonClose"))
                 }
                 ToolbarItemGroup(placement: .keyboard) {
+                    if focusedField == .delta {
+                        Button { viewModel.editor.toggleSign() } label: {
+                            Text(verbatim: "±")
+                                .font(.system(size: 20, weight: .semibold))
+                        }
+                        .disabled(!viewModel.editor.canToggleSign)
+                        // 切換正負
+                        .accessibilityLabel(Text("stockAdjustToggleSign"))
+                    }
                     Spacer()
                     // 完成 —— 收起鍵盤（數字鍵盤沒有 Return）
                     Button("commonDone") { focusedField = nil }
@@ -139,10 +149,7 @@ struct StockAdjustmentView: View {
                     // 減少一件
                     stepButton(systemImage: "minus", label: "stockAdjustDecrease",
                                isEnabled: viewModel.editor.canDecrement) { viewModel.editor.decrement() }
-                    Text(verbatim: viewModel.deltaText)
-                        .font(DesignSystem.Typography.display)
-                        .monospacedDigit()
-                        .frame(maxWidth: .infinity)
+                    deltaField
                     // 增加一件
                     stepButton(systemImage: "plus", label: "stockAdjustIncrease",
                                isEnabled: viewModel.editor.canIncrement) { viewModel.editor.increment() }
@@ -174,12 +181,39 @@ struct StockAdjustmentView: View {
                 .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
             }
             previewLine
-            Text(verbatim: viewModel.oversoldHint ?? " ")
+            Text(verbatim: viewModel.hintText ?? " ")
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.alertRed)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+        }
+    }
+
+    /// 增減的數字：正負號＋可直接輸入的件數
+    private var deltaField: some View {
+        HStack(spacing: 2) {
+            Text(verbatim: viewModel.editor.isDeltaNegative ? "−" : "+")
+            TextField(text: Binding(
+                get: { viewModel.editor.deltaMagnitudeText },
+                set: { viewModel.editor.setDeltaMagnitude($0) }
+            ), prompt: Text(verbatim: "0")) {
+                // 增減數量
+                Text("stockAdjustModeDelta")
+            }
+            .keyboardType(.numberPad)
+            .focused($focusedField, equals: .delta)
+            .fixedSize()
+        }
+        .font(DesignSystem.Typography.display)
+        .monospacedDigit()
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture { focusedField = .delta }
+        // 數字鍵盤的欄位開始編輯時全選，直接打就取代原本的數字
+        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+            guard let field = note.object as? UITextField, field.keyboardType == .numberPad else { return }
+            DispatchQueue.main.async { field.selectAll(nil) }
         }
     }
 

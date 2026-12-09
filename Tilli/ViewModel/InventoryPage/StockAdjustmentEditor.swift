@@ -5,9 +5,9 @@
 //  Created by Peiyun on 2026/12/7.
 //
 //  調整庫存面板的輸入（值型別，由 `StockAdjustmentViewModel` 以 `@Published var editor` 持有）。
-//  兩種模式：增減數量（＋／−）、盤點實際數量（變化量 = 實際數量 − 現有庫存）。
+//  兩種模式：增減數量（＋／− 一次 1 件，或直接打件數、± 切換正負）、盤點實際數量（變化量 = 實際數量 − 現有庫存）。
 //  原因七個固定順序全部列出，依變化量正負決定能不能選（`InventoryChangeReason.availableReasons(for:)`）；
-//  變化量 0、調整後是負數、「其他調整」沒填原因時不能存。
+//  變化量 0、調整後是負數或超過 9 位數、「其他調整」沒填原因時不能存（打的數字不會被自動改掉）。
 //
 
 import Foundation
@@ -36,8 +36,10 @@ struct StockAdjustmentEditor: Equatable {
     /// 打開面板時的庫存；可以是負數（超賣）
     let originalStock: Int
     private(set) var mode: Mode = .delta
-    /// 增減模式累計的變化量
-    private(set) var delta = 0
+    /// 增減模式的件數（使用者打的數字，只有數字、最多 9 位；空白算 0）
+    private(set) var deltaMagnitudeText = "0"
+    /// 增減模式的方向；件數是 0 時也記得（先按 ± 再打數字）
+    private(set) var isDeltaNegative = false
     /// 盤點模式填的實際數量
     private(set) var countText: String
     private(set) var reason: InventoryChangeReason = .purchase
@@ -51,6 +53,12 @@ struct StockAdjustmentEditor: Equatable {
     }
 
     // MARK: - 變化量
+
+    /// 增減模式的變化量
+    private var delta: Int {
+        let magnitude = Int(deltaMagnitudeText) ?? 0
+        return isDeltaNegative ? -magnitude : magnitude
+    }
 
     /// 目前模式下的變化量；盤點欄位空白時為 0
     var stockDelta: Int {
@@ -73,13 +81,33 @@ struct StockAdjustmentEditor: Equatable {
 
     mutating func increment() {
         guard canIncrement else { return }
-        delta += 1
-        updateDefaultReasonIfNeeded()
+        setDelta(delta + 1)
     }
 
     mutating func decrement() {
         guard canDecrement else { return }
-        delta -= 1
+        setDelta(delta - 1)
+    }
+
+    /// ＋／− 之後：方向跟著結果（結果是 0 時保留原方向）
+    private mutating func setDelta(_ value: Int) {
+        if value != 0 { isDeltaNegative = value < 0 }
+        deltaMagnitudeText = String(abs(value))
+        updateDefaultReasonIfNeeded()
+    }
+
+    /// 增減模式直接打的件數：只留數字、最多 9 位，方向不變
+    mutating func setDeltaMagnitude(_ text: String) {
+        deltaMagnitudeText = String(text.filter(\.isNumber).prefix(Self.maxDigits))
+        updateDefaultReasonIfNeeded()
+    }
+
+    /// ±：超賣（現有庫存是負數）時不能切成減少
+    var canToggleSign: Bool { !isOversold }
+
+    mutating func toggleSign() {
+        guard canToggleSign else { return }
+        isDeltaNegative.toggle()
         updateDefaultReasonIfNeeded()
     }
 
@@ -123,6 +151,7 @@ struct StockAdjustmentEditor: Equatable {
     var canSave: Bool {
         stockDelta != 0
             && Self.isManualStockAllowed(newStock, originalStock: originalStock)
+            && newStock <= Self.maxStock
             && isReasonEnabled(reason)
             && (reason != .adjustment || !trimmedCustomReason.isEmpty)
     }

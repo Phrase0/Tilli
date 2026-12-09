@@ -154,4 +154,85 @@ final class StockAdjustmentEditorTests: XCTestCase {
         XCTAssertFalse(StockAdjustmentEditor.isManualStockAllowed(-2, originalStock: -1))
         XCTAssertFalse(StockAdjustmentEditor.isManualStockAllowed(-1, originalStock: 3))
     }
+
+    // MARK: - 增減數量直接打數字
+
+    func testTypedMagnitudeKeepsPositiveDirection() {
+        var editor = StockAdjustmentEditor(originalStock: 10)
+        editor.setDeltaMagnitude("120")
+        XCTAssertEqual(editor.stockDelta, 120)
+        XCTAssertEqual(editor.deltaMagnitudeText, "120")
+        XCTAssertFalse(editor.isDeltaNegative)
+        XCTAssertEqual(editor.reason, .purchase)
+    }
+
+    func testToggleSignThenTypeGivesNegative() {
+        var editor = StockAdjustmentEditor(originalStock: 10)
+        editor.setDeltaMagnitude("3")
+        editor.toggleSign()
+        XCTAssertEqual(editor.stockDelta, -3)
+        XCTAssertEqual(editor.reason, .inventoryLoss, "正負改變，原因換成減少的第一個")
+        editor.setDeltaMagnitude("5")
+        XCTAssertEqual(editor.stockDelta, -5, "打數字保留方向")
+    }
+
+    func testToggleSignAtZeroIsRemembered() {
+        var editor = StockAdjustmentEditor(originalStock: 10)
+        editor.toggleSign()
+        XCTAssertTrue(editor.isDeltaNegative)
+        XCTAssertEqual(editor.stockDelta, 0)
+        editor.setDeltaMagnitude("5")
+        XCTAssertEqual(editor.stockDelta, -5)
+        editor.setDeltaMagnitude("")
+        XCTAssertEqual(editor.stockDelta, 0, "刪光數字是 0")
+        XCTAssertTrue(editor.isDeltaNegative, "方向還記得")
+        XCTAssertEqual(editor.deltaMagnitudeText, "")
+    }
+
+    func testTypingKeepsDigitsOnlyUpToNine() {
+        var editor = StockAdjustmentEditor(originalStock: 0)
+        editor.setDeltaMagnitude("1a2-3 4567890")
+        XCTAssertEqual(editor.deltaMagnitudeText, "123456789")
+        XCTAssertEqual(editor.stockDelta, 123_456_789)
+    }
+
+    func testDecreaseBeyondStockCannotSave() {
+        var editor = StockAdjustmentEditor(originalStock: 10)
+        editor.toggleSign()
+        editor.setDeltaMagnitude("12")
+        XCTAssertEqual(editor.stockDelta, -12, "不自動改數字")
+        XCTAssertEqual(editor.newStock, -2)
+        XCTAssertFalse(editor.canSave)
+        editor.setDeltaMagnitude("10")
+        XCTAssertTrue(editor.canSave)
+    }
+
+    func testOversoldCannotToggleToNegative() {
+        var editor = StockAdjustmentEditor(originalStock: -3)
+        XCTAssertFalse(editor.canToggleSign)
+        editor.toggleSign()
+        XCTAssertFalse(editor.isDeltaNegative)
+        XCTAssertTrue(StockAdjustmentEditor(originalStock: 0).canToggleSign)
+    }
+
+    func testStepButtonsUpdateDirection() {
+        var editor = StockAdjustmentEditor(originalStock: 10)
+        editor.decrement()
+        XCTAssertTrue(editor.isDeltaNegative)
+        XCTAssertEqual(editor.deltaMagnitudeText, "1")
+        editor.increment()
+        editor.increment()
+        XCTAssertFalse(editor.isDeltaNegative)
+        XCTAssertEqual(editor.stockDelta, 1)
+        XCTAssertEqual(editor.deltaMagnitudeText, "1")
+    }
+
+    func testAboveMaxStockCannotSave() {
+        var editor = StockAdjustmentEditor(originalStock: 5)
+        editor.setDeltaMagnitude("999999999")
+        XCTAssertFalse(editor.canSave, "調整後超過 9 位數")
+        XCTAssertFalse(editor.canIncrement)
+        editor.setDeltaMagnitude("999999994")
+        XCTAssertTrue(editor.canSave)
+    }
 }

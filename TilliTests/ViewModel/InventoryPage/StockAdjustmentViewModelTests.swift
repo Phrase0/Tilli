@@ -104,12 +104,23 @@ final class StockAdjustmentViewModelTests: XCTestCase {
         let viewModel = StockAdjustmentViewModel(product: product.toModel())
         viewModel.editor.decrement()
         XCTAssertEqual(viewModel.previewText, String.localized("stockAdjustPreview \(10) \(9)"))
-        XCTAssertNil(viewModel.oversoldHint)
+        XCTAssertNil(viewModel.hintText)
     }
 
-    func testOversoldProductShowsHint() {
+    func testHintShowsOversoldFirst() {
         let viewModel = StockAdjustmentViewModel(product: .mock(stock: -3))
-        XCTAssertEqual(viewModel.oversoldHint, String.localized("stockAdjustOversoldHint \(3)"))
+        XCTAssertEqual(viewModel.hintText, String.localized("stockAdjustOversoldHint \(3)"))
+        viewModel.editor.setDeltaMagnitude("1")
+        XCTAssertEqual(viewModel.hintText, String.localized("stockAdjustOversoldHint \(3)"), "調整後仍是負數，提示超賣")
+    }
+
+    func testHintShowsMaxDecreaseWhenBeyondStock() {
+        let viewModel = StockAdjustmentViewModel(product: product.toModel())
+        viewModel.editor.toggleSign()
+        viewModel.editor.setDeltaMagnitude("15")
+        XCTAssertEqual(viewModel.hintText, String.localized("stockAdjustMaxDecrease \(10)"))
+        viewModel.editor.setDeltaMagnitude("10")
+        XCTAssertNil(viewModel.hintText)
     }
 
     func testHeaderShowsCurrentStockAndThumbnail() throws {
