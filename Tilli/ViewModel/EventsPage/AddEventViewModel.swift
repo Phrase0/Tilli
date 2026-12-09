@@ -86,6 +86,8 @@ class AddEventViewModel: ObservableObject {
     @Published var showCategoryEditWarning = false
 
     var editingEvent: EventModel?
+    /// 打開表單時的類別；存檔時不在 `categoryEditor.categories` 的就是這次刪掉的（停用的還在清單裡）
+    private let originalCategoryIds: Set<UUID>
 
     // 用於獲取最新狀態的 DataManager
     private var transactionDataManager: TransactionRepository?
@@ -154,6 +156,7 @@ class AddEventViewModel: ObservableObject {
         self.eventDate = eventToEdit?.startDate ?? Date()
         self.selectedCurrency = eventToEdit?.currency ?? "TWD"
         self.categoryEditor = CategoryEditor(categories: categories)
+        self.originalCategoryIds = Set(categories.map(\.id))
         self.discountEditor = DiscountEditor(discounts: eventToEdit?.discounts ?? [])
 
         // 初始化場次類型和結束日期
@@ -360,7 +363,8 @@ class AddEventViewModel: ObservableObject {
 
     // MARK: - 共用中場次的改價提醒（規則見 `RepriceReminder`）
 
-    /// `save()` 之後：場次共用中，且這次新增、修改或刪除了折扣。表單關閉後由場次列表負責顯示提醒。
+    /// `save()` 之後：場次共用中，且這次新增、修改或刪除了折扣，或刪掉的類別影響到套餐／組合。
+    /// 表單關閉後由場次列表負責顯示提醒。
     @Published var showsRepriceReminder = false
     /// 「共用中」紀錄所在的 UserDefaults 與「現在」（改價提醒、新場次預設日期都用它），測試時注入
     var sharedDefaults: UserDefaults = .standard
@@ -374,9 +378,26 @@ class AddEventViewModel: ObservableObject {
         )
     }
 
+    /// 這次刪掉的類別對套餐／組合的影響（與 `EventRepository` 移除類別時同一份規則），從 Repository 讀最新的商品與套餐
+    func removedCategoriesImpact() -> BundleDeletionImpact {
+        guard let event = editingEvent, let productRepository, let bundleRepository else { return .none }
+        let removed = originalCategoryIds.subtracting(categoryEditor.categories.map(\.id))
+        guard !removed.isEmpty else { return .none }
+        let products = productRepository.fetchProducts(forEventId: event.id)
+        return BundleDeletionImpact.impact(
+            ofDeleting: Set(products.filter { removed.contains($0.categoryId) }.map(\.id)),
+            bundles: bundleRepository.fetchBundles(forEventId: event.id),
+            activeProductIds: Set(products.map(\.id))
+        )
+    }
+
     func save() -> EventModel {
         let saved = buildEventForSave()
         showsRepriceReminder = repriceReminderNeeded(saved: saved)
+            || RepriceReminder.isNeeded(
+                afterDeleting: removedCategoriesImpact(),
+                eventIsShared: SharedEventRegistry.isShared(saved, today: today(), defaults: sharedDefaults)
+            )
         return saved
     }
 
