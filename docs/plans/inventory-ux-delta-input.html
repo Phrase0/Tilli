@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>調整庫存：增減數量直接打數字（草稿）</title>
+<style>
+  :root{--ink:#000;--paper:#F2F2F7;--card:#FFF;--muted:#8E8E93;--quiet:#E5E5EA;--red:#FF3B30;--blue:#007aff}
+  *{box-sizing:border-box}
+  body{margin:0;background:#d9d9de;font-family:-apple-system,"SF Pro","PingFang TC",system-ui,sans-serif;color:var(--ink)}
+  header.page,section.group{max-width:1200px;margin:0 auto;padding:16px}
+  h1{font-size:28px;margin:8px 0}
+  h2{font-size:22px;margin:24px 0 4px}
+  p.lead,header p{margin:4px 0 12px;font-size:14px;color:#333;line-height:1.6}
+  .row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  .option{width:340px}
+  .option h3{font-size:16px;margin:0 0 6px}
+  .option h3 .rec{background:#34c759;color:#fff;font-size:11px;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+  .option ul{font-size:12px;line-height:1.6;color:#333;margin:8px 0 0;padding-left:16px}
+  .option li.con{color:#a33}
+  .phone{width:340px;height:680px;background:#555;border-radius:36px;border:8px solid #111;overflow:hidden;position:relative}
+  .fs{position:absolute;left:0;right:0;top:10px;bottom:0;background:var(--card);border-radius:14px 14px 0 0;display:flex;flex-direction:column}
+  .grab{width:36px;height:5px;border-radius:3px;background:var(--quiet);margin:6px auto 0;flex:none}
+  .bar{height:44px;display:flex;align-items:center;justify-content:center;position:relative;flex:none;font-weight:600;font-size:16px}
+  .bar .x{position:absolute;right:16px;color:var(--muted);font-size:18px;font-weight:400}
+  .body{flex:1;overflow:hidden;padding:0 16px}
+  .head{background:var(--paper);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;height:64px}
+  .img{width:44px;height:44px;border-radius:10px;background:var(--quiet);display:flex;align-items:center;justify-content:center}
+  .head .n{font-size:15px;font-weight:600}
+  .head .s{font-size:12px;color:var(--muted)}
+  .head .stock{margin-left:auto;text-align:right}
+  .head .stock b{font-size:24px}
+  .seg{display:flex;background:var(--quiet);border-radius:9px;padding:2px;margin:14px 0 0;height:32px}
+  .seg div{flex:1;text-align:center;font-size:13px;line-height:28px;border-radius:7px;cursor:pointer}
+  .seg div.on{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .seg.small{height:28px;margin:0 auto 8px;width:160px}
+  .seg.small div{line-height:24px;font-size:12px}
+  .input{margin-top:14px;display:flex;flex-direction:column;justify-content:center}
+  .stepper{display:flex;align-items:center;gap:12px}
+  .stepbtn{width:56px;height:56px;border-radius:16px;background:var(--quiet);font-size:26px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+  .stepbtn.off{color:var(--muted);pointer-events:none}
+  .stepval{flex:1;text-align:center;font-size:34px;font-weight:700;border-radius:12px;cursor:text;padding:4px 0}
+  .stepval.focus{outline:2px solid var(--blue)}
+  .stepval .caret{display:inline-block;width:2px;height:30px;background:var(--blue);vertical-align:-4px;margin-left:2px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .preview{font-size:12px;color:var(--muted);text-align:center;margin-top:8px;height:16px}
+  .hint{font-size:12px;color:var(--red);height:16px;margin-top:4px}
+  .lbl{font-size:12px;color:var(--muted);margin:12px 0 6px}
+  .reasons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .reasons span{font-size:12px;text-align:center;padding:7px 0;border-radius:999px;background:var(--quiet);cursor:pointer;white-space:nowrap}
+  .reasons span.on{background:var(--ink);color:#fff}
+  .reasons span.off{opacity:.3;pointer-events:none}
+  .foot{flex:none;border-top:.5px solid var(--quiet);padding:10px 16px 22px;background:var(--card)}
+  .btn{display:block;width:100%;text-align:center;border-radius:14px;padding:14px 0;font-size:16px;font-weight:600;border:none;background:var(--ink);color:#fff;font-family:inherit}
+  .btn.off{opacity:.3}
+  .kbtool{flex:none;height:40px;background:#f6f6f8;border-top:.5px solid #ccc;display:flex;align-items:center;padding:0 16px;font-weight:600;font-size:15px}
+  .kbtool .done{margin-left:auto;color:var(--blue);cursor:pointer}
+  .kbtool .pm{color:var(--blue);cursor:pointer;border:1px solid var(--blue);border-radius:8px;padding:2px 10px}
+  .kbtool .pm.off{color:#bbb;border-color:#ccc;pointer-events:none}
+  .kb{flex:none;height:200px;background:#d1d3d9;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px}
+  .kb div{background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;user-select:none}
+  .kb div.blank{background:transparent;cursor:default}
+  .hidden{display:none!important}
+  table{border-collapse:collapse;font-size:13px;background:#fff;margin-top:8px}
+  td,th{border:1px solid #ccc;padding:6px 10px;text-align:left;vertical-align:top}
+  .demo{font-size:12px;margin-top:8px}
+  .demo button{font-size:12px;margin-right:6px}
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>調整庫存：增減數量直接打數字（草稿）</h1>
+  <p>2026-12-09 討論用。現在「增減數量」只能按 ＋／−，一次 1 件；進貨 120 件要按 120 下。<br>
+  三個方案都可以<b>點中間的數字跳出數字鍵盤</b>，差在「減少」怎麼輸入（數字鍵盤沒有負號）。<br>
+  每支手機都能操作：點數字開鍵盤、按鍵盤數字、按 ＋／−、切原因。下方按鈕可切成超賣商品（庫存 −3）。</p>
+</header>
+
+<section class="group">
+  <h2>三個方案</h2>
+  <div class="row" id="phones"></div>
+</section>
+
+<section class="group">
+  <h2>比較</h2>
+  <table>
+    <tr><th></th><th>A. 鍵盤上方 ±（建議）</th><th>B. 增加／減少切換</th><th>C. 由原因決定正負</th></tr>
+    <tr><td>減 5 件怎麼做</td><td>點數字 → 打 5 → 按 ±<br>（或按 − 一下再打 5）</td><td>切「減少」→ 點數字 → 打 5</td><td>選「損壞報廢」→ 點數字 → 打 5</td></tr>
+    <tr><td>＋／− 按鈕的意思</td><td>跟現在一樣：變化量 ±1</td><td>數量 ±1（選「減少」時按 ＋ 是多減一件，容易搞混）</td><td>數量 ±1（同 B）</td></tr>
+    <tr><td>畫面位置</td><td>不變</td><td>輸入區多一列切換，下面往下移</td><td>原因搬到數字上面，整頁重排</td></tr>
+    <tr><td>會不會輸錯方向</td><td>數字前面一直顯示 ＋／−，原因也會跟著正負灰掉</td><td>切換一眼看得到</td><td>最不會：原因本身就是方向</td></tr>
+    <tr><td>「其他調整」</td><td>照現在：正負都能選</td><td>照現在</td><td>要再選一次增加或減少</td></tr>
+    <tr><td>改動量</td><td>最小：多一個鍵盤按鍵＋點數字開鍵盤</td><td>中</td><td>最大</td></tr>
+  </table>
+  <p class="lead">三個方案共通的規則：
+  <br>・打的數字是「件數」，最多 9 位數；點數字時整個選取，直接打就取代原本的數字。
+  <br>・減超過現有庫存時不能存，紅字提示「最多只能減 N 件」，不自動改數字。
+  <br>・超賣商品（庫存是負數）本來就不能再減：A 的 ± 灰掉、B 的「減少」灰掉、C 的減少類原因灰掉。
+  <br>・「盤點實際數量」模式不變。</p>
+</section>
+
+<script>
+const REASONS=[['進貨入庫',1],['退貨入庫',1],['盤損調整',-1],['損壞報廢',-1],['過期銷毀',-1],['內部領用',-1],['其他調整',0]];
+const OPTIONS=[
+  {key:'A',title:'A. 鍵盤上方加 ±',rec:true,notes:[
+    '畫面跟現在一樣，只多兩件事：點數字開鍵盤、鍵盤上方多一個「±」',
+    '數字前面一直顯示正負（+5／−5），打的數字是件數，正負保留',
+    '＋／− 按鈕照舊一次 1 件',
+    '原因跟著正負自動切（跟現在一樣）'],
+   cons:['第一次用可能不知道 ± 在鍵盤上方（但按 − 一下再打數字也行）']},
+  {key:'B',title:'B. 數字上方加「增加｜減少」',notes:[
+    '方向用切換決定，數字永遠是正的件數',
+    '切到「減少」數字前面不顯示負號，預覽寫「42 → 37 件（−5）」'],
+   cons:['＋／− 變成「件數 ±1」：在「減少」時按 ＋ 是多減一件，容易搞混','和上面的模式切換疊兩層切換，輸入區變高，下面的原因往下移']},
+  {key:'C',title:'C. 先選原因，原因決定正負',notes:[
+    '原因搬到數字上面；進貨、退貨是加，盤損、報廢、過期、領用是減',
+    '「其他調整」再出現「增加｜減少」切換',
+    '最不會輸錯方向'],
+   cons:['整頁順序重排，跟剛定好的位置不同','「其他調整」多一步']}
+];
+
+function make(o){
+  const s={base:42,mag:0,neg:false,kb:false,reason:-1,otherDir:1};
+  const el=document.createElement('div');el.className='option';
+  el.innerHTML=`<h3>${o.title}${o.rec?'<span class="rec">建議</span>':''}</h3>
+  <div class="phone"><div class="fs">
+    <div class="grab"></div><div class="bar">調整庫存<span class="x">✕</span></div>
+    <div class="body">
+      <div class="head"><div class="img">🧋</div><div><div class="n">珍珠奶茶</div><div class="s">現有庫存</div></div><div class="stock"><b class="hs"></b> 件</div></div>
+      <div class="seg"><div class="on">增減數量</div><div>盤點實際數量</div></div>
+      ${o.key==='C'?'<div class="lbl">原因</div><div class="reasons"></div><div class="dirC" style="height:36px;margin-top:8px"></div>':''}
+      <div class="input">
+        ${o.key==='B'?'<div class="seg small dirB"><div data-d="1">增加</div><div data-d="-1">減少</div></div>':''}
+        <div class="stepper"><div class="stepbtn minus">−</div><div class="stepval"></div><div class="stepbtn plus">＋</div></div>
+        <div class="preview"></div><div class="hint"></div>
+      </div>
+      ${o.key!=='C'?'<div class="lbl">原因</div><div class="reasons"></div>':''}
+    </div>
+    <div class="foot"><button class="btn off">儲存</button></div>
+    <div class="kbtool hidden">${o.key==='A'?'<span class="pm">±</span>':''}<span class="done">完成</span></div>
+    <div class="kb hidden">${[1,2,3,4,5,6,7,8,9].map(n=>`<div data-k="${n}">${n}</div>`).join('')}<div class="blank"></div><div data-k="0">0</div><div data-k="del">⌫</div></div>
+  </div></div>
+  <div class="demo"><button data-b="42">庫存 42</button><button data-b="-3">超賣（庫存 −3）</button></div>
+  <ul>${o.notes.map(n=>`<li>${n}</li>`).join('')}${o.cons.map(n=>`<li class="con">${n}</li>`).join('')}</ul>`;
+  const q=c=>el.querySelector(c);
+  // 目前方向：A 用 neg；B 用切換；C 用原因
+  function dir(){
+    if(o.key==='A')return s.neg?-1:1;
+    if(o.key==='B')return s.neg?-1:1;
+    if(s.reason<0)return 0;
+    const d=REASONS[s.reason][1];return d===0?s.otherDir:d;
+  }
+  function delta(){return o.key==='C'&&dir()===0?0:s.mag*dir();}
+  function render(){
+    const d=delta(),ns=s.base+d,over=s.base<0;
+    q('.hs').textContent=s.base;q('.hs').style.color=over?'var(--red)':'';
+    const sign=o.key==='A'?(s.neg?'−':'+'):'';
+    q('.stepval').innerHTML=`${sign}${s.mag}${s.kb?'<span class="caret"></span>':''}`;
+    q('.stepval').classList.toggle('focus',s.kb);
+    q('.preview').textContent=`${s.base} → ${ns} 件${d?`（${d>0?'+':'−'}${Math.abs(d)}）`:''}`;
+    let hint='';
+    if(over)hint=`已超賣 ${-s.base} 件，只能增加`;
+    else if(ns<0)hint=`最多只能減 ${s.base} 件`;
+    q('.hint').textContent=hint;
+    // 原因
+    const rs=q('.reasons');rs.innerHTML='';
+    REASONS.forEach(([name,rd],i)=>{
+      const sp=document.createElement('span');sp.textContent=name;
+      let enabled;
+      if(o.key==='C')enabled=!(over&&rd<0);
+      else enabled=d!==0&&(rd===0||rd===Math.sign(d));
+      if(!enabled)sp.classList.add('off');
+      if(o.key==='C'?s.reason===i:(enabled&&i===autoReason(d)))sp.classList.add('on');
+      sp.onclick=()=>{if(o.key==='C'){s.reason=i;render();}else{s.pick=i;render();}};
+      rs.appendChild(sp);
+    });
+    if(o.key==='C'){
+      const dc=q('.dirC');
+      dc.innerHTML=s.reason===6?`<div class="seg small" style="margin:0"><div data-d="1" class="${s.otherDir>0?'on':''}">增加</div><div data-d="-1" class="${s.otherDir<0?'on':''}">減少</div></div>`:'';
+      dc.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{s.otherDir=+x.dataset.d;render();});
+    }
+    if(o.key==='B'){
+      q('.dirB').querySelectorAll('div').forEach(x=>{x.classList.toggle('on',(+x.dataset.d<0)===s.neg);x.style.opacity=(over&&+x.dataset.d<0)?.3:1;});
+    }
+    if(o.key==='A')q('.pm').classList.toggle('off',over);
+    const canDec=o.key==='A'?(s.base+d-1>=0):(s.mag>0);
+    q('.minus').classList.toggle('off',!canDec);
+    q('.kbtool').classList.toggle('hidden',!s.kb);q('.kb').classList.toggle('hidden',!s.kb);
+    q('.foot').classList.toggle('hidden',s.kb);
+    const ok=d!==0&&ns>=0;q('.btn').classList.toggle('off',!ok);
+  }
+  function autoReason(d){
+    if(s.pick!=null){const rd=REASONS[s.pick][1];if(rd===0||rd===Math.sign(d))return s.pick;}
+    return d>0?0:2;
+  }
+  // A：＋／− 是變化量 ±1；B、C：件數 ±1
+  q('.plus').onclick=()=>{
+    if(o.key==='A'){let v=(s.neg?-s.mag:s.mag)+1;s.neg=v<0;s.mag=Math.abs(v);}else s.mag++;
+    render();};
+  q('.minus').onclick=()=>{
+    if(o.key==='A'){let v=(s.neg?-s.mag:s.mag)-1;if(s.base+v<0)return;s.neg=v<0;s.mag=Math.abs(v);}else if(s.mag>0)s.mag--;
+    render();};
+  q('.stepval').onclick=()=>{s.kb=true;s.fresh=true;render();};
+  q('.done').onclick=()=>{s.kb=false;render();};
+  if(o.key==='A')q('.pm').onclick=()=>{s.neg=!s.neg;render();};
+  if(o.key==='B')q('.dirB').querySelectorAll('div').forEach(x=>x.onclick=()=>{if(s.base<0&&+x.dataset.d<0)return;s.neg=+x.dataset.d<0;render();});
+  q('.kb').querySelectorAll('[data-k]').forEach(k=>k.onclick=()=>{
+    let t=s.fresh?'':String(s.mag);s.fresh=false;
+    if(k.dataset.k==='del')t=t.slice(0,-1);else if(t.length<9)t+=k.dataset.k;
+    s.mag=+(t||0);render();});
+  el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{s.base=+b.dataset.b;s.mag=0;s.neg=false;s.reason=-1;s.pick=null;s.kb=false;render();});
+  render();
+  return el;
+}
+OPTIONS.forEach(o=>document.getElementById('phones').appendChild(make(o)));
+</script>
+</body>
+</html>
