@@ -81,3 +81,50 @@
 
 - [x] `docs/architecture/pages.md`（商品詳細頁、調整庫存頁）、`sequences/09-adjust-stock.md`（若流程有變）、`docs/features/oversold-stock.html`（調整面板段落、最後更新）、`CONVENTIONS.md` `RepriceReminder` 一列、`FEATURE_PLAN_V2.md` 差異表＋版本紀錄、`python3 scripts/build_docs.py`。
 - [x] 全部測試、建置；commit；更新記憶。
+
+---
+
+## 第三輪（2026-12-09，設計文件 §6、§7）
+
+### Task 7: 共用數字鍵盤
+
+**Files:** Create `Tilli/View/Components/NumericKeypad.swift`；Modify `Tilli/View/POSPage/CashPaymentView.swift`；Test `TilliTests/View/Components/NumericKeypadTests.swift`
+
+**Interfaces — Produces:**
+- `enum NumericKeypad.LeadingKey: Equatable { case none, decimalPoint, toggleSign(isEnabled: Bool) }`
+- `struct NumericKeypad: View { init(leadingKey: LeadingKey, onDigit: (String) -> Void, onLeadingKey: () -> Void, onDelete: () -> Void) }`
+
+- [ ] 測試（先紅）：`testLastRowLayout`（`.none` → 「0」佔兩格；`.decimalPoint` → 「. 0 ⌫」；`.toggleSign` → 「± 0 ⌫」，用純函式 `NumericKeypad.lastRow(for:)` 回傳按鍵與佔格數）。
+- [ ] 搬移＋改 `CashPaymentView` 用 `.decimalPoint`／`.none`；跑 `NumericKeypadTests` 與 `CashPayment` 相關測試全綠；commit。
+
+### Task 8: 編輯器改成按鍵輸入
+
+**Files:** `StockAdjustmentEditor.swift`、`StockAdjustmentViewModel.swift`；Test `StockAdjustmentEditorTests.swift`、`StockAdjustmentViewModelTests.swift`
+
+**Interfaces — Produces:**
+- Editor：`mutating func appendDigit(_ digit: Character)`、`mutating func deleteLastDigit()`、`private(set) var replacesOnNextDigit = true`（`setMode` 重設為 true）；移除 `increment`／`decrement`／`canIncrement`／`canDecrement`。
+- VM：`var fieldLabel: String`（增加／減少／實際剩下）、`var fieldValueText: String`（件數或盤點數字；盤點空白回傳空字串）；`differenceText` 兩種模式都有（變化量 0 時 nil）。
+
+- [ ] 測試（先紅）：`testFirstDigitReplacesPrefilledCount`、`testDigitsAppendAfterFirst`、`testLeadingZeroDropped`、`testDeleteEndsReplacing`、`testDeleteToEmpty`（增減 → 0、盤點 → 空白）、`testSwitchingModeReplacesAgain`、`testTenthDigitIgnored`；VM：`testFieldLabelFollowsSign`、`testDifferenceShownInBothModes`。既有用 `increment`／`decrement` 的測試改用 `appendDigit`／`toggleSign`。
+- [ ] 實作；跑兩個類別全綠；commit。
+
+### Task 9: 調整庫存頁版面
+
+**Files:** `StockAdjustmentView.swift`、`Localizable.xcstrings`
+
+- [ ] 版面照 §6.1：`ScrollView`（商品、模式、欄位、預覽／提示、原因、其他調整）＋ `safeAreaInset(edge: .bottom)`（`NumericKeypad`＋儲存）；欄位是 `Text`＋閃爍游標；拿掉 `TextField`（件數）、全選處理、鍵盤工具列、−／＋ 按鈕；其他調整的 `TextField` 用 `.submitLabel(.done)`。
+- [ ] 字串：新增 `stockAdjustIncreaseLabel`（增加）、`stockAdjustDecreaseLabel`（減少）；移除 `stockAdjustToggleSign`、`stockAdjustIncrease`、`stockAdjustDecrease`、`commonDone` 若別處沒用就保留（`commonDone` 別處有用）。
+- [ ] 建置；全部測試；commit。
+
+### Task 10: 合併列不寫時間、提醒文字
+
+**Files:** `InventoryProductDetailView.swift`、`InventoryProductDetailViewModel.swift`、`Localizable.xcstrings`；Test `InventoryProductDetailViewModelTests.swift`
+
+- [ ] 合併列拿掉時間；VM 的 `timeRangeText(_:)` 沒人用就刪。
+- [ ] `repriceReminderMessage`：舊價格 → 舊資訊（en：old information）。
+- [ ] 跑該類別；commit。
+
+### Task 11: 文件與收尾
+
+- [ ] `oversold-stock.html` 規則＋可操作示範改成常駐鍵盤版（§6.4）；`pages.md`（調整庫存頁、商品詳細頁）；`CONVENTIONS.md` 共用元件表加 `NumericKeypad`；循序圖 09（`appendDigit`／`deleteLastDigit`／`toggleSign`）；`FEATURE_PLAN_V2.md` 差異表＋版本紀錄＋手動測試紀錄表（U1–U35，結果欄空白）；`python3 scripts/build_docs.py`。
+- [ ] 全部測試；commit；更新記憶。
