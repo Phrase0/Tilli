@@ -8,11 +8,11 @@
 //    合併：直接寫入 → 結果（場次設定跟著擁有者，沒有確認清單）
 //  整個 App 的備份只能還原到同一個 Apple ID 的手機（或這台自己匯出的），不行時直接顯示原因。
 //  還沒設定收銀裝置名稱時先跳出填寫，沒填不能匯入。
-//  寫入前先把目前資料備份一份，只存本機（「檔案」App › 我的 iPhone › Tilli）。
+//  寫入前先把目前資料備份一份（`PreRestoreBackup`），只存本機（「檔案」App › 我的 iPhone › Tilli）。
+//  讀寫 CoreData 都經 `BackupImporter`／`BackupExporter`（Data 層），這裡不碰 context。
 //
 
 import Foundation
-import CoreData
 
 /// 匯入結果畫面的內容
 struct ImportSummary: Equatable {
@@ -41,18 +41,24 @@ final class ImportFlowViewModel: ObservableObject {
     @Published private(set) var step: Step
     /// 有值時顯示覆蓋確認視窗
     @Published var overwriteConfirmation: OverwriteConfirmation?
+    /// 單一場次檔的場次在這台已永久刪除：選覆蓋或合併時先問要不要重新匯入
+    @Published var showPurgedPrompt = false
+    /// 永久刪除提示確認後要做的寫入
+    private var pendingPurgedMode: Mode?
     /// 寫入中（還原前備份＋匯入）
     @Published private(set) var isWorking = false
     @Published private(set) var isCancelled = false
     /// 匯入前要先填收銀裝置名稱
     @Published var showDeviceNamePrompt = false
+    /// 收銀裝置名稱填好了（沒填不能匯入）
+    @Published private(set) var hasDeviceName: Bool
 
     /// 檔案內容；讀不懂時為 nil（step 為 .failed）
     let snapshot: BackupSnapshot?
 
-    private let context: NSManagedObjectContext
-    /// 還原前備份寫的位置（本機 Documents/）
-    private let preRestoreStore: BackupStore
+    private let importer: BackupImporter
+    /// 寫入前的還原前備份（本機 Documents/）
+    private let preRestoreBackup: PreRestoreBackup
     /// 正在匯入的檔名：清理還原前備份時不刪它
     private let sourceFileName: String?
     private let defaults: UserDefaults
@@ -61,22 +67,25 @@ final class ImportFlowViewModel: ObservableObject {
     /// `decoded` 由呼叫端在背景解碼好（`ImportFileRequest.decoding`）
     init(decoded: Result<BackupSnapshot, BackupError>,
          sourceFileName: String? = nil,
-         context: NSManagedObjectContext = PersistenceController.shared.container.viewContext,
+         importer: BackupImporter = BackupImporter(),
          preRestoreStore: BackupStore = .local(),
          defaults: UserDefaults = .standard,
          now: @escaping () -> Date = Date.init) {
-        self.context = context
-        self.preRestoreStore = preRestoreStore
+        self.importer = importer
+        self.preRestoreBackup = PreRestoreBackup(exporter: BackupExporter(context: importer.context),
+                                                 store: preRestoreStore, defaults: defaults)
         self.sourceFileName = sourceFileName
         self.defaults = defaults
         self.now = now
+        let hasDeviceName = DeviceName.isCustomized(defaults: defaults)
+        self.hasDeviceName = hasDeviceName
         switch decoded {
         case .success(let s):
             snapshot = s
             let check = s.manifest.scope == .full ? BackupImporter.restoreCheck(s, defaults: defaults) : .allowed
             if check == .allowed {
                 step = .chooseMode
-                showDeviceNamePrompt = !DeviceName.isCustomized(defaults: defaults)
+                showDeviceNamePrompt = !hasDeviceName
             } else {
                 step = .failed(.restoreNotAllowed(check))
             }
@@ -126,25 +135,22 @@ final class ImportFlowViewModel: ObservableObject {
         return true
     }
 
-    /// 收銀裝置名稱填好了（沒填不能匯入）
-    var hasDeviceName: Bool { DeviceName.isCustomized(defaults: defaults) }
-
-    /// 名稱填好：關掉填寫視窗（畫面會顯示「收銀裝置：<名稱>」）
+    /// 名稱填好：關掉填寫視窗、重新讀取名稱（畫面會顯示「收銀裝置：<名稱>」，可以匯入）
     func deviceNameSaved() {
+        hasDeviceName = DeviceName.isCustomized(defaults: defaults)
         showDeviceNamePrompt = false
-        objectWillChange.send()
     }
 
     // MARK: - 覆蓋
 
     func requestOverwrite() {
         guard let snapshot, hasDeviceName else { return }
+        if askReimportIfPurged(.overwrite) { return }
         switch snapshot.manifest.scope {
         case .full:
-            overwriteConfirmation = .full(BackupImporter.localOnlyCounts(comparedWith: snapshot, context: context))
+            overwriteConfirmation = .full(importer.localOnlyCounts(comparedWith: snapshot))
         case .event(let id):
-            let count = BackupImporter.localOnlyTransactionCount(eventId: id, comparedWith: snapshot,
-                                                                 context: context)
+            let count = importer.localOnlyTransactionCount(eventId: id, comparedWith: snapshot)
             overwriteConfirmation = .event(title: eventTitle ?? "", localOnlyTransactionCount: count)
         }
     }
@@ -179,7 +185,33 @@ final class ImportFlowViewModel: ObservableObject {
     /// 合併單一場次檔：沒有確認清單，直接寫入
     func chooseMerge() async {
         guard allowsMerge else { return }
+        if askReimportIfPurged(.merge) { return }
         await write(.merge)
+    }
+
+    // MARK: - 已永久刪除的場次
+
+    /// 單一場次檔的場次在這台已永久刪除：記下要做的寫入、顯示提示，回傳 true（先不寫）
+    private func askReimportIfPurged(_ mode: Mode) -> Bool {
+        guard let snapshot, case .event(let id) = snapshot.manifest.scope, importer.isPurged(eventId: id) else { return false }
+        pendingPurgedMode = mode
+        showPurgedPrompt = true
+        return true
+    }
+
+    /// 「重新匯入」：拿掉刪除紀錄，只用檔案內容重建（覆蓋或合併都一樣，不再跳覆蓋確認）
+    func confirmReimport() async {
+        showPurgedPrompt = false
+        guard let mode = pendingPurgedMode else { return }
+        pendingPurgedMode = nil
+        await write(mode, reimportPurged: true)
+    }
+
+    /// 「不要」：略過這個場次，什麼都不寫（下次匯入同一個檔案仍會再問）
+    func declineReimport() {
+        showPurgedPrompt = false
+        pendingPurgedMode = nil
+        cancel()
     }
 
     /// 取消：什麼都不寫
@@ -192,14 +224,14 @@ final class ImportFlowViewModel: ObservableObject {
 
     private enum Mode { case overwrite, merge }
 
-    private func write(_ mode: Mode) async {
+    private func write(_ mode: Mode, reimportPurged: Bool = false) async {
         guard let snapshot, !isCancelled, !isWorking, hasDeviceName else { return }
         isWorking = true
         defer { isWorking = false }
         await Task.waitForNextFrame()
         let date = now()
 
-        guard await writePreRestoreBackup(at: date) else {
+        guard await preRestoreBackup.write(at: date, protecting: sourceFileName) else {
             step = .failed(.writeFailed)
             return
         }
@@ -207,12 +239,12 @@ final class ImportFlowViewModel: ObservableObject {
         do {
             switch mode {
             case .overwrite:
-                step = .finished(try overwrite(snapshot, now: date))
+                step = .finished(try overwrite(snapshot, reimportPurged: reimportPurged, now: date))
             case .merge:
                 guard case .event(let eventId) = snapshot.manifest.scope else { return }
-                let report = try BackupImporter.mergeEvent(with: snapshot, eventId: eventId,
-                                                           incomingQRCodeIds: snapshot.qrCodes.map(\.id),
-                                                           context: context, now: date, defaults: defaults)
+                let report = try importer.mergeEvent(with: snapshot, eventId: eventId,
+                                                     incomingQRCodeIds: snapshot.qrCodes.map(\.id),
+                                                     reimportPurged: reimportPurged, now: date, defaults: defaults)
                 step = .finished(ImportSummary(newTransactionCount: report.newTransactionCount,
                                                newProductCount: report.newProductCount,
                                                oversold: report.oversold,
@@ -227,18 +259,18 @@ final class ImportFlowViewModel: ObservableObject {
     }
 
     /// 覆蓋；結果的「新增」= 檔案裡有、這台原本沒有的交易與（未刪除的）商品
-    private func overwrite(_ s: BackupSnapshot, now date: Date) throws -> ImportSummary {
-        let existingTransactionIds = Set(fetchIds(CDTransactionEntity.self))
-        let existingProductIds = Set(fetchIds(CDProductEntity.self))
+    private func overwrite(_ s: BackupSnapshot, reimportPurged: Bool, now date: Date) throws -> ImportSummary {
+        let existingTransactionIds = importer.existingTransactionIds()
+        let existingProductIds = importer.existingProductIds()
         var transactions = s.transactions
         var products = s.products.filter { $0.deletedAt == nil }
 
         switch s.manifest.scope {
         case .full:
-            try BackupImporter.overwrite(with: s, context: context, now: date, defaults: defaults)
+            try importer.overwrite(with: s, now: date, defaults: defaults)
         case .event(let id):
-            try BackupImporter.overwriteEvent(with: s, eventId: id, incomingQRCodeIds: s.qrCodes.map(\.id),
-                                              context: context, now: date, defaults: defaults)
+            try importer.overwriteEvent(with: s, eventId: id, incomingQRCodeIds: s.qrCodes.map(\.id),
+                                        reimportPurged: reimportPurged, now: date, defaults: defaults)
             transactions = transactions.filter { $0.eventId == id }
             products = products.filter { $0.eventId == id }
         }
@@ -246,48 +278,6 @@ final class ImportFlowViewModel: ObservableObject {
             newTransactionCount: transactions.filter { !existingTransactionIds.contains($0.id) }.count,
             newProductCount: products.filter { !existingProductIds.contains($0.id) }.count,
             oversold: [], priceMismatches: [])
-    }
-
-    /// 還原前備份（檔名 Tilli-<裝置>-before-restore-<時間>.tilli）：只寫本機 Documents/，不寫 iCloud。
-    /// 保留 7 份，不刪正在匯入的檔；寫好記下檔名給備份頁顯示。
-    /// 本機寫不進去就不匯入。讀資料在主執行緒（viewContext），編碼與寫檔在背景。
-    private func writePreRestoreBackup(at date: Date) async -> Bool {
-        let current: BackupSnapshot
-        let deviceName = DeviceName.current(defaults: defaults)
-        do {
-            // 還原前備份只在這台用：不產生帳號代碼
-            current = try BackupExporter.snapshot(scope: .full, context: context,
-                                                  deviceName: deviceName,
-                                                  appVersion: Bundle.main.appVersion, now: date,
-                                                  accountCode: AccountIdentity.exportCode(createIfMissing: false, defaults: defaults))
-        } catch {
-            return false
-        }
-        let local = preRestoreStore
-        let protecting = sourceFileName
-        let written: String? = await Task.detached(priority: .userInitiated) {
-            let data: Data
-            let url: URL
-            do {
-                data = try BackupCodec.encode(current)
-                url = try local.write(data, kind: .beforeRestore, createdAt: date, deviceName: deviceName)
-            } catch {
-                return nil
-            }
-            local.prune(keep: AutoBackupPolicy.keepCount, kind: .beforeRestore, protecting: protecting)
-            return url.lastPathComponent
-        }.value
-        guard let written else { return false }
-        defaults.set(written, forKey: AutoBackupScheduler.lastPreRestoreFileNameKey)
-        return true
-    }
-
-
-    private func fetchIds<T: NSManagedObject>(_ type: T.Type) -> [UUID] {
-        let request = NSFetchRequest<NSDictionary>(entityName: String(describing: type))
-        request.resultType = .dictionaryResultType
-        request.propertiesToFetch = ["id"]
-        return ((try? context.fetch(request)) ?? []).compactMap { $0["id"] as? UUID }
     }
 
     // MARK: - 結果文字
@@ -341,6 +331,9 @@ final class ImportFlowViewModel: ObservableObject {
         case .writeFailed:
             // 匯入失敗，資料沒有變更
             return String.localized("importErrorWriteFailed")
+        case .eventPurged:
+            // 這個場次已永久刪除
+            return String.localized("importPurgedTitle")
         case .restoreNotAllowed(let check):
             switch check {
             case .differentAccount:

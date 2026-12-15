@@ -16,34 +16,40 @@ struct EventSummary: Equatable {
     static let empty = EventSummary(count: 0, total: 0)
 }
 
+/// 場次列表的一個區塊：同一個狀態的場次（今天｜即將到來｜已結束）
+struct EventStatusSection: Identifiable, Equatable {
+    let status: EventStatus
+    let events: [EventModel]
+
+    var id: EventStatus { status }
+}
+
 /// 場次頁（列表與月曆兩種模式）的 ViewModel。
 ///
 /// 畫面只讀這裡的 `events`、`summary(for:)`；資料在 `load()` 一次從 Repository 讀好，
 /// 頁面出現時、每次寫入場次後、匯入寫入後（`localDataDidChange`）各讀一次，別的 Repository 改過的場次資料也會跟著更新。
 class EventsViewModel: ObservableObject {
     @Published var displayMode: EventsDisplayMode = .list
+    /// 列表的搜尋文字（比對場次名稱）
+    @Published var searchText = ""
 
     /// 未刪除的場次（Repository 讀出的順序）
     @Published private(set) var events: [EventModel] = []
     @Published private(set) var summaries: [UUID: EventSummary] = [:]
+    /// 場次設定頁正在編輯的場次的類別（`startEditing` 時讀一次，表單開著時不再查）
+    @Published private(set) var editingCategories: [CategoryModel] = []
 
     // MARK: - 批次選取相關狀態
     @Published var isSelectionMode = false
     @Published var selectedEventIds: Set<UUID> = []
 
-    // MARK: - 複製場次相關狀態
-    @Published var showDuplicateEventDialog = false
-    @Published var eventToDuplicate: EventModel? = nil
-    @Published var duplicateEventName = ""
-    @Published var duplicateEventDate = Date()
-    @Published var duplicateEventEndDate = Date()
-    @Published var duplicateEventDateType: EventDateType = .single
-    @Published var hasEditedEventName = false
-
     private var eventRepository: EventRepository?
     private var transactionDataManager: TransactionRepository?
     private var productRepository: ProductRepository?
+    private var qrCodeRepository: QRCodeRepository?
     private let defaults: UserDefaults
+    /// 場次狀態用的「現在」，測試時注入
+    var now: () -> Date = Date.init
 
     /// 匯入寫入後重新載入：匯入畫面蓋在場次頁上時不會觸發 onAppear（跟著這個物件釋放而取消）
     private var localDataObserver: AnyCancellable?
@@ -58,22 +64,27 @@ class EventsViewModel: ObservableObject {
     func updateDataManagers(
         eventRepository: EventRepository,
         transactionDataManager: TransactionRepository,
-        productRepository: ProductRepository
+        productRepository: ProductRepository,
+        qrCodeRepository: QRCodeRepository
     ) {
         self.eventRepository = eventRepository
         self.transactionDataManager = transactionDataManager
         self.productRepository = productRepository
+        self.qrCodeRepository = qrCodeRepository
     }
 
-    /// 從 Repository 重新讀場次，並算好每個場次的有效交易筆數與金額
+    /// 匯出場次時可勾選的收款碼（未刪除，依排序）
+    var exportableQRCodes: [QRCodeModel] {
+        qrCodeRepository?.qrCodes ?? []
+    }
+
+    /// 從 Repository 重新讀場次，並一次算好所有場次的有效交易筆數與金額
     func load() {
         guard let eventRepository, let transactionDataManager else { return }
         eventRepository.fetchEvents()
         events = eventRepository.events
-        summaries = Dictionary(uniqueKeysWithValues: events.map { event in
-            let summary = transactionDataManager.effectiveSummary(forEventId: event.id)
-            return (event.id, EventSummary(count: summary.count, total: summary.total))
-        })
+        let effective = transactionDataManager.effectiveSummaries(forEventIds: events.map(\.id))
+        summaries = effective.mapValues { EventSummary(count: $0.count, total: $0.total) }
     }
 
     /// 場次卡片顯示的交易摘要（只讀 `load()` 算好的結果）
@@ -90,26 +101,34 @@ class EventsViewModel: ObservableObject {
             .map { !$0.fetchProducts(forEventId: event.id).isEmpty } ?? false
         guard hasProducts else { return .inventory }
 
-        switch event.status {
+        switch event.status(now: now()) {
         case .upcoming:  return .inventory
         case .ongoing:   return .pos
         case .completed: return .reports
         }
     }
 
-    /// 結束日期的可選範圍（開始日期的隔天到 +30 天）
-    var duplicateEndDateRange: ClosedRange<Date> {
-        let calendar = Calendar.current
-        let minDate = calendar.date(byAdding: .day, value: 1, to: duplicateEventDate) ?? duplicateEventDate
-        let maxDate = calendar.date(byAdding: .day, value: 30, to: duplicateEventDate) ?? duplicateEventDate
-        return minDate...maxDate
+    /// 列表顯示的場次：套用搜尋，依狀態（今天、即將到來、已結束）再依開始日期新到舊排序
+    var displayedEvents: [EventModel] {
+        sortedFilteredEvents(by: searchText, from: events)
+    }
+
+    /// 列表的區塊：依「今天、即將到來、已結束」的順序，沒有場次的狀態不列
+    var statusSections: [EventStatusSection] {
+        let now = now()
+        let displayed = displayedEvents
+        return [EventStatus.ongoing, .upcoming, .completed].compactMap { status in
+            let events = displayed.filter { $0.status(now: now) == status }
+            return events.isEmpty ? nil : EventStatusSection(status: status, events: events)
+        }
     }
 
     func sortedFilteredEvents(by keyword: String, from events: [EventModel]) -> [EventModel] {
         let filtered = filteredEvents(by: keyword, from: events)
 
+        let now = now()
         return filtered.sorted {
-            switch ($0.status, $1.status) {
+            switch ($0.status(now: now), $1.status(now: now)) {
             case (.ongoing, _): return true
             case (_, .ongoing): return false
             case (.upcoming, .completed): return true
@@ -130,18 +149,23 @@ class EventsViewModel: ObservableObject {
         }
     }
 
-    func addEvent(_ newEvent: EventModel) {
-        eventRepository?.addEvent(newEvent)
+    func addEvent(_ newEvent: EventModel, categories: [CategoryModel]) {
+        _ = eventRepository?.addEvent(newEvent, categories: categories)
         load()
     }
 
-    func updateEvent(_ updatedEvent: EventModel) {
-        eventRepository?.updateEvent(updatedEvent)
+    func updateEvent(_ updatedEvent: EventModel, categories: [CategoryModel]) {
+        _ = eventRepository?.updateEvent(updatedEvent, categories: categories)
         load()
+    }
+
+    /// 開啟場次設定頁前呼叫：讀一次場次目前未刪除的類別（依 sortOrder）存進 `editingCategories`
+    func startEditing(_ event: EventModel) {
+        editingCategories = eventRepository?.fetchCategories(forEventId: event.id) ?? []
     }
 
     func deleteEvent(_ event: EventModel) {
-        eventRepository?.deleteEvent(event.id)
+        _ = eventRepository?.deleteEvent(event.id)
         load()
     }
 
@@ -162,94 +186,6 @@ class EventsViewModel: ObservableObject {
         guard unsent > 0 else { return message }
         // 有 %1$lld 筆交易還沒傳回 %2$@。
         return message + "\n" + String.localized("ownershipUnsentTransactions \(unsent) \(event.ownership.deviceName ?? "")")
-    }
-
-    func duplicateEvent(
-        _ originalEvent: EventModel,
-        newTitle: String,
-        newStartDate: Date,
-        newEndDate: Date?,
-        newDateType: EventDateType
-    ) -> EventModel? {
-        let duplicatedEvent = eventRepository?.duplicateEvent(
-            originalEventId: originalEvent.id,
-            newTitle: newTitle,
-            newStartDate: newStartDate,
-            newEndDate: newEndDate,
-            newDateType: newDateType
-        )
-        load()
-        return duplicatedEvent
-    }
-
-    // MARK: - 複製場次 UI 邏輯
-
-    var isDuplicateButtonDisabled: Bool {
-        if !hasEditedEventName {
-            return false
-        }
-        return duplicateEventName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    func startDuplicateEvent(_ event: EventModel) {
-        eventToDuplicate = event
-        duplicateEventName = event.title
-        duplicateEventDate = Date()
-        duplicateEventDateType = event.dateType
-        if event.dateType == .multi, let endDate = event.endDate {
-            let calendar = Calendar.current
-            let daysDifference = calendar.dateComponents([.day], from: event.startDate, to: endDate).day ?? 1
-            duplicateEventEndDate = calendar.date(byAdding: .day, value: daysDifference, to: duplicateEventDate) ?? duplicateEventDate
-        } else {
-            duplicateEventEndDate = Calendar.current.date(byAdding: .day, value: 1, to: duplicateEventDate) ?? duplicateEventDate
-        }
-        hasEditedEventName = false
-        showDuplicateEventDialog = true
-    }
-
-    func onEventNameChanged() {
-        hasEditedEventName = true
-    }
-
-    func confirmDuplicateEvent() {
-        guard let eventToDuplicate = eventToDuplicate,
-              !duplicateEventName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return
-        }
-
-        let endDate: Date? = {
-            switch duplicateEventDateType {
-            case .single:
-                return duplicateEventDate
-            case .multi:
-                return duplicateEventEndDate
-            case .permanent:
-                return nil
-            }
-        }()
-
-        let _ = duplicateEvent(
-            eventToDuplicate,
-            newTitle: duplicateEventName.trimmingCharacters(in: .whitespacesAndNewlines),
-            newStartDate: duplicateEventDate,
-            newEndDate: endDate,
-            newDateType: duplicateEventDateType
-        )
-
-        closeDuplicateDialog()
-    }
-
-    func cancelDuplicateEvent() {
-        closeDuplicateDialog()
-    }
-
-    private func closeDuplicateDialog() {
-        showDuplicateEventDialog = false
-        eventToDuplicate = nil
-        duplicateEventName = ""
-        duplicateEventDateType = .single
-        duplicateEventEndDate = Date()
-        hasEditedEventName = false
     }
 
     // MARK: - 批次選取 UI 邏輯
@@ -293,10 +229,9 @@ class EventsViewModel: ObservableObject {
         selectedEventIds.isEmpty
     }
 
+    /// 刪除選取的場次：同一次存檔，存檔失敗時一個都不刪
     func deleteSelectedEvents() {
-        for eventId in selectedEventIds {
-            eventRepository?.deleteEvent(eventId)
-        }
+        _ = eventRepository?.deleteEvents(Array(selectedEventIds))
         exitSelectionMode()
         load()
     }

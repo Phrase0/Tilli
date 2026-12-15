@@ -3,9 +3,10 @@
 //  Tilli
 //
 //  把 CoreData 讀成 BackupSnapshot（備份匯出的唯一實作）。
-//  - .full：所有 entity（含已刪除）、所有收款碼、個人資料、所有套餐照片；忽略 qrCodeIds
-//  - .event(id)：該場次與它的類別、商品（含已刪除）、全部交易／作廢／庫存異動、
-//    該場次的套餐照片、qrCodeIds 指定的收款碼（依傳入順序，不存在的略過）；不含個人資料
+//  - .full：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、個人資料、永久刪除的場次紀錄；忽略 qrCodeIds
+//  - .event(id)：該場次與它的類別、商品、套餐（含已刪除；單獨刪除的套餐除外）、全部交易／作廢／庫存異動、
+//    qrCodeIds 指定的收款碼（依傳入順序，不存在的略過）；不含個人資料
+//  套餐照片在 `BundleRecord.imageData` 內。Entity → Model 走 `+Mapping` 的 `toModel()`，Model → Record 走 Record 的 init。
 //  找不到指定的場次時，快照不含任何場次與資料。
 //  manifest 帶這台的裝置 ID；這台擁有的場次與收款碼，擁有者名稱寫成目前的收銀裝置名稱。
 //  整個 App 的 manifest 另帶帳號代碼（預設沒有就產生；沒開 iCloud 雲碟時為空），單一場次不帶。
@@ -14,12 +15,27 @@
 import Foundation
 import CoreData
 
-enum BackupExporter {
+struct BackupExporter {
 
-    static func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [],
-                         context: NSManagedObjectContext, deviceName: String,
-                         appVersion: String, now: Date,
-                         accountCode: @autoclosure () -> UUID? = AccountIdentity.exportCode()) throws -> BackupSnapshot {
+    /// 讀資料的 context：App 用 viewContext（主執行緒），測試傳入記憶體 container 的 context
+    let context: NSManagedObjectContext
+
+    init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
+        self.context = context
+    }
+
+    /// 用這個 exporter 的 context 讀成快照
+    func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [], deviceName: String,
+                  appVersion: String, now: Date,
+                  accountCode: @autoclosure () -> UUID? = AccountIdentity.exportCode()) throws -> BackupSnapshot {
+        try Self.snapshot(scope: scope, qrCodeIds: qrCodeIds, context: context, deviceName: deviceName,
+                          appVersion: appVersion, now: now, accountCode: accountCode())
+    }
+
+    private static func snapshot(scope: BackupScope, qrCodeIds: [UUID] = [],
+                                 context: NSManagedObjectContext, deviceName: String,
+                                 appVersion: String, now: Date,
+                                 accountCode: @autoclosure () -> UUID? = AccountIdentity.exportCode()) throws -> BackupSnapshot {
         let device = DeviceIdentity.current
         let isFull = scope == .full
         let manifest = BackupManifest(appVersion: appVersion, createdAt: now,
@@ -51,38 +67,42 @@ enum BackupExporter {
             return record
         }
 
-        // 套餐照片：檔案還在才帶
-        for event in eventEntities {
-            for bundle in event.activeBundles {
-                if let data = BundleImageStore.data(for: bundle.id) {
-                    snapshot.bundleImages[bundle.id] = data
-                }
-            }
-        }
-
         snapshot.categories = try fetchScoped(CDCategoryEntity.fetchRequest(), scope: scope, eventIds: eventIds,
-                                              format: "eventId IN %@ OR event.id IN %@", context: context)
+                                              format: "eventId IN %@", context: context)
             .sorted { ($0.sortOrder, $0.id.uuidString) < ($1.sortOrder, $1.id.uuidString) }
             .map(categoryRecord)
         snapshot.products = try fetchScoped(CDProductEntity.fetchRequest(), scope: scope, eventIds: eventIds,
                                             format: "eventId IN %@", context: context)
             .sorted { ($0.sortOrder, $0.id.uuidString) < ($1.sortOrder, $1.id.uuidString) }
             .map(productRecord)
+        // 套餐：未刪除的，加上跟著場次一起刪除的（`deletedWithEvent`）；單獨刪除的不帶
+        // 依場次 id 分組，組內照顯示順序（`sortedForDisplay`）
+        let bundleEntities = try fetchScoped(CDBundleEntity.fetchRequest(), scope: scope, eventIds: eventIds,
+                                             format: "eventId IN %@", context: context)
+            .filter { $0.deletedAt == nil || $0.deletedWithEvent }
+        let deletedWithEvent = Set(bundleEntities.filter(\.deletedWithEvent).map(\.id))
+        snapshot.bundles = Dictionary(grouping: bundleEntities, by: \.eventId)
+            .sorted { $0.key.uuidString < $1.key.uuidString }
+            .flatMap { eventId, entities in
+                entities.map { $0.toModel() }.sortedForDisplay().map {
+                    BundleRecord($0, eventId: eventId, deletedWithEvent: deletedWithEvent.contains($0.id))
+                }
+            }
         snapshot.transactions = try fetchScoped(CDTransactionEntity.fetchRequest(), scope: scope, eventIds: eventIds,
                                                 format: "eventId IN %@", context: context)
             .sorted { $0.timestamp < $1.timestamp }
-            .map { TransactionModel(entity: $0) }
+            .map { $0.toModel() }
         snapshot.voids = try fetchScoped(CDTransactionVoidEntity.fetchRequest(), scope: scope, eventIds: eventIds,
                                          format: "eventId IN %@", context: context)
             .sorted { $0.voidedAt < $1.voidedAt }
             .map { $0.toModel() }
         snapshot.inventoryChanges = try fetchScoped(CDInventoryChangeEntity.fetchRequest(), scope: scope, eventIds: eventIds,
-                                                    format: "eventId IN %@ OR event.id IN %@", context: context)
+                                                    format: "eventId IN %@", context: context)
             .sorted { $0.timestamp < $1.timestamp }
-            .map { InventoryChangeModel(entity: $0) }
+            .map { $0.toModel() }
 
         func qrCode(_ entity: CDQRCodeEntity) -> QRCodeModel {
-            var model = QRCodeModel(entity: entity)
+            var model = entity.toModel()
             model.ownership = exported(entity.ownership, createdAt: entity.createdAt)
             return model
         }
@@ -95,6 +115,9 @@ enum BackupExporter {
                 .map { qrCode($0) }
             snapshot.profile = try fetch(CDUserProfileEntity.fetchRequest(), context: context)
                 .first.map { $0.toModel() }
+            snapshot.purgedEvents = try fetch(CDPurgedEventEntity.fetchRequest(), context: context)
+                .sorted { ($0.purgedAt, $0.id.uuidString) < ($1.purgedAt, $1.id.uuidString) }
+                .map { PurgedEventRecord(id: $0.id, purgedAt: $0.purgedAt) }
         case .event:
             if !qrCodeIds.isEmpty {
                 let request = CDQRCodeEntity.fetchRequest()
@@ -126,26 +149,22 @@ enum BackupExporter {
         return try context.fetch(request)
     }
 
-    // MARK: - Entity → Record（匯入端算價格差也用這裡，唯一一份）
+    // MARK: - Entity → Record（匯入端算價格差、測試也用這裡，唯一一份）
+    // 欄位對應在 `+Mapping` 與 Record 的 init；這裡只補 model 沒有的欄位（刪除狀態、永久刪除時間）
 
     static func eventRecord(_ e: CDEventEntity) -> EventRecord {
-        EventRecord(id: e.id, title: e.title, currency: e.currency,
-                    dateType: e.dateType, startDate: e.startDate, endDate: e.endDate, createdAt: e.createdAt,
-                    deletedAt: e.deletedAt, purgedAt: e.purgedAt,
-                    bundles: e.activeBundles, discounts: e.activeDiscounts, owner: e.ownership)
+        EventRecord(e.toModel())
     }
 
     private static func categoryRecord(_ c: CDCategoryEntity) -> CategoryRecord {
-        CategoryRecord(id: c.id, name: c.name,
-                       eventId: c.eventId ?? c.event.id, isDisabled: c.isDisabled,
-                       sortOrder: Int(c.sortOrder),
-                       deletedAt: c.deletedAt, deletedWithEvent: c.deletedWithEvent)
+        CategoryRecord(c.toModel(), deletedAt: c.deletedAt, deletedWithEvent: c.deletedWithEvent)
     }
 
     static func productRecord(_ p: CDProductEntity) -> ProductRecord {
-        ProductRecord(id: p.id, name: p.name, categoryId: p.categoryId, eventId: p.eventId,
-                      price: p.price.decimalValue, stock: Int(p.stock), sortOrder: Int(p.sortOrder),
-                      isDisabled: p.isDisabled, createdAt: p.createdAt, imageData: p.imageData,
-                      deletedAt: p.deletedAt, deletedWithEvent: p.deletedWithEvent)
+        ProductRecord(p.toModel(), deletedAt: p.deletedAt, deletedWithEvent: p.deletedWithEvent)
+    }
+
+    static func bundleRecord(_ b: CDBundleEntity) -> BundleRecord {
+        BundleRecord(b.toModel(), eventId: b.eventId, deletedWithEvent: b.deletedWithEvent)
     }
 }

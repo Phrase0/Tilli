@@ -1,10 +1,10 @@
 //
-//  Untitled.swift
+//  TransactionModel.swift
 //  Tilli
 //
 //  Created by Peiyun on 2025/7/23.
 //
-import SwiftUI
+import Foundation
 
 struct TransactionModel: Identifiable, Codable, Hashable {
     var id = UUID()
@@ -42,7 +42,7 @@ enum PaymentMethod: String, Codable {
     case ePayment
 }
 
-// MARK: - 顯示文字（交易紀錄、交易明細、CSV 共用，唯一一份）
+// MARK: - 顯示文字（交易紀錄、交易明細、匯出共用，唯一一份）
 
 extension TransactionModel {
     /// 交易編號：`TXN` ＋ id 前 8 碼（大寫）
@@ -62,39 +62,6 @@ extension PaymentMethod {
         case .ePayment:
             // 電子支付
             return String.localized("transactionPaymentEPayment")
-        }
-    }
-}
-
-// MARK: - CoreData 轉換
-extension TransactionModel {
-    init(entity: CDTransactionEntity) {
-        self.id = entity.id
-        self.eventId = entity.eventId
-        self.eventTitle = entity.eventTitle
-        self.currency = entity.currency
-        self.totalAmount = entity.totalAmount.decimalValue
-        self.paymentMethod = PaymentMethod(rawValue: entity.paymentMethod) ?? .cash
-        self.timestamp = entity.timestamp
-        self.occurredAt = entity.occurredAt
-        self.deviceName = entity.deviceName
-        self.paymentQRCodeId = entity.paymentQRCodeId
-        self.paymentQRCodeName = entity.paymentQRCodeName
-
-        // 解碼 items
-        if let data = entity.itemsData,
-           let decoded = try? JSONDecoder().decode([SummaryItemModel].self, from: data) {
-            self.items = decoded
-        } else {
-            self.items = []
-        }
-
-        // 解碼折扣（舊資料或空值一律視為沒有折扣）
-        if let data = entity.appliedDiscountsData,
-           let decoded = try? JSONDecoder().decode([AppliedDiscount].self, from: data) {
-            self.appliedDiscounts = decoded
-        } else {
-            self.appliedDiscounts = []
         }
     }
 }

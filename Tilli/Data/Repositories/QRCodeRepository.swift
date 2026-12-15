@@ -6,7 +6,6 @@
 //
 
 import CoreData
-import SwiftUI
 import Combine
 
 class QRCodeRepository: ObservableObject {
@@ -29,9 +28,8 @@ class QRCodeRepository: ObservableObject {
         qrCodes = fetchEntities().map { $0.toModel() }
     }
 
-    /// 新增收款碼，排在最後；擁有者是這台
-    @discardableResult
-    func add(name: String, imageData: Data?, now: Date = Date()) -> QRCodeModel {
+    /// 新增收款碼，排在最後；擁有者是這台。存檔失敗回傳 nil（不留）
+    func add(name: String, imageData: Data?, now: Date = Date()) -> QRCodeModel? {
         let nextOrder = (fetchEntities().map { Int($0.sortOrder) }.max() ?? -1) + 1
         let model = QRCodeModel(
             name: name,
@@ -40,35 +38,36 @@ class QRCodeRepository: ObservableObject {
             createdAt: now,
             ownership: .thisDevice(since: now, deviceName: DeviceName.current())
         )
-        let entity = CDQRCodeEntity(context: context)
-        entity.update(from: model, context: context)
+        let entity = CDQRCodeEntity.make(from: model, in: context)
         entity.ownership = model.ownership
-        saveContext()
+        let saved = context.saveOrRollback("QRCodeRepository.add")
         load()
-        return model
+        return saved ? model : nil
     }
 
-    /// 改名、換圖（不改排序與刪除狀態）。別台的收款碼不能改，直接略過
-    func update(_ model: QRCodeModel, now: Date = Date()) {
+    /// 改名、換圖（不改排序與刪除狀態）。找不到、別台的收款碼（不能改）或存檔失敗回傳 false
+    func update(_ model: QRCodeModel) -> Bool {
         guard let entity = fetchEntities().first(where: { $0.id == model.id }),
-              entity.ownership.isOwnedByThisDevice else { return }
+              entity.ownership.isOwnedByThisDevice else { return false }
         entity.name = model.name
         entity.imageData = model.imageData
-        saveContext()
+        let saved = context.saveOrRollback("QRCodeRepository.update")
         load()
+        return saved
     }
 
-    /// 軟刪除，圖片立刻清掉
-    func delete(_ id: UUID, now: Date = Date()) {
-        guard let entity = fetchEntities().first(where: { $0.id == id }) else { return }
+    /// 軟刪除，圖片立刻清掉。找不到或存檔失敗回傳 false
+    func delete(_ id: UUID, now: Date = Date()) -> Bool {
+        guard let entity = fetchEntities().first(where: { $0.id == id }) else { return false }
         entity.deletedAt = now
         entity.imageData = nil
-        saveContext()
+        let saved = context.saveOrRollback("QRCodeRepository.delete")
         load()
+        return saved
     }
 
-    /// 依傳入順序重排；沒列在 `orderedIds` 的維持原相對順序排在後面
-    func reorder(_ orderedIds: [UUID], now: Date = Date()) {
+    /// 依傳入順序重排；沒列在 `orderedIds` 的維持原相對順序排在後面。存檔失敗回傳 false
+    func reorder(_ orderedIds: [UUID]) -> Bool {
         let entities = fetchEntities()
         let rank = Dictionary(uniqueKeysWithValues: orderedIds.enumerated().map { ($1, $0) })
         let sorted = entities.sorted {
@@ -77,8 +76,19 @@ class QRCodeRepository: ObservableObject {
         for (index, entity) in sorted.enumerated() where Int(entity.sortOrder) != index {
             entity.sortOrder = Int16(clamping: index)
         }
-        saveContext()
+        let saved = context.saveOrRollback("QRCodeRepository.reorder")
         load()
+        return saved
+    }
+
+    /// 全部收款碼（含已軟刪除的），依排序。只給報表查名稱用；清單與收款流程用 `qrCodes`（未刪除）。
+    func fetchAllIncludingDeleted() -> [QRCodeModel] {
+        let request: NSFetchRequest<CDQRCodeEntity> = CDQRCodeEntity.fetchRequest()
+        request.sortDescriptors = [
+            NSSortDescriptor(key: "sortOrder", ascending: true),
+            NSSortDescriptor(key: "createdAt", ascending: true)
+        ]
+        return ((try? context.fetch(request)) ?? []).map { $0.toModel() }
     }
 
     // MARK: - Private
@@ -91,14 +101,5 @@ class QRCodeRepository: ObservableObject {
             NSSortDescriptor(key: "createdAt", ascending: true)
         ]
         return (try? context.fetch(request)) ?? []
-    }
-
-    private func saveContext() {
-        do {
-            try context.save()
-        } catch {
-            print("Core Data save failed:", error)
-            context.rollback()
-        }
     }
 }

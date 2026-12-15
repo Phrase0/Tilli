@@ -19,7 +19,7 @@ struct QRCodeListView: View {
             DesignSystem.ColorToken.paper
                 .ignoresSafeArea()
 
-            if qrCodeDataManager.qrCodes.isEmpty {
+            if viewModel.qrCodes.isEmpty {
                 VStack(spacing: DesignSystem.Spacing.sm) {
                     Image(systemName: "qrcode")
                         .font(.system(size: 60))
@@ -31,7 +31,7 @@ struct QRCodeListView: View {
                 }
             } else {
                 List {
-                    ForEach(qrCodeDataManager.qrCodes) { code in
+                    ForEach(viewModel.qrCodes) { code in
                         NavigationLink {
                             QRCodeEditView(code: code)
                         } label: {
@@ -39,16 +39,18 @@ struct QRCodeListView: View {
                         }
                         .listRowBackground(DesignSystem.ColorToken.cardSurface)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
+                            // 不用 `.destructive`：那會先播移除動畫，列會先消失再跳回，才跳出確認視窗
+                            Button {
                                 viewModel.pendingDelete = code
                             } label: {
                                 // 刪除
                                 Text("commonDelete")
                             }
+                            .tint(DesignSystem.ColorToken.alertRed)
                         }
                     }
                     .onMove { source, destination in
-                        viewModel.move(from: source, to: destination, repository: qrCodeDataManager)
+                        viewModel.move(from: source, to: destination)
                     }
                 }
                 .scrollContentBackground(.hidden)
@@ -61,7 +63,7 @@ struct QRCodeListView: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack {
-                    if qrCodeDataManager.qrCodes.count >= 2 {
+                    if viewModel.canReorder {
                     // 排序（與管理商品的排序按鈕同一個 icon）；排序中再按一次結束
                     Button {
                         editMode = editMode.isEditing ? .inactive : .active
@@ -80,13 +82,14 @@ struct QRCodeListView: View {
                 }
             }
         }
-        .sheet(isPresented: $viewModel.showingNewCode) {
+        .sheet(isPresented: $viewModel.showingNewCode, onDismiss: viewModel.load) {
             NavigationStack {
                 QRCodeEditView(code: nil)
             }
         }
         .onAppear {
-            qrCodeDataManager.load()
+            viewModel.updateDataManagers(qrCodeRepository: qrCodeDataManager)
+            viewModel.load()
         }
         // 確定要刪除此收款碼嗎？
         .alert("qrCodeDeleteAlert", isPresented: Binding(
@@ -97,7 +100,7 @@ struct QRCodeListView: View {
             Button("commonCancel", role: .cancel) { viewModel.pendingDelete = nil }
             // 刪除
             Button("commonDelete", role: .destructive) {
-                viewModel.confirmDelete(repository: qrCodeDataManager)
+                viewModel.confirmDelete()
             }
         } message: {
             // 刪除後將無法復原

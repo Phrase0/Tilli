@@ -104,6 +104,13 @@ class EventsCalendarViewModel: ObservableObject {
         DateFormatter.monthDayWeekday.string(from: selectedDate)
     }
 
+    /// 月曆下方的場次清單：已開始的永久場次在前，接著是選中日期的單日／多日場次；兩組各自依建立時間排序
+    func listedEvents(from events: [EventModel]) -> [EventModel] {
+        let byCreatedAt: (EventModel, EventModel) -> Bool = { $0.createdAt < $1.createdAt }
+        return getPermanentEvents(from: events).sorted(by: byCreatedAt)
+            + getAllEventsForDate(from: events).sorted(by: byCreatedAt)
+    }
+
     /// 取得選中日期的所有場次（排除永久場次）
     /// 永久場次會固定顯示在日曆下方，不需要在這裡返回
     func getAllEventsForDate(from events: [EventModel]) -> [EventModel] {

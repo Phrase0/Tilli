@@ -2,7 +2,7 @@
 //  SectionedScrollView.swift
 //  Tilli
 //
-//  分區塊的捲動畫面＋上方 chip 列（收銀頁、管理商品頁共用，兩頁實作完全相同）。
+//  分區塊的捲動畫面＋上方 chip 列（收銀頁、管理商品頁共用，兩頁實作完全相同；管理商品頁搜尋中不顯示 chip 列）。
 //  區塊放在一般 `VStack`（非懶載入，每個區塊都回報位置），高亮規則在 `SectionHighlight`／`SectionScrollState`。
 //  捲動控制（`ScrollViewReader`）只包住商品列表；點 chip 時把目標交給列表那層捲動，chip 列不在它的範圍內。
 //
@@ -11,6 +11,8 @@ import SwiftUI
 
 struct SectionedScrollView<ID: Hashable, Section: View>: View {
     private let ids: [ID]
+    /// false 時不顯示 chip 列（管理商品頁搜尋中）
+    private let showsChipRow: Bool
     private let title: (ID) -> Text
     private let topPadding: CGFloat
     private let bottomPadding: CGFloat
@@ -28,6 +30,7 @@ struct SectionedScrollView<ID: Hashable, Section: View>: View {
 
     init(
         ids: [ID],
+        showsChipRow: Bool = true,
         title: @escaping (ID) -> Text,
         topPadding: CGFloat = 0,
         bottomPadding: CGFloat = 0,
@@ -37,6 +40,7 @@ struct SectionedScrollView<ID: Hashable, Section: View>: View {
         @ViewBuilder section: @escaping (ID) -> Section
     ) {
         self.ids = ids
+        self.showsChipRow = showsChipRow
         self.title = title
         self.topPadding = topPadding
         self.bottomPadding = bottomPadding
@@ -49,7 +53,7 @@ struct SectionedScrollView<ID: Hashable, Section: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             // 只有一個區塊時不顯示（跳轉沒有意義）
-            if ids.count > 1 {
+            if showsChipRow && ids.count > 1 {
                 SectionChipRow(
                     items: ids.map { .init(id: $0, title: title($0)) },
                     selected: state.selected,

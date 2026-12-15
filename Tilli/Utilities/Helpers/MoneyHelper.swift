@@ -56,7 +56,7 @@ enum Currency: String, CaseIterable {
     }
 }
 
-class MoneyHelper {
+enum MoneyHelper {
     // 無限精度處理器（用於中間計算，不四捨五入）
     private static let noRoundingHandler = NSDecimalNumberHandler(
         roundingMode: .plain,
@@ -67,8 +67,8 @@ class MoneyHelper {
         raiseOnDivideByZero: false
     )
 
-    // 四捨五入處理器（只用於最終結果）
-    private static let handler = NSDecimalNumberHandler(
+    // 銀行家捨入（只在呼叫端明確指定 .bankers 時使用）
+    private static let bankersRoundingHandler = NSDecimalNumberHandler(
         roundingMode: .bankers,
         scale: 2,
         raiseOnExactness: false,
@@ -171,10 +171,16 @@ class MoneyHelper {
 
     // MARK: - 進階運算（中間計算不四捨五入，只在最終結果四捨五入）
 
-    static func round(_ value: Decimal, roundingMode: RoundingMode = .bankers) -> Decimal {
+    /// 四捨五入到小數兩位；不指定方式時用一般四捨五入，和幣別金額（`Currency.roundingMode`）一致
+    static func round(_ value: Decimal, roundingMode: RoundingMode = .plain) -> Decimal {
         let nsValue = NSDecimalNumber(decimal: value)
         let handler = getHandler(for: roundingMode)
         return nsValue.rounding(accordingToBehavior: handler).decimalValue
+    }
+
+    /// 取整到幣別的最小單位（台幣到元、美金到分），規則同畫面金額（`Currency.roundingMode`）
+    static func rounded(_ value: Decimal, currency: Currency) -> Decimal {
+        NSDecimalNumber(decimal: value).rounding(accordingToBehavior: getHandlerForCurrency(currency)).decimalValue
     }
 
     /// 無條件捨去到指定小數位數（攤提用：每一份先捨去，餘額再另外分配，
@@ -197,10 +203,11 @@ class MoneyHelper {
         return format(value, currency: currency)
     }
 
-    static func toDouble(_ value: Decimal) -> Double {
-        return NSDecimalNumber(decimal: value).doubleValue
+    /// 轉成 Double，只給圖表與比例長條用（不可再拿來計算金額）
+    static func toChartDouble(_ value: Decimal) -> Double {
+        NSDecimalNumber(decimal: value).doubleValue
     }
-    
+
     /// 將 Decimal 轉換為可編輯的字串格式（避免精度丟失）
     static func toEditableString(_ value: Decimal, currency: Currency) -> String {
         let formatter = NumberFormatter()
@@ -210,26 +217,6 @@ class MoneyHelper {
         formatter.usesGroupingSeparator = false // 編輯時不用千分位
         
         return formatter.string(from: NSDecimalNumber(decimal: value)) ?? "0"
-    }
-    
-    /// 將 Decimal 轉換為顯示用字串格式
-    static func toDisplayString(_ value: Decimal, currency: Currency) -> String {
-        // 先根據貨幣規則四捨五入（與 format() 保持一致）
-        let handler = getHandlerForCurrency(currency)
-        let roundedValue = NSDecimalNumber(decimal: value).rounding(accordingToBehavior: handler).decimalValue
-
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.groupingSeparator = "" // 不加千位分隔符
-        formatter.minimumFractionDigits = currency.decimalPlaces
-        formatter.maximumFractionDigits = currency.decimalPlaces
-
-        return formatter.string(from: NSDecimalNumber(decimal: roundedValue)) ?? "0"
-    }
-    
-    /// 將 Decimal 轉換為 Double，僅用於 UI 計算
-    static func toUIDouble(_ value: Decimal) -> Double {
-        return NSDecimalNumber(decimal: value).doubleValue
     }
 
     // MARK: - Advanced Helper Methods
@@ -277,7 +264,7 @@ class MoneyHelper {
     private static func getHandler(for mode: RoundingMode) -> NSDecimalNumberHandler {
         switch mode {
         case .bankers:
-            return handler
+            return bankersRoundingHandler
         case .plain:
             return plainRoundingHandler
         case .down:

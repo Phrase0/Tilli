@@ -2,120 +2,148 @@
 //  ProductPerformanceView.swift
 //  Tilli
 //
-//  Created by Peiyun on 2025/9/8.
+//  商品績效：商品銷售排行 → 套餐／組合成效 → 本期未售出 → 類別銷售。
+//  數字全部來自 `ProductPerformanceViewModel.report`，這裡只負責排版。
 //
 
 import SwiftUI
-import Charts
 
 struct ProductPerformanceView: View {
-    @ObservedObject var productPerformanceViewModel: ProductPerformanceViewModel
+    @ObservedObject var viewModel: ProductPerformanceViewModel
     let event: EventModel
     let timeRange: ReportTimeRange
-    @State private var expandedProducts: Set<Int> = []
-    @State private var showUnsoldProducts = false
+    @State private var showUnsold = false
 
     init(viewModel: ProductPerformanceViewModel, event: EventModel, timeRange: ReportTimeRange) {
-        self.productPerformanceViewModel = viewModel
+        self.viewModel = viewModel
         self.event = event
         self.timeRange = timeRange
     }
 
     var body: some View {
         Group {
-            if !productPerformanceViewModel.hasSalesInRange {
+            if viewModel.report == nil {
+                // 還在背景算（進報表頁時就開始算，通常滑過來前就算好）：顯示載入中，不閃空狀態
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if !viewModel.hasSalesInRange {
                 ScrollView {
-                    LazyVStack(spacing: DesignSystem.Spacing.sm) {
-                        EmptyStateView(
-                            systemImage: "chart.bar.fill",
-                            title: String.localized("performanceEmptyTitle"),
-                            message: String.localized("performanceEmptyMessage")
-                        )
-                    }
+                    EmptyStateView(
+                        systemImage: "chart.bar.fill",
+                        title: String.localized("performanceEmptyTitle"),
+                        message: String.localized("performanceEmptyMessage")
+                    )
                 }
             } else {
                 ScrollView {
-                    LazyVStack(spacing: DesignSystem.Spacing.sm) {
-                        VStack(spacing: DesignSystem.Spacing.lg) {
-                            // 商品銷售排行（只列有賣出的）
-                            topProductsView
-                            // 本期未售出（預設收合）
-                            if !productPerformanceViewModel.unsoldProducts.isEmpty {
-                                unsoldProductsView
-                            }
-                            // 類別銷售彙總
-                            categoryAnalysisView
-                            // 銷售洞察
-                            salesInsightsView
+                    VStack(spacing: DesignSystem.Spacing.md) {
+                        rankingCard
+                        if viewModel.showsBundleSection {
+                            bundleCard
                         }
+                        if let unsold = viewModel.report?.unsold, !unsold.isEmpty {
+                            unsoldCard(unsold)
+                        }
+                        categoryCard
                     }
                     .padding(DesignSystem.Spacing.md)
                 }
             }
         }
         .refreshable {
-            productPerformanceViewModel.loadData(timeRange: timeRange)
+            viewModel.loadData(timeRange: timeRange)
         }
         .background(DesignSystem.ColorToken.paper)
     }
 
-    // MARK: - Top Products View
-    private var topProductsView: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
-            // 熱門商品榜單 Header
-            HStack {
-                // 熱門商品榜單
-                Text("performanceTopProducts")
-                    .font(DesignSystem.Typography.title2)
-                Spacer()
-            }
+    // MARK: - 共用
 
-            VStack(spacing: DesignSystem.Spacing.md) {
-                ForEach(productPerformanceViewModel.topProducts) { product in
-                    ProductRankingCard(
-                        rank: product.rank,
-                        name: product.name,
-                        category: product.category,
-                        salesCount: product.salesCount,
-                        revenue: product.actualRevenue,
-                        contributionRate: product.contributionRate,
-                        averageUnitPrice: product.averageUnitPrice,
-                        originalPrice: product.originalPrice,
-                        discount: product.discount,
-                        actualRevenue: product.actualRevenue,
-                        currency: event.currency,
-                        isExpanded: expandedProducts.contains(product.rank)
-                    ) {
-                        toggleExpansion(for: product.rank)
-                    }
-                }
-            }
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+            content()
         }
         .padding(DesignSystem.Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(DesignSystem.ColorToken.cardSurface)
         .cornerRadius(DesignSystem.Radius.md)
     }
 
+    private func cardTitle(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .font(DesignSystem.Typography.title2)
+            .foregroundColor(DesignSystem.ColorToken.ink)
+    }
+
+    // MARK: - 商品銷售排行
+
+    private var rankingCard: some View {
+        let rows = viewModel.rankedProducts
+        let percents = viewModel.rankingPercentages()
+        let metric = viewModel.rankingMetric
+
+        return card {
+            HStack {
+                cardTitle("performanceTopProducts")
+                Spacer()
+                MetricSwitch(selection: $viewModel.rankingMetric, amountTitle: "salesMetricAmount", countTitle: "reportMetricQuantity")
+            }
+            Text("performanceTotalSold \(viewModel.totalQuantity)")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.ColorToken.muted)
+
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                let value = metric == .amount ? row.net : Decimal(row.quantity)
+                ProductRankCard(
+                    rank: index + 1,
+                    row: row,
+                    metric: metric,
+                    shareText: SharePercentage.text(percent: percents[index], value: value),
+                    barFraction: viewModel.barFraction(for: row),
+                    currency: event.currency,
+                    isExpanded: viewModel.expandedKeys.contains("p-\(row.id)"),
+                    onToggle: { withAnimation(.easeInOut(duration: 0.2)) { viewModel.toggleExpansion("p-\(row.id)") } }
+                )
+                if index < rows.count - 1 { Divider() }
+            }
+        }
+    }
+
+    // MARK: - 套餐／組合成效
+
+    private var bundleCard: some View {
+        card {
+            cardTitle("performanceBundleSection")
+            Text("performanceBundleNote")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.ColorToken.muted)
+
+            let rows = viewModel.visibleBundles
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                BundleResultCard(
+                    row: row,
+                    currency: event.currency,
+                    isExpanded: viewModel.expandedKeys.contains("b-\(row.id)"),
+                    onToggle: { withAnimation(.easeInOut(duration: 0.2)) { viewModel.toggleExpansion("b-\(row.id)") } }
+                )
+                if index < rows.count - 1 { Divider() }
+            }
+        }
+    }
+
     // MARK: - 本期未售出
 
-    /// 摺疊區：只回答「哪些沒賣掉」。
-    ///
-    /// 不給名次與營收欄位 —— 對這些商品一律是 0／沒有意義，
-    /// 放進主排行榜只會讓收攤時要看的那張表變長變難讀。
-    private var unsoldProductsView: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func unsoldCard(_ rows: [UnsoldRow]) -> some View {
+        card {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    showUnsoldProducts.toggle()
-                }
+                withAnimation(.easeInOut(duration: 0.2)) { showUnsold.toggle() }
             } label: {
                 HStack {
                     // 本期未售出（N 項）
-                    Text("performanceUnsoldSection \(productPerformanceViewModel.unsoldProducts.count)")
+                    Text("performanceUnsoldSection \(rows.count)")
                         .font(DesignSystem.Typography.title2)
                         .foregroundColor(DesignSystem.ColorToken.ink)
                     Spacer()
-                    Image(systemName: showUnsoldProducts ? "chevron.up" : "chevron.down")
+                    Image(systemName: showUnsold ? "chevron.up" : "chevron.down")
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.muted)
                 }
@@ -123,117 +151,54 @@ struct ProductPerformanceView: View {
             }
             .buttonStyle(.plain)
 
-            if showUnsoldProducts {
-                VStack(spacing: 0) {
-                    ForEach(productPerformanceViewModel.unsoldProducts) { product in
-                        HStack(spacing: DesignSystem.Spacing.xs) {
-                            Text(product.name)
-                                .foregroundColor(DesignSystem.ColorToken.ink)
-
-                            if product.isDisabled {
-                                // 已下架
-                                Text("performanceUnsoldDisabledTag")
-                                    .font(DesignSystem.Typography.caption)
-                                    .padding(.horizontal, DesignSystem.Spacing.xxs)
-                                    .padding(.vertical, 2)
-                                    .background(DesignSystem.ColorToken.quietFill)
-                                    .foregroundColor(DesignSystem.ColorToken.muted)
-                                    .cornerRadius(DesignSystem.Radius.sm)
-                            }
-
-                            Spacer()
-
-                            Text(product.category)
+            if showUnsold {
+                ForEach(rows) { row in
+                    HStack(spacing: DesignSystem.Spacing.xs) {
+                        Text(row.name).foregroundColor(DesignSystem.ColorToken.ink)
+                        if let kind = row.bundleKind {
+                            TagLabel(kind == .fixed ? "bundleChipFixed" : "bundleChipCombo")
+                        }
+                        if row.isDisabled {
+                            // 已下架
+                            TagLabel("performanceUnsoldDisabledTag")
+                        }
+                        Spacer()
+                        if let category = row.categoryName {
+                            Text(category)
                                 .font(DesignSystem.Typography.caption)
                                 .foregroundColor(DesignSystem.ColorToken.muted)
                         }
-                        .padding(.vertical, DesignSystem.Spacing.xs)
                     }
-                }
-                .padding(.top, DesignSystem.Spacing.sm)
-            }
-        }
-        .padding(DesignSystem.Spacing.md)
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-    }
-
-    // MARK: - Category Analysis View
-    private var categoryAnalysisView: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
-            // 類別銷售彙總
-            Text("performanceCategoryAnalysis")
-                .font(DesignSystem.Typography.title2)
-
-            VStack(spacing: DesignSystem.Spacing.md) {
-                // Pie Chart
-                PieChartView(categories: productPerformanceViewModel.categoryAnalysis, currency: event.currency)
-                    .frame(height: 250)
-
-                // Category Details
-                VStack(spacing: DesignSystem.Spacing.xs) {
-                    ForEach(productPerformanceViewModel.categoryAnalysis) { category in
-                        CategoryCard(
-                            color: category.color,
-                            name: category.name,
-                            amount: category.amount,
-                            percentage: category.percentage,
-                            currency: event.currency
-                        )
-                    }
+                    .padding(.vertical, DesignSystem.Spacing.xxs)
                 }
             }
         }
-        .padding(DesignSystem.Spacing.md)
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
     }
 
-    // MARK: - Sales Insights View
-    private var salesInsightsView: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
-            // 銷售洞察
-            Text("performanceSalesInsights")
-                .font(DesignSystem.Typography.title2)
+    // MARK: - 類別銷售
 
-            VStack(spacing: DesignSystem.Spacing.sm) {
-                InsightCard(
-                    icon: "chart.line.uptrend.xyaxis",
-                    iconColor: DesignSystem.ColorToken.ink,
-                    title: productPerformanceViewModel.salesInsights.hotProductTitle,
-                    description: productPerformanceViewModel.salesInsights.hotProductDescription
+    private var categoryCard: some View {
+        let rows = viewModel.rankedCategories
+        let percents = viewModel.categoryPercentages()
+        let metric = viewModel.categoryMetric
+
+        return card {
+            HStack {
+                cardTitle("performanceCategorySales")
+                Spacer()
+                MetricSwitch(selection: $viewModel.categoryMetric, amountTitle: "salesMetricAmount", countTitle: "reportMetricQuantity")
+            }
+
+            CategoryDonut(categories: rows, metric: metric, currency: event.currency)
+
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                CategoryRowView(
+                    color: ReportPalette.color(at: index),
+                    category: row,
+                    metric: metric,
+                    shareText: SharePercentage.text(percent: percents[index], value: metric == .amount ? row.net : Decimal(row.quantity)),
+                    currency: event.currency
                 )
-
-                // 只在有折扣資料時顯示
-                if let discountTitle = productPerformanceViewModel.salesInsights.discountTitle,
-                   let discountDescription = productPerformanceViewModel.salesInsights.discountDescription {
-                    InsightCard(
-                        icon: "percent",
-                        iconColor: DesignSystem.ColorToken.ink,
-                        title: discountTitle,
-                        description: discountDescription
-                    )
-                }
-
-                InsightCard(
-                    icon: "lightbulb.fill",
-                    iconColor: DesignSystem.ColorToken.ink,
-                    title: productPerformanceViewModel.salesInsights.suggestionTitle,
-                    description: productPerformanceViewModel.salesInsights.suggestionDescription
-                )
-            }
-        }
-        .padding(DesignSystem.Spacing.md)
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-    }
-
-    private func toggleExpansion(for rank: Int) {
-        withAnimation(.easeInOut(duration: 0.3)) {
-            if expandedProducts.contains(rank) {
-                expandedProducts.remove(rank)
-            } else {
-                expandedProducts.insert(rank)
             }
         }
     }

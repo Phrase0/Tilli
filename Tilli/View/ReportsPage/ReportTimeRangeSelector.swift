@@ -10,6 +10,8 @@ import SwiftUI
 /// 報表時間範圍選擇器
 struct ReportTimeRangeSelector: View {
     let event: EventModel
+    /// 「今天」的基準（由報表頁的 VM 提供）
+    let now: Date
     @Binding var selectedRange: ReportTimeRange
 
     var body: some View {
@@ -29,14 +31,14 @@ struct ReportTimeRangeSelector: View {
                     .font(DesignSystem.Typography.caption)
 
                 // 統計範圍：
-                Text("timeRangeStatsLabel \(selectedRange.displayText)")
+                Text("timeRangeStatsLabel \(selectedRange.displayText(now: now))")
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
 
                 Spacer()
 
                 // 共 N 天
-                Text("timeRangeDayCount \(selectedRange.dayCount)")
+                Text("timeRangeDayCount \(selectedRange.dayCount(now: now))")
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
             }
@@ -114,7 +116,7 @@ struct ReportTimeRangeSelector: View {
 
     private var rangeSelectorLabel: some View {
         HStack {
-            Text(selectedRangeLabel)
+            Text(selectedRange.type.displayName)
                 .foregroundColor(DesignSystem.ColorToken.ink)
             Spacer()
             Image(systemName: "chevron.down")
@@ -162,7 +164,7 @@ struct ReportTimeRangeSelector: View {
             DatePicker(
                 "",
                 selection: $selectedRange.customStart,
-                in: startDateRange,
+                in: selectedRange.allowedStartRange(event: event),
                 displayedComponents: .date
             )
             .labelsHidden()
@@ -180,7 +182,7 @@ struct ReportTimeRangeSelector: View {
             DatePicker(
                 "",
                 selection: $selectedRange.customEnd,
-                in: endDateRange,
+                in: selectedRange.allowedEndRange(event: event, now: now),
                 displayedComponents: .date
             )
             .labelsHidden()
@@ -205,58 +207,5 @@ struct ReportTimeRangeSelector: View {
                     .foregroundColor(.orange)
             }
         }
-    }
-
-    // MARK: - Helper
-
-    private var selectedRangeLabel: String {
-        switch selectedRange.type {
-        case .all:
-            return String.localized("timeRangeAll")
-        case .today:
-            return String.localized("timeRangeToday")
-        case .recent7:
-            return String.localized("timeRangeRecent7")
-        case .recent30:
-            return String.localized("timeRangeRecent30")
-        case .custom:
-            return String.localized("timeRangeCustom")
-        }
-    }
-
-    // MARK: - 日期範圍限制
-
-    /// 開始日期的可選範圍
-    private var startDateRange: ClosedRange<Date> {
-        let calendar = Calendar.current
-        // 開始日期：不可早於場次開始日期，不可晚於結束日期
-        let eventStart = calendar.startOfDay(for: event.startDate)
-        let customEnd = calendar.startOfDay(for: selectedRange.customEnd)
-        return eventStart...customEnd
-    }
-
-    /// 結束日期的可選範圍
-    private var endDateRange: ClosedRange<Date> {
-        let calendar = Calendar.current
-        let customStart = calendar.startOfDay(for: selectedRange.customStart)
-        let today = calendar.startOfDay(for: Date())
-
-        // 結束日期的上限
-        let upperLimit: Date
-        if event.dateType == .permanent {
-            // 無限期場次：限制最多90天，且不可超過今天
-            let maxEnd = calendar.date(byAdding: .day, value: 89, to: customStart)!
-            upperLimit = min(maxEnd, today)
-        } else if let eventEnd = event.endDate {
-            // 多日場次：不可超過場次結束日期
-            let eventEndDay = calendar.startOfDay(for: eventEnd)
-            upperLimit = eventEndDay
-        } else {
-            // 單日場次（理論上不會到這裡）
-            upperLimit = today
-        }
-
-        // 結束日期：不可早於開始日期，不可超過上限
-        return customStart...upperLimit
     }
 }

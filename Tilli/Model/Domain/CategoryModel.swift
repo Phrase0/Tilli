@@ -4,25 +4,12 @@
 //
 //  Created by Peiyun on 2025/8/3.
 //
-import SwiftUI
+import Foundation
 
 struct CategoryModel: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
     var name: String
-    var products: [ProductModel] = []
     var isDisabled: Bool = false
     var sortOrder: Int = 0
     var eventId: UUID?             // 所屬場次
 }
-
-extension CategoryModel {
-    init(entity: CDCategoryEntity) {
-        self.id = entity.id
-        self.name = entity.name
-        self.products = SoftDeleteOps.activeProducts(of: entity).map { $0.toModel() }
-        self.isDisabled = entity.isDisabled
-        self.sortOrder = Int(entity.sortOrder)
-        self.eventId = entity.eventId ?? entity.event.id
-    }
-}
-

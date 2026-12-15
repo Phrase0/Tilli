@@ -15,14 +15,17 @@ enum EventsDisplayMode: String, CaseIterable {
 struct EventsView: View {
 
     @EnvironmentObject var eventDataManager: EventRepository
+    @EnvironmentObject var eventDuplicator: EventDuplicator
     @EnvironmentObject var transactionDataManager: TransactionRepository
     @EnvironmentObject var productRepository: ProductRepository
     @EnvironmentObject var qrCodeRepository: QRCodeRepository
     @StateObject private var eventsVM = EventsViewModel()
     @StateObject private var calendarVM = EventsCalendarViewModel()
+    @StateObject private var duplicateVM = DuplicateEventViewModel()
+    // 重繪觸發：畫面裡 `String.localized` 的文字（標題、搜尋提示、空狀態）讀 UserDefaults 的語言，
+    // 不跟 `\.locale` 環境值走；切換語言時靠這個讓 body 重算
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
 
-    @State private var searchText = ""
     @FocusState private var isSearchFocused: Bool
     @State private var showAddEventSheet = false
     @State private var editingEvent: EventModel? = nil
@@ -34,22 +37,6 @@ struct EventsView: View {
     // 改價提醒：編輯表單關閉後（sheet onDismiss）才顯示，避免提醒被關閉中的表單吞掉
     @State private var pendingRepriceEvent: EventModel? = nil
     @State private var repriceReminderEvent: EventModel? = nil
-
-    private var displayedEvents: [EventModel] {
-        eventsVM.sortedFilteredEvents(by: searchText, from: eventsVM.events)
-    }
-
-    private var ongoingEvents: [EventModel] {
-        displayedEvents.filter { $0.status == .ongoing }
-    }
-
-    private var upcomingEvents: [EventModel] {
-        displayedEvents.filter { $0.status == .upcoming }
-    }
-
-    private var completedEvents: [EventModel] {
-        displayedEvents.filter { $0.status == .completed }
-    }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -68,9 +55,10 @@ struct EventsView: View {
                             selectedEvent = event
                         },
                         onDuplicate: { event in
-                            eventsVM.startDuplicateEvent(event)
+                            duplicateVM.start(event)
                         },
                         onEdit: { event in
+                            eventsVM.startEditing(event)
                             editingEvent = event
                         },
                         onDelete: { event in
@@ -131,14 +119,16 @@ struct EventsView: View {
             eventsVM.updateDataManagers(
                 eventRepository: eventDataManager,
                 transactionDataManager: transactionDataManager,
-                productRepository: productRepository
+                productRepository: productRepository,
+                qrCodeRepository: qrCodeRepository
             )
+            duplicateVM.updateDuplicator(eventDuplicator)
             eventsVM.load()
         }
         .sheet(isPresented: $showAddEventSheet) {
             NavigationStack {
-                AddEventView(onSave: { newEvent in
-                    eventsVM.addEvent(newEvent)
+                AddEventView(onSave: { newEvent, categories in
+                    eventsVM.addEvent(newEvent, categories: categories)
                     showAddEventSheet = false
                 })
             }
@@ -152,8 +142,8 @@ struct EventsView: View {
             }
         }) { event in
             NavigationStack {
-                AddEventView(eventToEdit: event, onSave: { updateEvent in
-                    eventsVM.updateEvent(updateEvent)
+                AddEventView(eventToEdit: event, categories: eventsVM.editingCategories, onSave: { updateEvent, categories in
+                    eventsVM.updateEvent(updateEvent, categories: categories)
                     editingEvent = nil
                 }, onRepriceReminder: { updated in
                     pendingRepriceEvent = updated
@@ -178,10 +168,10 @@ struct EventsView: View {
         } message: {
             Text("eventsDeleteBatchMessage")
         }
-        .sheet(isPresented: $eventsVM.showDuplicateEventDialog) {
-            duplicateEventView
+        .sheet(isPresented: $duplicateVM.isPresented) {
+            DuplicateEventSheet(viewModel: duplicateVM, onDuplicated: { eventsVM.load() })
         }
-        // 這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？
+        // 這個場次已和其他手機共用，對方手機上還是舊資訊。要現在重新傳給對方嗎？
         .alert(
             "repriceReminderMessage",
             isPresented: Binding(
@@ -196,36 +186,17 @@ struct EventsView: View {
             Button("repriceReminderLater", role: .cancel) { }
         }
         .sheet(item: $exportingEvent) { event in
-            ExportEventView(event: event, qrCodes: qrCodeRepository.qrCodes)
+            ExportEventView(event: event, qrCodes: eventsVM.exportableQRCodes)
         }
     }
 
     // MARK: - Search Bar
 
     private var searchBar: some View {
-        HStack(spacing: DesignSystem.Spacing.xs) {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(DesignSystem.ColorToken.muted)
-
-            TextField(String.localized("eventsSearchPrompt"), text: $searchText)
-                .font(DesignSystem.Typography.body)
-                .focused($isSearchFocused)
-
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(DesignSystem.ColorToken.muted)
-                }
-            }
-        }
-        .padding(.horizontal, DesignSystem.Spacing.sm)
-        .padding(.vertical, DesignSystem.Spacing.xs)
-        .background(DesignSystem.ColorToken.quietFill)
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-        .padding(.horizontal, DesignSystem.Spacing.md)
-        .padding(.top, DesignSystem.Spacing.xs)
+        SearchField(prompt: String.localized("eventsSearchPrompt"), text: $eventsVM.searchText,
+                    isFocused: $isSearchFocused)
+            .padding(.horizontal, DesignSystem.Spacing.md)
+            .padding(.top, DesignSystem.Spacing.xs)
     }
 
     // MARK: - Segmented Control
@@ -249,7 +220,7 @@ struct EventsView: View {
             ZStack(alignment: .bottom) {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        if displayedEvents.isEmpty {
+                        if eventsVM.displayedEvents.isEmpty {
                             emptyStateContent
                         } else {
                             eventSections
@@ -271,7 +242,7 @@ struct EventsView: View {
 
     @ViewBuilder
     private var emptyStateContent: some View {
-        if searchText.isEmpty {
+        if eventsVM.searchText.isEmpty {
             EmptyStateView(
                 systemImage: "calendar.badge.plus",
                 title: String.localized("eventsEmptyTitle"),
@@ -281,7 +252,7 @@ struct EventsView: View {
             EmptyStateView(
                 systemImage: "magnifyingglass",
                 title: String.localized("eventsSearchEmptyTitle"),
-                message: String.localized("eventsSearchEmptyMessage \(searchText)")
+                message: String.localized("eventsSearchEmptyMessage \(eventsVM.searchText)")
             )
         }
     }
@@ -289,16 +260,21 @@ struct EventsView: View {
     // MARK: - Event Sections
 
     private var eventSections: some View {
-        let sections: [(key: String, title: LocalizedStringKey, data: [EventModel])] = [
-            ("today", "eventsSectionToday", ongoingEvents),
-            ("upcoming", "eventsSectionUpcoming", upcomingEvents),
-            ("past", "eventsSectionPast", completedEvents),
-        ].filter { !$0.data.isEmpty }
-
-        return VStack(spacing: 0) {
-            ForEach(Array(sections.enumerated()), id: \.element.key) { index, section in
-                eventSection(title: section.title, events: section.data, isFirst: index == 0)
+        VStack(spacing: 0) {
+            ForEach(Array(eventsVM.statusSections.enumerated()), id: \.element.id) { index, section in
+                eventSection(title: sectionTitle(section.status), events: section.events, isFirst: index == 0)
             }
+        }
+    }
+
+    private func sectionTitle(_ status: EventStatus) -> LocalizedStringKey {
+        switch status {
+        // 今天
+        case .ongoing: return "eventsSectionToday"
+        // 即將到來
+        case .upcoming: return "eventsSectionUpcoming"
+        // 已結束
+        case .completed: return "eventsSectionPast"
         }
     }
 
@@ -345,19 +321,19 @@ struct EventsView: View {
     private var selectionActionBar: some View {
         HStack {
             Button {
-                if eventsVM.isAllSelected(events: displayedEvents) {
+                if eventsVM.isAllSelected(events: eventsVM.displayedEvents) {
                     eventsVM.deselectAll()
                 } else {
-                    eventsVM.selectAll(events: displayedEvents)
+                    eventsVM.selectAll(events: eventsVM.displayedEvents)
                 }
             } label: {
-                Text(eventsVM.isAllSelected(events: displayedEvents)
+                Text(eventsVM.isAllSelected(events: eventsVM.displayedEvents)
                      ? String.localized("eventsDeselectAll") : String.localized("eventsSelectAll"))
                     .padding(.vertical, DesignSystem.Spacing.xs)
                     .padding(.horizontal, DesignSystem.Spacing.sm)
                     .contentShape(Rectangle())
             }
-            .disabled(displayedEvents.isEmpty)
+            .disabled(eventsVM.displayedEvents.isEmpty)
 
             Spacer()
 
@@ -394,10 +370,11 @@ struct EventsView: View {
                 transactionTotal: summary.total,
                 onDuplicate: {
                     isSearchFocused = false
-                    eventsVM.startDuplicateEvent(event)
+                    duplicateVM.start(event)
                 },
                 onEdit: {
                     isSearchFocused = false
+                    eventsVM.startEditing(event)
                     editingEvent = event
                 },
                 onDelete: {
@@ -418,98 +395,5 @@ struct EventsView: View {
                 transactionTotal: summary.total
             )
         }
-    }
-
-    // MARK: - Duplicate Event Sheet
-
-    @ViewBuilder
-    private var duplicateEventView: some View {
-        NavigationView {
-            Form {
-                TextField("eventsDuplicateNameLabel", text: $eventsVM.duplicateEventName)
-                    .onChange(of: eventsVM.duplicateEventName) {
-                        eventsVM.onEventNameChanged()
-                    }
-
-                Section {
-                    Picker("eventsDuplicateTypeLabel", selection: $eventsVM.duplicateEventDateType) {
-                        Text("eventsDateTypeSingle").tag(EventDateType.single)
-                        Text("eventsDateTypeMulti").tag(EventDateType.multi)
-                        Text("eventsDateTypePermanent").tag(EventDateType.permanent)
-                    }
-                    .pickerStyle(.segmented)
-                    .onChange(of: eventsVM.duplicateEventDateType) { _, newType in
-                        if newType == .multi {
-                            eventsVM.duplicateEventEndDate = Calendar.current.date(
-                                byAdding: .day, value: 1, to: eventsVM.duplicateEventDate
-                            ) ?? eventsVM.duplicateEventDate
-                        }
-                    }
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-
-                Section {
-                    switch eventsVM.duplicateEventDateType {
-                    case .single:
-                        DatePicker("eventsDuplicateDate", selection: $eventsVM.duplicateEventDate, displayedComponents: .date)
-
-                    case .multi:
-                        DatePicker("eventsDuplicateStartDate", selection: $eventsVM.duplicateEventDate, displayedComponents: .date)
-                            .onChange(of: eventsVM.duplicateEventDate) { _, newStartDate in
-                                if eventsVM.duplicateEventEndDate <= newStartDate {
-                                    eventsVM.duplicateEventEndDate = Calendar.current.date(
-                                        byAdding: .day, value: 1, to: newStartDate
-                                    ) ?? newStartDate
-                                }
-                            }
-
-                        DatePicker(
-                            "eventsDuplicateEndDate",
-                            selection: $eventsVM.duplicateEventEndDate,
-                            in: eventsVM.duplicateEndDateRange,
-                            displayedComponents: .date
-                        )
-
-                        HStack {
-                            Image(systemName: "info.circle")
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                                .font(DesignSystem.Typography.caption)
-                            Text("eventsDuplicateMultiDayLimit")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                        }
-
-                    case .permanent:
-                        DatePicker("eventsDuplicateStartDate", selection: $eventsVM.duplicateEventDate, displayedComponents: .date)
-
-                        HStack {
-                            Image(systemName: "infinity")
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                            Text("eventsDuplicatePermanentHint")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("eventsDuplicateTitle")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("commonCancel") {
-                        eventsVM.cancelDuplicateEvent()
-                    }
-                }
-
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("commonConfirm") {
-                        eventsVM.confirmDuplicateEvent()
-                    }
-                    .disabled(eventsVM.isDuplicateButtonDisabled)
-                }
-            }
-        }
-        .presentationDetents([.fraction(0.55)])
     }
 }

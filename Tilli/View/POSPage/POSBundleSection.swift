@@ -50,16 +50,9 @@ struct POSBundleSection: View {
         viewModel.soldOutReason(of: bundle)?.displayText
     }
 
-    /// 成員名稱（「大福、抹茶、紅豆」），當作卡片副標
-    private func memberNames(_ bundle: BundleModel) -> String {
-        bundle.productIds
-            .compactMap { id in viewModel.products.first { $0.id == id }?.name }
-            .joinedAsList()
-    }
-
-    /// 照片：BundleImageStore 的本機照片；沒有時與無照片商品相同的 placeholder
+    /// 照片：套餐的 `imageData`；沒有時與無照片商品相同的 placeholder
     private func image(_ bundle: BundleModel) -> some View {
-        BundleImageView(bundleId: bundle.id, imageUpdatedAt: bundle.imageUpdatedAt)
+        EntityImageView(imageData: bundle.imageData, contentMode: .fill)
     }
 
     // MARK: - 列表卡片（同 posProductCard）
@@ -67,7 +60,7 @@ struct POSBundleSection: View {
     private func listCard(_ bundle: BundleModel) -> some View {
         let reason = unavailableText(bundle)
         let isUnavailable = reason != nil
-        let members = memberNames(bundle)
+        let members = viewModel.memberNames(of: bundle)
 
         return HStack(alignment: .center, spacing: DesignSystem.Spacing.sm) {
             image(bundle)

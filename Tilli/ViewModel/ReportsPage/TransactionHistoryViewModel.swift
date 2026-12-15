@@ -1,5 +1,5 @@
 //
-//  TransactionViewModel.swift
+//  TransactionHistoryViewModel.swift
 //  Tilli
 //
 //  Created by Peiyun on 2025/9/4.
@@ -15,26 +15,15 @@ enum TransactionSortType {
     case amount  // 按金額（打平列表）
 }
 
-// MARK: - 支付方式篩選
+// MARK: - 篩選
 
-enum PaymentMethodFilter {
-    case all        // 全部
-    case cash       // 現金
-    case ePayment   // 電子支付
-
-    var label: String {
-        switch self {
-        case .all:
-            // 全部
-            return String.localized("transactionFilterAll")
-        case .cash:
-            // 現金
-            return String.localized("transactionFilterCash")
-        case .ePayment:
-            // 電子支付
-            return String.localized("transactionFilterEPayment")
-        }
-    }
+/// 交易明細的篩選：全部、現金、電子支付、單一收款碼（按收款碼 id，改名前後是同一個）、已作廢
+enum TransactionFilter: Hashable {
+    case all
+    case cash
+    case ePayment
+    case qrCode(UUID)
+    case voided
 }
 
 @MainActor
@@ -42,57 +31,129 @@ class TransactionHistoryViewModel: ObservableObject {
 
     /// 場次工作區的共用資料源
     private let dataSource: EventDataSource
+    /// 範圍的「今天」基準，測試時注入
+    var now: () -> Date = Date.init
 
     var event: EventModel { dataSource.event }
 
     // Transaction History 相關狀態
-    @Published var transactions: [TransactionModel] = []
-    @Published var groupedTransactions: [DailyTransactionGroup] = []
+    @Published var transactions: [TransactionModel] = [] {
+        didSet { memo = Memo() }
+    }
     @Published var expandedDailyGroupIds: Set<Date> = []  // 日期分組展開狀態
-    @Published var currentTimeRange: ReportTimeRange?
 
     // 排序狀態
     @Published var sortType: TransactionSortType = .time
-    @Published var sortAscending: Bool = false  // false = 降序（新→舊 / 高→低）
+    @Published var sortAscending: Bool = false {  // false = 降序（新→舊 / 高→低）
+        didSet {
+            memo = Memo()
+            expandedDailyGroupIds = defaultExpandedDates()
+        }
+    }
 
     // 篩選狀態
-    @Published var paymentFilter: PaymentMethodFilter = .all
+    @Published var filter: TransactionFilter = .all {
+        didSet {
+            memo = Memo()
+            expandedDailyGroupIds = defaultExpandedDates()
+        }
+    }
+
+    /// 畫面每次重畫都會讀下面幾個衍生清單（上千筆時排序、分組、掃描都要幾十毫秒），
+    /// 所以算一次就存起來，交易、篩選、排序方向變了才清掉。
+    private struct Memo {
+        var filtered: [TransactionModel]?
+        var sortedFlat: [TransactionModel]?
+        var grouped: [DailyTransactionGroup]?
+        var options: [(filter: TransactionFilter, title: String)]?
+    }
+    private var memo = Memo()
 
     // MARK: - 篩選後的交易（用於金額排序的打平列表）
 
-    /// 篩選後的交易列表
+    /// 篩選後的交易列表。除了「已作廢」，其他篩選仍列出作廢交易（卡片變淡）。
     var filteredTransactions: [TransactionModel] {
-        switch paymentFilter {
+        if let cached = memo.filtered { return cached }
+        let result = computeFilteredTransactions()
+        memo.filtered = result
+        return result
+    }
+
+    private func computeFilteredTransactions() -> [TransactionModel] {
+        switch filter {
         case .all:
             return transactions
         case .cash:
             return transactions.filter { $0.paymentMethod == .cash }
         case .ePayment:
             return transactions.filter { $0.paymentMethod == .ePayment }
+        case .qrCode(let id):
+            return transactions.filter { $0.paymentQRCodeId == id }
+        case .voided:
+            return transactions.filter { isVoided($0) }
         }
+    }
+
+    /// 篩選選單的選項：全部、現金、電子支付、本場次出現過的各收款碼、已作廢。
+    /// 收款碼依 id 合併，名稱用目前的（找不到用最近一筆交易記下的名稱）。
+    var filterOptions: [(filter: TransactionFilter, title: String)] {
+        if let cached = memo.options { return cached }
+        let result = computeFilterOptions()
+        memo.options = result
+        return result
+    }
+
+    private func computeFilterOptions() -> [(filter: TransactionFilter, title: String)] {
+        var options: [(filter: TransactionFilter, title: String)] = [
+            (.all, String.localized("transactionFilterAll")),
+            (.cash, String.localized("transactionFilterCash")),
+            (.ePayment, String.localized("transactionFilterEPayment"))
+        ]
+        let used = dataSource.allTransactions.filter { $0.paymentQRCodeId != nil }
+        let usedIds = Set(used.compactMap(\.paymentQRCodeId))
+        let ordered = dataSource.qrCodes.map(\.id).filter { usedIds.contains($0) }
+            + usedIds.filter { id in !dataSource.qrCodes.contains { $0.id == id } }.sorted { $0.uuidString < $1.uuidString }
+        for id in ordered {
+            let snapshot = used.filter { $0.paymentQRCodeId == id }
+                .max { $0.displayDate < $1.displayDate }?.paymentQRCodeName
+            let title = dataSource.qrCodeName(for: id) ?? snapshot ?? String.localized("reportQRCodeUnrecorded")
+            options.append((.qrCode(id), title))
+        }
+        options.append((.voided, String.localized("transactionFilterVoided")))
+        return options
+    }
+
+    /// 目前篩選的名稱（顯示在篩選按鈕上）
+    var filterTitle: String {
+        filterOptions.first { $0.filter == filter }?.title ?? String.localized("transactionFilterAll")
     }
 
     /// 金額排序時使用的打平列表
     var sortedFlatTransactions: [TransactionModel] {
+        if let cached = memo.sortedFlat { return cached }
         let filtered = filteredTransactions
-        if sortAscending {
-            return filtered.sorted { $0.totalAmount < $1.totalAmount }
-        } else {
-            return filtered.sorted { $0.totalAmount > $1.totalAmount }
-        }
+        let result = sortAscending
+            ? filtered.sorted { $0.totalAmount < $1.totalAmount }
+            : filtered.sorted { $0.totalAmount > $1.totalAmount }
+        memo.sortedFlat = result
+        return result
     }
 
     /// 時間排序時使用的分組列表（已套用篩選）
     var filteredGroupedTransactions: [DailyTransactionGroup] {
-        let calendar = Calendar.current
-        let filtered = filteredTransactions
+        if let cached = memo.grouped { return cached }
+        let result = computeFilteredGroups()
+        memo.grouped = result
+        return result
+    }
 
-        // 按 displayDate 分組
-        let grouped = Dictionary(grouping: filtered) { transaction in
+    /// 篩選後的交易依 `displayDate`（補記帳用發生時間）的日期分組；日期與組內交易都依 `sortAscending` 排序
+    private func computeFilteredGroups() -> [DailyTransactionGroup] {
+        let calendar = Calendar.current
+        let grouped = Dictionary(grouping: filteredTransactions) { transaction in
             calendar.startOfDay(for: transaction.displayDate)
         }
 
-        // 轉換為 DailyTransactionGroup
         let groups = grouped.map { date, txs in
             DailyTransactionGroup(
                 date: date,
@@ -103,7 +164,6 @@ class TransactionHistoryViewModel: ObservableObject {
             )
         }
 
-        // 按日期排序
         return sortAscending
             ? groups.sorted { $0.date < $1.date }
             : groups.sorted { $0.date > $1.date }
@@ -116,7 +176,28 @@ class TransactionHistoryViewModel: ObservableObject {
 
     /// 是否有套用篩選（用於顯示篩選狀態）
     var hasActiveFilter: Bool {
-        return paymentFilter != .all
+        return filter != .all
+    }
+
+    // MARK: - 日期標題與卡片文字
+
+    /// 日期標題的金額：篩選「已作廢」時是作廢金額，其他是有效交易的合計
+    func headerAmount(for group: DailyTransactionGroup) -> Decimal {
+        filter == .voided ? group.voidedAmount : group.totalAmount
+    }
+
+    /// 日期標題的筆數文字：篩選「已作廢」時是「作廢 N 筆」，其他是「N 筆交易」
+    func headerCountText(for group: DailyTransactionGroup) -> String {
+        filter == .voided
+            ? String.localized("transactionDailyVoidedCount \(group.voidedCount)")
+            : String.localized("transactionDailyCount \(group.count)")
+    }
+
+    /// 卡片的付款標籤：現金寫「現金」，電子支付寫交易當下記下的收款碼名稱（沒有就寫「電子支付」）
+    func paymentLabel(for transaction: TransactionModel) -> String {
+        guard transaction.paymentMethod == .ePayment else { return transaction.paymentMethod.displayName }
+        if let name = transaction.paymentQRCodeName, !name.isEmpty { return name }
+        return transaction.paymentMethod.displayName
     }
 
     init(dataSource: EventDataSource) {
@@ -141,102 +222,23 @@ class TransactionHistoryViewModel: ObservableObject {
 
     /// 載入交易資料（支援時間範圍）
     func loadData(timeRange: ReportTimeRange? = nil) {
-        // 儲存當前時間範圍（用於 CSV 匯出）
-        self.currentTimeRange = timeRange
-
         // 共用資料源，切換 timeRange 只在記憶體篩選，不查 DB
-        transactions = dataSource.allTransactions(in: timeRange?.dateInterval)
-
-        // 按日分組交易
-        groupTransactionsByDate()
-    }
-    
-    /// 將交易按日期分組（使用 displayDate 進行分組）
-    private func groupTransactionsByDate() {
-        let calendar = Calendar.current
-
-        // 按 displayDate 分組（優先使用 occurredAt，否則用 timestamp）
-        let grouped = Dictionary(grouping: transactions) { transaction in
-            calendar.startOfDay(for: transaction.displayDate)
-        }
-
-        // 轉換為 DailyTransactionGroup 並排序
-        groupedTransactions = grouped.map { date, txs in
-            DailyTransactionGroup(
-                date: date,
-                effectiveTransactions: dataSource.voidIndex.effective(txs),
-                transactions: txs.sorted { $0.displayDate > $1.displayDate }
-            )
-        }.sorted { $0.date > $1.date }
-
-        // 初始化所有日期為展開狀態
+        transactions = dataSource.allTransactions(in: timeRange?.dateInterval(now: now()))
         initializeDailyGroupExpansion()
     }
     
+    /// 預設只展開畫面上排第一的那一天（時間排序的日期區塊不是 LazyVStack，全部展開會一次建出上千張卡片，
+    /// 進頁面與每次重畫都很慢）；其他日期收合，點日期標題展開。依目前的篩選與排序方向決定是哪一天。
+    private func defaultExpandedDates() -> Set<Date> {
+        Set(filteredGroupedTransactions.prefix(1).map(\.date))
+    }
+
+    /// 重新載入後：使用者展開過而且還存在的日期維持展開；沒有就用預設
     private func initializeDailyGroupExpansion() {
-        expandedDailyGroupIds = Set(groupedTransactions.map { $0.date })
-    }
-    
-    func generateCSVContent() -> String {
-        let currencyCode = event.currency
-        let currency = Currency(rawValue: currencyCode) ?? .twd
-        var csvContent = ""
-
-        // 交易明細
-        let csvTitle = String.localized("csvTransactionTitle")
-        if let timeRange = currentTimeRange {
-            csvContent += "\(csvTitle)_\(event.title), \(timeRange.csvDateRangeText)\n"
-        } else {
-            csvContent += "\(csvTitle)_\(event.title)\n"
-        }
-        csvContent += "\n"
-
-        // 交易編號,日期時間,支付方式,商品名稱,類別,單價,數量,小計,整單折扣,總金額,是否補登
-        let h1 = String.localized("csvTransactionId")
-        let h2 = String.localized("csvDateTime")
-        let h3 = String.localized("csvPaymentMethod")
-        let h4 = String.localized("csvProductName")
-        let h5 = String.localized("csvCategory")
-        let h6 = String.localized("csvUnitPrice \(currencyCode)")
-        let h7 = String.localized("csvQuantity")
-        let h8 = String.localized("csvSubtotal \(currencyCode)")
-        let h9 = String.localized("csvOrderDiscount")
-        let h10 = String.localized("csvTotalAmount \(currencyCode)")
-        let h11 = String.localized("csvBackdated")
-        csvContent += "\(h1),\(h2),\(h3),\(h4),\(h5),\(h6),\(h7),\(h8),\(h9),\(h10),\(h11)\n"
-
-        for transaction in dataSource.voidIndex.effective(transactions).sorted(by: { $0.displayDate > $1.displayDate }) {
-            let transactionId = transaction.displayNumber
-            let dateTime = DateFormatter.dateTime.string(from: transaction.displayDate)
-            let paymentMethod = transaction.paymentMethod.displayName
-            let totalAmount = MoneyHelper.toDisplayString(transaction.totalAmount, currency: currency)
-
-            let transactionDiscount = DiscountCalculator.deductionText(for: transaction) ?? "-"
-
-            for item in transaction.items {
-                let productName = CSVExporter.escape(item.name)
-                let category = CSVExporter.escape(item.category)
-                let unitPrice = MoneyHelper.toDisplayString(item.price, currency: currency)
-                let quantity = "\(item.quantity)"
-                let subtotal = MoneyHelper.toDisplayString(item.total, currency: currency)
-                // 是
-                let isBackdated = transaction.isBackdated ? String.localized("csvYes") : "-"
-
-                let row = "\(transactionId),\(dateTime),\(paymentMethod),\(productName),\(category),\(unitPrice),\(quantity),\(subtotal),\(transactionDiscount),\(totalAmount),\(isBackdated)\n"
-                csvContent += row
-            }
-        }
-
-        return csvContent
-    }
-
-    func createTempCSVFileURL() -> URL {
-        // 交易明細
-        return CSVExporter.write(
-            content: generateCSVContent(),
-            label: String.localized("csvFileTransactionDetail"),
-            eventTitle: event.title
-        )
+        let calendar = Calendar.current
+        let existing = Set(transactions.map { calendar.startOfDay(for: $0.displayDate) })
+        let kept = expandedDailyGroupIds.intersection(existing)
+        expandedDailyGroupIds = kept.isEmpty ? defaultExpandedDates() : kept
     }
 
     // MARK: - 交易明細
@@ -272,22 +274,14 @@ class TransactionHistoryViewModel: ObservableObject {
         let currencyCode = currency ?? event.currency
         return MoneyHelper.format(amount, currencyCode: currencyCode)
     }
-
-    func paymentMethodColor(_ method: PaymentMethod) -> Color {
-        switch method {
-        case .cash:
-            return .pink
-        case .ePayment:
-            return .purple
-        }
-    }
 }
 
 // MARK: - 資料模型
 
 /// 每日交易分組
 struct DailyTransactionGroup: Identifiable {
-    let id = UUID()
+    /// 一天一組，日期（當天 0 點）就是 id
+    var id: Date { date }
     let date: Date
     /// 當日有效交易（由 `TransactionVoidIndex.effective` 算好傳入，統計只看這份）
     let effectiveTransactions: [TransactionModel]
@@ -296,12 +290,25 @@ struct DailyTransactionGroup: Identifiable {
 
     /// 當日總金額（只算有效交易）
     var totalAmount: Decimal {
-        effectiveTransactions.reduce(0) { MoneyHelper.add($0, $1.totalAmount) }
+        effectiveTransactions.total
     }
 
     /// 當日交易筆數（只算有效交易）
     var count: Int {
         effectiveTransactions.count
+    }
+
+    /// 當日作廢的交易
+    var voidedTransactions: [TransactionModel] {
+        let effectiveIds = Set(effectiveTransactions.map(\.id))
+        return transactions.filter { !effectiveIds.contains($0.id) }
+    }
+
+    var voidedCount: Int { voidedTransactions.count }
+
+    /// 當日作廢交易的金額合計
+    var voidedAmount: Decimal {
+        voidedTransactions.total
     }
     
     /// 日期顯示文字

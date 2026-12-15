@@ -11,13 +11,21 @@ import FirebaseCore
 @main
 struct TilliApp: App {
     @StateObject private var eventDataManager = EventRepository()
+    @StateObject private var ledgerWriter = LedgerWriter()
+    @StateObject private var eventDuplicator = EventDuplicator()
     @StateObject private var transactionDataManager = TransactionRepository()
     @StateObject private var productRepository = ProductRepository()
+    @StateObject private var bundleRepository = BundleRepository()
     @StateObject private var inventoryChangeRepository = InventoryChangeRepository()
     @StateObject private var qRCodeDataManager = QRCodeRepository()
-    let persistenceController = PersistenceController.shared
+    @StateObject private var userRepository = UserRepository()
 
     @Environment(\.scenePhase) private var scenePhase
+
+    /// 實機測試用：改成 true、用 Debug 建置執行，第一次開啟會匯入大量假資料（單日、多日、永久、美金、空場次；
+    /// 含補記帳、作廢、超賣、改價、下架、收款碼改名與刪除）。已有「【範例】」場次就不會重複匯入。
+    /// 只有 Debug 建置有效；測完改回 false。
+    private static let seedSampleData = true
 
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
     /// 從其他 App 點開的 .tilli（冷啟動也會經過 onOpenURL）
@@ -40,13 +48,30 @@ struct TilliApp: App {
         WindowGroup {
             RootTabView()
                 .environment(\.locale, Locale(identifier: selectedLanguage))
-                .environment(\.managedObjectContext, persistenceController.container.viewContext)
                 .environmentObject(eventDataManager)
                 .environmentObject(transactionDataManager)
+                .environmentObject(ledgerWriter)
+                .environmentObject(eventDuplicator)
                 .environmentObject(productRepository)
+                .environmentObject(bundleRepository)
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
-                .task { eventDataManager.purgeExpiredDeletedImages() }
+                .environmentObject(userRepository)
+                .task { await eventDataManager.purgeExpiredDeletedEvents() }
+                .task {
+                    #if DEBUG
+                    // 跑測試時不匯入（測試的宿主也是這個 App）
+                    if Self.seedSampleData, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+                        await SampleDataSeeder.seedIfNeeded(
+                            eventRepository: eventDataManager,
+                            ledgerWriter: ledgerWriter,
+                            productRepository: productRepository,
+                            bundleRepository: bundleRepository,
+                            qrCodeRepository: qRCodeDataManager
+                        )
+                    }
+                    #endif
+                }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { AutoBackupScheduler.runInBackgroundTask() }
                 }

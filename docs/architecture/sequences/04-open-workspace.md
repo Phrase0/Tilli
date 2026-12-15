@@ -12,6 +12,7 @@ sequenceDiagram
     participant EventDataSource
     participant EventRepository
     participant ProductRepository
+    participant BundleRepository
     participant TransactionRepository
     participant InventoryChangeRepository
 
@@ -21,10 +22,13 @@ sequenceDiagram
     EventsView->>EventWorkspaceView: 推入工作區
     EventWorkspaceView->>EventDataSource: 建立一份（建立時就 reload）
     EventDataSource->>EventRepository: fetchEvent（找不到 → isEventDeleted）
+    EventDataSource->>EventRepository: fetchCategories(forEventId)（類別不在 EventModel 內，依 eventId 另外查）
     EventDataSource->>ProductRepository: fetchProducts
+    EventDataSource->>BundleRepository: fetchBundles(forEventId)（套餐不在 EventModel 內，與類別、商品一起重載）
     EventDataSource->>TransactionRepository: fetchTransactions、fetchVoids
     EventDataSource->>InventoryChangeRepository: fetchChanges
     EventDataSource->>EventDataSource: 建 TransactionVoidIndex、TransactionIndex
     EventWorkspaceView->>EventWorkspaceView: 同一份資料源交給 Inventory／POS／Reports 三個 ViewModel
+    Note over EventWorkspaceView,EventDataSource: 子頁、商品表單、匯出畫面的場次與收款碼都讀 EventDataSource 目前的值（匯入覆蓋後即更新），不留進場時的快照
     Note over EventWorkspaceView,EventDataSource: 場次被刪除時 isEventDeleted 變 true，工作區自動退回列表
 ```

@@ -2,388 +2,205 @@
 //  SalesAnalyticsViewModel.swift
 //  Tilli
 //
-//  Created by Peiyun on 2025/9/16.
+//  銷售分析頁的畫面狀態。數字全部來自 `ReportCalculator`，這裡不做任何累加。
 //
 
 import SwiftUI
-import Foundation
 
-// MARK: - Revenue Trend Data Models
-
-/// 每日營收資料
-struct DailyRevenueData: Identifiable {
-    let id = UUID()
-    let date: Date
-    let amount: Decimal
+/// 付款方式的一組：現金，或電子支付（含依收款碼拆開的子列）
+struct PaymentGroup: Identifiable, Equatable {
+    let method: PaymentMethod
     let count: Int
-
-    var dateString: String {
-        DateFormatter.shortDate.string(from: date)
-    }
-
-    var fullDateString: String {
-        DateFormatter.dateWithWeekday.string(from: date)
-    }
-}
-
-/// 每月營收資料
-struct MonthlyRevenueData: Identifiable {
-    let id = UUID()
-    let year: Int
-    let month: Int
     let amount: Decimal
-    let count: Int
+    /// 電子支付依收款碼拆開的列；現金為空
+    let rows: [PaymentRow]
 
-    var monthString: String {
-        // %lld月
-        return String.localized("analyticsMonthFormat \(month)")
-    }
-
-    var fullMonthString: String {
-        // %lld年%lld月
-        return String.localized("analyticsYearMonthFormat \(year) \(month)")
-    }
+    var id: String { method.rawValue }
 }
 
 @MainActor
-class SalesAnalyticsViewModel: ObservableObject {
-    // MARK: - Published Properties
-    @Published var hourlyData: [HourlyAnalysisData] = []
-    @Published var paymentMethodData: [PaymentMethodAnalysisData] = []
-    @Published var salesOverview: SalesOverviewData? = nil
+final class SalesAnalyticsViewModel: ObservableObject {
 
-    // MARK: - Revenue Trend Properties
-    @Published var dailyRevenue: [DailyRevenueData] = []
-    @Published var monthlyRevenue: [MonthlyRevenueData] = []
-    @Published var trendViewMode: TrendViewMode = .daily
-
-    enum TrendViewMode {
+    enum TrendMode {
         case daily
         case monthly
     }
 
-    /// 最大日營收金額（用於圖表比例）
-    var maxDailyAmount: Decimal {
-        dailyRevenue.map { $0.amount }.max() ?? 1
+    @Published private(set) var report: SalesReport? {
+        didSet {
+            maxDailyNet = max(report?.daily.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
+            maxMonthlyNet = max(report?.monthly.map { MoneyHelper.toChartDouble($0.net) }.max() ?? 1, 1)
+        }
     }
+    /// 每日／每月長條的分母：報表載入時算一次（最高值至少當 1）
+    private var maxDailyNet: Double = 1
+    private var maxMonthlyNet: Double = 1
+    @Published var paymentMetric: ReportMetric = .amount
+    @Published var selectedHour: Int?
+    @Published var selectedDay: Date?
+    @Published var trendMode: TrendMode = .daily
 
-    /// 最大月營收金額（用於圖表比例）
-    var maxMonthlyAmount: Decimal {
-        monthlyRevenue.map { $0.amount }.max() ?? 1
-    }
-
-    // MARK: - Dependencies
     /// 場次工作區的共用資料源
     private let dataSource: EventDataSource
+    private(set) var currentTimeRange: ReportTimeRange?
+    /// 範圍的「今天」基準，測試時注入
+    var now: () -> Date = Date.init
 
     var event: EventModel { dataSource.event }
-    private(set) var currentTimeRange: ReportTimeRange?
 
-    // MARK: - Initialization
     init(dataSource: EventDataSource) {
         self.dataSource = dataSource
     }
 
-    // MARK: - DataManager 管理
+    // MARK: - 載入
 
-    /// 更新 DataManager 引用
+    /// 每次載入加一；背景算完時不是最新一次就丟掉結果
+    private var loadGeneration = 0
 
-    // MARK: - Public Methods
-
-    /// 載入資料（支援時間範圍）
+    /// 當下重新計算（下拉重新整理、正在看的分頁）。時間範圍和上次不同就清掉長條與日期的選取。沒傳範圍時用「全部」。
     func loadData(timeRange: ReportTimeRange? = nil) {
-        // 儲存當前時間範圍（用於 CSV 匯出）
-        self.currentTimeRange = timeRange
-
-        // 同步計算，理由同 ProductPerformanceViewModel
-        calculateSalesAnalytics(timeRange: timeRange)
+        let input = prepareInput(timeRange)
+        report = ReportCalculator.sales(input)
     }
 
-    // MARK: - CSV Export Methods
-
-    func generateHourlyAnalysisCSV() -> String {
-        let currencyCode = event.currency
-        var csvContent = ""
-
-        // 時段銷售分析
-        let csvTitle = String.localized("csvHourlyAnalysisTitle")
-        if let timeRange = currentTimeRange {
-            csvContent += "\(csvTitle)_\(event.title), \(timeRange.csvDateRangeText)\n"
-        } else {
-            csvContent += "\(csvTitle)_\(event.title)\n"
-        }
-        csvContent += "\n"
-
-        // 時段,銷售金額,交易筆數,平均客單價
-        let h1 = String.localized("csvTimePeriod")
-        let h2 = String.localized("csvSalesAmount \(currencyCode)")
-        let h3 = String.localized("csvTransactionCount")
-        let h4 = String.localized("csvAvgOrderValue \(currencyCode)")
-        csvContent += "\(h1),\(h2),\(h3),\(h4)\n"
-
-        for hourData in hourlyData {
-            let hour = hourData.hourString
-            let currency = Currency(rawValue: currencyCode) ?? .twd
-            let amount = MoneyHelper.toDisplayString(hourData.amount, currency: currency)
-            let transactions = "\(hourData.transactions)"
-            let avgPrice = MoneyHelper.toDisplayString(hourData.avgPrice, currency: currency)
-
-            let row = "\(hour),\(amount),\(transactions),\(avgPrice)\n"
-            csvContent += row
-        }
-
-        return csvContent
+    /// 在背景計算，算完才更新 `report`；期間又載入過就丟掉這次的結果。
+    /// 報表頁進來時先把沒在看的分頁算好，滑過去時頁面內容不會在滑動途中被換掉。
+    func loadDataInBackground(timeRange: ReportTimeRange) async {
+        let input = prepareInput(timeRange)
+        let generation = loadGeneration
+        let result = await Task.detached(priority: .userInitiated) { ReportCalculator.sales(input) }.value
+        guard generation == loadGeneration else { return }
+        report = result
     }
 
-    func generatePaymentMethodCSV() -> String {
-        let currencyCode = event.currency
-        var csvContent = ""
-
-        // 支付方式分析
-        let csvTitle = String.localized("csvPaymentMethodTitle")
-        if let timeRange = currentTimeRange {
-            csvContent += "\(csvTitle)_\(event.title), \(timeRange.csvDateRangeText)\n"
-        } else {
-            csvContent += "\(csvTitle)_\(event.title)\n"
-        }
-        csvContent += "\n"
-
-        // 支付方式,交易金額,交易筆數,佔比%
-        let h1 = String.localized("csvPaymentMethod")
-        let h2 = String.localized("csvTransactionAmount \(currencyCode)")
-        let h3 = String.localized("csvTransactionCount")
-        let h4 = String.localized("csvPercentage")
-        csvContent += "\(h1),\(h2),\(h3),\(h4)\n"
-
-        for paymentData in paymentMethodData {
-            let name = CSVExporter.escape(paymentData.name)
-            let currency = Currency(rawValue: currencyCode) ?? .twd
-            let amount = MoneyHelper.toDisplayString(paymentData.amount, currency: currency)
-            let transactions = "\(paymentData.transactions)"
-            let percentage = "\(paymentData.percentage)%"
-
-            let row = "\(name),\(amount),\(transactions),\(percentage)\n"
-            csvContent += row
-        }
-
-        return csvContent
+    /// 要在背景重算前：清掉舊結果（還沒算完時顯示載入中，不顯示舊範圍的數字），並讓還在背景算的舊結果作廢
+    func discardReport() {
+        loadGeneration += 1
+        report = nil
     }
 
-    func generateDailyRevenueTrendCSV() -> String {
-        let currencyCode = event.currency
-        let currency = Currency(rawValue: currencyCode) ?? .twd
-        var csvContent = ""
-
-        // 日營收趨勢
-        let csvTitle = String.localized("csvDailyRevenueTitle")
-        if let timeRange = currentTimeRange {
-            csvContent += "\(csvTitle)_\(event.title), \(timeRange.csvDateRangeText)\n"
-        } else {
-            csvContent += "\(csvTitle)_\(event.title)\n"
+    /// 記下範圍（和上次不同就清掉選取）、取好計算用的資料（主執行緒），並讓還在背景算的舊結果作廢
+    private func prepareInput(_ timeRange: ReportTimeRange?) -> ReportInput {
+        loadGeneration += 1
+        let current = now()
+        let range = timeRange ?? ReportTimeRange(event: dataSource.event, type: .all, now: current)
+        if range != currentTimeRange {
+            selectedHour = nil
+            selectedDay = nil
         }
-        csvContent += "\n"
-
-        // 日期,交易筆數,營收
-        let h1 = String.localized("csvDate")
-        let h2 = String.localized("csvTransactionCount")
-        let h3 = String.localized("csvRevenue \(currencyCode)")
-        csvContent += "\(h1),\(h2),\(h3)\n"
-
-        for data in dailyRevenue {
-            let date = data.fullDateString
-            let count = "\(data.count)"
-            let amount = MoneyHelper.toDisplayString(data.amount, currency: currency)
-
-            let row = "\(date),\(count),\(amount)\n"
-            csvContent += row
-        }
-
-        return csvContent
-    }
-
-    func generateMonthlyRevenueTrendCSV() -> String {
-        let currencyCode = event.currency
-        let currency = Currency(rawValue: currencyCode) ?? .twd
-        var csvContent = ""
-
-        // 月營收趨勢
-        let csvTitle = String.localized("csvMonthlyRevenueTitle")
-        if let timeRange = currentTimeRange {
-            csvContent += "\(csvTitle)_\(event.title), \(timeRange.csvDateRangeText)\n"
-        } else {
-            csvContent += "\(csvTitle)_\(event.title)\n"
-        }
-        csvContent += "\n"
-
-        // 月份,交易筆數,營收
-        let h1 = String.localized("csvMonth")
-        let h2 = String.localized("csvTransactionCount")
-        let h3 = String.localized("csvRevenue \(currencyCode)")
-        csvContent += "\(h1),\(h2),\(h3)\n"
-
-        for data in monthlyRevenue {
-            let month = data.fullMonthString
-            let count = "\(data.count)"
-            let amount = MoneyHelper.toDisplayString(data.amount, currency: currency)
-
-            let row = "\(month),\(count),\(amount)\n"
-            csvContent += row
-        }
-
-        return csvContent
-    }
-
-
-    func createHourlyAnalysisCSVFileURL() -> URL {
-        // 時段銷售分析
-        return CSVExporter.write(
-            content: generateHourlyAnalysisCSV(),
-            label: String.localized("csvFileHourlyAnalysis"),
-            eventTitle: event.title
+        currentTimeRange = range
+        return ReportInput(
+            event: dataSource.event,
+            products: dataSource.products,
+            categories: dataSource.categories,
+            bundles: dataSource.bundles,
+            transactions: dataSource.allTransactions(in: range.dateInterval(now: current)),
+            voidIndex: dataSource.voidIndex,
+            qrCodes: dataSource.qrCodes,
+            range: range,
+            now: current
         )
     }
 
-    func createPaymentMethodCSVFileURL() -> URL {
-        // 支付方式分析
-        return CSVExporter.write(
-            content: generatePaymentMethodCSV(),
-            label: String.localized("csvFilePaymentMethod"),
-            eventTitle: event.title
-        )
+    // MARK: - 顯示規則
+
+    /// 多日、永久場次且範圍超過一天才有每日營收
+    var showsDailyRevenue: Bool {
+        event.dateType != .single && (currentTimeRange?.dayCount(now: now()) ?? 1) > 1
     }
 
-    func createDailyRevenueTrendCSVFileURL() -> URL {
-        // 日營收趨勢
-        return CSVExporter.write(
-            content: generateDailyRevenueTrendCSV(),
-            label: String.localized("csvFileDailyRevenue"),
-            eventTitle: event.title
-        )
+    /// 範圍超過 60 天才有每日／每月切換
+    var showsMonthToggle: Bool {
+        currentTimeRange?.exceedsSixtyDays(now: now()) == true
     }
 
-    func createMonthlyRevenueTrendCSVFileURL() -> URL {
-        // 月營收趨勢
-        return CSVExporter.write(
-            content: generateMonthlyRevenueTrendCSV(),
-            label: String.localized("csvFileMonthlyRevenue"),
-            eventTitle: event.title
-        )
-    }
-}
-
-// MARK: - Business Logic Calculations
-private extension SalesAnalyticsViewModel {
-
-    /// 計算銷售分析數據（支援時間範圍）
-    func calculateSalesAnalytics(timeRange: ReportTimeRange? = nil) {
-        // 共用資料源，切換 timeRange 只在記憶體篩選，不查 DB
-        let transactions = dataSource.transactions(in: timeRange?.dateInterval)
-
-        // 初始化 Helper Classes
-        let hourlyHelper = HourlyStatsHelper()
-        let paymentHelper = PaymentStatsHelper()
-
-        // 處理每筆交易（使用 displayDate 進行時段統計）
-        for transaction in transactions {
-            hourlyHelper.addTransaction(
-                displayDate: transaction.displayDate,
-                amount: transaction.totalAmount
-            )
-
-            paymentHelper.addTransaction(
-                paymentMethod: transaction.paymentMethod,
-                amount: transaction.totalAmount
-            )
-        }
-
-        // 獲取時段數據
-        hourlyData = hourlyHelper.getHourlyData()
-
-        // 獲取支付方式數據
-        paymentMethodData = paymentHelper.getPaymentMethodData()
-
-        // 計算總覽數據
-        let peakHourData = hourlyHelper.getPeakHour()
-        let totalStats = paymentHelper.getTotalStats()
-
-        salesOverview = SalesOverviewData(
-            totalAmount: totalStats.amount,
-            totalTransactions: totalStats.transactions,
-            peakHour: peakHourData.hour,
-            peakHourAmount: peakHourData.amount,
-            paymentMethodStats: paymentMethodData
-        )
-
-        // 計算營收趨勢數據
-        if let timeRange = timeRange {
-            dailyRevenue = calculateDailyRevenue(transactions: transactions, timeRange: timeRange)
-            monthlyRevenue = calculateMonthlyRevenue(transactions: transactions)
-        }
+    var isMonthly: Bool {
+        showsMonthToggle && trendMode == .monthly
     }
 
-    // MARK: - Revenue Trend Calculations
+    /// 範圍內沒有交易也沒有作廢
+    var isEmpty: Bool {
+        guard let report else { return true }
+        return report.count == 0 && report.voidCount == 0
+    }
 
-    /// 計算每日營收（包含無交易的日期）
-    func calculateDailyRevenue(
-        transactions: [TransactionModel],
-        timeRange: ReportTimeRange
-    ) -> [DailyRevenueData] {
-        let calendar = Calendar.current
+    var isExportDisabled: Bool { isEmpty }
 
-        // 按日期分組交易（使用 displayDate）
-        let grouped = Dictionary(grouping: transactions) { transaction in
-            calendar.startOfDay(for: transaction.displayDate)
-        }
+    // MARK: - 付款方式
 
-        // 生成時間範圍內的所有日期
-        var allDates: [Date] = []
-        var currentDate = timeRange.actualStart
-        let endDate = timeRange.actualEnd
-
-        while currentDate <= endDate {
-            allDates.append(currentDate)
-            currentDate = calendar.date(byAdding: .day, value: 1, to: currentDate)!
-        }
-
-        // 為每個日期創建資料（沒有交易的日期金額為 0）
-        return allDates.map { date in
-            let dayTransactions = grouped[date] ?? []
-            let amount = dayTransactions.reduce(Decimal(0)) { MoneyHelper.add($0, $1.totalAmount) }
-            return DailyRevenueData(
-                date: date,
-                amount: amount,
-                count: dayTransactions.count
+    var paymentGroups: [PaymentGroup] {
+        guard let report else { return [] }
+        return [PaymentMethod.cash, .ePayment].compactMap { method in
+            let rows = report.payments.filter { $0.method == method }
+            guard !rows.isEmpty else { return nil }
+            return PaymentGroup(
+                method: method,
+                count: rows.reduce(0) { $0 + $1.count },
+                amount: MoneyHelper.sum(rows.map(\.amount)),
+                rows: method == .ePayment ? rows : []
             )
         }
     }
 
-    /// 計算每月營收
-    func calculateMonthlyRevenue(transactions: [TransactionModel]) -> [MonthlyRevenueData] {
-        let calendar = Calendar.current
+    /// 各組占比，依目前選的金額或筆數，合計 100
+    func paymentPercentages() -> [Int] {
+        SharePercentage.split(paymentGroups.map { paymentMetric == .amount ? $0.amount : Decimal($0.count) })
+    }
 
-        let grouped = Dictionary(grouping: transactions) { transaction in
-            let components = calendar.dateComponents([.year, .month], from: transaction.displayDate)
-            return "\(components.year!)-\(components.month!)"
+    /// 付款長條各段占整條的比例，與 `paymentGroups` 同順序（依目前選的金額或筆數）
+    func paymentBarFractions() -> [Double] {
+        let values = paymentGroups.map { MoneyHelper.toChartDouble(paymentMetric == .amount ? $0.amount : Decimal($0.count)) }
+        let total = max(values.reduce(0, +), 0.0001)
+        return values.map { $0 / total }
+    }
+
+    // MARK: - 每日／每月營收
+
+    /// 每日長條的長度：該日實收除以範圍內最高的一天（最高值至少當 1）
+    func dailyBarFraction(for row: DailyRow) -> Double {
+        MoneyHelper.toChartDouble(row.net) / maxDailyNet
+    }
+
+    /// 每月長條的長度：該月實收除以範圍內最高的一個月（最高值至少當 1）
+    func monthlyBarFraction(for row: MonthlyRow) -> Double {
+        MoneyHelper.toChartDouble(row.net) / maxMonthlyNet
+    }
+
+    /// 有交易的日子，新的在上（折線圖下方的清單）
+    var openDaysNewestFirst: [DailyRow] {
+        Array((report?.daily ?? []).filter { $0.count > 0 }.reversed())
+    }
+
+    /// 有交易的天數
+    var openDayCount: Int {
+        (report?.daily ?? []).filter { $0.count > 0 }.count
+    }
+
+    // MARK: - 熱門時段
+
+    /// 圖表用的時段：從最早到最晚有交易的小時，中間沒有交易的小時補 0
+    var hourChartRows: [HourRow] {
+        guard let hourly = report?.hourly, let first = hourly.first?.hour, let last = hourly.last?.hour else { return [] }
+        return (first...last).map { hour in
+            hourly.first { $0.hour == hour } ?? HourRow(hour: hour, count: 0, amount: 0)
         }
+    }
 
-        var result: [MonthlyRevenueData] = []
+    /// 熱門時段的金額是幾天的合計：範圍超過一天才有值
+    var peakDaysTotal: Int? {
+        guard let days = currentTimeRange?.dayCount(now: now()), days > 1 else { return nil }
+        return days
+    }
 
-        for (key, txs) in grouped {
-            let parts = key.split(separator: "-")
-            guard parts.count == 2,
-                  let year = Int(parts[0]),
-                  let month = Int(parts[1]) else { continue }
+    // MARK: - 選取
 
-            let amount = txs.reduce(Decimal(0)) { MoneyHelper.add($0, $1.totalAmount) }
+    /// 點折線圖的點或清單的日期：選取那一天，再點一次取消
+    func selectDay(_ day: Date) {
+        selectedDay = selectedDay == day ? nil : day
+    }
 
-            result.append(MonthlyRevenueData(
-                year: year,
-                month: month,
-                amount: amount,
-                count: txs.count
-            ))
-        }
-
-        return result.sorted { ($0.year, $0.month) < ($1.year, $1.month) }
+    /// 點長條或清單的時段：選取那個小時，再點一次取消
+    func selectHour(_ hour: Int) {
+        selectedHour = selectedHour == hour ? nil : hour
     }
 }

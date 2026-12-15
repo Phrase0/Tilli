@@ -1,5 +1,5 @@
 //
-//  TransactionDataManager.swift
+//  TransactionRepository.swift
 //  Tilli
 //
 //  Created by Peiyun on 2025/7/30.
@@ -7,37 +7,19 @@
 //
 
 import CoreData
-import SwiftUI
+import Combine
+import os
 
-/// TransactionDataManager: 專門用於查詢 Transaction 數據
-/// 注意：Transaction 的 CRUD 操作已移至 EventDataManager
-/// 這個 class 主要用於查詢和統計用途
+/// 交易紀錄的查詢與統計（只讀）。交易與作廢的寫入在 `LedgerWriter`。
 class TransactionRepository: ObservableObject {
-    private let container: NSPersistentContainer
     private let context: NSManagedObjectContext
-
-    /// 交易變更觸發器 - 當交易新增/更新時會改變，用於通知 UI 刷新
-    @Published var transactionUpdateTrigger = UUID()
-
-    static let shared = TransactionRepository()
+    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "TransactionRepository")
 
     init(container: NSPersistentContainer = PersistenceController.shared.container) {
-        self.container = container
         self.context = container.viewContext
-
     }
 
-
-    // MARK: - Notification
-
-    /// 通知交易資料已變更，觸發 UI 刷新
-    func notifyTransactionsChanged() {
-        DispatchQueue.main.async {
-            self.transactionUpdateTrigger = UUID()
-        }
-    }
-
-    // MARK: - Read Operations Only (Transaction CRUD moved to EventDataManager)
+    // MARK: - Read Operations Only（寫入在 LedgerWriter）
 
     /// 取得指定 Event 的交易記錄
     /// 按 displayDate（優先 occurredAt，否則 timestamp）排序
@@ -51,7 +33,7 @@ class TransactionRepository: ObservableObject {
             // 按 displayDate 排序
             return transactions.sorted { $0.displayDate > $1.displayDate }
         } catch {
-            print("Fetch transactions for event failed:", error)
+            logger.error("fetch transactions for event failed: \(String(describing: error), privacy: .public)")
             return []
         }
     }
@@ -64,116 +46,43 @@ class TransactionRepository: ObservableObject {
         do {
             return try context.fetch(request).map { $0.toModel() }
         } catch {
-            print("Fetch voids for event failed:", error)
+            logger.error("fetch voids for event failed: \(String(describing: error), privacy: .public)")
             return []
         }
     }
 
     /// 場次的有效交易摘要（排除已作廢交易的筆數與總金額）
     func effectiveSummary(forEventId eventId: UUID) -> (count: Int, total: Decimal) {
-        let voidIndex = TransactionVoidIndex(voids: fetchVoids(forEventId: eventId))
-        return voidIndex.effective(fetchTransactions(forEventId: eventId)).summary
+        effectiveSummaries(forEventIds: [eventId])[eventId] ?? (0, 0)
     }
 
-    /// 根據場次和日期範圍查詢交易記錄（用於多日場次報表）
-    /// 使用 displayDate（優先 occurredAt，否則 timestamp）進行日期篩選
-    func fetchTransactions(forEventId eventId: UUID, dateRange: DateInterval?) -> [TransactionModel] {
-        let request: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
+    /// 多個場次的有效交易摘要：交易與作廢紀錄各查一次，再依場次分組。
+    /// 沒有交易的場次是 (0, 0)；查詢失敗記錄後當成沒有交易。
+    func effectiveSummaries(forEventIds eventIds: [UUID]) -> [UUID: (count: Int, total: Decimal)] {
+        guard !eventIds.isEmpty else { return [:] }
+        let transactionRequest: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
+        transactionRequest.predicate = NSPredicate(format: "eventId IN %@", eventIds)
+        let voidRequest: NSFetchRequest<CDTransactionVoidEntity> = CDTransactionVoidEntity.fetchRequest()
+        voidRequest.predicate = NSPredicate(format: "eventId IN %@", eventIds)
 
-        // 建立 eventId 條件
-        let eventPredicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
-
-        // 如果有日期範圍，加入 OR 條件（timestamp 或 occurredAt 在範圍內）
-        if let range = dateRange {
-            let timestampPredicate = NSPredicate(
-                format: "timestamp >= %@ AND timestamp <= %@",
-                range.start as NSDate,
-                range.end as NSDate
-            )
-            let occurredAtPredicate = NSPredicate(
-                format: "occurredAt >= %@ AND occurredAt <= %@",
-                range.start as NSDate,
-                range.end as NSDate
-            )
-            let datePredicate = NSCompoundPredicate(orPredicateWithSubpredicates: [
-                timestampPredicate,
-                occurredAtPredicate
-            ])
-
-            // 組合：eventId AND (timestamp OR occurredAt)
-            request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-                eventPredicate,
-                datePredicate
-            ])
-        } else {
-            request.predicate = eventPredicate
-        }
-
+        var transactions: [TransactionModel] = []
+        var voids: [TransactionVoidModel] = []
         do {
-            let result = try context.fetch(request)
-            var transactions = result.compactMap { $0.toModel() }
-
-            // 如果有指定日期範圍，使用 displayDate 進行精確篩選
-            if let range = dateRange {
-                transactions = transactions.filter { transaction in
-                    transaction.displayDate >= range.start && transaction.displayDate <= range.end
-                }
-            }
-
-            // 按 displayDate 排序
-            return transactions.sorted { $0.displayDate > $1.displayDate }
+            transactions = try context.fetch(transactionRequest).compactMap { $0.toModel() }
+            voids = try context.fetch(voidRequest).map { $0.toModel() }
         } catch {
-            print("Failed to fetch transactions with date range: \(error)")
-            return []
+            logger.error("fetch summaries for events failed: \(String(describing: error), privacy: .public)")
+            transactions = []
+            voids = []
         }
+
+        let transactionsByEvent = Dictionary(grouping: transactions, by: \.eventId)
+        let voidsByEvent = Dictionary(grouping: voids, by: \.eventId)
+        return Dictionary(eventIds.map { eventId in
+            // 同場次的作廢紀錄建索引，交易依 displayDate 新到舊加總
+            let voidIndex = TransactionVoidIndex(voids: voidsByEvent[eventId] ?? [])
+            let sorted = (transactionsByEvent[eventId] ?? []).sorted { $0.displayDate > $1.displayDate }
+            return (eventId, voidIndex.effective(sorted).summary)
+        }, uniquingKeysWith: { first, _ in first })
     }
-    
-    /// 取得指定日期的所有交易記錄（包括孤兒交易）
-    /// 使用 displayDate（優先 occurredAt，否則 timestamp）進行日期篩選
-    func fetchTransactions(for date: Date) -> [TransactionModel] {
-        let calendar = Calendar.current
-        let startOfDay = calendar.startOfDay(for: date)
-        let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
-
-        // 用 OR 條件查詢：timestamp 或 occurredAt 在當天範圍內
-        let timestampPredicate = NSPredicate(
-            format: "timestamp >= %@ AND timestamp < %@",
-            startOfDay as NSDate,
-            endOfDay as NSDate
-        )
-        let occurredAtPredicate = NSPredicate(
-            format: "occurredAt >= %@ AND occurredAt < %@",
-            startOfDay as NSDate,
-            endOfDay as NSDate
-        )
-
-        // 已刪除場次的交易不出現在跨場次查詢（孤兒交易 event == nil 照舊包含）
-        let eventNotDeleted = NSPredicate(format: "event == nil OR event.deletedAt == nil")
-
-        let request: NSFetchRequest<CDTransactionEntity> = CDTransactionEntity.fetchRequest()
-        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            NSCompoundPredicate(orPredicateWithSubpredicates: [timestampPredicate, occurredAtPredicate]),
-            eventNotDeleted
-        ])
-
-        do {
-            let result = try context.fetch(request)
-            let transactions = result.compactMap { $0.toModel() }
-
-            // 使用 displayDate 進行精確篩選
-            return transactions
-                .filter { $0.displayDate >= startOfDay && $0.displayDate < endOfDay }
-                .sorted { $0.displayDate > $1.displayDate }
-        } catch {
-            print("Fetch transactions for date failed:", error)
-            return []
-        }
-    }
-    
-    /// 取得指定日期的交易記錄，按EventId分組
-    func fetchTransactionsGroupedByEvent(for date: Date) -> [String: [TransactionModel]] {
-        let transactions = fetchTransactions(for: date)
-        return Dictionary(grouping: transactions) { $0.eventId.uuidString }
-    }
-
 }

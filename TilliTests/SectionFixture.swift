@@ -18,6 +18,8 @@ struct SectionFixture {
     var productIds: [String: UUID] = [:]
     let teaSetId = UUID()
     let comboId = UUID()
+    /// 場次的開始時間（建立 fixture 時讀一次系統時間）；測試把它當固定的「現在」，跨午夜也不會變
+    let startDate = Date()
 
     init() throws {
         container = TestStore.makeInMemoryContainer()
@@ -27,8 +29,8 @@ struct SectionFixture {
         let event = CDEventEntity(context: context)
         event.id = eventId
         event.title = "測試場次"
-        event.startDate = Date()
-        event.createdAt = Date()
+        event.startDate = startDate
+        event.createdAt = startDate
         event.currency = "TWD"
         event.dateType = EventDateType.single.rawValue
 
@@ -43,7 +45,7 @@ struct SectionFixture {
             category.name = categoryName
             category.isDisabled = false
             category.sortOrder = Int16(order)
-            category.event = event
+            category.eventId = event.id
             categoryIds[categoryName] = category.id
             for (index, name) in products.enumerated() {
                 let product = CDProductEntity(context: context)
@@ -56,7 +58,6 @@ struct SectionFixture {
                 product.isDisabled = false
                 product.sortOrder = Int16(index)
                 product.createdAt = Date(timeIntervalSince1970: TimeInterval(index))
-                product.category = category
                 productIds[name] = product.id
             }
         }
@@ -65,7 +66,7 @@ struct SectionFixture {
             .mock(id: teaSetId, name: "下午茶套餐", price: 90, mode: .fixed, productIds: [productIds["大福"]!, productIds["抹茶"]!]),
             .mock(id: comboId, name: "任選兩個", price: 80, mode: .chooseAny(count: 2), productIds: [productIds["紅茶"]!, productIds["綠茶"]!]),
         ]
-        event.bundlesData = try JSONEncoder().encode(bundles)
+        event.insertBundles(bundles)
         try context.save()
     }
 
@@ -76,7 +77,8 @@ struct SectionFixture {
             eventRepository: EventRepository(container: container),
             productRepository: ProductRepository(container: container),
             transactionRepository: TransactionRepository(container: container),
-            inventoryChangeRepository: InventoryChangeRepository(container: container)
+            inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
         )
         return dataSource
     }

@@ -65,6 +65,11 @@ enum DesignSystem {
         static let primaryGradient = Color.cyan
         static let secondary = Color.purple
         static let secondaryGradient = Color.pink
+        /// 付款方式：現金／電子支付
+        static let cashMethod = Color.pink
+        static let ePaymentMethod = Color.purple
+        /// 類別圖表（`ReportPalette`）依序循環的色盤
+        static let categoryPalette: [Color] = [.blue, .cyan, .purple, .pink, .orange, .teal, .indigo, .mint, .brown, .gray]
     }
 
     enum Typography {

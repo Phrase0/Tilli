@@ -40,7 +40,7 @@ struct CheckoutFlowView: View {
     }
 }
 
-// MARK: - 結帳失敗提示（現金與電子支付共用）
+// MARK: - 結帳提示框（訂單摘要、現金與電子支付共用）
 
 extension View {
     /// 結帳寫入失敗時的系統提示框；按「好」後留在付款頁，可直接再按一次完成付款
@@ -52,6 +52,17 @@ extension View {
         } message: {
             // 交易沒有儲存，請再試一次
             Text("checkoutFailedMessage")
+        }
+    }
+
+    /// 交易日期不在場次期間的提示框（訂單摘要按付款方式時、付款頁送出時）
+    func checkoutDateWarningAlert(isPresented: Binding<Bool>, message: String) -> some View {
+        // 無法新增交易
+        alert("checkoutDateWarningTitle", isPresented: isPresented) {
+            // 確定
+            Button("commonConfirm", role: .cancel) {}
+        } message: {
+            Text(message)
         }
     }
 }

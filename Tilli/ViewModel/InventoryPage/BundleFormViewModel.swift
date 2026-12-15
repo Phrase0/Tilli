@@ -30,23 +30,31 @@ final class BundleFormViewModel: ObservableObject {
     static let countRange = 2...99
 
     private let event: EventModel
+    /// 場次目前未刪除的套餐與組合（重名檢查、新增時排序）
+    private let existingBundles: [BundleModel]
     private let products: [ProductModel]
+    /// 場次未刪除的類別（排序、判斷類別停用用）
+    private let categories: [CategoryModel]
     private let productsById: [UUID: ProductModel]
-    /// 新增時預先決定 id 與建立時間，讓照片與資料寫到同一個 id
+    /// 新增時預先決定 id 與建立時間
     private let bundleId: UUID
     private let createdAt: Date
     private var imageChanged = false
 
-    init(kind: BundleKind, editing: BundleModel?, event: EventModel, products: [ProductModel]) {
+    /// `editing` 必須是從 `BundleRepository` 讀出的 model（帶著照片 `imageData`）
+    init(kind: BundleKind, editing: BundleModel?, event: EventModel, bundles: [BundleModel] = [],
+         products: [ProductModel], categories: [CategoryModel] = []) {
         self.kind = kind
         self.editing = editing
         self.event = event
+        self.existingBundles = bundles
         self.products = products
+        self.categories = categories
         self.productsById = Dictionary(products.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         self.bundleId = editing?.id ?? UUID()
         self.createdAt = editing?.createdAt ?? Date()
 
-        let currency = Currency(rawValue: event.currency) ?? .twd
+        let currency = event.currencyValue
         self.name = editing?.name ?? ""
         self.priceText = editing.map { MoneyHelper.toEditableString($0.price, currency: currency) } ?? ""
         if case .chooseAny(let n) = editing?.mode {
@@ -55,14 +63,14 @@ final class BundleFormViewModel: ObservableObject {
             self.count = 3
         }
         self.selectedProductIds = editing?.productIds ?? []
-        self.image = (kind == .fixed && editing != nil) ? BundleImageStore.load(for: bundleId) : nil
+        self.image = kind == .fixed ? editing?.imageData.flatMap(UIImage.init(data:)) : nil
         // 初始值不算「使用者改過照片」
         self.imageChanged = false
     }
 
     // MARK: - 顯示
 
-    var currency: Currency { Currency(rawValue: event.currency) ?? .twd }
+    var currency: Currency { event.currencyValue }
 
     var supportsDecimal: Bool { currency.decimalPlaces > 0 }
 
@@ -70,7 +78,7 @@ final class BundleFormViewModel: ObservableObject {
 
     /// 勾選清單：依類別順序、類別內依商品順序（含已下架者）
     var selectableProducts: [ProductModel] {
-        let categoryOrder = Dictionary(event.categories.map { ($0.id, $0.sortOrder) }, uniquingKeysWith: { first, _ in first })
+        let categoryOrder = Dictionary(categories.map { ($0.id, $0.sortOrder) }, uniquingKeysWith: { first, _ in first })
         return products.sorted { lhs, rhs in
             let l = categoryOrder[lhs.categoryId] ?? Int.max
             let r = categoryOrder[rhs.categoryId] ?? Int.max
@@ -82,7 +90,7 @@ final class BundleFormViewModel: ObservableObject {
 
     /// 已下架或類別停用：可勾選，但灰色並標示
     func isUnavailable(_ product: ProductModel) -> Bool {
-        product.saleAvailability(in: event.categories) != .available
+        product.saleAvailability(in: categories) != .available
     }
 
     func isSelected(_ productId: UUID) -> Bool {
@@ -124,16 +132,28 @@ final class BundleFormViewModel: ObservableObject {
         )
     }
 
-    /// 存檔用：套餐換了（或移除）照片時 `imageUpdatedAt = now`，其他情況沿用原值
-    private func draftForSave(now: Date) -> BundleModel {
+    /// 存檔用：套餐換了（或移除）照片時寫新照片（縮成縮圖規格，與商品照片相同）、`imageUpdatedAt = now`，
+    /// 其他情況沿用原本的照片與時間。照片處理失敗回傳 nil
+    private func draftForSave(now: Date) -> BundleModel? {
         var bundle = draft
-        bundle.imageUpdatedAt = (kind == .fixed && imageChanged) ? now : editing?.imageUpdatedAt
+        if kind == .fixed && imageChanged {
+            if let image {
+                guard let data = ImageProcessor.processForLocal(image, type: .thumbnail) else { return nil }
+                bundle.imageData = data
+            } else {
+                bundle.imageData = nil
+            }
+            bundle.imageUpdatedAt = now
+        } else {
+            bundle.imageData = editing?.imageData
+            bundle.imageUpdatedAt = editing?.imageUpdatedAt
+        }
         return bundle
     }
 
     /// 新增時排在同一 kind 的最後
     private var nextSortOrder: Int {
-        (event.bundles.filter { $0.kind == kind }.map(\.sortOrder).max() ?? -1) + 1
+        (existingBundles.filter { $0.kind == kind }.map(\.sortOrder).max() ?? -1) + 1
     }
 
     /// 表單「原價合計」提示：已勾選成員的單價合計
@@ -142,7 +162,7 @@ final class BundleFormViewModel: ObservableObject {
     }
 
     var errors: [BundleValidationError] {
-        BundleValidator.validate(draft, existing: event.bundles, products: productsById)
+        BundleValidator.validate(draft, existing: existingBundles, products: productsById)
     }
 
     /// 有任何錯誤（含還沒填完）儲存鈕就變灰
@@ -207,62 +227,46 @@ final class BundleFormViewModel: ObservableObject {
 
     // MARK: - 儲存
 
-    /// 驗證通過才回傳要寫入的完整陣列（新增則 append，編輯則替換同 id）
-    func bundlesToSave(now: Date = Date()) -> [BundleModel]? {
-        guard errors.isEmpty else { return nil }
-        var bundles = event.bundles
-        if editing != nil {
-            // 編輯中的套餐已被刪除：拒絕，不改成新增
-            guard let index = bundles.firstIndex(where: { $0.id == bundleId }) else { return nil }
-            bundles[index] = draftForSave(now: now)
-        } else {
-            bundles.append(draftForSave(now: now))
-        }
-        return bundles
+    /// 驗證通過才回傳要寫入的套餐／組合（編輯時同一個 id）。
+    /// 編輯中的套餐已被刪除（不在目前的清單內）時回傳 nil：拒絕，不改成新增。照片處理失敗也回傳 nil
+    func bundleToSave(now: Date = Date()) -> BundleModel? {
+        guard canWrite else { return nil }
+        return draftForSave(now: now)
     }
 
-    // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）
+    /// 驗證通過，且編輯中的套餐還在
+    private var canWrite: Bool {
+        guard errors.isEmpty else { return false }
+        guard editing != nil else { return true }
+        return existingBundles.contains { $0.id == bundleId }
+    }
 
-    /// 存檔成功後：場次共用中，且這次改了既有套餐／組合的價格。表單關閉後由上一頁負責顯示提醒。
+    // MARK: - 共用中場次的改價提醒（規則見 `RepriceReminder`）
+
+    /// 存檔成功後：場次共用中，且這次改了會影響收款金額的地方（規則見 `RepriceReminder`）。表單關閉後由上一頁負責顯示提醒。
     @Published var showsRepriceReminder = false
     /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
     var sharedDefaults: UserDefaults = .standard
     var today: () -> Date = { Date() }
 
-    /// 編輯既有套餐／組合且價格與原本不同，並且這個場次共用中。新增、改名、改圖不算。
+    /// 新增組合，或既有套餐／組合的價格、品項、件數有改，並且這個場次共用中。
     func repriceReminderNeeded(for saved: BundleModel) -> Bool {
-        guard let editing, saved.price != editing.price else { return false }
-        return SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
+        RepriceReminder.isNeeded(
+            original: editing, saved: saved,
+            eventIsShared: SharedEventRegistry.isShared(event, today: today(), defaults: sharedDefaults)
+        )
     }
 
-    /// 寫入場次並處理套餐照片。失敗時不關閉表單並顯示提示。
-    func save(using eventRepository: EventRepository, now: Date = Date()) -> Bool {
-        guard let bundles = bundlesToSave(now: now) else { return false }
-
-        // 照片先寫：失敗就整個不存。寫之前備份原本的照片（新增時為 nil），
-        // 資料存失敗時還原，編輯時換掉或移除的照片才不會遺失
-        let changesImage = kind == .fixed && imageChanged
-        let previousImageData = changesImage ? BundleImageStore.data(for: bundleId) : nil
-        if changesImage {
-            if let image {
-                guard BundleImageStore.save(image, for: bundleId) else {
-                    BundleImageStore.restore(previousImageData, for: bundleId)
-                    showSaveFailedAlert = true
-                    return false
-                }
-            } else {
-                BundleImageStore.delete(for: bundleId)
-            }
-        }
-
-        guard eventRepository.saveBundles(bundles, forEventId: event.id, now: now) else {
-            if changesImage { BundleImageStore.restore(previousImageData, for: bundleId) }
+    /// 寫入套餐／組合（照片一起存在 `imageData`）。失敗時不關閉表單並顯示提示。
+    func save(using bundleRepository: BundleRepository, now: Date = Date()) -> Bool {
+        // 驗證不過或編輯中的套餐已被刪除：不存、不顯示失敗提示（同按鈕變灰）
+        guard canWrite else { return false }
+        guard let saved = bundleToSave(now: now),
+              bundleRepository.save([saved], forEventId: event.id) else {
             showSaveFailedAlert = true
             return false
         }
-        if let saved = bundles.first(where: { $0.id == bundleId }) {
-            showsRepriceReminder = repriceReminderNeeded(for: saved)
-        }
+        showsRepriceReminder = repriceReminderNeeded(for: saved)
         return true
     }
 

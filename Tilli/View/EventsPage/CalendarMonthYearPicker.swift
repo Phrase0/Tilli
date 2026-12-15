@@ -27,7 +27,7 @@ struct CalendarMonthYearPicker: View {
     }
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             HStack {
                 // 年份
                 Picker("calendarPickerYear", selection: $selectedYear) {

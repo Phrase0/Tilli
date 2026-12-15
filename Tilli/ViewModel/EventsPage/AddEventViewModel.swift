@@ -6,52 +6,99 @@
 //
 
 import Foundation
-import SwiftUI
+import Combine
+
+/// 場次設定頁的提醒視窗；`AddEventView` 依它產生 `Alert`
+enum AddEventAlertKind: Identifiable {
+    /// 確認復原停用的類別
+    case confirmRestore(categoryId: UUID)
+    /// 確認停用類別
+    case confirmDisable(categoryId: UUID)
+    /// 確認刪除類別；`title` 為 nil 時用預設的「確認刪除」
+    case confirmDelete(categoryId: UUID, title: String?, message: String)
+    /// 一般提醒（驗證失敗等）
+    case reminder(String)
+
+    var id: String {
+        switch self {
+        case .confirmRestore(let id): return "restore-\(id)"
+        case .confirmDisable(let id): return "disable-\(id)"
+        case .confirmDelete(let id, _, _): return "delete-\(id)"
+        case .reminder(let message): return "reminder-\(message)"
+        }
+    }
+
+    /// 確認視窗針對的類別；一般提醒為 nil
+    var categoryId: UUID? {
+        switch self {
+        case .confirmRestore(let id), .confirmDisable(let id), .confirmDelete(let id, _, _): return id
+        case .reminder: return nil
+        }
+    }
+
+    /// 刪除確認的自訂標題
+    var title: String? {
+        if case .confirmDelete(_, let title, _) = self { return title }
+        return nil
+    }
+
+    /// 刪除確認或一般提醒的內文
+    var message: String? {
+        switch self {
+        case .confirmDelete(_, _, let message), .reminder(let message): return message
+        case .confirmRestore, .confirmDisable: return nil
+        }
+    }
+}
 
 class AddEventViewModel: ObservableObject {
     @Published var eventName: String
-    @Published var eventDate: Date
+    /// 開始日期。多日場次改到結束日當天或之後時，結束日改成預設值（`EventDateRules.defaultEndDate`）
+    @Published var eventDate: Date {
+        didSet {
+            if dateType == .multi, endDate <= eventDate {
+                endDate = EventDateRules.defaultEndDate(for: .multi, start: eventDate) ?? eventDate
+            }
+        }
+    }
     @Published var selectedCurrency: String
-    @Published var newCategory: String = ""
-    @Published var categories: [CategoryModel]
-    @Published var editingCategoryID: UUID?
 
-    // 編輯類別名稱時儲存原始名稱（用於空名稱時恢復）
-    var originalCategoryName: String?
+    /// 類別的新增、改名、停用、排序
+    @Published var categoryEditor: CategoryEditor
+    /// 折扣兩區的輸入與清單
+    @Published var discountEditor: DiscountEditor
 
     // 多日場次支援
-    @Published var dateType: EventDateType
+    /// 場次類型。切到多日時結束日改成預設值（開始日隔天）
+    @Published var dateType: EventDateType {
+        didSet {
+            if dateType == .multi, oldValue != .multi {
+                endDate = EventDateRules.defaultEndDate(for: .multi, start: eventDate) ?? eventDate
+            }
+        }
+    }
     @Published var endDate: Date
 
-    // 折扣相關狀態
-    @Published var discounts: [DiscountModel] = []
-    // 折扣輸入：兩區各自一個欄位，型別由「在哪一區輸入」決定，不需要選
-    @Published var newPercentageValue: String = ""
-    @Published var newAmountValue: String = ""
-
-    // Alert 相關狀態
-    @Published var showAlert = false
-    @Published var alertMessage = ""
-    /// 刪除確認視窗的標題；nil 用預設的「確認刪除」
-    @Published var alertTitle: String?
-    @Published var categoryPendingDeletion: UUID?
-    @Published var categoryPendingRestore: UUID?
-    @Published var isDisableAction = false
+    /// 目前顯示的提醒視窗；關閉時 View 設回 nil
+    @Published var alert: AddEventAlertKind?
 
     // 類別編輯警告（點擊不可編輯類別時顯示）
     @Published var showCategoryEditWarning = false
 
     var editingEvent: EventModel?
+    /// 打開表單時的類別；存檔時不在 `categoryEditor.categories` 的就是這次刪掉的（停用的還在清單裡）
+    private let originalCategoryIds: Set<UUID>
 
     // 用於獲取最新狀態的 DataManager
     private var transactionDataManager: TransactionRepository?
     private var productRepository: ProductRepository?
+    private var bundleRepository: BundleRepository?
 
     /// 交易索引（建立一次，之後都是 Set.contains）
-    private var transactionIndex: TransactionIndex = .empty
+    @Published private(set) var transactionIndex: TransactionIndex = .empty
 
     /// 底下還有賣過的商品（含已下架）的類別：只能停用、不能刪。表單開啟時算一次
-    private var categoriesWithSoldProducts: Set<UUID> = []
+    @Published private(set) var categoriesWithSoldProducts: Set<UUID> = []
 
     // 判斷是否有交易記錄（用於決定是否可編輯幣別）
     var isEditingWithTransaction: Bool {
@@ -61,22 +108,6 @@ class AddEventViewModel: ObservableObject {
     // 取得場次的交易筆數
     var transactionCount: Int {
         transactionIndex.transactionCount
-    }
-    
-    var sortedCategories: [CategoryModel] {
-        categories.sorted(by: { $0.sortOrder < $1.sortOrder })
-    }
-
-    var activeSortedCategories: [CategoryModel] {
-        categories.active
-    }
-
-    var disabledSortedCategories: [CategoryModel] {
-        categories.disabled
-    }
-    
-    var selectedCategory: CategoryModel? {
-        sortedCategories.first(where: { $0.id == editingCategoryID })
     }
 
     // 計算多日場次的天數
@@ -111,25 +142,22 @@ class AddEventViewModel: ObservableObject {
 
     // MARK: - 日期範圍計算（用於 DatePicker 限制）
 
-    /// 結束日期的可選範圍（多日場次：開始日期隔天 ~ +30天，確保至少 2 天）
+    /// 結束日期的可選範圍（多日場次：開始日期隔天 ~ `EventDateRules.maxEndDate`，至少 2 天）
     var endDateRange: ClosedRange<Date> {
-        let calendar = Calendar.current
-        let startDateDay = calendar.startOfDay(for: eventDate)
-
-        // 結束日期：從開始日期隔天開始，最多往後 30 天（總共 31 天）
-        let minEndDate = calendar.date(byAdding: .day, value: 1, to: startDateDay)!
-        let maxEndDate = calendar.date(byAdding: .day, value: 30, to: startDateDay)!
-
-        return minEndDate...maxEndDate
+        let startDateDay = Calendar.current.startOfDay(for: eventDate)
+        let minEndDate = EventDateRules.defaultEndDate(for: .multi, start: startDateDay) ?? startDateDay
+        return minEndDate...EventDateRules.maxEndDate(start: startDateDay)
     }
 
-    init(eventToEdit: EventModel? = nil) {
+    /// `categories`：編輯既有場次時，場次目前未刪除的類別（依 sortOrder）
+    init(eventToEdit: EventModel? = nil, categories: [CategoryModel] = []) {
         self.editingEvent = eventToEdit
         self.eventName = eventToEdit?.title ?? ""
         self.eventDate = eventToEdit?.startDate ?? Date()
         self.selectedCurrency = eventToEdit?.currency ?? "TWD"
-        self.categories = eventToEdit?.categories ?? []
-        self.discounts = eventToEdit?.discounts ?? []
+        self.categoryEditor = CategoryEditor(categories: categories)
+        self.originalCategoryIds = Set(categories.map(\.id))
+        self.discountEditor = DiscountEditor(discounts: eventToEdit?.discounts ?? [])
 
         // 初始化場次類型和結束日期
         self.dateType = eventToEdit?.dateType ?? .single
@@ -139,299 +167,62 @@ class AddEventViewModel: ObservableObject {
             self.endDate = existingEndDate
         } else {
             let startDate = eventToEdit?.startDate ?? Date()
-            self.endDate = Calendar.current.date(byAdding: .day, value: 1, to: startDate) ?? startDate
+            self.endDate = EventDateRules.defaultEndDate(for: .multi, start: startDate) ?? startDate
         }
     }
-    
-    /// 更新 DataManager 引用
-    func updateDataManagers(transactionDataManager: TransactionRepository, productRepository: ProductRepository) {
+
+    /// 表單載入次數（第一次 `updateDataManagers` 與之後每次 `load()`）
+    private(set) var loadCount = 0
+
+    /// 場次已有交易的日期範圍（最早、最晚的 displayDate）；`load()` 算一次，驗證日期只讀它
+    @Published private(set) var transactionDateRange: ClosedRange<Date>?
+
+    /// 設定 Repository 並載入一次；已經載入過就不重做（View 的 `onAppear` 可能重複觸發）
+    func updateDataManagers(transactionDataManager: TransactionRepository, productRepository: ProductRepository,
+                            bundleRepository: BundleRepository) {
         self.transactionDataManager = transactionDataManager
         self.productRepository = productRepository
-        self.transactionIndex = editingEvent.map {
-            TransactionIndex(transactions: transactionDataManager.fetchTransactions(forEventId: $0.id))
-        } ?? .empty
-        let products = editingEvent.map { productRepository.fetchProducts(forEventId: $0.id) } ?? []
+        self.bundleRepository = bundleRepository
+        // 已載入過：不重查；要重新讀取請呼叫 `load()`
+        guard loadCount == 0 else { return }
+        load()
+    }
+
+    /// 重新讀取交易與商品：交易索引、交易日期範圍、有賣過商品的類別
+    func load() {
+        loadCount += 1
+        guard let event = editingEvent, let transactionDataManager, let productRepository else {
+            transactionIndex = .empty
+            transactionDateRange = nil
+            categoriesWithSoldProducts = []
+            return
+        }
+        let transactions = transactionDataManager.fetchTransactions(forEventId: event.id)
+        transactionIndex = TransactionIndex(transactions: transactions)
+        let dates = transactions.map(\.displayDate)
+        if let first = dates.min(), let last = dates.max() {
+            transactionDateRange = first...last
+        } else {
+            transactionDateRange = nil
+        }
+        let products = productRepository.fetchProducts(forEventId: event.id)
         let index = transactionIndex
-        self.categoriesWithSoldProducts = Set(
+        categoriesWithSoldProducts = Set(
             Dictionary(grouping: products, by: \.categoryId)
                 .filter { index.hasTransaction(anyOf: $0.value.map(\.id)) }
                 .keys
         )
     }
 
-    func updateCategoryName(id: UUID, newName: String) {
-        // 編輯過程中允許任何值（包括空值），驗證在 finishEditingCategory 時進行
-        if let index = categories.firstIndex(where: { $0.id == id }) {
-            categories[index].name = newName
-        }
-    }
+    // MARK: - 類別：交易與商品的限制
 
-    /// 開始編輯類別名稱（儲存原名稱）
-    /// 返回錯誤訊息（如果舊編輯有問題），nil 表示成功
-    @discardableResult
-    func startEditingCategory(id: UUID) -> String? {
-        // 先結束當前編輯（如果有的話）
-        var errorMessage: String? = nil
-        if editingCategoryID != nil {
-            errorMessage = finishEditingCategory()
-        }
-
-        // 開始新的編輯
-        if let category = categories.first(where: { $0.id == id }) {
-            originalCategoryName = category.name
-            editingCategoryID = id
-        }
-
-        return errorMessage
-    }
-
-    /// 結束編輯類別名稱（檢查是否為空，為空則恢復原名稱）
-    /// 返回錯誤訊息，nil 表示成功
-    func finishEditingCategory() -> String? {
-        // 用 defer 確保清理
-        defer {
-            editingCategoryID = nil
-            originalCategoryName = nil
-        }
-
-        guard let editingId = editingCategoryID,
-              let index = categories.firstIndex(where: { $0.id == editingId }) else {
-            return nil
-        }
-
-        let currentName = categories[index].name.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        // 檢查是否為空
-        if currentName.isEmpty {
-            // 恢復原名稱
-            if let original = originalCategoryName {
-                categories[index].name = original
-            }
-            // 類別名稱不可為空，如需刪除請左滑
-            return String.localized("addEventCategoryEmpty")
-        }
-
-        // 檢查是否與其他類別同名
-        let isDuplicate = categories.contains {
-            $0.name == currentName && $0.id != editingId
-        }
-        if isDuplicate {
-            // 恢復原名稱
-            if let original = originalCategoryName {
-                categories[index].name = original
-            }
-            // 此類別名稱已存在
-            return String.localized("addEventCategoryDuplicate")
-        }
-
-        return nil
-    }
-
-    func removeCategory(byId categoryId: UUID) {
-        categories.removeAll { $0.id == categoryId }
-    }
-    
-    func disableCategory(byId categoryId: UUID) {
-        if let index = categories.firstIndex(where: { $0.id == categoryId }) {
-            categories[index].isDisabled = true
-        }
-    }
-    
-    func restoreCategory(byId categoryId: UUID) {
-        if let index = categories.firstIndex(where: { $0.id == categoryId }) {
-            categories[index].isDisabled = false
-        }
-    }
-
-    // MARK: - 折扣相關方法
-
-    /// 取得某一區的輸入值
-    func newValue(for type: DiscountType) -> String {
-        type == .percentage ? newPercentageValue : newAmountValue
-    }
-
-    private func clearNewValue(for type: DiscountType) {
-        if type == .percentage { newPercentageValue = "" } else { newAmountValue = "" }
-    }
-
-    /// 驗證折扣數值
-    func validateDiscountValue(for type: DiscountType) -> String? {
-        let trimmed = newValue(for: type).trimmingCharacters(in: .whitespaces)
-
-        guard !trimmed.isEmpty else {
-            return nil  // 空值不顯示錯誤
-        }
-
-        guard let value = Decimal(string: trimmed), value > 0 else {
-            // 請輸入有效的數值
-            return String.localized("addEventInvalidValue")
-        }
-
-        // 驗證必須是整數（使用 NSDecimalNumber）
-        let nsValue = NSDecimalNumber(decimal: value)
-        let rounded = nsValue.rounding(accordingToBehavior: NSDecimalNumberHandler(
-            roundingMode: .plain,
-            scale: 0,
-            raiseOnExactness: false,
-            raiseOnOverflow: false,
-            raiseOnUnderflow: false,
-            raiseOnDivideByZero: false
-        ))
-        if nsValue.compare(rounded) != .orderedSame {
-            // 折扣必須是整數
-            return String.localized("addEventDiscountInteger")
-        }
-
-        // 百分比不可超過 100
-        if type == .percentage && value > 100 {
-            // 折扣百分比不可超過 100
-            return String.localized("addEventDiscountMax")
-        }
-
-        // 檢查是否重複（同一區內）
-        let isDuplicate = discounts.contains { $0.type == type && $0.value == value }
-        if isDuplicate {
-            // 此折扣已存在
-            return String.localized("addEventDiscountDuplicate")
-        }
-
-        return nil
-    }
-
-    /// 輸入欄的 + 能不能按：有輸入且通過驗證（重複、非整數、超過 100% 時不能按，錯誤直接顯示在輸入欄下方）
-    func canAddDiscount(type: DiscountType) -> Bool {
-        !newValue(for: type).trimmingCharacters(in: .whitespaces).isEmpty && validateDiscountValue(for: type) == nil
-    }
-
-    /// 輸入欄的值是否與同一區既有的折扣相同
-    private func isDuplicatePending(type: DiscountType) -> Bool {
-        let trimmed = newValue(for: type).trimmingCharacters(in: .whitespaces)
-        guard let value = Decimal(string: trimmed) else { return false }
-        return discounts.contains { $0.type == type && $0.value == value }
-    }
-
-    /// 嘗試新增折扣
-    ///
-    /// ⭐ **新增時不排序**，一律 append 在最後。
-    /// 邊打邊排會讓剛輸入的那一列在清單裡跳來跳去；升冪排序延到儲存時做
-    /// （`sortedForStorage`）。POS 的 chip 是即時計算排序，不受這裡影響。
-    func tryAddDiscount(type: DiscountType) -> String? {
-        let trimmed = newValue(for: type).trimmingCharacters(in: .whitespaces)
-
-        // 空值檢查
-        guard !trimmed.isEmpty else {
-            // 請輸入數值
-            return String.localized("addEventEnterValue")
-        }
-
-        // 完整驗證（包含重複檢查）
-        if let error = validateDiscountValue(for: type) {
-            return error
-        }
-
-        guard let value = Decimal(string: trimmed) else {
-            // 請輸入有效的數值
-            return String.localized("addEventInvalidValue")
-        }
-
-        discounts.append(DiscountModel(type: type, value: value))
-        clearNewValue(for: type)
-        return nil
-    }
-
-    /// 刪除折扣
-    /// 百分比折扣（**維持輸入順序**，不即時排序 —— 見 `tryAddDiscount`）
-    var percentageDiscounts: [DiscountModel] {
-        discounts.filter { $0.type == .percentage }
-    }
-
-    /// 減額折扣（同上）
-    var amountDiscounts: [DiscountModel] {
-        discounts.filter { $0.type == .amount }
-    }
-
-    func deleteDiscount(_ discount: DiscountModel) {
-        discounts.removeAll { $0.id == discount.id }
-    }
-
-    /// 移動折扣順序
-
-    // MARK: - 類別相關方法
-
-    /// 移動類別順序（只針對啟用的類別）
-    func moveCategory(from source: IndexSet, to destination: Int) {
-        // 取得目前啟用類別的排序列表
-        var activeCategories = activeSortedCategories
-
-        // 移動位置
-        activeCategories.move(fromOffsets: source, toOffset: destination)
-
-        // 收集停用類別的 sortOrder
-        let disabledSortOrders = Set(categories.filter { $0.isDisabled }.map { $0.sortOrder })
-
-        // 為啟用類別分配新的 sortOrder，跳過停用類別佔用的值
-        var newSortOrder = 0
-        for category in activeCategories {
-            while disabledSortOrders.contains(newSortOrder) {
-                newSortOrder += 1
-            }
-            if let index = categories.firstIndex(where: { $0.id == category.id }) {
-                categories[index].sortOrder = newSortOrder
-            }
-            newSortOrder += 1
-        }
-    }
-
-    /// 驗證類別名稱
-    func validateCategoryValue() -> String? {
-        let trimmed = newCategory.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard !trimmed.isEmpty else {
-            return nil  // 空值不顯示錯誤
-        }
-
-        // 檢查是否重複
-        if categories.contains(where: { $0.name == trimmed }) {
-            // 此類別已存在
-            return String.localized("addEventCategoryExists")
-        }
-
-        return nil
-    }
-
-    /// 新增類別的 + 能不能按：有輸入且通過驗證（重複時不能按，錯誤直接顯示在輸入欄下方）
-    var canAddCategory: Bool {
-        !newCategory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && validateCategoryValue() == nil
-    }
-
-    // 嘗試將 newCategory 加入,成功則清空 newCategory,失敗回傳錯誤訊息
-    func tryAddCategory() -> String? {
-        let trimmed = newCategory.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard !trimmed.isEmpty else { return nil }
-
-        // 使用 validateCategoryValue() 進行驗證
-        if let error = validateCategoryValue() {
-            return error
-        }
-
-        // 設置 sortOrder 為當前最大值 + 1
-        let maxSortOrder = categories.map { $0.sortOrder }.max() ?? -1
-        var new = CategoryModel(id: UUID(), name: trimmed)
-        new.sortOrder = maxSortOrder + 1
-        categories.append(new)
-        newCategory = ""
-
-        return nil
-    }
-    
     /// 檢查類別是否有交易記錄（唯一答案來源是 `TransactionIndex`），決定類別名稱能不能改。
     /// 一律用 `SummaryItem.categoryId` 快照；不傳類別時問整個場次（決定幣別能不能改）。
     func hasTransaction(for categoryId: UUID? = nil) -> Bool {
         guard let categoryId else { return transactionIndex.hasAnyTransaction }
         return transactionIndex.hasTransaction(categoryId: categoryId)
     }
-    
+
     /// 檢查類別是否有產品（從最新數據源）
     func hasProducts(for categoryId: UUID) -> Bool {
         guard let eventId = editingEvent?.id,
@@ -447,25 +238,27 @@ class AddEventViewModel: ObservableObject {
         return !hasTransaction(for: categoryId)
     }
 
-    
-    // MARK: - Alert 處理邏輯
-    
+    /// 類別能不能刪：底下還在的商品（含已下架）都沒賣過才能刪；已刪除商品的交易不擋。
+    /// 與 `EventRepository` 移除類別的守衛同一份判斷（`TransactionIndex.hasTransaction(anyOf:)`）。
+    func canDeleteCategory(_ categoryId: UUID) -> Bool {
+        !categoriesWithSoldProducts.contains(categoryId)
+    }
+
+    // MARK: - 類別：停用／刪除／復原的確認
+
     /// 處理停用操作（任何類別都能停用）
     func handleDisableAction(for categoryId: UUID) {
-        alertTitle = nil
-        categoryPendingDeletion = categoryId
-        isDisableAction = true
-        showAlert = true
+        alert = .confirmDisable(categoryId: categoryId)
     }
-    
+
     /// 刪除類別對套餐／組合的影響（與 `EventRepository` 移除類別時同一份規則）。
     /// 商品與套餐都從 Repository 讀最新的（別頁刪商品時可能已連帶改過套餐），不用表單帶進來的場次快照。
     /// 這張表單裡已移除、尚未儲存的類別先套用，避免同一個套餐／組合重複列出、候選數算錯。
     func deletionImpact(forCategoryId categoryId: UUID) -> BundleDeletionImpact {
-        guard let event = editingEvent, let productRepo = productRepository else { return .none }
+        guard let event = editingEvent, let productRepo = productRepository, let bundleRepository else { return .none }
         let products = productRepo.fetchProducts(forEventId: event.id)
-        let bundles = productRepo.fetchBundles(forEventId: event.id)
-        let keptCategoryIds = Set(categories.map(\.id))
+        let bundles = bundleRepository.fetchBundles(forEventId: event.id)
+        let keptCategoryIds = Set(categoryEditor.categories.map(\.id))
         let removedEarlier = Set(products.filter { !keptCategoryIds.contains($0.categoryId) }.map(\.id))
         let allIds = Set(products.map(\.id))
 
@@ -479,107 +272,60 @@ class AddEventViewModel: ObservableObject {
         )
     }
 
-    /// 處理刪除操作
+    /// 處理刪除操作：被套餐／組合使用時先列出影響；有商品時先確認；沒有商品直接刪除
     func handleDeleteAction(for category: CategoryModel) {
         let impact = deletionImpact(forCategoryId: category.id)
         if !impact.isEmpty {
-            // 刪除類別「%@」和裡面的商品？
-            alertTitle = String.localized("categoryDeleteImpactTitle \(category.name)")
-            alertMessage = impact.confirmationMessage(for: .category)
-            categoryPendingDeletion = category.id
-            isDisableAction = false
-            showAlert = true
+            alert = .confirmDelete(
+                categoryId: category.id,
+                // 刪除類別「%@」和裡面的商品？
+                title: String.localized("categoryDeleteImpactTitle \(category.name)"),
+                message: impact.confirmationMessage(for: .category)
+            )
         } else if hasProducts(for: category.id) {
-            // 有商品 → 警告後再刪除
-            alertTitle = nil
-            // 此類別仍有產品，確定要刪除嗎？
-            alertMessage = String.localized("addEventCategoryHasProducts")
-            categoryPendingDeletion = category.id
-            isDisableAction = false
-            showAlert = true
+            alert = .confirmDelete(
+                categoryId: category.id,
+                title: nil,
+                // 此類別仍有產品，確定要刪除嗎？
+                message: String.localized("addEventCategoryHasProducts")
+            )
         } else {
-            // 沒有商品 → 直接刪除
-            removeCategory(byId: category.id)
+            categoryEditor.removeCategory(byId: category.id)
         }
     }
-    
+
     /// 處理復原操作
     func handleRestoreAction(for categoryId: UUID) {
-        categoryPendingRestore = categoryId
-        showAlert = true
+        alert = .confirmRestore(categoryId: categoryId)
     }
-    
-    /// 確認刪除/停用操作
-    func confirmDeletionAction() {
-        guard let categoryId = categoryPendingDeletion else { return }
-        
-        if isDisableAction {
-            disableCategory(byId: categoryId)
-        } else {
-            removeCategory(byId: categoryId)
+
+    /// 確認視窗按下確認：停用、刪除或復原那個類別（一般提醒不做事）
+    func confirmAlert(_ kind: AddEventAlertKind) {
+        switch kind {
+        case .confirmRestore(let id):
+            categoryEditor.restoreCategory(byId: id)
+        case .confirmDisable(let id):
+            categoryEditor.disableCategory(byId: id)
+        case .confirmDelete(let id, _, _):
+            categoryEditor.removeCategory(byId: id)
+        case .reminder:
+            break
         }
-        
-        resetDeletionState()
     }
-    
-    /// 確認復原操作
-    func confirmRestoreAction() {
-        guard let categoryId = categoryPendingRestore else { return }
-        restoreCategory(byId: categoryId)
-        categoryPendingRestore = nil
-    }
-    
-    /// 取消刪除/停用操作
-    func cancelDeletionAction() {
-        resetDeletionState()
-    }
-    
-    /// 取消復原操作
-    func cancelRestoreAction() {
-        categoryPendingRestore = nil
-    }
-    
-    /// 重置刪除狀態
-    private func resetDeletionState() {
-        categoryPendingDeletion = nil
-        isDisableAction = false
-        alertTitle = nil
-    }
-    
-    /// 類別能不能刪：底下還在的商品（含已下架）都沒賣過才能刪；已刪除商品的交易不擋。
-    /// 與 `EventRepository` 移除類別的守衛同一份判斷（`TransactionIndex.hasTransaction(anyOf:)`）。
-    func canDeleteCategory(_ categoryId: UUID) -> Bool {
-        !categoriesWithSoldProducts.contains(categoryId)
-    }
-    
-    /// 驗證保存條件
+
+    // MARK: - 存檔驗證
+
+    /// 驗證保存條件（先收進還沒按 + 的類別與折扣）
     func validateSave() -> ValidationResult {
-        // 儲存前先結束編輯中的類別（如果有的話）
-        if let error = finishEditingCategory() {
+        if let error = categoryEditor.commitPendingInput() {
             return .failure(error)
         }
 
-        // 儲存前嘗試新增 newCategory；與既有類別同名時只清掉輸入欄（該類別本來就有，儲存結果相同）
-        if validateCategoryValue() != nil {
-            newCategory = ""
-        } else if let error = tryAddCategory() {
+        if let error = discountEditor.commitPendingInputs() {
             return .failure(error)
         }
 
-        // 儲存前嘗試新增未按 + 的折扣（兩區各自檢查）。
-        // 與既有折扣相同時只清掉輸入欄：那個折扣本來就有，儲存結果相同
-        for type in [DiscountType.percentage, .amount]
-        where !newValue(for: type).trimmingCharacters(in: .whitespaces).isEmpty {
-            if isDuplicatePending(type: type) {
-                clearNewValue(for: type)
-                continue
-            }
-            if let error = tryAddDiscount(type: type) {
-                return .failure(error)
-            }
-        }
-
-        if categories.filter({ !$0.isDisabled }).isEmpty {
+        if categoryEditor.categories.filter({ !$0.isDisabled }).isEmpty {
             // 請至少輸入一個類別
             return .failure(String.localized("addEventNeedCategory"))
         }
@@ -594,139 +340,74 @@ class AddEventViewModel: ObservableObject {
         return .success
     }
 
-    /// 驗證日期設定
+    /// 這個場次匯出或匯入過（`SharedEventRegistry` 有紀錄，不論是否已結束）：日期只能延長、不能縮短
+    var datesOnlyExtend: Bool {
+        guard let original = editingEvent else { return false }
+        return SharedEventRegistry.lastSharedAt(original.id, defaults: sharedDefaults) != nil
+    }
+
+    /// 目前日期設定違反的規則與訊息（nil 表示合法）。範圍讀 `load()` 存下的快取，不查資料庫；
+    /// 規則見 `EventDateRules.validate`，傳給過別台的場次日期只能延長
+    var dateViolation: (violation: EventDateViolation, message: String)? {
+        let draft = buildEventForSave()
+        let original = datesOnlyExtend ? editingEvent : nil
+        guard let violation = EventDateRules.validate(draft, transactionRange: transactionDateRange,
+                                                      onlyExtending: original) else { return nil }
+        return (violation, violation.message(for: draft))
+    }
+
     func validateDates() -> (isValid: Bool, errorMessage: String?) {
-        let calendar = Calendar.current
-
-        switch dateType {
-        case .single:
-            // 單日場次：檢查是否包含所有交易日期
-            if let eventId = editingEvent?.id {
-                let transactionDateRange = getTransactionDateRange(for: eventId)
-                if let (minDate, maxDate) = transactionDateRange {
-                    let eventDay = calendar.startOfDay(for: eventDate)
-                    let minDay = calendar.startOfDay(for: minDate)
-                    let maxDay = calendar.startOfDay(for: maxDate)
-
-                    // 單日場次：所有交易必須在同一天
-                    if minDay != eventDay || maxDay != eventDay {
-                        let minDateStr = DateFormatter.standardDate.string(from: minDate)
-                        let maxDateStr = DateFormatter.standardDate.string(from: maxDate)
-                        // 場次日期必須包含所有交易日期（日期 - 日期）
-                        return (false, String.localized("addEventDateMustCoverTransactions \(minDateStr) \(maxDateStr)"))
-                    }
-                }
-            }
-            return (true, nil)
-
-        case .multi:
-            // 多日場次：結束日期必須晚於開始日期
-            let startDay = calendar.startOfDay(for: eventDate)
-            let endDay = calendar.startOfDay(for: endDate)
-
-            guard endDay > startDay else {
-                // 結束日期必須晚於開始日期
-                return (false, String.localized("addEventEndBeforeStart"))
-            }
-
-            // 檢查至少需要 2 天
-            let daysDifference = calendar.dateComponents([.day], from: startDay, to: endDay).day ?? 0
-            guard daysDifference >= 1 else {
-                // 多日場次至少需要 2 天
-                return (false, String.localized("addEventMinDays"))
-            }
-
-            // 檢查最多 31 天
-            let totalDays = daysDifference + 1  // 包含起始和結束日
-            guard totalDays <= 31 else {
-                // 多日場次最多 31 天
-                return (false, String.localized("addEventMaxDays"))
-            }
-
-            // 檢查是否包含所有交易日期
-            if let eventId = editingEvent?.id {
-                let transactionDateRange = getTransactionDateRange(for: eventId)
-                if let (minDate, maxDate) = transactionDateRange {
-                    let minDay = calendar.startOfDay(for: minDate)
-                    let maxDay = calendar.startOfDay(for: maxDate)
-
-                    if startDay > minDay || endDay < maxDay {
-                        let minDateStr = DateFormatter.standardDate.string(from: minDate)
-                        let maxDateStr = DateFormatter.standardDate.string(from: maxDate)
-                        // 場次日期必須包含所有交易日期（日期 - 日期）
-                        return (false, String.localized("addEventDateMustCoverTransactions \(minDateStr) \(maxDateStr)"))
-                    }
-                }
-            }
-
-            return (true, nil)
-
-        case .permanent:
-            // 無限期場次：檢查開始日期是否早於最早的交易
-            if let eventId = editingEvent?.id {
-                let transactionDateRange = getTransactionDateRange(for: eventId)
-                if let (minDate, _) = transactionDateRange {
-                    let startDay = calendar.startOfDay(for: eventDate)
-                    let minDay = calendar.startOfDay(for: minDate)
-
-                    if startDay > minDay {
-                        let minDateStr = DateFormatter.standardDate.string(from: minDate)
-                        // 場次開始日期必須早於或等於最早的交易日期（日期）
-                        return (false, String.localized("addEventStartDateTooLate \(minDateStr)"))
-                    }
-                }
-            }
-            return (true, nil)
-        }
+        guard let result = dateViolation else { return (true, nil) }
+        return (false, result.message)
     }
 
-    /// 取得場次的交易日期範圍（最早和最晚的交易日期）
-    /// 使用 displayDate（優先 occurredAt，否則 timestamp）
-    private func getTransactionDateRange(for eventId: UUID) -> (min: Date, max: Date)? {
-        guard let transactionManager = transactionDataManager else { return nil }
+    // MARK: - 共用中場次的改價提醒（規則見 `RepriceReminder`）
 
-        let transactions = transactionManager.fetchTransactions(forEventId: eventId)
-
-        guard !transactions.isEmpty else { return nil }
-
-        let dates = transactions.map { $0.displayDate }
-        guard let minDate = dates.min(), let maxDate = dates.max() else { return nil }
-
-        return (minDate, maxDate)
-    }
-
-    // MARK: - 共用中場次的改價提醒（匯出或匯入過、還沒結束的場次改了收款金額相關設定時，提醒重新傳給對方）
-
-    /// `save()` 之後：場次共用中，且這次新增、修改或刪除了折扣。表單關閉後由場次列表負責顯示提醒。
+    /// `save()` 之後：場次共用中，且這次新增、修改或刪除了折扣，或刪掉的類別影響到套餐／組合。
+    /// 表單關閉後由場次列表負責顯示提醒。
     @Published var showsRepriceReminder = false
-    /// 「共用中」紀錄所在的 UserDefaults 與「今天」，測試時注入
+    /// 「共用中」紀錄所在的 UserDefaults 與「現在」（改價提醒、新場次預設日期都用它），測試時注入
     var sharedDefaults: UserDefaults = .standard
     var today: () -> Date = { Date() }
 
-    /// 編輯既有場次且折扣（類型＋數值）與原本不同，並且場次共用中（結束日期以存檔後的為準）。
+    /// 編輯既有場次且折扣與原本不同，並且場次共用中（結束日期以存檔後的為準）。
     func repriceReminderNeeded(saved: EventModel) -> Bool {
-        guard let original = editingEvent else { return false }
-        func signature(_ list: [DiscountModel]) -> Set<String> {
-            Set(list.map { "\($0.type)-\($0.value)" })
-        }
-        guard signature(original.discounts) != signature(saved.discounts) else { return false }
-        return SharedEventRegistry.isShared(saved, today: today(), defaults: sharedDefaults)
+        RepriceReminder.isNeeded(
+            original: editingEvent, saved: saved,
+            eventIsShared: SharedEventRegistry.isShared(saved, today: today(), defaults: sharedDefaults)
+        )
+    }
+
+    /// 這次刪掉的類別對套餐／組合的影響（與 `EventRepository` 移除類別時同一份規則），從 Repository 讀最新的商品與套餐
+    func removedCategoriesImpact() -> BundleDeletionImpact {
+        guard let event = editingEvent, let productRepository, let bundleRepository else { return .none }
+        let removed = originalCategoryIds.subtracting(categoryEditor.categories.map(\.id))
+        guard !removed.isEmpty else { return .none }
+        let products = productRepository.fetchProducts(forEventId: event.id)
+        return BundleDeletionImpact.impact(
+            ofDeleting: Set(products.filter { removed.contains($0.categoryId) }.map(\.id)),
+            bundles: bundleRepository.fetchBundles(forEventId: event.id),
+            activeProductIds: Set(products.map(\.id))
+        )
     }
 
     func save() -> EventModel {
         let saved = buildEventForSave()
         showsRepriceReminder = repriceReminderNeeded(saved: saved)
+            || RepriceReminder.isNeeded(
+                afterDeleting: removedCategoriesImpact(),
+                eventIsShared: SharedEventRegistry.isShared(saved, today: today(), defaults: sharedDefaults)
+            )
         return saved
     }
 
     private func buildEventForSave() -> EventModel {
         let baseEvent = editingEvent ?? EventModel(
             title: "",
-            startDate: Date(),
-            endDate: Date(),
+            startDate: today(),
+            endDate: today(),
             dateType: .single,
-            categories: [],
-            createdAt: Date()
+            createdAt: today()
         )
 
         // 根據場次類型設定 endDate
@@ -746,65 +427,72 @@ class AddEventViewModel: ObservableObject {
             startDate: eventDate,
             endDate: finalEndDate,
             dateType: dateType,
-            categories: categories,
             createdAt: baseEvent.createdAt,
             currency: selectedCurrency,
-            // ⭐ 排序在這裡做，不在新增時做（見 tryAddDiscount）
-            discounts: discounts.sortedForStorage
+            // ⭐ 排序在這裡做，不在新增時做（見 `DiscountEditor.tryAddDiscount`）
+            discounts: discountEditor.discounts.sortedForStorage
         )
     }
 
-    // MARK: - Alert
+    // MARK: - 畫面動作（失敗訊息一律以提醒視窗顯示）
 
-    func createAlert() -> Alert {
-        if categoryPendingRestore != nil {
-            // 復原操作的警告
-            // 確認復原 / 確定要復原此類別嗎？ / 確認 / 取消
-            return Alert(
-                title: Text("addEventConfirmRestoreTitle"),
-                message: Text("addEventConfirmRestoreMessage"),
-                primaryButton: .default(Text("commonConfirm")) { [weak self] in
-                    self?.confirmRestoreAction()
-                },
-                secondaryButton: .cancel(Text("commonCancel")) { [weak self] in
-                    self?.cancelRestoreAction()
-                }
-            )
-        } else if categoryPendingDeletion != nil {
-            if isDisableAction {
-                // 確認停用 / 確認 / 取消
-                return Alert(
-                    title: Text("addEventConfirmDisableTitle"),
-                    message: nil,
-                    primaryButton: .default(Text("commonConfirm")) { [weak self] in
-                        self?.confirmDeletionAction()
-                    },
-                    secondaryButton: .cancel(Text("commonCancel")) { [weak self] in
-                        self?.cancelDeletionAction()
-                    }
-                )
-            } else {
-                // 刪除操作的警告
-                // 確認刪除 / 刪除 / 取消
-                return Alert(
-                    title: alertTitle.map { Text($0) } ?? Text("addEventConfirmDeleteTitle"),
-                    message: Text(alertMessage),
-                    primaryButton: .destructive(Text("commonDelete")) { [weak self] in
-                        self?.confirmDeletionAction()
-                    },
-                    secondaryButton: .cancel(Text("commonCancel")) { [weak self] in
-                        self?.cancelDeletionAction()
-                    }
-                )
-            }
-        } else {
-            // 提醒 / 好
-            return Alert(
-                title: Text("commonReminder"),
-                message: Text(alertMessage),
-                dismissButton: .default(Text("commonOK"))
-            )
+    /// 儲存按鈕不能按：名稱空白或日期不合規則
+    var isSaveDisabled: Bool {
+        eventName.trimmingCharacters(in: .whitespaces).isEmpty || dateViolation != nil
+    }
+
+    /// 按儲存：通過驗證回傳要存的場次；不通過顯示提醒、回傳 nil
+    func attemptSave() -> EventModel? {
+        switch validateSave() {
+        case .success:
+            return save()
+        case .failure(let error):
+            showReminder(error)
+            return nil
         }
+    }
+
+    /// 按 + 新增類別；失敗顯示提醒。回傳是否成功
+    @discardableResult
+    func addCategory() -> Bool {
+        guard let error = categoryEditor.tryAddCategory() else { return true }
+        showReminder(error)
+        return false
+    }
+
+    /// 按 + 新增折扣；失敗顯示提醒。回傳是否成功
+    @discardableResult
+    func addDiscount(type: DiscountType) -> Bool {
+        guard let error = discountEditor.tryAddDiscount(type: type) else { return true }
+        showReminder(error)
+        return false
+    }
+
+    /// 離開類別名稱輸入欄：結束編輯；名稱空白或重複時恢復原名並顯示提醒
+    func endCategoryNameEditing() {
+        if let error = categoryEditor.finishEditingCategory() { showReminder(error) }
+    }
+
+    /// 點類別：能改名就開始編輯並回傳 true（畫面把游標移到輸入欄）；
+    /// 不能改名時顯示「已有交易紀錄」說明、回傳 false
+    @discardableResult
+    func tapCategory(id: UUID) -> Bool {
+        guard canEditCategoryName(for: id) else {
+            showCategoryEditWarning = true
+            return false
+        }
+        showCategoryEditWarning = false
+        if let error = categoryEditor.startEditingCategory(id: id) { showReminder(error) }
+        return true
+    }
+
+    /// 游標移到新增類別欄：收起「已有交易紀錄」說明
+    func newCategoryFieldFocused() {
+        showCategoryEditWarning = false
+    }
+
+    private func showReminder(_ message: String) {
+        alert = .reminder(message)
     }
 }
 

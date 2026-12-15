@@ -9,7 +9,7 @@ import SwiftUI
 
 struct BundleFormView: View {
 
-    @EnvironmentObject private var eventRepository: EventRepository
+    @EnvironmentObject private var bundleRepository: BundleRepository
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: BundleFormViewModel
 
@@ -21,10 +21,11 @@ struct BundleFormView: View {
     /// 存檔成功且需要改價提醒時呼叫（表單隨即關閉，提醒由上一頁顯示）
     var onRepriceReminder: (() -> Void)?
 
-    init(kind: BundleKind, editing: BundleModel? = nil, event: EventModel, products: [ProductModel],
+    init(kind: BundleKind, editing: BundleModel? = nil, event: EventModel, bundles: [BundleModel],
+         products: [ProductModel], categories: [CategoryModel],
          onSave: (() -> Void)? = nil, onRepriceReminder: (() -> Void)? = nil) {
         _viewModel = StateObject(wrappedValue: BundleFormViewModel(
-            kind: kind, editing: editing, event: event, products: products
+            kind: kind, editing: editing, event: event, bundles: bundles, products: products, categories: categories
         ))
         self.onSave = onSave
         self.onRepriceReminder = onRepriceReminder
@@ -115,7 +116,7 @@ struct BundleFormView: View {
 
     private func save() {
         focusedField = nil
-        if viewModel.save(using: eventRepository) {
+        if viewModel.save(using: bundleRepository) {
             onSave?()
             if viewModel.showsRepriceReminder { onRepriceReminder?() }
             dismiss()

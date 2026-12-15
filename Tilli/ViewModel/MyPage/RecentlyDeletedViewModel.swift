@@ -103,14 +103,17 @@ final class RecentlyDeletedViewModel: ObservableObject {
         return rows.first { $0.id == ids[0] }?.title
     }
 
-    func confirmPendingAction(using repository: EventRepository, now: Date = Date()) {
-        guard let action = pendingAction else { return }
+    /// 執行確認過的動作；永久刪除在背景做，做完才重新載入清單。
+    /// 動作由呼叫端在按下確認的當下傳進來：確認視窗關閉時會清空 `pendingAction`，
+    /// 排到稍後執行的工作不能再回頭讀它。
+    @MainActor
+    func confirm(_ action: PendingAction, using repository: EventRepository, now: Date = Date()) async {
         pendingAction = nil
         switch action {
         case let .restore(ids, _):
             _ = repository.restoreEvents(ids)
         case let .delete(ids, _):
-            _ = repository.permanentlyDeleteEvents(ids, now: now)
+            _ = await repository.permanentlyDeleteEvents(ids, now: now)
         }
         selectedIds.removeAll()
         load(using: repository, now: now)

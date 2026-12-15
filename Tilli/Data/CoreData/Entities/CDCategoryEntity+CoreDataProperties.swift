@@ -18,45 +18,11 @@ extension CDCategoryEntity {
 
     @NSManaged public var id: UUID
     @NSManaged public var name: String
-    @NSManaged public var event: CDEventEntity
-    @NSManaged public var products: NSSet?
     @NSManaged public var isDisabled: Bool
     @NSManaged public var sortOrder: Int16
 
-    @NSManaged public var eventId: UUID?         // 所屬場次
+    @NSManaged public var eventId: UUID?         // 所屬場次（參照；model 檔為必填，只有存檔前可能是 nil）
     @NSManaged public var deletedAt: Date?       // 軟刪除時間（nil 表示未刪除）
     @NSManaged public var deletedWithEvent: Bool // 是否因場次刪除而一併刪除
 
 }
-
-// MARK: Generated accessors for products
-extension CDCategoryEntity {
-
-    @objc(addProductsObject:)
-    @NSManaged public func addToProducts(_ value: CDProductEntity)
-
-    @objc(removeProductsObject:)
-    @NSManaged public func removeFromProducts(_ value: CDProductEntity)
-
-    @objc(addProducts:)
-    @NSManaged public func addToProducts(_ values: NSSet)
-
-    @objc(removeProducts:)
-    @NSManaged public func removeFromProducts(_ values: NSSet)
-
-}
-
-extension CDCategoryEntity {
-    func update(from model: CategoryModel, context: NSManagedObjectContext) {
-        self.id = model.id
-        self.name = model.name
-        self.isDisabled = model.isDisabled
-        self.sortOrder = Int16(model.sortOrder)
-        self.eventId = model.eventId
-    }
-
-    func toModel() -> CategoryModel {
-        CategoryModel(entity: self)
-    }
-}
-

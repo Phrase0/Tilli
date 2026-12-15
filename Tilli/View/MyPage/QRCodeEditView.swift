@@ -60,7 +60,7 @@ struct QRCodeEditView: View {
             if viewModel.isEditable {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("profileEditSave") {
-                        if viewModel.save(repository: qrCodeDataManager) { dismiss() }
+                        if viewModel.save() { dismiss() }
                     }
                     .disabled(!viewModel.canSave)
                 }
@@ -73,6 +73,14 @@ struct QRCodeEditView: View {
         }
         .sheet(isPresented: $viewModel.showingImagePicker) {
             CustomImagePicker(image: $viewModel.selectedImage, isPresented: $viewModel.showingImagePicker)
+        }
+        .onAppear { viewModel.updateDataManagers(qrCodeRepository: qrCodeDataManager) }
+        // 無法儲存
+        .alert("saveFailedTitle", isPresented: $viewModel.showingSaveFailed) {
+            Button("commonConfirm") { }
+        } message: {
+            // 請再試一次。
+            Text("saveFailedMessage")
         }
     }
 

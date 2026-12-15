@@ -12,9 +12,7 @@ import SwiftUI
 struct DeviceNameRequiredSheet: View {
     let onSaved: () -> Void
     let onCancel: () -> Void
-    @State private var name = ""
-
-    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    @StateObject private var viewModel = DeviceNameViewModel(mode: .required)
 
     var body: some View {
         NavigationStack {
@@ -28,7 +26,7 @@ struct DeviceNameRequiredSheet: View {
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
                 // 例如：小明的 iPhone
-                TextField(String.localized("deviceNameRequiredPlaceholder"), text: $name)
+                TextField(String.localized("deviceNameRequiredPlaceholder"), text: $viewModel.name)
                     .font(DesignSystem.Typography.body)
                     .padding(DesignSystem.Spacing.md)
                     .background(DesignSystem.ColorToken.cardSurface)
@@ -48,7 +46,7 @@ struct DeviceNameRequiredSheet: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     // 儲存
                     Button("profileEditSave", action: save)
-                        .disabled(trimmed.isEmpty)
+                        .disabled(!viewModel.canSave)
                 }
             }
         }
@@ -56,19 +54,17 @@ struct DeviceNameRequiredSheet: View {
     }
 
     private func save() {
-        guard !trimmed.isEmpty else { return }
-        DeviceName.set(trimmed)
-        onSaved()
+        if viewModel.save() { onSaved() }
     }
 }
 
 /// 「收銀裝置：<名稱>」：設定過名稱才顯示
 struct DeviceNameSavedLabel: View {
     var body: some View {
-        if DeviceName.isCustomized() {
+        if let savedName = DeviceNameViewModel.savedName() {
             // 收銀裝置：%@
             Label {
-                Text("deviceNameSaved \(DeviceName.current())")
+                Text("deviceNameSaved \(savedName)")
             } icon: {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundColor(DesignSystem.ColorToken.marketGreen)

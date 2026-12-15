@@ -10,7 +10,8 @@ import SwiftUI
 struct ProfileEditView: View {
     @Environment(\.dismiss) private var dismiss
 
-    @StateObject private var viewModel = ProfileEditViewModel()
+    /// 「我的」頁建立、與「我的」頁共用（存好後「我的」頁直接顯示新資料）
+    @ObservedObject var viewModel: ProfileEditViewModel
     @State private var showingImagePicker = false
 
     var body: some View {
@@ -106,6 +107,13 @@ struct ProfileEditView: View {
         }
         .onAppear { viewModel.load() }
         .interactiveDismissDisabled(viewModel.isSaving)
+        // 無法儲存
+        .alert("saveFailedTitle", isPresented: $viewModel.showingSaveFailed) {
+            Button("commonConfirm") { }
+        } message: {
+            // 請再試一次。
+            Text("saveFailedMessage")
+        }
     }
 
     private var placeholderWithCamera: some View {

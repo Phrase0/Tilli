@@ -1,37 +1,60 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="23605" systemVersion="23H311" minimumToolsVersion="Automatic" sourceLanguage="Swift" userDefinedModelVersionIdentifier="">
+    <entity name="CDBundleEntity" representedClassName="CDBundleEntity" syncable="YES">
+        <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="eventId" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="name" attributeType="String"/>
+        <attribute name="price" attributeType="Decimal" defaultValueString="0"/>
+        <attribute name="kind" attributeType="String" defaultValueString="fixed"/>
+        <attribute name="requiredCount" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="productIdsData" optional="YES" attributeType="Binary"/>
+        <attribute name="isDisabled" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
+        <attribute name="sortOrder" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="createdAt" attributeType="Date" defaultDateTimeInterval="0" usesScalarValueType="NO"/>
+        <attribute name="deletedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="deletedWithEvent" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
+        <attribute name="imageData" optional="YES" attributeType="Binary" allowsExternalBinaryDataStorage="YES"/>
+        <attribute name="imageUpdatedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <fetchIndex name="byEventIdIndex">
+            <fetchIndexElement property="eventId" type="Binary" order="ascending"/>
+        </fetchIndex>
+    </entity>
     <entity name="CDCategoryEntity" representedClassName="CDCategoryEntity" syncable="YES">
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="isDisabled" attributeType="Boolean" usesScalarValueType="YES"/>
         <attribute name="name" attributeType="String"/>
-        <attribute name="eventId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="eventId" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="sortOrder" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="deletedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="deletedWithEvent" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
-        <relationship name="products" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="CDProductEntity" inverseName="category" inverseEntity="CDProductEntity"/>
-        <relationship name="event" maxCount="1" deletionRule="Nullify" destinationEntity="CDEventEntity" inverseName="categories" inverseEntity="CDEventEntity"/>
+        <fetchIndex name="byEventIdIndex">
+            <fetchIndexElement property="eventId" type="Binary" order="ascending"/>
+        </fetchIndex>
     </entity>
     <entity name="CDInventoryChangeEntity" representedClassName="CDInventoryChangeEntity" syncable="YES">
         <attribute name="bundleName" optional="YES" attributeType="String"/>
         <attribute name="change" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>
-        <attribute name="customReason" optional="YES" attributeType="String"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="productId" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="reason" attributeType="String"/>
-        <attribute name="eventId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="eventId" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="timestamp" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="transactionId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="deviceName" attributeType="String" defaultValueString=""/>
         <attribute name="voidId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
-        <relationship name="event" maxCount="1" deletionRule="Nullify" destinationEntity="CDEventEntity" inverseName="inventoryChanges" inverseEntity="CDEventEntity"/>
-        <relationship name="product" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="CDProductEntity" inverseName="inventoryChanges" inverseEntity="CDProductEntity"/>
+        <fetchIndex name="byEventIdIndex">
+            <fetchIndexElement property="eventId" type="Binary" order="ascending"/>
+        </fetchIndex>
+        <fetchIndex name="byProductIdIndex">
+            <fetchIndexElement property="productId" type="Binary" order="ascending"/>
+        </fetchIndex>
     </entity>
     <entity name="CDProductEntity" representedClassName="CDProductEntity" syncable="YES">
         <attribute name="categoryId" attributeType="UUID" usesScalarValueType="NO"/>
-        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="createdAt" attributeType="Date" defaultDateTimeInterval="0" usesScalarValueType="NO"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
-        <attribute name="imageData" optional="YES" attributeType="Binary"/>
-        <attribute name="isDisabled" optional="YES" attributeType="Boolean" usesScalarValueType="YES"/>
+        <attribute name="imageData" optional="YES" attributeType="Binary" allowsExternalBinaryDataStorage="YES"/>
+        <attribute name="isDisabled" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
         <attribute name="name" attributeType="String"/>
         <attribute name="price" attributeType="Decimal" defaultValueString="0"/>
         <attribute name="eventId" attributeType="UUID" usesScalarValueType="NO"/>
@@ -39,13 +62,17 @@
         <attribute name="stock" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="deletedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="deletedWithEvent" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
-        <relationship name="category" maxCount="1" deletionRule="Nullify" destinationEntity="CDCategoryEntity" inverseName="products" inverseEntity="CDCategoryEntity"/>
-        <relationship name="inventoryChanges" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="CDInventoryChangeEntity" inverseName="product" inverseEntity="CDInventoryChangeEntity"/>
+        <fetchIndex name="byEventIdIndex">
+            <fetchIndexElement property="eventId" type="Binary" order="ascending"/>
+        </fetchIndex>
+        <fetchIndex name="byCategoryIdIndex">
+            <fetchIndexElement property="categoryId" type="Binary" order="ascending"/>
+        </fetchIndex>
     </entity>
     <entity name="CDQRCodeEntity" representedClassName="CDQRCodeEntity" syncable="YES">
         <attribute name="createdAt" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
-        <attribute name="imageData" optional="YES" attributeType="Binary"/>
+        <attribute name="imageData" optional="YES" attributeType="Binary" allowsExternalBinaryDataStorage="YES"/>
         <attribute name="deletedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="ownerDeviceId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="ownerDeviceName" optional="YES" attributeType="String"/>
@@ -56,13 +83,12 @@
     <entity name="CDUserProfileEntity" representedClassName="CDUserProfileEntity" syncable="YES">
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="name" attributeType="String" defaultValueString=""/>
-        <attribute name="imageData" optional="YES" attributeType="Binary"/>
+        <attribute name="imageData" optional="YES" attributeType="Binary" allowsExternalBinaryDataStorage="YES"/>
     </entity>
     <entity name="CDEventEntity" representedClassName="CDEventEntity" syncable="YES">
-        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="createdAt" attributeType="Date" defaultDateTimeInterval="0" usesScalarValueType="NO"/>
         <attribute name="currency" attributeType="String"/>
         <attribute name="dateType" attributeType="String"/>
-        <attribute name="bundlesData" optional="YES" attributeType="Binary"/>
         <attribute name="discountsData" optional="YES" attributeType="Binary"/>
         <attribute name="endDate" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
@@ -72,10 +98,6 @@
         <attribute name="ownerDeviceId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="ownerDeviceName" optional="YES" attributeType="String"/>
         <attribute name="ownerSince" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
-        <attribute name="purgedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
-        <relationship name="categories" toMany="YES" deletionRule="Nullify" destinationEntity="CDCategoryEntity" inverseName="event" inverseEntity="CDCategoryEntity"/>
-        <relationship name="inventoryChanges" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="CDInventoryChangeEntity" inverseName="event" inverseEntity="CDInventoryChangeEntity"/>
-        <relationship name="transactions" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="CDTransactionEntity" inverseName="event" inverseEntity="CDTransactionEntity"/>
     </entity>
     <entity name="CDTransactionEntity" representedClassName="CDTransactionEntity" syncable="YES">
         <attribute name="appliedDiscountsData" optional="YES" attributeType="Binary"/>
@@ -91,7 +113,9 @@
         <attribute name="deviceName" attributeType="String" defaultValueString=""/>
         <attribute name="paymentQRCodeId" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="paymentQRCodeName" optional="YES" attributeType="String"/>
-        <relationship name="event" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="CDEventEntity" inverseName="transactions" inverseEntity="CDEventEntity"/>
+        <fetchIndex name="byEventIdIndex">
+            <fetchIndexElement property="eventId" type="Binary" order="ascending"/>
+        </fetchIndex>
     </entity>
     <entity name="CDTransactionVoidEntity" representedClassName="CDTransactionVoidEntity" syncable="YES">
         <attribute name="eventId" attributeType="UUID" usesScalarValueType="NO"/>
@@ -102,5 +126,18 @@
         <attribute name="transactionId" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="voidedAt" attributeType="Date" usesScalarValueType="NO"/>
         <attribute name="deviceName" attributeType="String" defaultValueString=""/>
+        <fetchIndex name="byEventIdIndex">
+            <fetchIndexElement property="eventId" type="Binary" order="ascending"/>
+        </fetchIndex>
+        <fetchIndex name="byTransactionIdIndex">
+            <fetchIndexElement property="transactionId" type="Binary" order="ascending"/>
+        </fetchIndex>
+    </entity>
+    <entity name="CDPurgedEventEntity" representedClassName="CDPurgedEventEntity" syncable="YES">
+        <attribute name="id" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="purgedAt" attributeType="Date" usesScalarValueType="NO"/>
+        <fetchIndex name="byIdIndex">
+            <fetchIndexElement property="id" type="Binary" order="ascending"/>
+        </fetchIndex>
     </entity>
 </model>

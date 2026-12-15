@@ -3,6 +3,7 @@
 //  Tilli
 //
 //  匯入 .tilli 檔的流程視窗：選覆蓋或合併（整個 App 只能覆蓋）→（覆蓋）確認視窗 → 結果。
+//  單一場次檔的場次在這台已永久刪除時，選覆蓋或合併都先問要不要重新匯入（「不要」就關閉、不寫入）。
 //  從「我的 → 備份與還原」或其他 App 點開 .tilli 進來。寫入前任何一步取消都不寫入。
 //  各步驟的畫面在 ImportFlowSteps.swift。
 //
@@ -61,6 +62,24 @@ struct ImportFlowView: View {
                     }
                 } message: { _ in
                     Text(verbatim: viewModel.overwriteMessage ?? "")
+                }
+                .alert(
+                    // 這個場次已永久刪除
+                    "importPurgedTitle",
+                    isPresented: $viewModel.showPurgedPrompt
+                ) {
+                    // 不要
+                    Button("importPurgedSkip", role: .cancel) {
+                        viewModel.declineReimport()
+                        dismiss()
+                    }
+                    // 重新匯入
+                    Button("importPurgedReimport") {
+                        Task { await viewModel.confirmReimport() }
+                    }
+                } message: {
+                    // 要用檔案內容重新匯入嗎？只會有檔案裡的資料。
+                    Text("importPurgedMessage")
                 }
                 .modifier(ImportDeviceNamePrompt(viewModel: viewModel, onCancelImport: { dismiss() }))
         }

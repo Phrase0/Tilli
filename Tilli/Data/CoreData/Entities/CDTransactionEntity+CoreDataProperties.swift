@@ -25,54 +25,9 @@ extension CDTransactionEntity {
     @NSManaged public var timestamp: Date
     @NSManaged public var occurredAt: Date?           // 補記帳時的實際發生時間
     @NSManaged public var appliedDiscountsData: Data?  // [AppliedDiscount] 的 JSON
-    @NSManaged public var event: CDEventEntity?
 
     @NSManaged public var deviceName: String     // 收銀裝置名稱快照
     @NSManaged public var paymentQRCodeId: UUID?     // 收款碼 id（現金為 nil）
     @NSManaged public var paymentQRCodeName: String? // 收款碼名稱快照
 
-}
-
-
-extension CDTransactionEntity {
-
-    var items: [SummaryItemModel] {
-        get {
-            guard let data = self.itemsData else { return [] }
-            return (try? JSONDecoder().decode([SummaryItemModel].self, from: data)) ?? []
-        }
-        set {
-            self.itemsData = try? JSONEncoder().encode(newValue)
-        }
-    }
-
-    var appliedDiscounts: [AppliedDiscount] {
-        get {
-            guard let data = self.appliedDiscountsData else { return [] }
-            return (try? JSONDecoder().decode([AppliedDiscount].self, from: data)) ?? []
-        }
-        set {
-            self.appliedDiscountsData = newValue.isEmpty ? nil : (try? JSONEncoder().encode(newValue))
-        }
-    }
-
-    func update(from model: TransactionModel, context: NSManagedObjectContext) {
-        self.id = model.id
-        self.eventId = model.eventId
-        self.eventTitle = model.eventTitle
-        self.currency = model.currency
-        self.totalAmount = NSDecimalNumber(decimal: model.totalAmount)
-        self.paymentMethod = model.paymentMethod.rawValue
-        self.timestamp = model.timestamp
-        self.occurredAt = model.occurredAt
-        self.items = model.items
-        self.appliedDiscounts = model.appliedDiscounts
-        self.deviceName = model.deviceName
-        self.paymentQRCodeId = model.paymentQRCodeId
-        self.paymentQRCodeName = model.paymentQRCodeName
-    }
-
-    func toModel() -> TransactionModel {
-        TransactionModel(entity: self)
-    }
 }

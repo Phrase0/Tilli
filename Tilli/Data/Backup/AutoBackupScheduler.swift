@@ -19,16 +19,6 @@ extension Notification.Name {
 }
 
 enum AutoBackupScheduler {
-    static let lastBackupKey = "lastAutoBackupAt"
-    static let lastBackupFileNameKey = "lastAutoBackupFileName"
-    /// 上次還原前備份的檔名（匯入流程寫入）
-    static let lastPreRestoreFileNameKey = "lastPreRestoreBackupFileName"
-    /// 上次自動備份的內容雜湊（不含建立時間等 manifest 欄位）
-    static let lastContentHashKey = "lastAutoBackupContentHash"
-
-    static func lastBackupAt(defaults: UserDefaults = .standard) -> Date? {
-        defaults.object(forKey: lastBackupKey) as? Date
-    }
 
     /// 快照內容的雜湊：manifest 換成固定值後編碼再算 SHA-256，同樣的資料得到同樣的值
     static func contentHash(of snapshot: BackupSnapshot) throws -> String {
@@ -45,22 +35,22 @@ enum AutoBackupScheduler {
                             container: NSPersistentContainer = PersistenceController.shared.container,
                             store: BackupStore? = nil,
                             defaults: UserDefaults = .standard) async -> Bool {
-        guard AutoBackupSetting.isEnabled(defaults: defaults) else { return false }
+        let settings = AutoBackupSettings(defaults: defaults)
+        guard settings.isEnabled else { return false }
         let store = await resolve(store)
         guard store.isAvailable else { return false }
 
         let context = container.newBackgroundContext()
-        let lastBackup = lastBackupAt(defaults: defaults)
-        guard AutoBackupPolicy.isDue(isEnabled: true, lastBackupAt: lastBackup, now: now) else { return false }
-        let lastHash = defaults.string(forKey: lastContentHashKey)
+        guard AutoBackupPolicy.isDue(isEnabled: true, lastBackupAt: settings.lastBackupAt, now: now) else { return false }
+        let lastHash = settings.lastContentHash
         let appVersion = Bundle.main.appVersion
         let deviceName = DeviceName.current(defaults: defaults)
 
         let encoded: (data: Data, hash: String)? = await context.perform {
             do {
-                let snapshot = try BackupExporter.snapshot(scope: .full, qrCodeIds: [], context: context,
-                                                           deviceName: deviceName,
-                                                           appVersion: appVersion, now: now)
+                let snapshot = try BackupExporter(context: context).snapshot(scope: .full, qrCodeIds: [],
+                                                                             deviceName: deviceName,
+                                                                             appVersion: appVersion, now: now)
                 let hash = try contentHash(of: snapshot)
                 guard AutoBackupPolicy.hasChanged(contentHash: hash, lastContentHash: lastHash) else { return nil }
                 return (try BackupCodec.encode(snapshot), hash)
@@ -77,9 +67,7 @@ enum AutoBackupScheduler {
             return false
         }
         store.prune(keep: AutoBackupPolicy.keepCount, kind: .auto, deviceName: deviceName)
-        defaults.set(now, forKey: lastBackupKey)
-        defaults.set(url.lastPathComponent, forKey: lastBackupFileNameKey)
-        defaults.set(hash, forKey: lastContentHashKey)
+        settings.recordAutoBackup(at: now, fileName: url.lastPathComponent, contentHash: hash)
         await MainActor.run {
             NotificationCenter.default.post(name: .autoBackupDidFinish, object: nil)
         }
@@ -94,7 +82,7 @@ enum AutoBackupScheduler {
     /// App 進背景時呼叫：包在 beginBackgroundTask 內，系統回收時間前盡量寫完
     @MainActor
     static func runInBackgroundTask() {
-        guard AutoBackupSetting.isEnabled() else { return }
+        guard AutoBackupSettings().isEnabled else { return }
         var taskId = UIBackgroundTaskIdentifier.invalid
         taskId = UIApplication.shared.beginBackgroundTask(withName: "AutoBackup") {
             UIApplication.shared.endBackgroundTask(taskId)

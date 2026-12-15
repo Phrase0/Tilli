@@ -10,12 +10,6 @@ import CoreData
 struct PersistenceController {
     static let shared = PersistenceController()
 
-    @MainActor
-    static let preview: PersistenceController = {
-        let controller = PersistenceController(inMemory: true)
-        return controller
-    }()
-
     let container: NSPersistentContainer
 
     /// 整個 process 共用同一份 `NSManagedObjectModel`。
@@ -31,14 +25,6 @@ struct PersistenceController {
             fatalError("找不到 CoreData model：Tilli.momd")
         }
         return model
-    }()
-
-    /// 後台 Context，用於處理耗時操作
-    lazy var backgroundContext: NSManagedObjectContext = {
-        let context = container.newBackgroundContext()
-        context.automaticallyMergesChangesFromParent = true
-        context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-        return context
     }()
 
     init(inMemory: Bool = false) {

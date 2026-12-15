@@ -69,9 +69,6 @@ struct TransactionHistoryView: View {
         .refreshable {
             transactionViewModel.loadData(timeRange: timeRange)
         }
-        .onAppear {
-            transactionViewModel.loadData(timeRange: timeRange)
-        }
         .background(DesignSystem.ColorToken.paper)
     }
 
@@ -89,23 +86,17 @@ struct TransactionHistoryView: View {
 
             // 篩選選擇器（Menu 樣式）
             Menu {
-                // 全部
-                Button("transactionFilterAll") {
-                    transactionViewModel.paymentFilter = .all
-                }
-                // 現金
-                Button("transactionFilterCash") {
-                    transactionViewModel.paymentFilter = .cash
-                }
-                // 電子支付
-                Button("transactionFilterEPayment") {
-                    transactionViewModel.paymentFilter = .ePayment
+                ForEach(transactionViewModel.filterOptions, id: \.filter) { option in
+                    Button(option.title) {
+                        transactionViewModel.filter = option.filter
+                    }
                 }
             } label: {
                 HStack(spacing: DesignSystem.Spacing.xxs) {
-                    Text(transactionViewModel.paymentFilter.label)
+                    Text(verbatim: transactionViewModel.filterTitle)
                         .font(.subheadline)
-                        .frame(width: 100, alignment: .leading)
+                        .lineLimit(1)
+                        .frame(maxWidth: 140, alignment: .leading)
                     Image(systemName: "chevron.down")
                         .font(DesignSystem.Typography.caption)
                 }
@@ -153,7 +144,7 @@ struct TransactionHistoryView: View {
         if let timeRange = timeRange {
             return (
                 title: String.localized("transactionEmptyRangeTitle"),
-                message: String.localized("transactionEmptyRangeMessage \(timeRange.displayText)")
+                message: String.localized("transactionEmptyRangeMessage \(timeRange.displayText(now: transactionViewModel.now()))")
             )
         } else {
             return (
@@ -183,13 +174,13 @@ struct TransactionHistoryView: View {
                     Spacer()
 
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(transactionViewModel.formatAmount(dailyGroup.totalAmount))
+                        Text(transactionViewModel.formatAmount(transactionViewModel.headerAmount(for: dailyGroup)))
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .foregroundColor(DesignSystem.ColorToken.ink)
 
-                        // N 筆交易
-                        Text("transactionDailyCount \(dailyGroup.count)")
+                        // N 筆交易；篩選已作廢時是「作廢 N 筆」
+                        Text(verbatim: transactionViewModel.headerCountText(for: dailyGroup))
                             .font(DesignSystem.Typography.caption)
                             .foregroundColor(DesignSystem.ColorToken.muted)
                     }
@@ -247,13 +238,7 @@ struct TransactionHistoryView: View {
 
                     Spacer()
 
-                    Text(transaction.paymentMethod.displayName)
-                        .font(DesignSystem.Typography.caption)
-                        .padding(.horizontal, DesignSystem.Spacing.xs)
-                        .padding(.vertical, 2)
-                        .background(DesignSystem.ColorToken.quietFill)
-                        .foregroundColor(DesignSystem.ColorToken.muted)
-                        .cornerRadius(DesignSystem.Radius.sm)
+                    TagLabel(verbatim: transactionViewModel.paymentLabel(for: transaction))
                 }
 
                 // 第二行：日期時間
@@ -266,9 +251,7 @@ struct TransactionHistoryView: View {
 
                             // 補記帳標記
                             if transaction.isBackdated {
-                                Image(systemName: "clock.arrow.circlepath")
-                                    .font(.caption2)
-                                    .foregroundColor(.orange)
+                                TagLabel("transactionBackdatedTag")
                             }
                         }
 

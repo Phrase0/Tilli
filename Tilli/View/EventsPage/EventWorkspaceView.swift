@@ -19,9 +19,9 @@ enum WorkspaceTab: Hashable {
 /// 三個子頁的 ViewModel 由這裡統一持有，以建構子參數傳給子頁，子頁用 @ObservedObject 接收。
 /// nav bar 的 title / toolbar 也統一由容器層宣告，依 selectedTab 切換右上角內容，
 /// 避免三個子頁各自宣告 toolbar 在切換分頁時互相殘留。
+///
+/// 子頁與表單一律拿 `dataSource.event`（匯入覆蓋後的最新場次），不留進場時的快照。
 struct EventWorkspaceView: View {
-    let event: EventModel
-
     // 三個分頁共用的單一資料源
     @StateObject private var dataSource: EventDataSource
 
@@ -30,6 +30,7 @@ struct EventWorkspaceView: View {
     @EnvironmentObject private var transactionRepository: TransactionRepository
     @EnvironmentObject private var inventoryChangeRepository: InventoryChangeRepository
     @EnvironmentObject private var qrCodeRepository: QRCodeRepository
+    @EnvironmentObject private var bundleRepository: BundleRepository
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab: WorkspaceTab
@@ -42,18 +43,16 @@ struct EventWorkspaceView: View {
     @State private var inventoryShowShareSheet = false
     @State private var reportsShowingShareSheet = false
 
-    // 商品新增/編輯表單的導航目標，由容器持有並在這裡宣告 navigationDestination，
-    // 子頁只透過 Binding 決定要不要開表單。
+    // 新增商品／套餐表單與商品／套餐詳細頁的導航目標，由容器持有並在這裡宣告 navigationDestination，
+    // 子頁只透過 Binding 決定要不要開。
     @State private var inventoryFormTarget: InventoryFormTarget?
+    @State private var inventoryDetailTarget: InventoryDetailTarget?
     // 交易明細頁的導航目標，理由同上（查看分析 → 交易紀錄卡片）
     @State private var selectedTransaction: TransactionModel?
     // 管理商品的排序畫面：「排序」按鈕在容器的 toolbar，呈現狀態也由容器持有
     @State private var isReordering = false
-    // 改價提醒「重新匯出」打開的匯出畫面
-    @State private var reexportingEvent: EventModel?
 
     init(event: EventModel, initialTab: WorkspaceTab) {
-        self.event = event
         _selectedTab = State(initialValue: initialTab)
 
         // 四者共用同一個 EventDataSource 實例
@@ -67,10 +66,10 @@ struct EventWorkspaceView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             InventoryView(
-                event: event,
                 viewModel: inventoryVM,
                 showShareSheet: $inventoryShowShareSheet,
-                formTarget: $inventoryFormTarget
+                formTarget: $inventoryFormTarget,
+                detailTarget: $inventoryDetailTarget
             )
                 .tabItem {
                     Image(systemName: "shippingbox")
@@ -88,7 +87,6 @@ struct EventWorkspaceView: View {
                 .tag(WorkspaceTab.pos)
 
             ReportsView(
-                event: event,
                 viewModel: reportsVM,
                 showingShareSheet: $reportsShowingShareSheet,
                 selectedTransaction: $selectedTransaction
@@ -106,24 +104,20 @@ struct EventWorkspaceView: View {
                 eventRepository: eventRepository,
                 productRepository: productRepository,
                 transactionRepository: transactionRepository,
-                inventoryChangeRepository: inventoryChangeRepository
+                inventoryChangeRepository: inventoryChangeRepository,
+                bundleRepository: bundleRepository,
+                qrCodeRepository: qrCodeRepository
             )
-            // 從商品／套餐表單返回：表單已關閉，顯示待處理的改價提醒
+            // 從新增表單或套餐詳細頁（刪除套餐）返回：已關閉，顯示待處理的改價提醒
             inventoryVM.presentPendingRepriceReminder()
         }
         .onChange(of: inventoryFormTarget) {
             if inventoryFormTarget == nil { inventoryVM.presentPendingRepriceReminder() }
         }
-        // 這個場次已和其他手機共用，對方手機上還是舊價格。要現在重新傳給對方嗎？
-        .alert("repriceReminderMessage", isPresented: $inventoryVM.showsRepriceReminder) {
-            // 重新匯出
-            Button("repriceReminderExport") { reexportingEvent = dataSource.event }
-            // 稍後
-            Button("repriceReminderLater", role: .cancel) { }
+        .onChange(of: inventoryDetailTarget) {
+            if inventoryDetailTarget == nil { inventoryVM.presentPendingRepriceReminder() }
         }
-        .sheet(item: $reexportingEvent) { event in
-            ExportEventView(event: event, qrCodes: qrCodeRepository.qrCodes)
-        }
+        .repriceReminderAlert(isPresented: $inventoryVM.showsRepriceReminder, dataSource: dataSource)
         .onChange(of: dataSource.isEventDeleted) {
             // 場次被刪除 → 整個工作區退回上一頁
             if dataSource.isEventDeleted { dismiss() }
@@ -138,22 +132,30 @@ struct EventWorkspaceView: View {
         .navigationDestination(item: $inventoryFormTarget) { target in
             switch target {
             case .new:
-                AddNewProductView(event: event, onSave: {
-                    inventoryVM.loadData()
-                }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
-            case .edit(let product):
-                AddNewProductView(event: event, productToEdit: product, onSave: {
+                AddNewProductView(event: dataSource.event, categories: dataSource.categories,
+                                  products: dataSource.products, transactionIndex: dataSource.transactionIndex, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
             // 套餐／組合表單讀 dataSource 的最新快照（現有套餐、商品），不用進場時的 event
             case .newBundle(let kind):
-                BundleFormView(kind: kind, event: dataSource.event, products: dataSource.products, onSave: {
+                BundleFormView(kind: kind, event: dataSource.event, bundles: dataSource.bundles,
+                               products: dataSource.products,
+                               categories: dataSource.categories, onSave: {
                     inventoryVM.loadData()
                 }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
-            case .editBundle(let bundle):
-                BundleFormView(kind: bundle.kind, editing: bundle, event: dataSource.event, products: dataSource.products, onSave: {
+            }
+        }
+        // 清單列 → 商品／套餐詳細頁（編輯、下架、刪除、調整庫存都在詳細頁；寫入後清單重新載入）
+        .navigationDestination(item: $inventoryDetailTarget) { target in
+            switch target {
+            case .product(let id):
+                InventoryProductDetailView(dataSource: dataSource, productId: id, onChanged: {
                     inventoryVM.loadData()
-                }, onRepriceReminder: { inventoryVM.noteRepriceSaved() })
+                }, onBundlesAffected: { inventoryVM.noteBundlesChanged() })
+            case .bundle(let id):
+                InventoryBundleDetailView(dataSource: dataSource, bundleId: id, onChanged: {
+                    inventoryVM.loadData()
+                }, onDeleted: { inventoryVM.noteBundlesChanged() })
             }
         }
         // 交易紀錄卡片 → 交易明細頁（讀交易快照與 dataSource 的作廢狀態，可作廢）。
@@ -212,138 +214,47 @@ struct EventWorkspaceView: View {
         .accessibilityLabel(Text("inventoryReorderButton"))
     }
 
-    // MARK: - 管理商品：匯出 Menu
+    // MARK: - 管理商品：匯出 Excel
 
-    @ViewBuilder
     private var inventoryExportMenu: some View {
-        Menu {
-            Button {
-                inventoryVM.prepareExport(type: .all)
-                inventoryShowShareSheet = true
-            } label: {
-                // 全部匯出
-                Label("inventoryChangeExportAll", systemImage: "square.and.arrow.up.on.square")
-            }
-
-            Divider()
-
-            Button {
-                inventoryVM.prepareExport(type: .summary)
-                inventoryShowShareSheet = true
-            } label: {
-                // 庫存總覽
-                Label("inventoryChangeExportSummary", systemImage: "list.bullet.rectangle")
-            }
-
-            Button {
-                inventoryVM.prepareExport(type: .detail)
-                inventoryShowShareSheet = true
-            } label: {
-                // 庫存異動明細
-                Label("inventoryChangeExportDetail", systemImage: "clock.arrow.circlepath")
-            }
+        Button {
+            // 產生期間切到別的工作區分頁就不跳分享面板
+            let tab = selectedTab
+            Task { if await inventoryVM.prepareExport(), selectedTab == tab { inventoryShowShareSheet = true } }
         } label: {
-            Image(systemName: "square.and.arrow.up")
-                .foregroundColor(inventoryVM.isExportDisabled ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+            if inventoryVM.isExporting {
+                ProgressView()
+            } else {
+                Image(systemName: "square.and.arrow.up")
+                    .foregroundColor(inventoryVM.isExportDisabled ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
+            }
         }
-        .disabled(inventoryVM.isExportDisabled)
+        .disabled(inventoryVM.isExportDisabled || inventoryVM.isExporting)
+        // 匯出 Excel
+        .accessibilityLabel(Text("exportExcel"))
     }
 
-    // MARK: - 查看分析：匯出 Menu
+    // MARK: - 查看分析：匯出 Excel（三個分頁各自匯出對應的檔案）
 
-    @ViewBuilder
     private var reportsExportMenu: some View {
-        Menu {
-            switch reportsVM.selectedTab {
-            case .transactions:
-                Button {
-                    reportsVM.prepareExport(type: .transactionDetail)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 交易明細
-                    Label("reportsExportTransactionDetail", systemImage: "list.clipboard")
-                }
-
-            case .performance:
-                Button {
-                    reportsVM.prepareExport(type: .productPerformanceAll)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 全部匯出
-                    Label("reportsExportAll", systemImage: "square.and.arrow.up.on.square")
-                }
-
-                Divider()
-
-                Button {
-                    reportsVM.prepareExport(type: .topProducts)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 熱門商品排行
-                    Label("reportsExportTopProducts", systemImage: "chart.bar")
-                }
-
-                Button {
-                    reportsVM.prepareExport(type: .categoryAnalysis)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 類別銷售匯總
-                    Label("reportsExportCategoryAnalysis", systemImage: "folder")
-                }
-
-            case .analytics:
-                Button {
-                    reportsVM.prepareExport(type: .salesAnalyticsAll)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 全部匯出
-                    Label("reportsExportAll", systemImage: "square.and.arrow.up.on.square")
-                }
-
-                Divider()
-
-                Button {
-                    reportsVM.prepareExport(type: .hourlyAnalysis)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 時段銷售分析
-                    Label("reportsExportHourlyAnalysis", systemImage: "clock")
-                }
-
-                Button {
-                    reportsVM.prepareExport(type: .paymentMethod)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 支付方式分析
-                    Label("reportsExportPaymentMethod", systemImage: "creditcard")
-                }
-
-                Button {
-                    reportsVM.prepareExport(type: .dailyRevenueTrend)
-                    reportsShowingShareSheet = true
-                } label: {
-                    // 日營收趨勢
-                    Label("reportsExportDailyRevenue", systemImage: "chart.line.uptrend.xyaxis")
-                }
-
-                if event.dateType == .permanent {
-                    Button {
-                        reportsVM.prepareExport(type: .monthlyRevenueTrend)
-                        reportsShowingShareSheet = true
-                    } label: {
-                        // 月營收趨勢
-                        Label("reportsExportMonthlyRevenue", systemImage: "calendar")
-                    }
-                }
-            }
+        Button {
+            // 產生期間切到別的工作區分頁就不跳分享面板
+            let tab = selectedTab
+            Task { if await reportsVM.prepareExport(), selectedTab == tab { reportsShowingShareSheet = true } }
         } label: {
-            Image(systemName: "square.and.arrow.up")
-                .foregroundColor(
-                    reportsVM.isCurrentTabExportDisabled()
-                        ? DesignSystem.ColorToken.muted
-                        : DesignSystem.ColorToken.ink
-                )
+            if reportsVM.isExporting {
+                ProgressView()
+            } else {
+                Image(systemName: "square.and.arrow.up")
+                    .foregroundColor(
+                        reportsVM.isCurrentTabExportDisabled
+                            ? DesignSystem.ColorToken.muted
+                            : DesignSystem.ColorToken.ink
+                    )
+            }
         }
-        .disabled(reportsVM.isCurrentTabExportDisabled())
+        .disabled(reportsVM.isCurrentTabExportDisabled || reportsVM.isExporting)
+        // 匯出 Excel
+        .accessibilityLabel(Text("exportExcel"))
     }
 }

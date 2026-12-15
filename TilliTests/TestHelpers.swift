@@ -16,7 +16,6 @@ extension EventModel {
         startDate: Date = Date(),
         endDate: Date? = nil,
         dateType: EventDateType = .single,
-        categories: [CategoryModel] = [],
         createdAt: Date = Date(),
         currency: String = "TWD",
         discounts: [DiscountModel] = []
@@ -27,7 +26,6 @@ extension EventModel {
             startDate: startDate,
             endDate: endDate,
             dateType: dateType,
-            categories: categories,
             createdAt: createdAt,
             currency: currency,
             discounts: discounts
@@ -65,14 +63,12 @@ extension CategoryModel {
     static func mock(
         id: UUID = UUID(),
         name: String = "測試類別",
-        products: [ProductModel] = [],
         isDisabled: Bool = false,
         sortOrder: Int = 0
     ) -> CategoryModel {
         CategoryModel(
             id: id,
             name: name,
-            products: products,
             isDisabled: isDisabled,
             sortOrder: sortOrder
         )
@@ -162,6 +158,55 @@ enum TestStore {
         AccountIdentity.override = []
         return PersistenceController(inMemory: true).container
     }
+
+    /// 用來測「查詢失敗」：回傳的 container 與 `store` 共用同一個儲存區，
+    /// 但 `viewContext` 是 `FetchFailingContext`，`shouldFail` 為 true 的查詢會 throw
+    static func makeFetchFailingContainer(
+        sharing store: NSPersistentContainer
+    ) -> (container: NSPersistentContainer, context: FetchFailingContext) {
+        let context = FetchFailingContext(concurrencyType: .mainQueueConcurrencyType)
+        context.persistentStoreCoordinator = store.persistentStoreCoordinator
+        return (ContextOverridingContainer(sharing: store, viewContext: context), context)
+    }
+}
+
+extension EventDataSource {
+    /// 接上 `container` 的各 Repository 並載入一次（場次工作區 `onAppear` 做的事）
+    static func attached(_ event: EventModel, container: NSPersistentContainer) -> EventDataSource {
+        let dataSource = EventDataSource(event: event)
+        dataSource.attach(
+            eventRepository: EventRepository(container: container),
+            productRepository: ProductRepository(container: container),
+            transactionRepository: TransactionRepository(container: container),
+            inventoryChangeRepository: InventoryChangeRepository(container: container),
+            bundleRepository: BundleRepository(container: container)
+        )
+        return dataSource
+    }
+}
+
+/// 符合 `shouldFail` 的查詢一律 throw，其餘照常
+final class FetchFailingContext: NSManagedObjectContext {
+    var shouldFail: (NSFetchRequest<NSFetchRequestResult>) -> Bool = { _ in false }
+
+    override func __execute(_ request: NSFetchRequest<NSFetchRequestResult>) throws -> [Any] {
+        if shouldFail(request) {
+            throw NSError(domain: "TilliTests.FetchFailingContext", code: 1)
+        }
+        return try super.__execute(request)
+    }
+}
+
+/// `viewContext` 換成指定 context 的 container（只給 Repository 拿 context 用，不另外載入儲存區）
+final class ContextOverridingContainer: NSPersistentContainer {
+    private let overriddenContext: NSManagedObjectContext
+
+    init(sharing store: NSPersistentContainer, viewContext: NSManagedObjectContext) {
+        overriddenContext = viewContext
+        super.init(name: store.name, managedObjectModel: store.managedObjectModel)
+    }
+
+    override var viewContext: NSManagedObjectContext { overriddenContext }
 }
 
 extension AppliedDiscount {
@@ -211,5 +256,45 @@ extension BundleModel {
         productIds: [UUID] = [UUID(), UUID(), UUID()]
     ) -> BundleModel {
         mock(id: id, name: name, price: price, mode: .chooseAny(count: count), productIds: productIds)
+    }
+}
+
+extension CDEventEntity {
+    /// 測試 fixture：直接建這個場次的 `CDBundleEntity`（不存檔；場次已刪除時標成跟著場次一起刪除）
+    @discardableResult
+    func insertBundles(_ bundles: [BundleModel]) -> [CDBundleEntity] {
+        guard let context = managedObjectContext else { return [] }
+        return bundles.map { bundle in
+            let entity = CDBundleEntity.make(from: bundle, eventId: id, in: context)
+            if let deletedAt {
+                entity.deletedAt = deletedAt
+                entity.deletedWithEvent = true
+            }
+            return entity
+        }
+    }
+
+    /// 這個場次的套餐（含已刪除），依顯示順序
+    func storedBundles(includeDeleted: Bool = false) throws -> [BundleModel] {
+        guard let context = managedObjectContext else { return [] }
+        return try context.fetchBundleEntities(forEventId: id, includeDeleted: includeDeleted)
+            .map { $0.toModel() }.sortedForDisplay()
+    }
+}
+
+extension CDEventEntity {
+    /// 測試 fixture：把這個場次的套餐全部從 context 拿掉（不存檔）
+    func removeAllBundles() throws {
+        guard let context = managedObjectContext else { return }
+        for entity in try context.fetchBundleEntities(forEventId: id, includeDeleted: true) {
+            context.delete(entity)
+        }
+    }
+}
+
+extension ReportsViewModel {
+    /// 等進報表頁時在背景預先算的分頁算完
+    func waitForPrefetch() async {
+        await prefetchTask?.value
     }
 }

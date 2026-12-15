@@ -5,7 +5,7 @@
 //
 //  Created by Peiyun on 2025/4/23.
 //
-import SwiftUI
+import Foundation
 
 struct EventModel: Identifiable, Codable, Hashable {
     var id = UUID()
@@ -13,11 +13,9 @@ struct EventModel: Identifiable, Codable, Hashable {
     var startDate: Date                 // 場次開始日期（必填）
     var endDate: Date?                  // 場次結束日期（可選，nil 表示無限期）
     var dateType: EventDateType       // 場次類型：單日/多日/無限期
-    var categories: [CategoryModel]     // 類別選單，用於過濾商品或報表
     var createdAt: Date                 // 場次建立時間
     var currency: String = "TWD"        // 場次使用的幣別，預設為台幣
-    var discounts: [DiscountModel] = [] // 場次可用的折扣選項
-    var bundles: [BundleModel] = []     // 場次的組合與套餐
+    var discounts: [DiscountModel] = [] // 場次可用的折扣選項（套餐／組合不在場次內，依 eventId 另外查：`BundleRepository`）
     var deletedAt: Date? = nil          // 軟刪除時間（nil 表示未刪除）
     var ownership = Ownership()         // 擁有者（建立它的那台）；寫入 CoreData 由 Repository／匯入處理，`update(from:)` 不動它
 
@@ -66,22 +64,17 @@ struct EventModel: Identifiable, Codable, Hashable {
     // 計算屬性：場次天數（僅多日場次有值）
     var dayCount: Int? {
         guard dateType == .multi, let end = endDate else { return nil }
-        return Calendar.current.dateComponents([.day], from: startDate, to: end).day! + 1
+        return (Calendar.current.dateComponents([.day], from: startDate, to: end).day ?? 0) + 1
     }
 
-    // 計算屬性：場次是否在進行中
-    var isActive: Bool {
-        let today = Date()
-        if let end = endDate {
-            return today >= startDate && today <= end
-        } else {
-            return today >= startDate  // 無限期永遠 active（只要已開始）
-        }
+    /// 場次幣別（`currency` 不是已知代碼時用台幣）
+    var currencyValue: Currency {
+        Currency(rawValue: currency) ?? .twd
     }
 
-    // 計算屬性：場次狀態
-    var status: EventStatus {
-        let today = Calendar.current.startOfDay(for: Date())
+    /// 場次狀態；`now` 由呼叫端傳入（畫面與 ViewModel 傳 `Date()`）
+    func status(now: Date) -> EventStatus {
+        let today = Calendar.current.startOfDay(for: now)
         let start = Calendar.current.startOfDay(for: startDate)
 
         switch dateType {
@@ -127,22 +120,6 @@ enum EventStatus: String, Codable {
     case completed
     case upcoming
 
-    var color: Color {
-        switch self {
-        case .ongoing: return DesignSystem.ColorToken.marketGreenLight
-        case .completed: return DesignSystem.ColorToken.quietFill
-        case .upcoming: return DesignSystem.ColorToken.quietFill
-        }
-    }
-
-    var textColor: Color {
-        switch self {
-        case .ongoing: return DesignSystem.ColorToken.marketGreen
-        case .completed: return DesignSystem.ColorToken.muted
-        case .upcoming: return DesignSystem.ColorToken.muted
-        }
-    }
-
     var localizedDescription: String {
         switch self {
         case .ongoing:
@@ -155,28 +132,5 @@ enum EventStatus: String, Codable {
             // 未開始
             return String.localized("eventStatusUpcoming")
         }
-    }
-}
-
-// MARK: - CoreData 轉換
-extension EventModel {
-    init(entity: CDEventEntity) {
-        self.id = entity.id
-        self.title = entity.title
-        self.startDate = entity.startDate
-        self.endDate = entity.endDate
-        self.dateType = EventDateType(rawValue: entity.dateType) ?? .single
-        self.createdAt = entity.createdAt
-        self.currency = entity.currency
-        self.deletedAt = entity.deletedAt
-        self.ownership = entity.ownership
-
-        // Categories 按 sortOrder 排序
-        self.categories = SoftDeleteOps.activeCategories(of: entity)
-            .sorted { $0.sortOrder < $1.sortOrder }
-            .map { CategoryModel(entity: $0) }
-
-        self.discounts = entity.activeDiscounts
-        self.bundles = entity.activeBundles
     }
 }

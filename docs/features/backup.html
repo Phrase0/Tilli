@@ -142,7 +142,7 @@ ol.steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 <div class="wrap">
   <h1>Tilli 備份功能導覽</h1>
   <p class="lede">第 2 批的備份與還原：整個 App 的備份、單一場次的匯出與合併、iCloud 自動備份，以及擁有者制。這頁依程式碼整理每個檔案做什麼，下方有三個可以操作的模擬。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-01（依 commit 83059f5 的程式碼）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-07（整機還原清掉備份裡沒有的場次紀錄；這台還有的場次不算已永久刪除；永久刪除改硬刪除：備份帶刪除紀錄，匯入已永久刪除的場次先問；套餐照片合併改成和商品一樣照檔案；依 refactor/FolderStructure 分支的程式碼；備份格式版本 2：套餐改成頂層 <code>bundles</code>，照片在 record 內；開關與紀錄集中在 <code>AutoBackupSettings</code>、還原前備份在 <code>PreRestoreBackup</code>；<code>BackupExporter</code>／<code>BackupImporter</code> 只用實例 API）</p>
 
   <nav class="toc" aria-label="目錄">
     <a href="#overview">全貌</a><a href="#layers">分層</a><a href="#files">檔案地圖</a><a href="#flows">流程</a><a href="#demo-merge">Demo：攤主與幫手</a><a href="#demo-auto">Demo：自動備份</a><a href="#demo-restore">Demo：整包還原</a><a href="#tests">測試</a>
@@ -192,6 +192,7 @@ ol.steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
           <li><code>OpenedFileViewModel</code> 或 <code>BackupViewModel</code> 在背景讀檔，<code>ImportFileRequest.decoding</code> 解碼。</li>
           <li><code>ImportFlowViewModel</code>：整個 App 的檔案只能覆蓋，還要先過 <code>RestoreCheck</code>；單一場次可選覆蓋或合併。</li>
           <li>覆蓋前跳確認，列出這台有、檔案沒有、覆蓋後會消失的資料數。</li>
+          <li>單一場次檔的場次在這台已永久刪除（只剩刪除紀錄）：選覆蓋或合併都先問「這個場次已永久刪除」。「重新匯入」只用檔案內容重建、拿掉刪除紀錄、擁有者照檔案；「不要」關閉、什麼都不寫，下次匯入同一個檔案還會問。這台已經有這個場次（例如手改過的整機備份同時帶場次與刪除紀錄）就不算已永久刪除，照一般匯入。</li>
           <li>寫入前先做還原前備份：只存本機 <code>Documents/</code>，保留 7 份。寫不進去就不匯入。</li>
           <li><code>BackupImporter</code> 全部寫進 context 後一次 <code>save()</code>，失敗就 rollback 並顯示錯誤。</li>
           <li>重算庫存，發 <code>localDataDidChange</code>；收銀、管理商品、報表頁立即更新。</li>
@@ -287,9 +288,9 @@ const LAYERS = {
   entry: { name: "進入點", sub: "App 啟動與生命週期", cls: "lu" },
   view: { name: "View", sub: "畫面", cls: "lv" },
   vm: { name: "ViewModel", sub: "畫面狀態與流程", cls: "lm" },
-  data: { name: "Data/Backup", sub: "讀寫 CoreData 與檔案", cls: "ld" },
+  data: { name: "Data", sub: "讀寫 CoreData、檔案與本機紀錄", cls: "ld" },
   svc: { name: "Service/Backup", sub: "純規則，不碰 CoreData", cls: "ls" },
-  util: { name: "Utilities", sub: "身分與本機紀錄", cls: "lu" },
+  util: { name: "Utilities/Identity", sub: "裝置、帳號與擁有權", cls: "lu" },
 };
 const FILES = [
   { f: "TilliApp.swift", p: "Tilli/", l: "entry", d: [
@@ -310,54 +311,68 @@ const FILES = [
   { f: "BackupStyles.swift", p: "Tilli/View/Components/", l: "view", d: [
     "備份、匯出、匯入畫面共用的卡片、滿版按鈕（主要／次要／破壞性）、勾選圈"] },
   { f: "BackupViewModel.swift", p: "Tilli/ViewModel/MyPage/", l: "vm", d: [
-    "自動備份開關與狀態（<code>BackupStatus</code>），收到 <code>autoBackupDidFinish</code> 或回到前景就更新",
+    "自動備份開關與狀態（經 <code>AutoBackupSettings</code> 讀寫，組成 <code>BackupStatus</code>），收到 <code>autoBackupDidFinish</code> 或回到前景就更新",
     "匯出整個 App：沒設定收銀裝置名稱先填；<strong>沒開 iCloud 雲碟不能匯出</strong>（沒有帳號代碼就沒辦法還原）",
-    "讀資料在主執行緒，編碼與寫檔在背景；分享 <code>completed</code> 才跳成功",
+    "經注入的 <code>BackupExporter</code> 讀資料（主執行緒），編碼與寫檔在背景；不持有 context；分享 <code>completed</code> 才跳成功",
     "「從檔案選擇」選完後在背景解碼，再打開匯入流程"] },
   { f: "ImportFlowViewModel.swift", p: "Tilli/ViewModel/MyPage/", l: "vm", d: [
     "匯入流程：整個 App 的檔案只能覆蓋；單一場次可選覆蓋或合併",
     "覆蓋確認：整個 App 列出這台才有的場次數、交易數；單一場次列出這台才有的交易數",
-    "寫入前做還原前備份（<code>Tilli-&lt;裝置&gt;-before-restore-…</code>，只存本機、留 7 份、不刪正在匯入的檔）",
+    "單一場次的場次在這台已永久刪除（<code>importer.isPurged</code>）：選覆蓋或合併都先跳「這個場次已永久刪除」；「重新匯入」帶 <code>reimportPurged</code> 寫入（不再跳覆蓋確認），「不要」取消",
+    "寫入前呼叫 <code>PreRestoreBackup</code> 做還原前備份，寫不進去就不匯入",
+    "讀寫資料經注入的 <code>BackupImporter</code>；還原前備份用同一個 context 建的 <code>BackupExporter(context: importer.context)</code>；自己不持有 context",
     "產生結果 <code>ImportSummary</code>；沒填收銀裝置名稱不能匯入"] },
   { f: "ExportEventViewModel.swift", p: "Tilli/ViewModel/EventsPage/", l: "vm", d: [
-    "收款碼勾選（維持清單順序）、產生單一場次檔",
+    "收款碼勾選（維持清單順序）、經注入的 <code>BackupExporter</code> 產生單一場次檔",
     "找不到場次就報錯，不產生空檔案",
     "分享 <code>completed</code> 才 <code>markShared</code>（記為共用中）"] },
   { f: "OpenedFileViewModel.swift", p: "Tilli/ViewModel/Root/", l: "vm", d: [
     "從其他 App 點開的檔案：背景讀檔、解碼（期間顯示忙碌中），再打開匯入流程",
     "大檔不在主執行緒解碼，避免冷啟動被系統關掉"] },
   { f: "BackupExporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
-    "CoreData → <code>BackupSnapshot</code>",
-    "<code>.full</code>：所有 entity（含已刪除）、所有收款碼、個人資料、套餐照片；manifest 帶帳號代碼",
-    "<code>.event(id)</code>：該場次與類別、商品、全部流水帳，加上勾選的收款碼",
+    "CoreData → <code>BackupSnapshot</code>；一律用實例 <code>BackupExporter(context:)</code>（自動備份傳背景 context，ViewModel 注入主 context），收 context 的實作是 <code>private static</code>",
+    "<code>.full</code>：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、個人資料、永久刪除紀錄（<code>purgedEvents</code>）；manifest 帶帳號代碼",
+    "套餐從 <code>CDBundleEntity</code> 讀成頂層 <code>bundles</code>（<code>BundleRecord</code>，照片在 record 的 <code>imageData</code>）：未刪除的，加上跟著場次一起刪除的；單獨刪除的不帶",
+    "<code>.event(id)</code>：該場次與類別、商品、套餐、全部流水帳，加上勾選的收款碼",
+    "Entity → Model 走 <code>+Mapping</code> 的 <code>toModel()</code>，Model → Record 走 Record 的 init；不自己逐欄位對應",
     "manifest 帶這台裝置 ID；這台擁有的寫上目前的收銀裝置名稱"] },
   { f: "BackupImporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
-    "<code>overwrite</code>：整包覆蓋（先過 <code>RestoreCheck</code>），清空後寫入，<code>DeviceIdentity.adopt</code> 換成備份那台",
-    "<code>overwriteEvent</code>：只取代同 id 的場次與底下資料，這台已有的擁有者不變",
+    "一律用實例 <code>BackupImporter(context:)</code>（ViewModel 注入），收 context 的實作是 <code>private static</code>；另有 <code>existingTransactionIds</code>／<code>existingProductIds</code> 給匯入結果算「新增」",
+    "<code>overwrite</code>：整包覆蓋（先過 <code>RestoreCheck</code>），清空後寫入（永久刪除紀錄也以備份為準），備份裡沒有的場次清掉這台的場次紀錄（上次用的收款碼、共用中），<code>DeviceIdentity.adopt</code> 換成備份那台",
+    "<code>overwriteEvent</code>：只取代同 id 的場次與底下資料（清舊資料用 <code>EventPurge.eventObjects</code>），這台已有的擁有者不變",
+    "單一場次（覆蓋、合併）遇到這台已永久刪除的場次：沒帶 <code>reimportPurged: true</code> 就丟 <code>eventPurged</code>、什麼都不寫；帶了就拿掉刪除紀錄、只用檔案內容重建",
     "<code>mergeEvent</code>：流水帳聯集；設定看 <code>adoptsIncoming</code>；回傳 <code>MergeReport</code>",
-    "內部的 <code>Writer</code>：設定依 id 寫入，流水帳只新增還沒有的 id",
-    "全部寫完一次 <code>save()</code>，失敗就 rollback；之後重算庫存、寫套餐照片、發 <code>localDataDidChange</code>"] },
+    "內部的 <code>Writer</code>：設定依 id 寫入，流水帳只新增還沒有的 id；類別、套餐、庫存異動的 <code>eventId</code> 或商品的 <code>categoryId</code> 指到不存在的場次／類別就整份不寫（CoreData 沒有關聯，參照由這裡把關）",
+    "Record → Model 走 <code>toModel()</code>，Model → Entity 走 <code>update(from:)</code>；只有匯入會寫的欄位（id、建立時間、刪除狀態、擁有者）在 <code>Writer</code> 明確寫入",
+    "整個 App 覆蓋先清空資料模型裡的每個 entity（從 <code>managedObjectModel</code> 取，不寫死清單）",
+    "寫入場次時這個場次的套餐整份換成檔案裡的 <code>BundleRecord</code>（照片寫進 <code>imageData</code>，照檔案：檔案沒有照片就清掉，同商品；刪除狀態照 record）",
+    "全部寫完一次 <code>save()</code>（套餐與照片在同一次存檔），失敗就 rollback；之後重算庫存、發 <code>localDataDidChange</code>"] },
   { f: "BackupStore.swift", p: "Tilli/Data/Backup/", l: "data", d: [
     "App 自己寫的備份放在哪：iCloud 容器 <code>Documents/</code> 或本機 <code>Documents/</code>",
     "檔名 <code>Tilli-&lt;裝置&gt;-&lt;auto|before-restore&gt;-yyyyMMdd_HHmmss.tilli</code>（手機所在地時區）",
     "<code>prune</code> 只刪這台、這個種類的舊檔，同一個 Apple ID 的其他裝置不動",
     "iCloud 容器路徑在背景解析，不可用時回傳不可用，不拋錯"] },
+  { f: "PreRestoreBackup.swift", p: "Tilli/Data/Backup/", l: "data", d: [
+    "匯入寫入前的還原前備份：<code>Tilli-&lt;裝置&gt;-before-restore-…</code>，只存本機 <code>Documents/</code>，不帶帳號代碼",
+    "保留 7 份、不刪正在匯入的檔；寫好經 <code>AutoBackupSettings</code> 記下檔名給備份頁顯示",
+    "讀資料在主執行緒，編碼與寫檔在背景"] },
   { f: "BackupFileIO.swift", p: "Tilli/Data/Backup/", l: "data", d: [
     "分享用暫存檔：<code>Tilli-&lt;名稱&gt;-&lt;時間&gt;.tilli</code>，寫進獨立子資料夾",
     "讀外部檔：有 security scope 就開啟；系統複製到 <code>Inbox/</code> 的副本讀完就刪",
     "<code>UTType.tilli</code>、<code>ShareFileItem</code>、<code>ImportFileRequest</code>（背景解碼）"] },
   { f: "AutoBackupScheduler.swift", p: "Tilli/Data/Backup/", l: "data", d: [
     "進背景時在 <code>beginBackgroundTask</code> 內執行",
-    "條件：開關打開 → 滿 1 小時 → iCloud 可用 → 內容雜湊不同",
-    "背景 context 匯出整份，寫進 iCloud，<code>prune(keep: 7)</code>",
+    "條件：開關打開 → 滿 1 小時 → iCloud 可用 → 內容雜湊不同（開關與上次紀錄從 <code>AutoBackupSettings</code> 讀，交給 <code>AutoBackupPolicy</code> 判斷）",
+    "背景 context 用 <code>BackupExporter(context:)</code> 匯出整份，寫進 iCloud，<code>prune(keep: 7)</code>",
     "記下時間、檔名、雜湊，發 <code>autoBackupDidFinish</code>；失敗只略過"] },
   { f: "BackupSnapshot.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
     "<code>.tilli</code> 的內容：<code>BackupManifest</code>（格式版本、App 版本、建立時間、裝置名稱、範圍、裝置 ID、帳號代碼）",
-    "各 entity 的 Record：場次（含套餐、折扣、擁有者）、類別、商品、交易、作廢、庫存異動、收款碼、個人資料、套餐照片",
+    "各 entity 的 Record：場次（含折扣、擁有者）、類別、商品、套餐（<code>BundleRecord</code>，欄位同 <code>CDBundleEntity</code>，照片以 base64 放在 record 內）、交易、作廢、庫存異動、收款碼、個人資料、永久刪除紀錄（<code>PurgedEventRecord</code>：場次 id＋時間，只有整個 App 的備份帶）",
+    "Record ↔ Domain Model 只在這裡轉（<code>init(_ model:…)</code>／<code>toModel()</code>）",
     "只有 id 必填，缺的欄位用預設值，多的欄位略過（向前向後相容）"] },
   { f: "BackupCodec.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
     "單一 JSON、ISO 8601 含毫秒、<code>sortedKeys</code>",
-    "格式版本比 App 新 → <code>.newerFormat</code>；讀不懂 → <code>.unreadable</code>",
+    "格式版本 2：比 App 新 → <code>.newerFormat</code>；比 App 舊（版本 1，套餐放在場次裡、照片另放 <code>bundleImages</code>）或讀不懂 → <code>.unreadable</code>（「檔案無法讀取」，不寫入任何資料）",
     "定義 <code>BackupError</code>（含 <code>eventNotInFile</code>、<code>restoreNotAllowed</code>）"] },
   { f: "BackupMerger.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
     "<code>adoptsIncoming</code>：合併時要不要採用檔案的設定。這台沒有 → 採用；這台是擁有者 → 不採用；否則要檔案就是擁有者匯出的才採用",
@@ -366,32 +381,36 @@ const FILES = [
   { f: "AutoBackupPolicy.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
     "<code>isDue</code>：開關打開、距上次滿 3600 秒（沒備份過也算）",
     "<code>hasChanged</code>：內容雜湊不同才備份（匯入的資料也算得到）",
-    "<code>keepCount = 7</code>；<code>AutoBackupSetting</code> 開關存 UserDefaults、預設關；<code>BackupStatus</code>"] },
+    "<code>keepCount = 7</code>；<code>BackupStatus</code>（備份頁要的狀態）",
+    "純規則：不讀 UserDefaults，開關與上次紀錄由呼叫端傳入"] },
   { f: "PriceMismatchFinder.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
     "新併入的有效交易，快照單價跟目前價格不同就列出（同場次、同商品、同單價合成一列）",
     "「以 NT$60 賣出 3 件（目前 NT$70，差 NT$30）」，金額依場次幣別",
     "只提示，不改資料；只在擁有者那台顯示"] },
-  { f: "DeviceIdentity.swift", p: "Tilli/Utilities/", l: "util", d: [
+  { f: "DeviceIdentity.swift", p: "Tilli/Utilities/Identity/", l: "util", d: [
     "這台的裝置 ID，第一次用到時產生，存 UserDefaults",
     "整包還原時 <code>adopt</code> 換成備份裡的 → 新手機就是原本那台，場次照樣能管理"] },
-  { f: "AccountIdentity.swift", p: "Tilli/Utilities/", l: "util", d: [
+  { f: "AccountIdentity.swift", p: "Tilli/Utilities/Identity/", l: "util", d: [
     "帳號代碼：存在 iCloud 鍵值儲存的一組 UUID，同一個 Apple ID 的手機自動共享",
     "存一組不存一個：新手機還沒同步就產生自己的代碼時，同步後兩邊合併",
     "沒開 iCloud 雲碟就當作沒有代碼；本機 UserDefaults 也存一份，離線也比對得到",
     "<code>RestoreCheck</code>：allowed／differentAccount／thisDeviceUnverified／sourceHasNoAccount"] },
-  { f: "Ownership.swift", p: "Tilli/Utilities/", l: "util", d: [
+  { f: "Ownership.swift", p: "Tilli/Utilities/Identity/", l: "util", d: [
     "場次與收款碼的擁有者（裝置 ID、名稱、時間），管理權固定、不能轉移",
     "<code>isOwned(by:)</code>；沒有擁有者資料視為這台",
     "<code>OwnershipLocalState</code>：這台自己排過順序的場次（合併擁有者新版時保留幫手的排序）"] },
-  { f: "SharedEventRegistry.swift", p: "Tilli/Utilities/", l: "util", d: [
+  { f: "AutoBackupSettings.swift", p: "Tilli/Data/Local/", l: "data", d: [
+    "自動備份開關（預設關）、上次自動備份的時間／檔名／內容雜湊、上次還原前備份的檔名",
+    "只存這台的 UserDefaults，不進備份檔；<code>status(iCloudAvailable:)</code> 組出備份頁的 <code>BackupStatus</code>"] },
+  { f: "SharedEventRegistry.swift", p: "Tilli/Data/Local/", l: "data", d: [
     "共用中的場次：匯出或匯入過，而且場次還沒結束",
     "只存 UserDefaults，不進備份；擁有者改單價、套餐、折扣後提醒重新匯出"] },
 ];
 const TESTS = [
-  ["ImportFlowViewModelTests", 22], ["BackupImporterTests", 20], ["HelperRoundTripTests", 14], ["BackupStoreTests", 13],
-  ["BackupViewModelTests", 13], ["OwnershipTests", 13], ["AutoBackupTests", 11], ["BackupCodecTests", 11],
-  ["BackupMergerTests", 11], ["BackupExporterTests", 7], ["ExportEventViewModelTests", 6], ["PageRefreshAfterImportTests", 3],
-  ["SharedEventRegistryTests", 2],
+  ["ImportFlowViewModelTests", 26], ["BackupImporterTests", 33], ["HelperRoundTripTests", 14], ["BackupStoreTests", 13],
+  ["BackupViewModelTests", 13], ["OwnershipTests", 13], ["BackupCodecTests", 13], ["AutoBackupTests", 11],
+  ["BackupMergerTests", 11], ["BackupExporterTests", 8], ["PageRefreshAfterImportTests", 7], ["ExportEventViewModelTests", 6],
+  ["AutoBackupSettingsTests", 5], ["SharedEventRegistryTests", 2],
 ];
 
 const $ = id => document.getElementById(id);
@@ -470,7 +489,7 @@ function sell(dk, pid) {
   ev.txns.push(t);
   ev.changes.push({ id: nid("C"), pid, qty: -1, reason: "銷售出庫", tid: t.id });
   d.result = null;
-  log(`${d.name} 結帳`, `${ev.products[pid].name} × 1，單價 ${t.price}。EventRepository.recordCheckout：交易＋銷售出庫異動＋庫存，一次存檔。`);
+  log(`${d.name} 結帳`, `${ev.products[pid].name} × 1，單價 ${t.price}。LedgerWriter.recordCheckout：交易＋銷售出庫異動＋庫存，一次存檔。`);
   render();
 }
 function reprice(dk) {
@@ -638,7 +657,7 @@ function autoChain(run) {
   const on = $("auto-on").checked, cloud = $("auto-icloud").checked, gap = +$("auto-gap").value;
   const changed = auto.hash !== auto.lastHash;
   const gates = [
-    ["AutoBackupSetting.isEnabled", "開關打開", on],
+    ["AutoBackupSettings.isEnabled", "開關打開", on],
     ["AutoBackupPolicy.isDue", `距上次 ${gap} 分鐘 ≥ 60 分鐘`, gap >= 60],
     ["BackupStore.iCloud()", "iCloud 容器可用", cloud],
     ["AutoBackupPolicy.hasChanged", "內容雜湊跟上次不同", changed],

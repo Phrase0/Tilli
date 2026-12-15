@@ -8,14 +8,6 @@
 import SwiftUI
 import Foundation
 
-/// 進付款頁當下的定價快照：付款頁的 VM 只用這一份，之後購物車變動不影響已開的付款頁
-private struct PaymentSnapshot {
-    let items: [SummaryItemModel]
-    let bundleDeductions: [RevenueAllocator.BundleDeduction]
-    let discounts: [AppliedDiscount]
-    let total: Decimal
-}
-
 struct CheckoutSummaryView: View {
     /// 即時讀 `pricing`；取消／恢復組合呼叫 `toggleComboCancelled`
     @ObservedObject var posViewModel: POSViewModel
@@ -23,7 +15,6 @@ struct CheckoutSummaryView: View {
     @Environment(\.dismiss) private var dismiss
 
     @StateObject private var viewModel = CheckoutSummaryViewModel()
-    @State private var paymentSnapshot: PaymentSnapshot?
 
     private var event: EventModel { posViewModel.event }
 
@@ -114,8 +105,8 @@ struct CheckoutSummaryView: View {
             VStack(spacing: DesignSystem.Spacing.xs) {
                 // 現金付款
                 Button {
-                    paymentSnapshot = makePaymentSnapshot()
-                    viewModel.attemptCheckout(for: event, destination: .cash)
+                    viewModel.checkout(pricing: posViewModel.pricing, categoryName: posViewModel.categoryName(for:),
+                                       event: event, destination: .cash)
                 } label: {
                     HStack {
                         Image(systemName: "banknote")
@@ -138,8 +129,8 @@ struct CheckoutSummaryView: View {
 
                 // 電子支付
                 Button {
-                    paymentSnapshot = makePaymentSnapshot()
-                    viewModel.attemptCheckout(for: event, destination: .ePayment)
+                    viewModel.checkout(pricing: posViewModel.pricing, categoryName: posViewModel.categoryName(for:),
+                                       event: event, destination: .ePayment)
                 } label: {
                     HStack {
                         Image(systemName: "creditcard")
@@ -168,43 +159,23 @@ struct CheckoutSummaryView: View {
         }
         // MARK: - Navigation Destinations
         .navigationDestination(isPresented: $viewModel.navigateToCashPayment) {
-            if let snapshot = paymentSnapshot {
-                CashPaymentView(
-                    totalAmount: snapshot.total,
-                    event: event,
-                    summaryItems: snapshot.items,
-                    appliedDiscounts: snapshot.discounts,
-                    bundleDeductions: snapshot.bundleDeductions,
-                    occurredAt: viewModel.occurredAtValue
-                )
+            if let snapshot = viewModel.paymentSnapshot {
+                CashPaymentView(event: event, snapshot: snapshot)
             }
         }
         .navigationDestination(isPresented: $viewModel.navigateToEPayment) {
-            if let snapshot = paymentSnapshot {
-                EPaymentView(
-                    totalAmount: snapshot.total,
-                    event: event,
-                    summaryItems: snapshot.items,
-                    appliedDiscounts: snapshot.discounts,
-                    bundleDeductions: snapshot.bundleDeductions,
-                    occurredAt: viewModel.occurredAtValue
-                )
+            if let snapshot = viewModel.paymentSnapshot {
+                EPaymentView(event: event, snapshot: snapshot)
             }
         }
-        // 無法新增交易
-        .alert("checkoutDateWarningTitle", isPresented: $viewModel.showDateWarning) {
-            // 確定
-            Button("commonConfirm", role: .cancel) { }
-        } message: {
-            Text(viewModel.dateWarningMessage)
-        }
+        .checkoutDateWarningAlert(isPresented: $viewModel.showDateWarning, message: viewModel.dateWarningMessage)
         // 訂單摘要
         .navigationTitle("checkoutSummaryTitle")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
-                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    UIApplication.shared.endEditing()
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
@@ -212,20 +183,6 @@ struct CheckoutSummaryView: View {
                 }
             }
         }
-    }
-
-    // MARK: - 付款快照
-
-    /// 進付款頁時才把定價拆成寫入用的列（含套餐／組合差額），交給付款 VM
-    private func makePaymentSnapshot() -> PaymentSnapshot {
-        let pricing = posViewModel.pricing
-        let summary = pricing.summaryItems(categoryName: posViewModel.categoryName(for:), timestamp: Date())
-        return PaymentSnapshot(
-            items: summary.items,
-            bundleDeductions: summary.bundleDeductions,
-            discounts: pricing.discounts,
-            total: pricing.total
-        )
     }
 
     // MARK: - 列

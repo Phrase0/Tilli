@@ -25,13 +25,6 @@ extension DateFormatter {
         return formatter
     }()
 
-    /// ISO 日期：yyyy-MM-dd（例：2026-01-04）- 用於 CSV
-    static let isoDate: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
-
     // MARK: - 帶星期的日期格式
 
     /// 日期帶星期（根據系統語言）
@@ -50,6 +43,13 @@ extension DateFormatter {
 
     // MARK: - 日期時間格式
 
+    /// 時間：HH:mm（例：14:30）- 用於管理商品詳細頁的異動紀錄（日期在分組標題）
+    static let timeOnly: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+
     /// 日期時間：yyyy/MM/dd HH:mm（例：2026/01/04 14:30）
     static let dateTime: DateFormatter = {
         let formatter = DateFormatter()
@@ -58,7 +58,7 @@ extension DateFormatter {
     }()
 
     /// 檔案名稱時間戳：yyyyMMdd_HHmmss（例：20260104_143012），手機所在地時區。
-    /// CSV 與備份檔名共用；固定 en_US_POSIX，佛曆、日本年號或 12 小時制都不會改變檔名
+    /// 匯出檔名共用；固定 en_US_POSIX，佛曆、日本年號或 12 小時制都不會改變檔名
     static let fileTimestamp: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

@@ -10,8 +10,7 @@ import Foundation
 
 struct CashPaymentView: View {
 
-    @EnvironmentObject var transactionDataManager: TransactionRepository
-    @EnvironmentObject var eventDataManager: EventRepository
+    @EnvironmentObject var ledgerWriter: LedgerWriter
     @EnvironmentObject var productRepository: ProductRepository
 
     let event: EventModel
@@ -22,23 +21,9 @@ struct CashPaymentView: View {
 
     @AppStorage("calculatorEnabled") private var calculatorEnabled = true
 
-    init(
-        totalAmount: Decimal,
-        event: EventModel,
-        summaryItems: [SummaryItemModel],
-        appliedDiscounts: [AppliedDiscount] = [],
-        bundleDeductions: [RevenueAllocator.BundleDeduction] = [],
-        occurredAt: Date? = nil
-    ) {
+    init(event: EventModel, snapshot: PaymentSnapshot) {
         self.event = event
-        self._viewModel = StateObject(wrappedValue: CashPaymentViewModel(
-            totalAmount: totalAmount,
-            event: event,
-            summaryItems: summaryItems,
-            appliedDiscounts: appliedDiscounts,
-            bundleDeductions: bundleDeductions,
-            occurredAt: occurredAt
-        ))
+        self._viewModel = StateObject(wrappedValue: CashPaymentViewModel(event: event, snapshot: snapshot))
     }
 
     var body: some View {
@@ -49,7 +34,10 @@ struct CashPaymentView: View {
                 simpleModeView
             }
         }
-        .checkoutFailedAlert(isPresented: $viewModel.showCheckoutFailed)
+        .checkoutFailedAlert(isPresented: $viewModel.alerts.showCheckoutFailed)
+        .checkoutDateWarningAlert(isPresented: $viewModel.alerts.showDateWarning,
+                                  message: viewModel.alerts.dateWarningMessage)
+        .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter, productRepository: productRepository) }
     }
 
     // MARK: - 完整計算機模式（自訂數字鍵盤，不使用系統鍵盤，不需要處理彈出/收起的避讓）
@@ -128,9 +116,9 @@ struct CashPaymentView: View {
             }
 
             NumericKeypad(
-                showsDecimalPoint: viewModel.supportsDecimal,
+                leadingKey: viewModel.supportsDecimal ? .decimalPoint : .none,
                 onDigit: { viewModel.appendToReceivedAmount($0) },
-                onDecimalPoint: { viewModel.appendToReceivedAmount(".") },
+                onLeadingKey: { viewModel.appendToReceivedAmount(".") },
                 onDelete: { viewModel.deleteLastDigit() }
             )
 
@@ -201,79 +189,12 @@ struct CashPaymentView: View {
         finishCheckout()
     }
 
-    /// 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」，留在付款頁
+    /// 寫入成功才關閉結帳流程；失敗時 ViewModel 會跳出「結帳失敗」或日期提示，留在付款頁
     private func finishCheckout() {
-        let saved = viewModel.performCheckout(
-            eventDataManager: eventDataManager,
-            productRepository: productRepository
-        )
-        guard saved else { return }
+        guard viewModel.performCheckout() else { return }
         let amount = viewModel.totalAmount
         DispatchQueue.main.async {
             closeFlow(amount)
-        }
-    }
-}
-
-// MARK: - 自訂數字鍵盤
-
-private struct NumericKeypad: View {
-    let showsDecimalPoint: Bool
-    let onDigit: (String) -> Void
-    let onDecimalPoint: () -> Void
-    let onDelete: () -> Void
-
-    private let digitRows: [[String]] = [
-        ["1", "2", "3"],
-        ["4", "5", "6"],
-        ["7", "8", "9"]
-    ]
-
-    /// 有小數點時最後一列是「. 0 ⌫」；沒有小數點時「0」佔兩格、左邊不留空白
-    var body: some View {
-        Grid(horizontalSpacing: DesignSystem.Spacing.sm, verticalSpacing: DesignSystem.Spacing.sm) {
-            ForEach(digitRows, id: \.self) { row in
-                GridRow {
-                    ForEach(row, id: \.self) { digit in
-                        keyButton(label: digit) { onDigit(digit) }
-                    }
-                }
-            }
-
-            GridRow {
-                if showsDecimalPoint {
-                    keyButton(label: ".") { onDecimalPoint() }
-                    keyButton(label: "0") { onDigit("0") }
-                } else {
-                    keyButton(label: "0") { onDigit("0") }
-                        .gridCellColumns(2)
-                }
-                keyButton(systemImage: "delete.left") { onDelete() }
-            }
-        }
-    }
-
-    private func keyButton(label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
-                .font(.system(size: 22, weight: .medium))
-                .foregroundColor(DesignSystem.ColorToken.ink)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(DesignSystem.ColorToken.quietFill)
-                .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-        }
-    }
-
-    private func keyButton(systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 20, weight: .medium))
-                .foregroundColor(DesignSystem.ColorToken.ink)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(DesignSystem.ColorToken.quietFill)
-                .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
         }
     }
 }

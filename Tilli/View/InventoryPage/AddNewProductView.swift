@@ -9,7 +9,6 @@ import SwiftUI
 struct AddNewProductView: View {
 
     @EnvironmentObject var productRepository: ProductRepository
-    @EnvironmentObject var transactionDataManager: TransactionRepository
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: AddNewProductViewModel
 
@@ -25,13 +24,20 @@ struct AddNewProductView: View {
     /// 存檔成功且需要改價提醒時呼叫（表單隨即關閉，提醒由上一頁顯示）
     var onRepriceReminder: (() -> Void)?
 
+    /// `event`、`categories`、`products`、`transactionIndex` 都由場次工作區從 `EventDataSource` 傳入
     init(event: EventModel,
+         categories: [CategoryModel],
+         products: [ProductModel],
+         transactionIndex: TransactionIndex,
          productToEdit: ProductModel? = nil,
          onSave: (() -> Void)? = nil,
          onRepriceReminder: (() -> Void)? = nil) {
 
         _viewModel = StateObject(wrappedValue: AddNewProductViewModel(
             event: event,
+            categories: categories,
+            products: products,
+            transactionIndex: transactionIndex,
             productToEdit: productToEdit
         ))
         self.onSave = onSave
@@ -39,10 +45,6 @@ struct AddNewProductView: View {
     }
 
     var body: some View {
-        let _ = viewModel.updateDataManagers(
-            transactionDataManager: transactionDataManager
-        )
-
         Form {
             // MARK: - 商品圖片（最上方）
             Section(header: Text("addProductSectionImage")) {
@@ -134,48 +136,24 @@ struct AddNewProductView: View {
                 }
             }
 
-            // MARK: - 庫存數量
-            Section(header: Text("addProductSectionStock")) {
-                TextField("addProductStockPlaceholder", text: $viewModel.quantity)
-                    .keyboardType(.numberPad)
-                    .focused($focusedField, equals: .quantity)
-                    .onChange(of: viewModel.quantity) {
-                        let validatedQuantity = viewModel.validateAndFormatQuantity(viewModel.quantity)
-                        if validatedQuantity != viewModel.quantity {
-                            viewModel.quantity = validatedQuantity
+            // MARK: - 庫存數量（只有新增；編輯時庫存在商品詳細頁的「調整庫存」改）
+            if !viewModel.isEditing {
+                Section(header: Text("addProductSectionStock")) {
+                    TextField("addProductStockPlaceholder", text: $viewModel.stockEditor.quantity)
+                        .keyboardType(.numberPad)
+                        .focused($focusedField, equals: .quantity)
+                        .onChange(of: viewModel.stockEditor.quantity) {
+                            let validatedQuantity = viewModel.stockEditor.formatQuantity(viewModel.stockEditor.quantity)
+                            if validatedQuantity != viewModel.stockEditor.quantity {
+                                viewModel.stockEditor.quantity = validatedQuantity
+                            }
                         }
-                        viewModel.updateDefaultReasonIfNeeded()
-                    }
 
-                if viewModel.shouldShowOversoldHint {
-                    Text("addProductOversoldStockHint \(-viewModel.originalStock)")
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.alertRed)
-                }
-
-                if viewModel.shouldShowStockHint {
-                    Text(viewModel.stockHintText)
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.alertRed)
-                }
-
-                if viewModel.shouldShowReasonPicker {
-                    Picker("addProductReasonLabel", selection: $viewModel.stockChangeReason) {
-                        ForEach(viewModel.availableReasons, id: \.self) { reason in
-                            Text(reason.displayName).tag(reason)
-                        }
-                    }
-
-                    if viewModel.stockChangeReason == .adjustment {
-                        TextField("addProductCustomReasonPlaceholder", text: $viewModel.customChangeReason)
-                    }
-
-                    HStack {
-                        Image(systemName: "info.circle")
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                        Text("addProductStockChangeInfo \(viewModel.originalStock) \(Int(viewModel.quantity) ?? 0) \(viewModel.stockDeltaText)")
+                    if viewModel.stockEditor.shouldShowStockHint {
+                        // 最多可輸入 9 位數
+                        Text("addProductStockHint")
                             .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
+                            .foregroundColor(DesignSystem.ColorToken.alertRed)
                     }
                 }
             }
@@ -198,7 +176,7 @@ struct AddNewProductView: View {
                 }
                 label: {
                     HStack {
-                        Text(viewModel.sortedCategories.first { $0.id == viewModel.selectedCategoryID }?.name ?? String.localized("addProductCategoryPlaceholder"))
+                        Text(viewModel.selectedCategoryLabel)
                             .foregroundColor(viewModel.isNameAndCategoryLocked ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
                         Spacer()
                         Image(systemName: "chevron.up.chevron.down")

@@ -9,11 +9,6 @@ import SwiftUI
 import Foundation
 import Combine
 
-enum ProductLayoutMode: String, Codable {
-    case list
-    case grid
-}
-
 /// 收銀頁的一個區塊（chip 列與商品列表共用）
 enum POSSectionID: Hashable {
     case bundles
@@ -26,6 +21,24 @@ enum CartItemID: Hashable {
     case bundle(UUID)
 }
 
+/// 收銀頁的提醒視窗；`POSView` 依它產生 `Alert`
+enum POSAlertKind: Identifiable {
+    /// 一般提醒（無庫存、套餐不可賣的原因）
+    case reminder(String)
+
+    var id: String {
+        switch self {
+        case .reminder(let message): return message
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .reminder(let message): return message
+        }
+    }
+}
+
 @MainActor
 class POSViewModel: ObservableObject {
 
@@ -34,54 +47,46 @@ class POSViewModel: ObservableObject {
     /// 匯入後資料源重新載入時，停在收銀頁也更新商品（跟著這個物件釋放而取消）
     private var importObserver: AnyCancellable?
 
-    /// ⭐ event / categories / products 一律一起從 dataSource 取同一份快照，
-    /// 商品與類別永遠是同一個時間點的資料
-    @Published private(set) var event: EventModel {
-        didSet { bundlesById = Self.index(event.bundles) }
+    /// ⭐ event / categories / products / bundles 一律一起從 dataSource 取同一份快照，
+    /// 商品、類別與套餐永遠是同一個時間點的資料
+    @Published private(set) var event: EventModel
+    /// 場次未刪除的套餐與組合
+    @Published private(set) var bundles: [BundleModel] = [] {
+        didSet { bundlesById = Self.index(bundles) }
     }
     @Published private(set) var categories: [CategoryModel] = []
     @Published private(set) var products: [ProductModel] = [] {
         didSet { productsById = Self.index(products) }
     }
-    /// 依 id 查商品／套餐；隨 `products`／`event` 更新，不在每次存取時重建
+    /// 依 id 查商品／套餐；隨 `products`／`bundles` 更新，不在每次存取時重建
     private(set) var productsById: [UUID: ProductModel] = [:]
     private(set) var bundlesById: [UUID: BundleModel] = [:]
     /// 購物車：單點商品、套餐行、本筆交易已取消的組合
-    @Published private(set) var cart = Cart() {
-        didSet {
-            // 購物車空了＝這位客人結束；取消組合只對這一筆有效，不可帶到下一位客人
-            if cart.isEmpty && !cart.cancelledComboIds.isEmpty {
-                cart.cancelledComboIds = []
-            }
-        }
-    }
+    @Published private(set) var posCart = POSCart()
+    /// 目前的購物車內容（定價、可用性判斷都讀它）
+    var cart: Cart { posCart.cart }
     /// 回到收銀頁（或按結帳）時發現無法結帳的套餐行；非空時由 View 通知，使用者確定後才清除
     @Published var invalidBundleLines: [InvalidBundleLine] = []
     /// 同上，單點商品（下架、刪除、超過目前庫存）；與套餐行同一個通知
     @Published var invalidProductLines: [InvalidProductLine] = []
-    /// 折扣：每個型別各自單選，可同時一個百分比 + 一個定額。
-    ///
-    /// 用型別當 key 而不是兩個獨立欄位 —— 之後多一種折扣型別時，
-    /// 這裡與 `toggleDiscount` / `isSelected` 都不用改。
-    @Published private(set) var selectedDiscountIds: [DiscountType: UUID] = [:]
+    /// 折扣：每個型別各自單選，可同時一個百分比 + 一個定額
+    @Published private(set) var discountSelection = POSDiscountSelection()
     /// 目前展開成「− 數量 ＋」的品項；同一時間最多一個，其餘收合成數量圓形
     @Published private(set) var expandedItem: CartItemID?
 
-    // Alert 相關狀態（僅無庫存提醒使用）
-    @Published var showAlert = false
-    @Published var alertMessage = ""
+    /// 目前顯示的提醒視窗；關閉時 View 設回 nil
+    @Published var alert: POSAlertKind?
 
     // Product Detail 相關狀態
 
-    /// 網格／列表（存在 `defaults`，下次進場次讀回）
+    /// 網格／列表（`POSLayoutPreference` 存在 `defaults`，下次進場次讀回）
     @Published var layoutMode: ProductLayoutMode {
         didSet {
-            defaults.set(layoutMode.rawValue, forKey: Self.layoutModeKey)
+            POSLayoutPreference.save(layoutMode, defaults: defaults)
         }
     }
     /// App 用 `.standard`；測試傳入獨立的 suite，不改到模擬器上 App 的設定
     private let defaults: UserDefaults
-    private static let layoutModeKey = "ProductLayoutMode"
     
     /// 可販售的商品（商品未下架 + 所屬類別存在且未停用）
     var activeProducts: [ProductModel] {
@@ -109,38 +114,29 @@ class POSViewModel: ObservableObject {
 
     /// 百分比折扣選項，升冪排列
     var percentageDiscounts: [DiscountModel] {
-        event.discounts.filter { $0.type == .percentage }.sorted { $0.value < $1.value }
+        POSDiscountSelection.options(.percentage, in: event.discounts)
     }
 
     /// 定額折扣選項，升冪排列
     var amountDiscounts: [DiscountModel] {
-        event.discounts.filter { $0.type == .amount }.sorted { $0.value < $1.value }
+        POSDiscountSelection.options(.amount, in: event.discounts)
     }
 
-    private func selected(_ type: DiscountType) -> DiscountModel? {
-        guard let id = selectedDiscountIds[type] else { return nil }
-        return event.discounts.first { $0.id == id && $0.type == type }
-    }
-
-    var selectedPercentage: DiscountModel? { selected(.percentage) }
-    var selectedAmount: DiscountModel? { selected(.amount) }
+    var selectedPercentage: DiscountModel? { discountSelection.selected(.percentage, in: event.discounts) }
+    var selectedAmount: DiscountModel? { discountSelection.selected(.amount, in: event.discounts) }
 
     /// 已選的折扣，**百分比在前、定額在後** —— 與 `DiscountCalculator` 的套用順序一致
     var selectedDiscounts: [DiscountModel] {
-        [selectedPercentage, selectedAmount].compactMap { $0 }
+        discountSelection.selectedDiscounts(in: event.discounts)
     }
 
     /// 點選折扣 chip：同一區再點一次等於取消
     func toggleDiscount(_ discount: DiscountModel) {
-        if selectedDiscountIds[discount.type] == discount.id {
-            selectedDiscountIds[discount.type] = nil
-        } else {
-            selectedDiscountIds[discount.type] = discount.id
-        }
+        discountSelection.toggle(discount)
     }
 
     func isSelected(_ discount: DiscountModel) -> Bool {
-        selectedDiscountIds[discount.type] == discount.id
+        discountSelection.isSelected(discount)
     }
 
     /// 折扣總折抵金額（即時顯示用）。基礎是「小計 − 組合差額」，與 `pricing` 同一份計算
@@ -157,15 +153,11 @@ class POSViewModel: ObservableObject {
         self.dataSource = dataSource
         self.defaults = defaults
         self.event = dataSource.event
-        self.bundlesById = Self.index(dataSource.event.bundles)
+        self.bundles = dataSource.bundles
+        self.bundlesById = Self.index(dataSource.bundles)
 
         // 讀回上次的網格／列表；沒有時預設列表
-        if let savedMode = defaults.string(forKey: Self.layoutModeKey),
-           let mode = ProductLayoutMode(rawValue: savedMode) {
-            self.layoutMode = mode
-        } else {
-            self.layoutMode = .list
-        }
+        self.layoutMode = POSLayoutPreference.load(defaults: defaults)
         importObserver = dataSource.didReloadAfterImport.sink { [weak self] in
             self?.applySnapshot()
         }
@@ -180,8 +172,7 @@ class POSViewModel: ObservableObject {
     /// 顯示無庫存商品點擊提醒
     func showOutOfStockAlert(for productName: String) {
         // 「商品名」目前無庫存，無法加入訂單。請先進貨補充庫存。
-        alertMessage = String.localized("productDetailNoStock \(productName)")
-        showAlert = true
+        alert = .reminder(String.localized("productDetailNoStock \(productName)"))
     }
     
     // MARK: - 區塊（chip 列與商品列表的單一定義）
@@ -222,7 +213,7 @@ class POSViewModel: ObservableObject {
     
     /// 從共用資料源重新取一份快照（跨頁回來、結帳完成時呼叫）
     func loadProducts() {
-        dataSource.reload()
+        dataSource.reloadIfNeeded()
         applySnapshot()
     }
 
@@ -230,6 +221,7 @@ class POSViewModel: ObservableObject {
     private func applySnapshot() {
         let previousNames = Dictionary(products.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         event = dataSource.event
+        bundles = dataSource.bundles
         categories = dataSource.categories
         products = dataSource.products
 
@@ -245,9 +237,7 @@ class POSViewModel: ObservableObject {
         }
         
         // 剩餘庫存要扣掉套餐行佔用的數量（雙向佔用）
-        if BundleAvailability.remainingStock(of: product, cart: cart) > 0 {
-            cart.productQuantities[product.id, default: 0] += 1
-        }
+        posCart.addProduct(product)
     }
     
     func decreaseQuantity(for product: ProductModel) {
@@ -255,34 +245,29 @@ class POSViewModel: ObservableObject {
         if isOutOfStock(product) {
             return
         }
-        
-        let current = cart.productQuantities[product.id, default: 0]
-        if current > 1 {
-            cart.productQuantities[product.id] = current - 1
-        } else {
-            cart.productQuantities[product.id] = nil
-        }
+
+        posCart.removeProduct(product.id)
     }
-    
+
     func quantity(for product: ProductModel) -> Int {
-        cart.productQuantities[product.id, default: 0]
+        posCart.quantity(ofProduct: product.id)
     }
-    
+
     func clearAllQuantities() {
-        cart = Cart()
-        selectedDiscountIds.removeAll()
+        posCart.clear()
+        discountSelection.clear()
         expandedItem = nil
     }
 
     var isCartEmpty: Bool {
-        cart.isEmpty
+        posCart.isEmpty
     }
 
     // MARK: - 增減元件（商品與套餐共用）
 
     func quantity(of item: CartItemID) -> Int {
         switch item {
-        case .product(let id): return cart.productQuantities[id, default: 0]
+        case .product(let id): return posCart.quantity(ofProduct: id)
         case .bundle(let id): return bundleQuantity(id)
         }
     }
@@ -346,9 +331,14 @@ class POSViewModel: ObservableObject {
     /// 下架類（套餐／成員下架、類別停用）不列；缺貨照列、卡片灰掉（`BundleAvailability.isListedOnPOS`）
     var fixedBundles: [BundleModel] {
         let products = productsById
-        return event.bundles
+        return bundles
             .filter { $0.kind == .fixed && BundleAvailability.isListedOnPOS($0, products: products, categories: categories) }
             .sortedForDisplay()
+    }
+
+    /// 套餐卡片的副標：成員名稱（「大福、抹茶、紅豆」）
+    func memberNames(of bundle: BundleModel) -> String {
+        bundle.memberNames(in: products)
     }
 
     /// 還能再加幾份；不可賣時回傳原因（已扣掉購物車佔用的庫存）
@@ -360,21 +350,9 @@ class POSViewModel: ObservableObject {
     func addBundle(_ bundle: BundleModel) {
         switch availability(of: bundle) {
         case .failure(let reason):
-            alertMessage = reason.displayText
-            showAlert = true
+            alert = .reminder(reason.displayText)
         case .success:
-            if var line = cart.bundleLines[bundle.id] {
-                line.quantity += 1
-                cart.bundleLines[bundle.id] = line
-            } else {
-                // 快照加入當下的名稱／價格／成員，回到收銀頁時用來偵測套餐被改過
-                cart.bundleLines[bundle.id] = BundleCartLine(
-                    quantity: 1,
-                    nameAtAdd: bundle.name,
-                    priceAtAdd: bundle.price,
-                    productIdsAtAdd: bundle.productIds
-                )
-            }
+            posCart.addBundle(bundle)
         }
     }
 
@@ -394,32 +372,21 @@ class POSViewModel: ObservableObject {
             showOutOfStockAlert(for: productName)
             return
         }
-        alertMessage = reason.displayText
-        showAlert = true
+        alert = .reminder(reason.displayText)
     }
 
     /// 減一份，到 0 移除該行
     func removeBundle(_ bundleId: UUID) {
-        guard var line = cart.bundleLines[bundleId] else { return }
-        if line.quantity > 1 {
-            line.quantity -= 1
-            cart.bundleLines[bundleId] = line
-        } else {
-            cart.bundleLines[bundleId] = nil
-        }
+        posCart.removeBundle(bundleId)
     }
 
     func bundleQuantity(_ bundleId: UUID) -> Int {
-        cart.bundleLines[bundleId]?.quantity ?? 0
+        posCart.bundleQuantity(bundleId)
     }
 
     /// 取消／恢復某個組合，只對這一筆交易有效
     func toggleComboCancelled(_ bundleId: UUID) {
-        if cart.cancelledComboIds.contains(bundleId) {
-            cart.cancelledComboIds.remove(bundleId)
-        } else {
-            cart.cancelledComboIds.insert(bundleId)
-        }
+        posCart.toggleComboCancelled(bundleId)
     }
 
     /// 套餐行無法結帳的原因文字（失效通知用）
@@ -478,7 +445,7 @@ class POSViewModel: ObservableObject {
 
     /// 本筆交易已取消的組合（訂單摘要以灰色劃線顯示並可「恢復」）；已刪除或已停用的組合不列
     var cancelledCombos: [BundleModel] {
-        event.bundles
+        bundles
             .filter { cart.cancelledComboIds.contains($0.id) && $0.kind == .chooseAny && !$0.isDisabled }
             .sortedForDisplay()
     }
@@ -488,7 +455,7 @@ class POSViewModel: ObservableObject {
     var comboRows: [DiscountBreakdownView.ComboLine] {
         let applied = Dictionary(pricing.combos.map { ($0.bundleId, $0) }, uniquingKeysWith: { first, _ in first })
         let cancelled = Set(cancelledCombos.map(\.id))
-        return event.bundles
+        return bundles
             .filter { applied[$0.id] != nil || cancelled.contains($0.id) }
             .sortedForDisplay()
             .compactMap { bundle in
@@ -502,25 +469,13 @@ class POSViewModel: ObservableObject {
 
     /// 假設恢復這個組合時它的套用結果
     private func restoredCombo(_ bundleId: UUID) -> ComboApplication? {
-        var restoredCart = cart
-        restoredCart.cancelledComboIds.remove(bundleId)
-        return pricing(for: restoredCart).combos.first { $0.bundleId == bundleId }
+        pricing(for: posCart.restoringCombo(bundleId)).combos.first { $0.bundleId == bundleId }
     }
 
     /// 使用者在通知上按確定後呼叫：移除失效套餐行；單點商品下架／刪除就移除，
     /// 超過庫存就降到剩餘數量（0 即移除）。其餘商品保留
     func confirmInvalidLines() {
-        for line in invalidBundleLines {
-            cart.bundleLines[line.bundleId] = nil
-        }
-        for line in invalidProductLines {
-            switch line.reason {
-            case .deleted, .unavailable:
-                cart.productQuantities[line.productId] = nil
-            case .insufficientStock(let remaining):
-                cart.productQuantities[line.productId] = remaining > 0 ? remaining : nil
-            }
-        }
+        posCart.remove(invalidBundleLines: invalidBundleLines, invalidProductLines: invalidProductLines)
         invalidBundleLines = []
         invalidProductLines = []
     }
@@ -562,7 +517,8 @@ class POSViewModel: ObservableObject {
             products: Dictionary(activeProducts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
             bundles: bundlesById,
             categories: categories,
-            selectedDiscounts: selectedDiscounts
+            selectedDiscounts: selectedDiscounts,
+            currency: event.currencyValue
         )
     }
 
@@ -584,7 +540,8 @@ class POSViewModel: ObservableObject {
         guard let amountDiscount = selectedAmount else { return false }
         let afterPercentage = DiscountCalculator.total(
             subtotal: pricing.discountBase,
-            discounts: selectedDiscounts.filter { $0.type == .percentage }
+            discounts: selectedDiscounts.filter { $0.type == .percentage },
+            currency: event.currencyValue
         )
         return DiscountCalculator.exceedsSubtotal(amountDiscount, subtotal: afterPercentage)
     }
@@ -601,15 +558,5 @@ class POSViewModel: ObservableObject {
     func categoryName(for categoryId: UUID) -> String {
         // 未分類
         categories.first { $0.id == categoryId }?.name ?? String.localized("inventoryUncategorized")
-    }
-
-    // MARK: - Alert 創建方法（無庫存提醒）
-    func createAlert() -> Alert {
-        // 提醒 / 好
-        Alert(
-            title: Text("commonReminder"),
-            message: Text(alertMessage),
-            dismissButton: .default(Text("commonOK"))
-        )
     }
 }

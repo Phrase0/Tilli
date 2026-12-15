@@ -6,14 +6,14 @@
 //
 
 import CoreData
-import SwiftUI
+import Combine
+import os
 
 class InventoryChangeRepository: ObservableObject {
-    private let container: NSPersistentContainer
     private let context: NSManagedObjectContext
+    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "InventoryChangeRepository")
 
     init(container: NSPersistentContainer = PersistenceController.shared.container) {
-        self.container = container
         self.context = container.viewContext
     }
 
@@ -23,105 +23,30 @@ class InventoryChangeRepository: ObservableObject {
     /// 異動一律跟著結帳、作廢或商品存檔一起寫入，由呼叫端的 Repository 和其他變更在同一次 save 完成。
     static func insertChange(
         _ change: InventoryChangeModel,
-        event: CDEventEntity,
-        product: CDProductEntity?,
+        eventId: UUID,
         deviceName: String = DeviceName.current(),
         at date: Date,
         in context: NSManagedObjectContext
     ) {
-        let entity = CDInventoryChangeEntity(context: context)
-        entity.update(from: change, context: context)
+        let entity = CDInventoryChangeEntity.make(from: change, in: context)
         entity.deviceName = deviceName
-        entity.event = event
-        entity.eventId = event.id
-        entity.product = product
+        entity.eventId = eventId
     }
 
     // MARK: - Read
 
-    /// 取得指定產品的所有異動紀錄
-    func fetchChanges(forProductId productId: UUID) -> [InventoryChangeModel] {
-        let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "productId == %@", productId as CVarArg)
-        request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
-
-        do {
-            let result = try context.fetch(request)
-            return result.map { $0.toModel() }
-        } catch {
-            print("Fetch inventory changes for product failed:", error)
-            return []
-        }
-    }
-
     /// 取得指定場次的所有異動紀錄
     func fetchChanges(forEventId eventId: UUID) -> [InventoryChangeModel] {
         let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "event.id == %@", eventId as CVarArg)
+        request.predicate = NSPredicate(format: "eventId == %@", eventId as CVarArg)
         request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
 
         do {
             let result = try context.fetch(request)
             return result.map { $0.toModel() }
         } catch {
-            print("Fetch inventory changes for event failed:", error)
+            logger.error("fetch inventory changes for event failed: \(String(describing: error), privacy: .public)")
             return []
-        }
-    }
-
-    /// 取得指定場次在時間範圍內的異動紀錄
-    func fetchChanges(forEventId eventId: UUID, in dateInterval: DateInterval) -> [InventoryChangeModel] {
-        let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
-        request.predicate = NSPredicate(
-            format: "event.id == %@ AND timestamp >= %@ AND timestamp <= %@",
-            eventId as CVarArg,
-            dateInterval.start as CVarArg,
-            dateInterval.end as CVarArg
-        )
-        request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
-
-        do {
-            let result = try context.fetch(request)
-            return result.map { $0.toModel() }
-        } catch {
-            print("Fetch inventory changes for event in date range failed:", error)
-            return []
-        }
-    }
-
-    /// 取得指定產品在時間範圍內的異動紀錄
-    func fetchChanges(forProductId productId: UUID, in dateInterval: DateInterval) -> [InventoryChangeModel] {
-        let request: NSFetchRequest<CDInventoryChangeEntity> = CDInventoryChangeEntity.fetchRequest()
-        request.predicate = NSPredicate(
-            format: "productId == %@ AND timestamp >= %@ AND timestamp <= %@",
-            productId as CVarArg,
-            dateInterval.start as CVarArg,
-            dateInterval.end as CVarArg
-        )
-        request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
-
-        do {
-            let result = try context.fetch(request)
-            return result.map { $0.toModel() }
-        } catch {
-            print("Fetch inventory changes for product in date range failed:", error)
-            return []
-        }
-    }
-
-    // MARK: - Save Context
-
-    /// 儲存成功回傳 true；失敗時 rollback 並回傳 false
-    @discardableResult
-    private func saveContext() -> Bool {
-        do {
-            try context.save()
-            print("InventoryChange data saved to CoreData")
-            return true
-        } catch {
-            print("Core Data save failed:", error)
-            context.rollback()
-            return false
         }
     }
 }

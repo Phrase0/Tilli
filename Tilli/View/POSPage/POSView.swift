@@ -39,8 +39,13 @@ struct POSView: View {
             }
         }
         .background(DesignSystem.ColorToken.paper)
-        .alert(isPresented: $viewModel.showAlert) {
-            viewModel.createAlert()
+        .alert(item: $viewModel.alert) { alert in
+            // 提醒 / 好
+            Alert(
+                title: Text("commonReminder"),
+                message: Text(alert.message),
+                dismissButton: .default(Text("commonOK"))
+            )
         }
         // 確定要清除所有已選數量嗎？
         .alert("posClearAlertTitle", isPresented: $showClearAlert) {
@@ -111,60 +116,6 @@ struct POSView: View {
             get: { viewModel.hasInvalidLines },
             set: { _ in }
         )
-    }
-
-    // MARK: - 折扣（兩區各自單選，可同時一個百分比 + 一個減額）
-
-    private var discountSection: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-            if !viewModel.percentageDiscounts.isEmpty {
-                discountRow(
-                    title: "discountPercentageHeader",
-                    discounts: viewModel.percentageDiscounts
-                )
-            }
-            if !viewModel.amountDiscounts.isEmpty {
-                discountRow(
-                    title: "discountAmountHeader",
-                    discounts: viewModel.amountDiscounts
-                )
-            }
-        }
-    }
-
-    /// 一列折扣：左邊固定標籤，右邊 chip 可水平捲動
-    private func discountRow(title: LocalizedStringKey, discounts: [DiscountModel]) -> some View {
-        HStack(spacing: DesignSystem.Spacing.sm) {
-            Text(title)
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.ColorToken.muted)
-                .fixedSize()
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: DesignSystem.Spacing.xs) {
-                    ForEach(discounts) { discount in
-                        discountChip(discount)
-                    }
-                }
-            }
-        }
-    }
-
-    private func discountChip(_ discount: DiscountModel) -> some View {
-        let isSelected = viewModel.isSelected(discount)
-        return Button {
-            viewModel.toggleDiscount(discount)
-        } label: {
-            // 減額折扣顯示成 -5 而不是 NT$5 —— chip 要短，幣別由下方總計表達
-            Text(DiscountCalculator.deductionText(type: discount.type, value: discount.value))
-                .font(DesignSystem.Typography.caption)
-                .padding(.horizontal, DesignSystem.Spacing.sm)
-                .padding(.vertical, DesignSystem.Spacing.xs)
-                .background(isSelected ? DesignSystem.ColorToken.ink : DesignSystem.ColorToken.quietFill)
-                .foregroundColor(isSelected ? DesignSystem.ColorToken.paper : DesignSystem.ColorToken.ink)
-                .clipShape(Capsule())
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Empty State
@@ -244,190 +195,56 @@ struct POSView: View {
     // MARK: - Checkout Footer
 
     private var checkoutFooter: some View {
-        VStack(spacing: DesignSystem.Spacing.sm) {
-            if !event.discounts.isEmpty {
-                discountSection
-            }
-
-            if let warning = viewModel.discountWarningMessage {
-                HStack {
-                    Spacer()
-                    Image(systemName: "info.circle")
-                        .foregroundColor(DesignSystem.ColorToken.alertRed)
-                    Text(warning)
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.alertRed)
+        POSCheckoutFooter(
+            showsDiscounts: !event.discounts.isEmpty,
+            percentageDiscounts: viewModel.percentageDiscounts,
+            amountDiscounts: viewModel.amountDiscounts,
+            isSelected: { viewModel.isSelected($0) },
+            onToggleDiscount: { viewModel.toggleDiscount($0) },
+            discountWarning: viewModel.discountWarningMessage,
+            subtotal: viewModel.subtotal(),
+            pricing: viewModel.pricing,
+            currency: event.currency,
+            onClear: { showClearAlert = true },
+            onCheckout: {
+                // 有失效的套餐行就不開結帳（由 invalidBundleLines 通知使用者）
+                if viewModel.prepareCheckout() {
+                    showCheckoutSheet = true
                 }
             }
-
-            HStack(spacing: DesignSystem.Spacing.sm) {
-                Button {
-                    showClearAlert = true
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 16))
-                        .foregroundColor(DesignSystem.ColorToken.ink)
-                        .padding(DesignSystem.Spacing.md)
-                        .background(DesignSystem.ColorToken.quietFill)
-                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
-                }
-                .disabled(viewModel.subtotal() == 0)
-
-                Button {
-                    // 有失效的套餐行就不開結帳（由 invalidBundleLines 通知使用者）
-                    if viewModel.prepareCheckout() {
-                        showCheckoutSheet = true
-                    }
-                } label: {
-                    checkoutButtonLabel
-                        .padding(.horizontal, DesignSystem.Spacing.md)
-                        .padding(.vertical, DesignSystem.Spacing.md)
-                        .background(viewModel.subtotal() > 0
-                                    ? DesignSystem.ColorToken.buttonFilled
-                                    : DesignSystem.ColorToken.muted)
-                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
-                }
-                .disabled(viewModel.subtotal() == 0)
-            }
-        }
-        .padding(DesignSystem.Spacing.md)
-    }
-
-    private var checkoutButtonLabel: some View {
-        let pricing = viewModel.pricing
-        return CheckoutButtonLabel(
-            subtotal: pricing.subtotal,
-            total: pricing.total,
-            savings: pricing.savings,
-            currency: event.currency
         )
     }
 
-    // MARK: - List Product Card
+    // MARK: - Product Cards
 
     private func posProductCard(_ product: ProductModel) -> some View {
         let isOutOfStock = viewModel.isOutOfStock(product)
-
-        return HStack(alignment: .center, spacing: DesignSystem.Spacing.sm) {
-            EntityImageView(
-                imageData: product.imageData,
-                contentMode: .fill
-            )
-            .frame(width: 70, height: 70)
-            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-            .grayscale(isOutOfStock ? 1.0 : 0.0)
-            .opacity(isOutOfStock ? 0.6 : 1.0)
-
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-                Text(product.name)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(isOutOfStock ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
-                    .lineLimit(1)
-
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(MoneyHelper.format(product.price, currencyCode: event.currency))
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(isOutOfStock ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
-
-                        if isOutOfStock {
-                            // 無庫存
-                            Text("posOutOfStock")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.ColorToken.alertRed)
-                                .padding(.horizontal, DesignSystem.Spacing.xxs)
-                                .padding(.vertical, 2)
-                                .background(DesignSystem.ColorToken.alertRed.opacity(0.1))
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
-                        } else {
-                            // 庫存: %d
-                            Text("posStockCount \(product.stock)")
-                                .font(DesignSystem.Typography.caption)
-                                .foregroundColor(DesignSystem.ColorToken.muted)
-                        }
-                    }
-
-                    Spacer()
-
-                    POSItemStepper(item: .product(product.id), viewModel: viewModel)
-                }
-            }
+        return POSProductCard(
+            product: product,
+            currency: event.currency,
+            isOutOfStock: isOutOfStock,
+            onTap: { tapCard(product, isOutOfStock: isOutOfStock) }
+        ) {
+            POSItemStepper(item: .product(product.id), viewModel: viewModel)
         }
-        .padding(DesignSystem.Spacing.sm)
-        .background(isOutOfStock ? DesignSystem.ColorToken.quietFill : DesignSystem.ColorToken.cardSurface)
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-        .shadow(
-            color: DesignSystem.Shadow.cardColor,
-            radius: DesignSystem.Shadow.cardRadius,
-            x: DesignSystem.Shadow.cardX,
-            y: DesignSystem.Shadow.cardY
-        )
-        .padding(.horizontal, DesignSystem.Spacing.md)
-        .onTapGesture { tapCard(product, isOutOfStock: isOutOfStock) }
+    }
+
+    private func posGridCard(_ product: ProductModel) -> some View {
+        let isOutOfStock = viewModel.isOutOfStock(product)
+        return POSGridCard(
+            product: product,
+            currency: event.currency,
+            isOutOfStock: isOutOfStock,
+            onTap: { tapCard(product, isOutOfStock: isOutOfStock) }
+        ) {
+            POSItemStepper(item: .product(product.id), viewModel: viewModel)
+        }
     }
 
     /// 點卡片不加入：收合展開中的增減元件；缺貨時提醒
     private func tapCard(_ product: ProductModel, isOutOfStock: Bool) {
         viewModel.collapseControls()
         if isOutOfStock { viewModel.showOutOfStockAlert(for: product.name) }
-    }
-
-    // MARK: - Grid Product Card
-
-    private func posGridCard(_ product: ProductModel) -> some View {
-        let isOutOfStock = viewModel.isOutOfStock(product)
-
-        return VStack(alignment: .leading, spacing: 0) {
-            EntityImageView(
-                imageData: product.imageData,
-                contentMode: .fill
-            )
-            .aspectRatio(1, contentMode: .fill)
-            .frame(minWidth: 0, maxWidth: .infinity)
-            .clipped()
-            .grayscale(isOutOfStock ? 1.0 : 0.0)
-            .opacity(isOutOfStock ? 0.6 : 1.0)
-            .overlay(alignment: .bottomTrailing) {
-                POSItemStepper(item: .product(product.id), viewModel: viewModel)
-                    .padding(DesignSystem.Spacing.xxs)
-            }
-
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
-                Text(product.name)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(isOutOfStock ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
-                    .lineLimit(1)
-
-                Text(MoneyHelper.format(product.price, currencyCode: event.currency))
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(isOutOfStock ? DesignSystem.ColorToken.muted : DesignSystem.ColorToken.ink)
-
-                if isOutOfStock {
-                    Text("posOutOfStock")
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.alertRed)
-                        .padding(.horizontal, DesignSystem.Spacing.xxs)
-                        .padding(.vertical, 2)
-                        .background(DesignSystem.ColorToken.alertRed.opacity(0.1))
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                } else {
-                    Text("posStockCount \(product.stock)")
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundColor(DesignSystem.ColorToken.muted)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(DesignSystem.Spacing.xs)
-        }
-        .background(isOutOfStock ? DesignSystem.ColorToken.quietFill : DesignSystem.ColorToken.cardSurface)
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
-        .shadow(
-            color: DesignSystem.Shadow.cardColor,
-            radius: DesignSystem.Shadow.cardRadius,
-            x: DesignSystem.Shadow.cardX,
-            y: DesignSystem.Shadow.cardY
-        )
-        .onTapGesture { tapCard(product, isOutOfStock: isOutOfStock) }
     }
 }
 

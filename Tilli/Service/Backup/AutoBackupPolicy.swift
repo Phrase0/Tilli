@@ -2,7 +2,8 @@
 //  AutoBackupPolicy.swift
 //  Tilli
 //
-//  自動備份的純規則：開關、什麼時候該備份、「我的」頁備份區要的狀態。
+//  自動備份的純規則：什麼時候該備份、「我的」頁備份區要的狀態。
+//  開關與上次備份的紀錄由呼叫端從 `AutoBackupSettings` 讀出後傳入。
 //
 
 import Foundation
@@ -26,20 +27,7 @@ enum AutoBackupPolicy {
     }
 }
 
-/// 「自動備份到 iCloud」開關：存這台的 UserDefaults，不進備份檔，預設關閉。
-enum AutoBackupSetting {
-    static let key = "autoBackupEnabled"
-
-    static func isEnabled(defaults: UserDefaults = .standard) -> Bool {
-        defaults.bool(forKey: key)
-    }
-
-    static func setEnabled(_ enabled: Bool, defaults: UserDefaults = .standard) {
-        defaults.set(enabled, forKey: key)
-    }
-}
-
-/// 「我的」頁備份區顯示用的狀態
+/// 「我的」頁備份區顯示用的狀態（由 `AutoBackupSettings.status(iCloudAvailable:)` 組出）
 struct BackupStatus: Equatable {
     let isEnabled: Bool
     let lastBackupAt: Date?
@@ -48,12 +36,4 @@ struct BackupStatus: Equatable {
     /// 上次還原前備份的檔名
     let lastPreRestoreFileName: String?
     let iCloudAvailable: Bool
-
-    static func make(defaults: UserDefaults = .standard, iCloudAvailable: Bool) -> BackupStatus {
-        BackupStatus(isEnabled: AutoBackupSetting.isEnabled(defaults: defaults),
-                     lastBackupAt: AutoBackupScheduler.lastBackupAt(defaults: defaults),
-                     lastBackupFileName: defaults.string(forKey: AutoBackupScheduler.lastBackupFileNameKey),
-                     lastPreRestoreFileName: defaults.string(forKey: AutoBackupScheduler.lastPreRestoreFileNameKey),
-                     iCloudAvailable: iCloudAvailable)
-    }
 }
