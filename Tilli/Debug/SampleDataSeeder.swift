@@ -11,6 +11,8 @@
 
 #if DEBUG
 import Foundation
+import CoreImage.CIFilterBuiltins
+import UIKit
 import os
 
 private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Tilli", category: "SampleDataSeeder")
@@ -54,6 +56,9 @@ enum SampleDataSeeder {
         // 永久 80 天（超過 60 天：每日／每月切換、每月彙總分頁、很長的表格）
         await seeder.run(.init(title: "永久・常設攤位（80 天）", type: .permanent, start: day(79), end: nil,
                                transactions: 1000, catalog: .twd, voidRate: 0.06, backdatedRate: 0.04), qr: qr, rng: &rng)
+        // 永久 80 天・庫存充足：商品同上，但每個商品的庫存都夠賣，沒有缺貨、超賣、庫存不足
+        await seeder.run(.init(title: "永久・常設攤位（80 天・庫存充足）", type: .permanent, start: day(79), end: nil,
+                               transactions: 1000, catalog: .twdAmple, voidRate: 0.06, backdatedRate: 0.04), qr: qr, rng: &rng)
         // 美金：有小數的金額與占比
         await seeder.run(.init(title: "USD・Farmers Market", type: .single, start: day(3), end: day(3),
                                transactions: 80, catalog: .usd, voidRate: 0.06, backdatedRate: 0.05), qr: qr, rng: &rng)
@@ -79,7 +84,7 @@ private struct EventSpec {
     let voidRate: Double
     let backdatedRate: Double
 
-    enum Catalog { case twd, usd }
+    enum Catalog { case twd, twdAmple, usd }   // twdAmple：同 twd，但每個商品庫存都充足（不缺貨、不超賣）
 }
 
 private struct ProductSpec {
@@ -121,9 +126,9 @@ private struct Seeder {
 
     /// 任何一個收款碼新增失敗回傳 nil
     func makeQRCodes() -> QRSet? {
-        guard let linePay = qrCodes.add(name: "LINE Pay", imageData: nil),
-              let jkoPay = qrCodes.add(name: "街口", imageData: nil),
-              let easyWallet = qrCodes.add(name: "悠遊付", imageData: nil) else { return nil }
+        guard let linePay = qrCodes.add(name: "LINE Pay", imageData: SampleImages.qr("LINE Pay")),
+              let jkoPay = qrCodes.add(name: "街口", imageData: SampleImages.qr("街口")),
+              let easyWallet = qrCodes.add(name: "悠遊付", imageData: SampleImages.qr("悠遊付")) else { return nil }
         return QRSet(linePay: linePay, jkoPay: jkoPay, easyWallet: easyWallet)
     }
 
@@ -164,7 +169,7 @@ private struct Seeder {
         for item in productSpecs {
             guard let category = categoryModels.first(where: { $0.name == item.category }) else { continue }
             let model = ProductModel(eventId: eventId, name: item.name, price: item.price, stock: item.stock,
-                                     categoryId: category.id, imageData: nil, isDisabled: false)
+                                     categoryId: category.id, imageData: SampleImages.product(item.name), isDisabled: false)
             let initial = item.stock > 0
                 ? InventoryChangeModel(productId: model.id, change: item.stock, reason: .purchase,
                                        timestamp: spec.start)
@@ -174,7 +179,11 @@ private struct Seeder {
         }
         let byName = Dictionary(uniqueKeysWithValues: productModels.map { ($0.name, $0) })
 
-        let bundles = Self.makeBundles(spec.catalog, byName: byName)
+        let bundles = Self.makeBundles(spec.catalog, byName: byName).map { bundle -> BundleModel in
+            var copy = bundle
+            copy.imageData = SampleImages.product(bundle.name)
+            return copy
+        }
         _ = self.bundles.save(bundles, forEventId: eventId)
 
         guard spec.transactions > 0 else { return }
@@ -410,6 +419,13 @@ private struct Seeder {
 
     static func makeCatalog(_ catalog: EventSpec.Catalog) -> (categories: [String], products: [ProductSpec]) {
         switch catalog {
+        case .twdAmple:
+            let base = makeCatalog(.twd)
+            // 80 天 1000 筆最多賣不到 1000 件單品，3000 一定夠
+            return (base.categories, base.products.map {
+                ProductSpec(name: $0.name, price: $0.price, stock: max($0.stock, 3000), category: $0.category,
+                            weight: $0.weight, repriceTo: $0.repriceTo, disableAfterSales: $0.disableAfterSales)
+            })
         case .twd:
             return (["飲品", "甜點", "鹹食", "周邊"], [
                 ProductSpec(name: "珍珠奶茶 (大杯)", price: 65, stock: 400, category: "飲品", weight: 10),
@@ -447,7 +463,7 @@ private struct Seeder {
     static func makeBundles(_ catalog: EventSpec.Catalog, byName: [String: ProductModel]) -> [BundleModel] {
         func ids(_ names: [String]) -> [UUID] { names.compactMap { byName[$0]?.id } }
         switch catalog {
-        case .twd:
+        case .twd, .twdAmple:
             return [
                 BundleModel(name: "午餐套餐", price: 55, mode: .fixed, productIds: ids(["蔥油餅加蛋", "古早味紅茶 <冰>"]), sortOrder: 0),
                 BundleModel(name: "雙人分享組", price: 160, mode: .fixed,
@@ -466,6 +482,47 @@ private struct Seeder {
                             productIds: ids(["Cookie", "Brownie", "Banana Bread"]), sortOrder: 1)
             ]
         }
+    }
+}
+
+// MARK: - 範例圖片（測有圖片時的速度；一律走 ImageProcessor，規格和真的選圖後一樣）
+
+private enum SampleImages {
+
+    /// 商品縮圖：依名稱決定色相的漸層＋幾個圓＋第一個字，JPEG
+    static func product(_ name: String) -> Data? {
+        let seed = name.unicodeScalars.reduce(UInt32(7)) { $0 &* 31 &+ $1.value }
+        let hue = CGFloat(seed % 360) / 360
+        let size = CGSize(width: 800, height: 800)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let colors = [UIColor(hue: hue, saturation: 0.55, brightness: 0.95, alpha: 1).cgColor,
+                          UIColor(hue: (hue + 0.12).truncatingRemainder(dividingBy: 1), saturation: 0.7, brightness: 0.7, alpha: 1).cgColor]
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) {
+                context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+            }
+            for index in 0..<12 {
+                let step = CGFloat((seed >> UInt32(index % 16)) % 100) / 100
+                let diameter = 80 + step * 220
+                UIColor.white.withAlphaComponent(0.12).setFill()
+                context.cgContext.fillEllipse(in: CGRect(x: step * 700, y: CGFloat(index) * 60, width: diameter, height: diameter))
+            }
+            let text = String(name.prefix(1)) as NSString
+            let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 420), .foregroundColor: UIColor.white]
+            let textSize = text.size(withAttributes: attributes)
+            text.draw(at: CGPoint(x: (size.width - textSize.width) / 2, y: (size.height - textSize.height) / 2), withAttributes: attributes)
+        }
+        return ImageProcessor.processForLocal(image, type: .thumbnail)
+    }
+
+    /// 收款碼：用內容是名稱的真 QR Code，PNG
+    static func qr(_ name: String) -> Data? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(name.utf8)
+        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 12, y: 12)),
+              let cgImage = CIContext().createCGImage(output, from: output.extent) else { return nil }
+        return ImageProcessor.processForLocal(UIImage(cgImage: cgImage), type: .qrCode)
     }
 }
 
