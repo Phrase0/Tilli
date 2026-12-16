@@ -10,6 +10,8 @@ import SwiftUI
 struct ReportsView: View {
 
     @ObservedObject var viewModel: ReportsViewModel
+    @EnvironmentObject private var membershipStore: MembershipStore
+    @State private var paywallFeature: MembershipFeature?
 
     @Binding var showingShareSheet: Bool
     @Binding var selectedTransaction: TransactionModel?
@@ -33,18 +35,22 @@ struct ReportsView: View {
                 )
                 .tag(ReportsTab.transactions)
 
-                ProductPerformanceView(
-                    viewModel: viewModel.productPerformanceViewModel,
-                    event: event,
-                    timeRange: timeRange
-                )
+                memberOnly(.productPerformance) {
+                    ProductPerformanceView(
+                        viewModel: viewModel.productPerformanceViewModel,
+                        event: event,
+                        timeRange: timeRange
+                    )
+                }
                 .tag(ReportsTab.performance)
 
-                SalesAnalyticsView(
-                    viewModel: viewModel.salesAnalyticsViewModel,
-                    event: event,
-                    timeRange: timeRange
-                )
+                memberOnly(.salesAnalytics) {
+                    SalesAnalyticsView(
+                        viewModel: viewModel.salesAnalyticsViewModel,
+                        event: event,
+                        timeRange: timeRange
+                    )
+                }
                 .tag(ReportsTab.analytics)
             }
             .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
@@ -53,6 +59,7 @@ struct ReportsView: View {
         .onAppear {
             viewModel.reloadAllData()
         }
+        .membershipPaywall(feature: $paywallFeature)
         .shareSheet(
             isPresented: $showingShareSheet,
             activityItems: { viewModel.currentShareItems },
@@ -73,6 +80,16 @@ struct ReportsView: View {
         } message: {
             // 無法產生 Excel 檔案，請再試一次
             Text("exportFailedMessage")
+        }
+    }
+
+    /// 需要會員的分頁：非會員顯示說明，時間範圍與分頁切換照常可用
+    @ViewBuilder
+    private func memberOnly<Content: View>(_ feature: MembershipFeature, @ViewBuilder content: () -> Content) -> some View {
+        if membershipStore.access.isAllowed(feature) {
+            content()
+        } else {
+            MembershipLockedView(feature: feature) { paywallFeature = feature }
         }
     }
 

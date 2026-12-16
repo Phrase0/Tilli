@@ -52,6 +52,8 @@ struct EventWorkspaceView: View {
     @State private var selectedTransaction: TransactionModel?
     // 管理商品的排序畫面：「排序」按鈕在容器的 toolbar，呈現狀態也由容器持有
     @State private var isReordering = false
+    // 按匯出但不是會員時開付費牆
+    @State private var paywallFeature: MembershipFeature?
 
     init(event: EventModel, initialTab: WorkspaceTab) {
         _selectedTab = State(initialValue: initialTab)
@@ -125,6 +127,7 @@ struct EventWorkspaceView: View {
             // 場次被刪除 → 整個工作區退回上一頁
             if dataSource.isEventDeleted { dismiss() }
         }
+        .membershipPaywall(feature: $paywallFeature)
         .navigationTitle(dataSource.event.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -229,6 +232,8 @@ struct EventWorkspaceView: View {
         Button {
             // 產生期間切到別的工作區分頁就不跳分享面板
             let tab = selectedTab
+            paywallFeature = inventoryVM.exportBlockingFeature()
+            guard paywallFeature == nil else { return }
             Task { if await inventoryVM.prepareExport(), selectedTab == tab { inventoryShowShareSheet = true } }
         } label: {
             if inventoryVM.isExporting {
@@ -249,6 +254,8 @@ struct EventWorkspaceView: View {
         Button {
             // 產生期間切到別的工作區分頁就不跳分享面板
             let tab = selectedTab
+            paywallFeature = reportsVM.exportBlockingFeature()
+            guard paywallFeature == nil else { return }
             Task { if await reportsVM.prepareExport(), selectedTab == tab { reportsShowingShareSheet = true } }
         } label: {
             if reportsVM.isExporting {

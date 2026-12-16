@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">231 個 Swift 檔、33 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">232 個 Swift 檔、33 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -131,7 +131,7 @@ a { color: var(--accent); }
 <article class="card" id="page-EventWorkspaceView">
   <header><h3>場次工作區</h3><code class="type">EventWorkspaceView</code></header>
   <div class="desc"><p>一個場次的工作區，下方三個分頁：管理商品、開始收銀、查看分析。</p>
-<ul><li>建立一份 <code>EventDataSource</code>，三個分頁共用同一份資料。</li><li>右上角的按鈕依目前分頁切換（新增商品、排序、匯出等）。</li><li>場次被刪除時自動退回場次列表。</li></ul></div>
+<ul><li>建立一份 <code>EventDataSource</code>，三個分頁共用同一份資料。</li><li>右上角的按鈕依目前分頁切換（新增商品、排序、匯出等）。匯出 Excel 是會員功能，非會員按了開付費牆。</li><li>場次被刪除時自動退回場次列表。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>套餐詳細頁</code> <code>商品詳細頁</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
@@ -166,12 +166,12 @@ a { color: var(--accent); }
 <article class="card" id="page-CheckoutSummaryView">
   <header><h3>訂單摘要</h3><code class="type">CheckoutSummaryView</code></header>
   <div class="desc"><p>結帳的第一步：列出商品、套餐、組合折抵與折扣，每行可再增減；可取消或恢復自動套用的組合。</p>
-<ul><li>選擇付款方式：現金或電子支付。</li><li>可改交易日期（補記帳），日期不在場次期間內會提醒。</li></ul></div>
+<ul><li>選擇付款方式：現金或電子支付。</li><li>可改交易日期（補記帳，會員功能；非會員按了開付費牆，一般結帳不受影響），日期不在場次期間內會提醒。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>結帳視窗</code></dd>
     <dt>會打開</dt><dd><code>現金付款</code> <code>電子支付</code></dd>
     <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>POSViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>POSLayoutPreference</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -281,12 +281,12 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>報表 <span class="muted">ReportsPage</span></h2><div class="cards">
 <article class="card" id="page-ReportsView">
   <header><h3>查看分析</h3><code class="type">ReportsView</code></header>
-  <div class="desc"><p>場次工作區的「查看分析」分頁，上方切換三個子頁：交易明細、商品績效、銷售分析。可選時間範圍（左閉右開，結尾是最後一天的下一天 0 點）。右上角「匯出 Excel」依目前子頁各自匯出一個檔案：交易明細頁（摘要、交易明細、商品明細、說明）、商品績效頁（摘要、商品彙總、套餐／組合（已含於商品）、類別彙總、說明）、銷售分析頁（摘要、付款方式、每日彙總、每月彙總（範圍超過 60 天才有）、時段彙總、說明）。作廢交易在明細分頁列出（狀態、紅底、實收金額與作廢金額分欄）。數字全部來自 <code>ReportCalculator</code>，畫面與 Excel 同一份。進頁面（或時間範圍、資料改變）時，交易明細與正在看的子頁當下算，其他子頁立刻在背景算（先清掉舊結果，還沒算完顯示載入中），用手滑過去時內容已經算好；上次載入之後沒有任何存檔、時間範圍也沒變，就沿用上次的結果。右上角匯出在背景產生檔案，期間按鈕顯示轉圈。</p></div>
+  <div class="desc"><p>場次工作區的「查看分析」分頁，上方切換三個子頁：交易明細、商品績效、銷售分析。可選時間範圍（左閉右開，結尾是最後一天的下一天 0 點）。右上角「匯出 Excel」依目前子頁各自匯出一個檔案：交易明細頁（摘要、交易明細、商品明細、說明）、商品績效頁（摘要、商品彙總、套餐／組合（已含於商品）、類別彙總、說明）、銷售分析頁（摘要、付款方式、每日彙總、每月彙總（範圍超過 60 天才有）、時段彙總、說明）。作廢交易在明細分頁列出（狀態、紅底、實收金額與作廢金額分欄）。數字全部來自 <code>ReportCalculator</code>，畫面與 Excel 同一份。進頁面（或時間範圍、資料改變）時，交易明細與正在看的子頁當下算，其他子頁立刻在背景算（先清掉舊結果，還沒算完顯示載入中），用手滑過去時內容已經算好；上次載入之後沒有任何存檔、時間範圍也沒變，就沿用上次的結果。右上角匯出在背景產生檔案，期間按鈕顯示轉圈。非會員：商品績效、銷售分析顯示「是會員功能」與「成為會員」按鈕（不計算內容），匯出按鈕按了開付費牆；交易明細照常看。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>商品績效</code> <code>銷售分析</code> <code>交易紀錄</code></dd>
     <dt>ViewModel</dt><dd><code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -325,12 +325,12 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-TransactionDetailView">
   <header><h3>交易明細</h3><code class="type">TransactionDetailView</code></header>
-  <div class="desc"><p>一筆交易的完整內容：資訊區（交易編號、時間、場次、收銀裝置、付款方式、收款碼）、商品（套餐與商品都顯示數量與單價）、優惠明細，由交易當下的快照還原（之後改商品不影響）。已作廢會在最上方顯示作廢卡片；未作廢可按「作廢交易」。</p></div>
+  <div class="desc"><p>一筆交易的完整內容：資訊區（交易編號、時間、場次、收銀裝置、付款方式、收款碼）、商品（套餐與商品都顯示數量與單價）、優惠明細，由交易當下的快照還原（之後改商品不影響）。已作廢會在最上方顯示作廢卡片；未作廢可按「作廢交易」（會員功能；非會員按了開付費牆）。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>作廢交易</code></dd>
     <dt>ViewModel</dt><dd><code>TransactionDetailViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>TransactionBreakdown</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -594,6 +594,7 @@ a { color: var(--accent); }
   View_EventsPage --&gt; Data
   View_EventsPage --&gt; Data_Membership
   View_EventsPage --&gt; Data_Repositories
+  View_EventsPage --&gt; Service_Membership
   View_EventsPage --&gt; View_InventoryPage
   View_EventsPage --&gt; View_POSPage
   View_EventsPage --&gt; View_ReportsPage
@@ -610,6 +611,7 @@ a { color: var(--accent); }
   View_POSPage --&gt; Data_Membership
   View_POSPage --&gt; Data_Repositories
   View_POSPage --&gt; Service_Checkout
+  View_POSPage --&gt; Service_Membership
   View_POSPage --&gt; ViewModel_POSPage
   View_ReportsPage --&gt; Data
   View_ReportsPage --&gt; Data_Membership
@@ -861,6 +863,7 @@ a { color: var(--accent); }
   EventWorkspaceView --&gt; BundleRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
+  EventWorkspaceView --&gt; FeatureGate
   EventWorkspaceView --&gt; InventoryChangeRepository
   EventWorkspaceView --&gt; InventoryViewModel
   EventWorkspaceView --&gt; MembershipStore
@@ -1065,9 +1068,12 @@ a { color: var(--accent); }
   CheckoutSummaryView --&gt; CashPaymentView
   CheckoutSummaryView --&gt; CheckoutSummaryViewModel
   CheckoutSummaryView --&gt; EPaymentView
+  CheckoutSummaryView --&gt; FeatureGate
+  CheckoutSummaryView --&gt; MembershipStore
   CheckoutSummaryView --&gt; POSViewModel
   CheckoutSummaryViewModel --&gt; CartPricing
   CheckoutSummaryViewModel --&gt; EventDateRules
+  CheckoutSummaryViewModel --&gt; FeatureGate
   CheckoutSummaryViewModel --&gt; RevenueAllocator
   EPaymentView --&gt; CheckoutSummaryViewModel
   EPaymentView --&gt; EPaymentViewModel
@@ -1527,6 +1533,8 @@ a { color: var(--accent); }
   ReportWorkbooks --&gt; SharePercentage
   ReportWorkbooks --&gt; TransactionVoidIndex
   ReportWorkbooks --&gt; XLSXWriter
+  ReportsView --&gt; FeatureGate
+  ReportsView --&gt; MembershipStore
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; ReportTimeRangeSelector
   ReportsView --&gt; ReportsViewModel
@@ -1558,6 +1566,8 @@ a { color: var(--accent); }
   SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
   TransactionDetailView --&gt; EventDataSource
+  TransactionDetailView --&gt; FeatureGate
+  TransactionDetailView --&gt; MembershipStore
   TransactionDetailView --&gt; TransactionBreakdown
   TransactionDetailView --&gt; TransactionDetailViewModel
   TransactionDetailView --&gt; VoidTransactionView
@@ -1842,7 +1852,7 @@ a { color: var(--accent); }
 ├── Debug/        SampleDataSeeder
 ├── View/         畫面
 │   ├── Root/            1 個檔案
-│   ├── Components/      21 個檔案
+│   ├── Components/      22 個檔案
 │   ├── EventsPage/      10 個檔案
 │   ├── POSPage/         10 個檔案
 │   ├── InventoryPage/   9 個檔案
@@ -2003,7 +2013,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>共用元件</h3><code class="type">View/Components/</code></header>
   <div class="desc"><p>兩個以上頁面會用到的畫面元件。</p></div>
-  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MembershipFeature+Style</code> <code>MembershipPaywallModifier</code> <code>MetricSwitch</code> <code>NumericKeypad</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SearchField</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
+  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MembershipFeature+Style</code> <code>MembershipLockedView</code> <code>MembershipPaywallModifier</code> <code>MetricSwitch</code> <code>NumericKeypad</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SearchField</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
 </article>
 <article class="card">
   <header><h3>場次</h3><code class="type">View/EventsPage/</code></header>
@@ -2247,6 +2257,7 @@ a { color: var(--accent); }
     participant DB as CoreData
 
     U-&gt;&gt;TransactionDetailView: 按「作廢交易」
+    Note over TransactionDetailView: 非會員：開付費牆，不打開作廢視窗
     TransactionDetailView-&gt;&gt;VoidTransactionView: 打開作廢視窗
     U-&gt;&gt;VoidTransactionView: 選原因、選回流與否、按「作廢」並確認
     VoidTransactionView-&gt;&gt;VoidTransactionViewModel: performVoid

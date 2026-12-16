@@ -289,6 +289,22 @@
         }
       }
     },
+    "membershipJoin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Become a member"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成為會員"
+          }
+        }
+      }
+    },
     "membershipJoinHint" : {
       "localizations" : {
         "en" : {

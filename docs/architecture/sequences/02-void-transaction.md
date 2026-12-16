@@ -14,6 +14,7 @@ sequenceDiagram
     participant DB as CoreData
 
     U->>TransactionDetailView: 按「作廢交易」
+    Note over TransactionDetailView: 非會員：開付費牆，不打開作廢視窗
     TransactionDetailView->>VoidTransactionView: 打開作廢視窗
     U->>VoidTransactionView: 選原因、選回流與否、按「作廢」並確認
     VoidTransactionView->>VoidTransactionViewModel: performVoid

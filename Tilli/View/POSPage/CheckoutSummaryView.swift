@@ -12,9 +12,11 @@ struct CheckoutSummaryView: View {
     /// 即時讀 `pricing`；取消／恢復組合呼叫 `toggleComboCancelled`
     @ObservedObject var posViewModel: POSViewModel
 
+    @EnvironmentObject private var membershipStore: MembershipStore
     @Environment(\.dismiss) private var dismiss
 
     @StateObject private var viewModel = CheckoutSummaryViewModel()
+    @State private var paywallFeature: MembershipFeature?
 
     private var event: EventModel { posViewModel.event }
 
@@ -55,7 +57,7 @@ struct CheckoutSummaryView: View {
             HStack {
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) {
-                        viewModel.toggleBackdatedMode(for: event)
+                        paywallFeature = viewModel.toggleBackdatedMode(for: event, access: membershipStore.access)
                     }
                 } label: {
                     HStack(spacing: DesignSystem.Spacing.xxs) {
@@ -168,6 +170,7 @@ struct CheckoutSummaryView: View {
                 EPaymentView(event: event, snapshot: snapshot)
             }
         }
+        .membershipPaywall(feature: $paywallFeature)
         .checkoutDateWarningAlert(isPresented: $viewModel.showDateWarning, message: viewModel.dateWarningMessage)
         // 訂單摘要
         .navigationTitle("checkoutSummaryTitle")

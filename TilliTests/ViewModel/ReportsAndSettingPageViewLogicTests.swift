@@ -300,7 +300,7 @@ final class CheckoutSummaryPaymentSnapshotTests: XCTestCase {
         let viewModel = CheckoutSummaryViewModel()
         let (pricing, _) = pricing()
         viewModel.now = { self.fixedNow }
-        viewModel.toggleBackdatedMode(for: EventModel.mock(startDate: fixedNow.addingTimeInterval(-86_400 * 2), dateType: .permanent))
+        _ = viewModel.toggleBackdatedMode(for: EventModel.mock(startDate: fixedNow.addingTimeInterval(-86_400 * 2), dateType: .permanent), access: .allowAll)
         let backdated = fixedNow.addingTimeInterval(-86_400)
         viewModel.backdatedDate = backdated
 
