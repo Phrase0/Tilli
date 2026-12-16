@@ -45,7 +45,7 @@ struct DeviceNameRequiredSheet: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     // 儲存
-                    Button("profileEditSave", action: save)
+                    Button("commonSave", action: save)
                         .disabled(!viewModel.canSave)
                 }
             }

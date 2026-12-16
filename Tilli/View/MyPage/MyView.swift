@@ -9,9 +9,6 @@ import SwiftUI
 
 struct MyView: View {
 
-    @EnvironmentObject private var userRepository: UserRepository
-    /// 這一頁與個人資料編輯頁共用
-    @StateObject private var profileViewModel = ProfileEditViewModel()
     @AppStorage("debugIsPro") private var isPro = false
 
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
@@ -19,12 +16,13 @@ struct MyView: View {
     @AppStorage("darkModeEnabled") private var darkModeEnabled = false
 
     @State private var showTilliProSheet = false
+    /// 收銀裝置名稱（沒設定時是裝置型號）；每次回到這頁重讀
+    @State private var deviceName = DeviceName.current()
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: DesignSystem.Spacing.lg) {
-                    userInfoCard
                     menuCard
                     settingsCard
                 }
@@ -41,79 +39,7 @@ struct MyView: View {
             TilliProSheetView()
         }
         .onAppear {
-            profileViewModel.updateDataManagers(userRepository: userRepository)
-            profileViewModel.reloadSaved()
-        }
-    }
-
-    // MARK: - 用戶資訊卡片
-
-    private var userInfoCard: some View {
-        VStack(spacing: DesignSystem.Spacing.md) {
-            userInfo
-        }
-        .padding(DesignSystem.Spacing.md)
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-        .shadow(color: DesignSystem.Shadow.cardColor, radius: DesignSystem.Shadow.cardRadius,
-                x: DesignSystem.Shadow.cardX, y: DesignSystem.Shadow.cardY)
-    }
-
-    private var userInfo: some View {
-        HStack(spacing: DesignSystem.Spacing.md) {
-            profileImageView
-
-            let name = profileViewModel.profile?.name ?? ""
-            Text(name.isEmpty ? String.localized("myNoName") : name)
-                .font(DesignSystem.Typography.title2)
-                .foregroundColor(DesignSystem.ColorToken.ink)
-
-            Spacer()
-
-            // 編輯個人資料（靠右）
-            NavigationLink {
-                ProfileEditView(viewModel: profileViewModel)
-            } label: {
-                Image(systemName: "pencil")
-                    .font(DesignSystem.Typography.body)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
-                    .padding(DesignSystem.Spacing.xs)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(Text("myEditProfile"))
-        }
-    }
-
-    // MARK: - 頭像
-
-    @ViewBuilder
-    private var profileImageView: some View {
-        if let image = profileViewModel.displayImage {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 60, height: 60)
-                .clipShape(Circle())
-        } else {
-            nameInitialsView(initials: profileViewModel.nameInitials)
-        }
-    }
-
-    private func nameInitialsView(initials: String) -> some View {
-        ZStack {
-            Circle()
-                .fill(DesignSystem.ColorToken.quietFill)
-                .frame(width: 60, height: 60)
-
-            if initials.isEmpty {
-                Image(systemName: "person.fill")
-                    .font(DesignSystem.Typography.title2)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
-            } else {
-                Text(initials)
-                    .font(DesignSystem.Typography.title2)
-                    .foregroundColor(DesignSystem.ColorToken.ink)
-            }
+            deviceName = DeviceName.current()
         }
     }
 
@@ -157,7 +83,7 @@ struct MyView: View {
                 DeviceNameEditView()
             } label: {
                 menuRow(icon: "iphone", titleKey: "myDeviceName") {
-                    Text(verbatim: profileViewModel.deviceName)
+                    Text(verbatim: deviceName)
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.muted)
                     chevron

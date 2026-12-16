@@ -34,14 +34,6 @@ final class TilliSmokeTests: XCTestCase {
         let _ = EventWorkspaceView(event: event, initialTab: .pos)
     }
 
-    func testUserRepositorySavesAndLoadsProfileLocally() {
-        let repo = UserRepository(container: TestStore.makeInMemoryContainer())
-        XCTAssertNil(repo.loadProfile())
-        let profile = UserProfileModel(id: UUID(), name: "小美", imageData: nil)
-        XCTAssertTrue(repo.saveProfile(profile))
-        XCTAssertEqual(repo.loadProfile()?.name, "小美")
-    }
-
     func testSourceHasNoFirebaseSyncImports() throws {
         // 掃描 Tilli/ 下所有 .swift，不可出現這些 import
         let banned = ["import FirebaseAuth", "import FirebaseFirestore", "import FirebaseFunctions",

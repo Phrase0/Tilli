@@ -18,7 +18,6 @@ struct TilliApp: App {
     @StateObject private var bundleRepository = BundleRepository()
     @StateObject private var inventoryChangeRepository = InventoryChangeRepository()
     @StateObject private var qRCodeDataManager = QRCodeRepository()
-    @StateObject private var userRepository = UserRepository()
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -56,7 +55,6 @@ struct TilliApp: App {
                 .environmentObject(bundleRepository)
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
-                .environmentObject(userRepository)
                 .task { await eventDataManager.purgeExpiredDeletedEvents() }
                 .task {
                     #if DEBUG

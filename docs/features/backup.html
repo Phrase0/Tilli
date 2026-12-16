@@ -142,7 +142,7 @@ ol.steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 <div class="wrap">
   <h1>Tilli 備份功能導覽</h1>
   <p class="lede">第 2 批的備份與還原：整個 App 的備份、單一場次的匯出與合併、iCloud 自動備份，以及擁有者制。這頁依程式碼整理每個檔案做什麼，下方有三個可以操作的模擬。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-07（整機還原清掉備份裡沒有的場次紀錄；這台還有的場次不算已永久刪除；永久刪除改硬刪除：備份帶刪除紀錄，匯入已永久刪除的場次先問；套餐照片合併改成和商品一樣照檔案；依 refactor/FolderStructure 分支的程式碼；備份格式版本 2：套餐改成頂層 <code>bundles</code>，照片在 record 內；開關與紀錄集中在 <code>AutoBackupSettings</code>、還原前備份在 <code>PreRestoreBackup</code>；<code>BackupExporter</code>／<code>BackupImporter</code> 只用實例 API）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-16（備份不再帶個人資料，舊檔的個人資料匯入時忽略；整機還原清掉備份裡沒有的場次紀錄；這台還有的場次不算已永久刪除；永久刪除改硬刪除：備份帶刪除紀錄，匯入已永久刪除的場次先問；套餐照片合併改成和商品一樣照檔案；依 refactor/FolderStructure 分支的程式碼；備份格式版本 2：套餐改成頂層 <code>bundles</code>，照片在 record 內；開關與紀錄集中在 <code>AutoBackupSettings</code>、還原前備份在 <code>PreRestoreBackup</code>；<code>BackupExporter</code>／<code>BackupImporter</code> 只用實例 API）</p>
 
   <nav class="toc" aria-label="目錄">
     <a href="#overview">全貌</a><a href="#layers">分層</a><a href="#files">檔案地圖</a><a href="#flows">流程</a><a href="#demo-merge">Demo：攤主與幫手</a><a href="#demo-auto">Demo：自動備份</a><a href="#demo-restore">Demo：整包還原</a><a href="#tests">測試</a>
@@ -331,7 +331,7 @@ const FILES = [
     "大檔不在主執行緒解碼，避免冷啟動被系統關掉"] },
   { f: "BackupExporter.swift", p: "Tilli/Data/Backup/", l: "data", tag: "唯一實作", d: [
     "CoreData → <code>BackupSnapshot</code>；一律用實例 <code>BackupExporter(context:)</code>（自動備份傳背景 context，ViewModel 注入主 context），收 context 的實作是 <code>private static</code>",
-    "<code>.full</code>：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、個人資料、永久刪除紀錄（<code>purgedEvents</code>）；manifest 帶帳號代碼",
+    "<code>.full</code>：所有 entity（含已刪除；單獨刪除的套餐除外）、所有收款碼、永久刪除紀錄（<code>purgedEvents</code>）；manifest 帶帳號代碼",
     "套餐從 <code>CDBundleEntity</code> 讀成頂層 <code>bundles</code>（<code>BundleRecord</code>，照片在 record 的 <code>imageData</code>）：未刪除的，加上跟著場次一起刪除的；單獨刪除的不帶",
     "<code>.event(id)</code>：該場次與類別、商品、套餐、全部流水帳，加上勾選的收款碼",
     "Entity → Model 走 <code>+Mapping</code> 的 <code>toModel()</code>，Model → Record 走 Record 的 init；不自己逐欄位對應",
@@ -367,7 +367,7 @@ const FILES = [
     "記下時間、檔名、雜湊，發 <code>autoBackupDidFinish</code>；失敗只略過"] },
   { f: "BackupSnapshot.swift", p: "Tilli/Service/Backup/", l: "svc", d: [
     "<code>.tilli</code> 的內容：<code>BackupManifest</code>（格式版本、App 版本、建立時間、裝置名稱、範圍、裝置 ID、帳號代碼）",
-    "各 entity 的 Record：場次（含折扣、擁有者）、類別、商品、套餐（<code>BundleRecord</code>，欄位同 <code>CDBundleEntity</code>，照片以 base64 放在 record 內）、交易、作廢、庫存異動、收款碼、個人資料、永久刪除紀錄（<code>PurgedEventRecord</code>：場次 id＋時間，只有整個 App 的備份帶）",
+    "各 entity 的 Record：場次（含折扣、擁有者）、類別、商品、套餐（<code>BundleRecord</code>，欄位同 <code>CDBundleEntity</code>，照片以 base64 放在 record 內）、交易、作廢、庫存異動、收款碼、永久刪除紀錄（<code>PurgedEventRecord</code>：場次 id＋時間，只有整個 App 的備份帶）",
     "Record ↔ Domain Model 只在這裡轉（<code>init(_ model:…)</code>／<code>toModel()</code>）",
     "只有 id 必填，缺的欄位用預設值，多的欄位略過（向前向後相容）"] },
   { f: "BackupCodec.swift", p: "Tilli/Service/Backup/", l: "svc", d: [

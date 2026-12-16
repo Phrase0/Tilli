@@ -3,7 +3,7 @@
 //  TilliTests
 //
 //  報表頁、收銀頁、「我的」頁由 ViewModel／Model 提供的計算與狀態：
-//  時間範圍的可選日期與重算時機、套餐成員名稱、付款快照、收銀裝置名稱、個人資料、收款碼清單、
+//  時間範圍的可選日期與重算時機、套餐成員名稱、付款快照、收銀裝置名稱、收款碼清單、
 //  交易日期分組、低庫存門檻。
 //
 
@@ -377,86 +377,6 @@ final class DeviceNameViewModelTests: XCTestCase {
         DeviceName.set("櫃台", defaults: defaults)
         XCTAssertEqual(DeviceNameViewModel.savedName(defaults: defaults, deviceModel: "iPhone"), "櫃台",
                        "每次讀都是目前的設定")
-    }
-}
-
-// MARK: - 「我的」與個人資料編輯共用的 ViewModel
-
-@MainActor
-final class ProfileSharedViewModelTests: XCTestCase {
-
-    private func image() -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { ctx in
-            UIColor.black.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
-        }
-    }
-
-    func testNothingLoadsBeforeTheRepositoryIsInjected() {
-        let viewModel = ProfileEditViewModel()
-        viewModel.load()
-        XCTAssertNil(viewModel.profile)
-        viewModel.name = "小明"
-        XCTAssertFalse(viewModel.saveProfile())
-        XCTAssertFalse(viewModel.showingSaveFailed, "沒寫入就不算存檔失敗")
-    }
-
-    func testSavedProfileShowsOnMyPageWithInitials() {
-        let repository = UserRepository(container: TestStore.makeInMemoryContainer())
-        let viewModel = ProfileEditViewModel()
-        viewModel.updateDataManagers(userRepository: repository)
-        viewModel.reloadSaved()
-        XCTAssertEqual(viewModel.nameInitials, "")
-
-        viewModel.load()
-        viewModel.name = "王小明"
-        XCTAssertTrue(viewModel.saveProfile())
-        XCTAssertFalse(viewModel.showingSaveFailed)
-        viewModel.reloadSaved()
-
-        XCTAssertEqual(viewModel.profile?.name, "王小明")
-        XCTAssertEqual(viewModel.nameInitials, "王小")
-    }
-
-    func testFailedSaveReturnsFalseAndKeepsTheSavedProfile() {
-        let store = TestStore.makeInMemoryContainer()
-        XCTAssertTrue(UserRepository(container: store).saveProfile(UserProfileModel(id: UUID(), name: "王小明", imageData: nil)))
-        let failing = TestStore.makeFetchFailingContainer(sharing: store)
-        let viewModel = ProfileEditViewModel()
-        viewModel.updateDataManagers(userRepository: UserRepository(container: failing.container))
-        viewModel.load()
-        failing.context.shouldFail = { $0.entityName == "CDUserProfileEntity" }
-
-        viewModel.name = "林大華"
-
-        XCTAssertFalse(viewModel.saveProfile(), "存檔失敗時編輯頁不關")
-        XCTAssertEqual(viewModel.profile?.name, "王小明", "不把沒存進去的內容當成已儲存")
-        XCTAssertFalse(viewModel.isSaving)
-        XCTAssertTrue(viewModel.showingSaveFailed, "顯示「無法儲存」")
-        XCTAssertEqual(viewModel.name, "林大華", "填的內容不動")
-    }
-
-    func testReturningToMyPageDropsAnUnsavedPhoto() {
-        let repository = UserRepository(container: TestStore.makeInMemoryContainer())
-        let viewModel = ProfileEditViewModel()
-        viewModel.updateDataManagers(userRepository: repository)
-        viewModel.load()
-        viewModel.selectedImage = image()
-        XCTAssertNotNil(viewModel.displayImage)
-
-        viewModel.reloadSaved()   // 編輯頁按取消，回到「我的」頁
-
-        XCTAssertNil(viewModel.selectedImage)
-        XCTAssertNil(viewModel.displayImage)
-    }
-
-    func testMyPageDeviceNameReadsTheCurrentSetting() {
-        let defaults = UserDefaults(suiteName: "ProfileSharedViewModelTests")!
-        defaults.removePersistentDomain(forName: "ProfileSharedViewModelTests")
-        let viewModel = ProfileEditViewModel(defaults: defaults)
-
-        DeviceName.set("櫃台", defaults: defaults)
-
-        XCTAssertEqual(viewModel.deviceName, "櫃台")
     }
 }
 

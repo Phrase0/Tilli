@@ -39,7 +39,7 @@ struct DeviceNameEditView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("profileEditSave") {
+                Button("commonSave") {
                     viewModel.save()
                     dismiss()
                 }

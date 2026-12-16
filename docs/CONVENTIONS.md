@@ -67,7 +67,7 @@ struct EventsView: View {
 
 畫面只讀 ViewModel 的 `@Published` 結果：不在畫面裡直接讀 Repository 的清單（例如 `eventRepository.events`），也不在 `body` 裡呼叫 Repository 現算（例如每張卡片查一次交易摘要）。前者在別的 Repository 寫入時不會更新；後者在 Repository 傳入前算出空值且不會重畫，每次重畫也都重查資料庫。場次頁（`EventsViewModel.load()`）與收銀、交易紀錄、最近刪除都照這個寫法。
 
-**唯一的例外：匯入。** 匯入（覆蓋、合併）是從匯入視窗寫進資料庫，使用者可能還停在某一頁，`onAppear` 不會觸發。所以匯入成功後發 `localDataDidChange`：場次列表、`QRCodeRepository`、個人資料直接收這個通知重新載入；場次工作區裡的分頁由 `EventDataSource` 收通知重新載入後發 `didReloadAfterImport`，收銀、管理商品、報表的 ViewModel 收到就用資料源目前的資料重整畫面（不再查一次 DB）。新增會在畫面上留一份資料副本的分頁時，也要接 `didReloadAfterImport`（2026-11-27：幫手停在商品頁時合併擁有者的檔，被刪掉的商品要切頁才消失）。
+**唯一的例外：匯入。** 匯入（覆蓋、合併）是從匯入視窗寫進資料庫，使用者可能還停在某一頁，`onAppear` 不會觸發。所以匯入成功後發 `localDataDidChange`：場次列表、`QRCodeRepository` 直接收這個通知重新載入；場次工作區裡的分頁由 `EventDataSource` 收通知重新載入後發 `didReloadAfterImport`，收銀、管理商品、報表的 ViewModel 收到就用資料源目前的資料重整畫面（不再查一次 DB）。新增會在畫面上留一份資料副本的分頁時，也要接 `didReloadAfterImport`（2026-11-27：幫手停在商品頁時合併擁有者的檔，被刪掉的商品要切頁才消失）。
 
 **不要用的 pattern：**
 
@@ -331,7 +331,7 @@ UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single
 - 規則 5 的例外（2026-11-04 盤點後決定）：
   - **容器**（`EventWorkspaceView`、`CheckoutFlowView`、`RootTabView`）只裝其他頁面、狀態只有分頁與 sheet 開關，不加 ViewModel。
   - **只有畫面狀態的頁面**（`CalendarMonthYearPicker`）不加 ViewModel，但仍放自己的檔案。
-  - **我的、個人資料** 共用一個 `ProfileEditViewModel`（純本機讀寫 `UserRepository`，`MyView` 以 `@StateObject` 建立、`updateDataManagers(userRepository:)` 注入，推入 `ProfileEditView` 時以 `@ObservedObject` 傳過去；回到「我的」時 `reloadSaved()` 丟掉沒存的頭貼）；**Tilli Pro** 目前直接讀本機 `@AppStorage("debugIsPro")`（第 4 批換 StoreKit）。
+  - **我的** 只有設定開關與收銀裝置名稱，不加 ViewModel；**Tilli Pro** 目前直接讀本機 `@AppStorage("debugIsPro")`（第 4 批換 StoreKit）。
   - **頁面的一部分**（商品卡片、套餐區塊、增減元件、報表小卡等）屬於子元件，用父層 VM。
   - 共用狀態本來就該共用：訂單摘要有自己的 `CheckoutSummaryViewModel`，購物車讀收銀頁的 `POSViewModel`。
 
@@ -450,7 +450,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | | InventoryProductRow、InventoryBundleRow | 無（子元件，只收算好的列資料） |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView、TransactionDetailView、VoidTransactionView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel、TransactionDetailViewModel、VoidTransactionViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
-| `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | ProfileEditViewModel（MyView 建立、推入 ProfileEditView 時傳過去）、QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
+| `MyPage/` | MyView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
 | | ImportFlowSteps | 無（匯入流程各步驟的子畫面，用 `ImportFlowViewModel`） |
 | | TilliProSheetView | 無（讀 `@AppStorage("debugIsPro")`） |
 | `Components/` | DeviceNameRequiredSheet、DeviceNameSavedLabel | DeviceNameViewModel（必填視窗用 `.required`；標示只讀 `DeviceNameViewModel.savedName()`） |

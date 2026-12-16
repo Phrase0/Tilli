@@ -1,19 +1,18 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
-    "myEditProfile" : {
-      "comment" : "編輯個人資料",
+    "commonSave" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit Profile"
+            "value" : "Save"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯個人資料"
+            "value" : "儲存"
           }
         }
       }
@@ -4170,18 +4169,18 @@
       }
     },
     "importOverwriteConfirmFull" : {
-      "comment" : "這台的所有場次、商品、交易、收款碼和個人資料都會換成備份的內容。",
+      "comment" : "這台的所有場次、商品、交易和收款碼都會換成備份的內容。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All events, products, transactions, payment QR codes and profile on this phone will be replaced with the backup."
+            "value" : "All events, products, transactions and payment QR codes on this phone will be replaced with the backup."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台的所有場次、商品、交易、收款碼和個人資料都會換成備份的內容。"
+            "value" : "這台的所有場次、商品、交易和收款碼都會換成備份的內容。"
           }
         }
       }
@@ -5086,22 +5085,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "會員方案"
-          }
-        }
-      }
-    },
-    "myNoName" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "My Name"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我的名稱"
           }
         }
       }
@@ -6079,102 +6062,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存失敗，請再試一次"
-          }
-        }
-      }
-    },
-    "profileEditAddPhoto" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Photo"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新增照片"
-          }
-        }
-      }
-    },
-    "profileEditEditTitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit Profile"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "編輯個人資料"
-          }
-        }
-      }
-    },
-    "profileEditNameEmpty" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name cannot be empty"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名稱不可為空白"
-          }
-        }
-      }
-    },
-    "profileEditNameLabel" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名稱"
-          }
-        }
-      }
-    },
-    "profileEditNamePlaceholder" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your name"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請輸入您的名稱"
-          }
-        }
-      }
-    },
-    "profileEditSave" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "儲存"
           }
         }
       }

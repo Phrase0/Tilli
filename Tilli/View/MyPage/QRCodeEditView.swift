@@ -59,7 +59,7 @@ struct QRCodeEditView: View {
         .toolbar {
             if viewModel.isEditable {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("profileEditSave") {
+                    Button("commonSave") {
                         if viewModel.save() { dismiss() }
                     }
                     .disabled(!viewModel.canSave)

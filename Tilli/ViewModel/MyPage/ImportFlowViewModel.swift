@@ -161,7 +161,7 @@ final class ImportFlowViewModel: ObservableObject {
         case nil:
             return nil
         case .full(let counts):
-            // 這台的所有場次、商品、交易、收款碼和個人資料都會換成備份的內容。
+            // 這台的所有場次、商品、交易和收款碼都會換成備份的內容。
             let message = String.localized("importOverwriteConfirmFull")
             guard counts.eventCount > 0 || counts.transactionCount > 0 else { return message }
             // 這台有 %1$lld 個場次、%2$lld 筆交易不在檔案裡，覆蓋後會消失。

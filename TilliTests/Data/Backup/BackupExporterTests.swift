@@ -140,13 +140,6 @@ final class BackupExporterTests: XCTestCase {
         return qr
     }
 
-    private func makeProfile() {
-        let p = CDUserProfileEntity(context: context)
-        p.id = UUID()
-        p.name = "我"
-        p.imageData = Data([5])
-    }
-
     private func snapshot(_ scope: BackupScope, qr: [UUID] = []) throws -> BackupSnapshot {
         try context.save()
         return try BackupExporter(context: context).snapshot(scope: scope, qrCodeIds: qr,
@@ -160,7 +153,6 @@ final class BackupExporterTests: XCTestCase {
         let b = makeEventWithLedger(title: "B")
         makeQRCode(name: "活", sortOrder: 0)
         makeQRCode(name: "刪", sortOrder: 1, deleted: true)
-        makeProfile()
         let purged = CDPurgedEventEntity(context: context)
         purged.id = UUID()
         purged.purgedAt = now
@@ -179,15 +171,24 @@ final class BackupExporterTests: XCTestCase {
         XCTAssertEqual(s.inventoryChanges.count, 2)
         XCTAssertEqual(s.qrCodes.map(\.name), ["活", "刪"])
         XCTAssertNotNil(s.qrCodes.last?.deletedAt)
-        XCTAssertEqual(s.profile?.name, "我")
         XCTAssertEqual(s.bundles.compactMap(\.imageData).count, 4, "兩個場次各兩張（含已刪除套餐）")
         XCTAssertEqual(s.bundles.first { $0.id == a.bundleId }?.imageData, Data([1, 2, 3]))
+    }
+
+    /// 備份不帶個人資料（只剩收銀裝置名稱，寫在 manifest）
+    func testExportHasNoProfileKey() throws {
+        makeEventWithLedger(title: "A")
+
+        let data = try BackupCodec.encode(try snapshot(.full))
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        XCTAssertNotNil(json["events"])
+        XCTAssertNil(json["profile"])
     }
 
     func testEventSnapshotContainsOnlyThatEventAndItsLedger() throws {
         let a = makeEventWithLedger(title: "A")
         let b = makeEventWithLedger(title: "B", imageBytes: [8])
-        makeProfile()
         let purged = CDPurgedEventEntity(context: context)
         purged.id = UUID()
         purged.purgedAt = now
@@ -203,7 +204,6 @@ final class BackupExporterTests: XCTestCase {
         XCTAssertEqual(s.inventoryChanges.map(\.id), [a.change.id])
         XCTAssertEqual(s.bundles.map(\.eventId), [a.event.id, a.event.id])
         XCTAssertNil(s.bundles.first { $0.id == b.bundleId })
-        XCTAssertNil(s.profile)
     }
 
     /// 單獨刪除的套餐不備份；未刪除的與跟著場次刪除的都帶（照片在 record 內）
@@ -264,7 +264,6 @@ final class BackupExporterTests: XCTestCase {
     func testExportSurvivesCodecRoundTrip() throws {
         makeEventWithLedger(title: "A")
         makeQRCode(name: "A", sortOrder: 0)
-        makeProfile()
 
         let s = try snapshot(.full)
         let decoded = try BackupCodec.decode(try BackupCodec.encode(s))
@@ -279,7 +278,6 @@ final class BackupExporterTests: XCTestCase {
     func testEveryCoreDataAttributeIsCoveredByBackup() throws {
         makeEventWithLedger(title: "A")
         makeQRCode(name: "A", sortOrder: 0, deleted: true)
-        makeProfile()
         let purged = CDPurgedEventEntity(context: context)
         purged.id = UUID()
         purged.purgedAt = now
@@ -298,7 +296,6 @@ final class BackupExporterTests: XCTestCase {
             "CDInventoryChangeEntity": ("inventoryChanges", [:]),
             "CDQRCodeEntity": ("qrCodes", ["ownerDeviceId": "ownership", "ownerDeviceName": "ownership",
                                            "ownerSince": "ownership"]),
-            "CDUserProfileEntity": ("profile", [:]),
             "CDPurgedEventEntity": ("purgedEvents", [:]),
         ]
         let derived: Set<String> = []

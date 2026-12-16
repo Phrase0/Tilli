@@ -345,13 +345,12 @@ struct BackupSnapshot: Codable, Equatable {
     var voids: [TransactionVoidModel] = []
     var inventoryChanges: [InventoryChangeModel] = []
     var qrCodes: [QRCodeModel] = []
-    var profile: UserProfileModel? = nil
     var purgedEvents: [PurgedEventRecord] = []
 
     init(manifest: BackupManifest, events: [EventRecord] = [], categories: [CategoryRecord] = [],
          products: [ProductRecord] = [], bundles: [BundleRecord] = [], transactions: [TransactionModel] = [],
          voids: [TransactionVoidModel] = [], inventoryChanges: [InventoryChangeModel] = [],
-         qrCodes: [QRCodeModel] = [], profile: UserProfileModel? = nil, purgedEvents: [PurgedEventRecord] = []) {
+         qrCodes: [QRCodeModel] = [], purgedEvents: [PurgedEventRecord] = []) {
         self.manifest = manifest
         self.events = events
         self.categories = categories
@@ -361,13 +360,12 @@ struct BackupSnapshot: Codable, Equatable {
         self.voids = voids
         self.inventoryChanges = inventoryChanges
         self.qrCodes = qrCodes
-        self.profile = profile
         self.purgedEvents = purgedEvents
     }
 
     private enum CodingKeys: String, CodingKey {
         case manifest, events, categories, products, bundles, transactions, voids
-        case inventoryChanges, qrCodes, profile, purgedEvents
+        case inventoryChanges, qrCodes, purgedEvents
     }
 
     init(from decoder: Decoder) throws {
@@ -381,7 +379,6 @@ struct BackupSnapshot: Codable, Equatable {
         voids = try c.decodeIfPresent([TransactionVoidModel].self, forKey: .voids) ?? []
         inventoryChanges = try c.decodeIfPresent([InventoryChangeModel].self, forKey: .inventoryChanges) ?? []
         qrCodes = try c.decodeIfPresent([QRCodeModel].self, forKey: .qrCodes) ?? []
-        profile = try c.decodeIfPresent(UserProfileModel.self, forKey: .profile)
         purgedEvents = try c.decodeIfPresent([PurgedEventRecord].self, forKey: .purgedEvents) ?? []
     }
 }
