@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">232 個 Swift 檔、33 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">232 個 Swift 檔、33 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -2197,7 +2197,7 @@ a { color: var(--accent); }
   </section>
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
-    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li><li><a href="#seq-08-permanent-delete">永久刪除場次（硬刪除）</a></li><li><a href="#seq-09-adjust-stock">調整庫存</a></li></ul>
+    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li><li><a href="#seq-08-permanent-delete">永久刪除場次（硬刪除）</a></li><li><a href="#seq-09-adjust-stock">調整庫存</a></li><li><a href="#seq-10-membership">會員狀態與購買</a></li></ul>
     <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：有補記帳日期才查會員權限（<code>FeatureAccess</code>），不能用就拒絕、不會改用現在時間；沒有補記帳的結帳完全不查會員。接著用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
@@ -2527,6 +2527,35 @@ a { color: var(--accent); }
         StockAdjustmentView-&gt;&gt;InventoryProductDetailView: 存檔成功回呼，關閉調整庫存頁
         InventoryProductDetailView-&gt;&gt;InventoryProductDetailViewModel: loadData（EventDataSource.reload，重算異動紀錄）
         InventoryProductDetailView-&gt;&gt;InventoryViewModel: loadData（清單的庫存徽章同步）
+    end
+</pre></div></section><section class="seq" id="seq-10-membership"><h2>會員狀態與購買</h2><p>會員狀態只有一個持有者 <code>MembershipStore</code>，碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>。 狀態分兩段讀：先用目前有效的訂閱決定能不能用，續訂細節在背景補，查很慢或查不到都不影響使用。 另外記住「會員有效到哪天」（UserDefaults）：開 App 時先用它，讀不到訂閱時用到那一天；讀到那一期的退款就立刻停止。 重新讀狀態的時機：啟動、回到前景、到期當下、恢復購買、關閉訂閱管理、兌換優惠碼，以及 App 開著時收到的訂閱變動。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    actor U as 攤商
+    participant App as TilliApp
+    participant PaywallView
+    participant MembershipStore
+    participant Source as StoreKitSubscriptionSource
+    participant MembershipStatus
+    participant AS as App Store
+
+    App-&gt;&gt;MembershipStore: start()（先用記住的到期日當狀態）
+    MembershipStore-&gt;&gt;Source: changes()：監聽續訂、退款、別台購買、優惠碼
+    MembershipStore-&gt;&gt;Source: activeSubscription()
+    Source--&gt;&gt;MembershipStore: 目前有效的訂閱（含寬限期、不含退款）
+    MembershipStore-&gt;&gt;MembershipStatus: derive → 能不能用，記住到期日
+    MembershipStore-)Source: renewalDetail()（背景：已取消、寬限期、曾經訂閱）
+    MembershipStore-&gt;&gt;Source: plans()、isIntroOfferEligible()
+    U-&gt;&gt;PaywallView: 開始 7 天免費試用／訂閱
+    PaywallView-&gt;&gt;MembershipStore: purchase(方案)
+    MembershipStore-&gt;&gt;Source: purchase(planId)
+    Source-&gt;&gt;AS: Product.purchase
+    alt 成功
+        Source--&gt;&gt;MembershipStore: success（這筆訂閱的資料）
+        MembershipStore-&gt;&gt;MembershipStatus: derive → 立刻成為會員
+        PaywallView--&gt;&gt;U: 付費牆關閉
+    else 等待核准、失敗
+        PaywallView--&gt;&gt;U: 提示，留在付費牆（核准後從 changes() 進來）
+    else 使用者取消
+        PaywallView--&gt;&gt;U: 留在付費牆，不提示
     end
 </pre></div></section>
   </section>

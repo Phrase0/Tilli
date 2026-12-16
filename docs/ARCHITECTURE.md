@@ -119,7 +119,7 @@ CoreData    9 個 entity、87 個屬性、0 個關聯（2026-12-04 拿掉所有�
 | `title` | L | 現有 | 場次名稱。⚠️ 改名時**不可**回頭更新交易的 `eventTitle` |
 | `startDate` | L | 現有 | |
 | `endDate` | L | 現有 | nil = 無限期 |
-| `dateType` | L | 現有 | single / multi / permanent。multi 與 permanent 規劃為 Pro 功能，目前程式沒有限制 |
+| `dateType` | L | 現有 | single / multi / permanent。三種都是免費功能，不限會員 |
 | `currency` | L | 現有 | |
 | `discountsData` | L | 現有 | `[DiscountModel]` 的 JSON。見 §5 |
 | `createdAt` | R | 現有 | |

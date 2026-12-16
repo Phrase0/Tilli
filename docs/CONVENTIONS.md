@@ -80,7 +80,7 @@ struct EventsView: View {
 
 #### 規則 3：Repository 層用 `@EnvironmentObject` 注入，ViewModel 在 `updateDataManagers()` 接收
 
-Repository（`EventRepository`、`ProductRepository`、`BundleRepository`、`TransactionRepository`、`InventoryChangeRepository`…）與跨資料的寫入者（`LedgerWriter`、`EventDuplicator`）在 `TilliApp.swift` 建立，透過 `.environmentObject()` 注入。
+Repository（`EventRepository`、`ProductRepository`、`BundleRepository`、`TransactionRepository`、`InventoryChangeRepository`…）與跨資料的寫入者（`LedgerWriter`、`EventDuplicator`）在 `TilliApp.swift` 建立，透過 `.environmentObject()` 注入。 會員狀態的 `MembershipStore` 也這樣注入：View 讀 `status`，ViewModel 只收 `FeatureAccess`（`membershipStore.access`）。
 
 View 層在 `onAppear` 呼叫 `viewModel.updateDataManagers(...)` 把 Repository 傳給 ViewModel。
 
@@ -169,6 +169,9 @@ struct VoidTransactionView: View {
 | `PaymentQRCodePreference` | `Data/Local/PaymentQRCodePreference.swift` | （新）收款碼的「這台」偏好（2026-11-12 第 1 批；2026-11-17 拿掉預設收款碼）：場次上次用的、`resolve`（場次上次用的 → 排序第一個，指到已刪除的就用排序第一個） | 在 VM／View 自己讀寫場次上次用的收款碼；把這些寫進 CoreData／場次資料；自己決定電子支付預設顯示哪一個 |
 | `QuantityStepper` | `View/Components/QuantityStepper.swift` | 收銀頁列表／格狀卡片、套餐卡片各自的 `minus.circle.fill`／`plus.circle.fill` 增減列（2026-10-29） | 卡片或訂單摘要自己畫 ＋/− 按鈕列；自己管「哪一項展開」（一律用 `POSViewModel.expandedItem`／`increment`／`decrement`／`canIncrement`） |
 | `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動匯出各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
+| `MembershipStatus.derive`、`FeatureGate`／`FeatureAccess`、`MembershipFeature` | `Service/Membership/` | （新）會員狀態的唯一推導，以及「哪個功能要會員、現在能不能用」的唯一判斷（2026-12-16 第 4 批）。寫入邊界的守衛在 `CheckoutSubmitter`（只有補記帳）、`VoidTransactionViewModel.performVoid`、兩個 `prepareExport` | 畫面或 VM 自己比對會員狀態決定能不能用；在結帳流程查會員（補記帳除外）；被擋時改做別的事 |
+| `MembershipStore`／`SubscriptionSource` | `Data/Membership/` | （新）會員狀態的唯一持有者；碰 StoreKit 的只有 `StoreKitSubscriptionSource`，測試用 `FakeSubscriptionSource`（2026-12-16 第 4 批） | 別處 `import StoreKit`；自己存「是不是會員」 |
+| `membershipPaywall(feature:)` | `View/Components/MembershipPaywallModifier.swift` | （新）會員功能被擋時開付費牆 | 頁面自己寫付費牆的 sheet |
 | `NumericKeypad` | `View/Components/NumericKeypad.swift` | （新）現金收銀付款頁私有的數字鍵盤（2026-12-09 抽出，調整庫存頁共用）：左下角 `.decimalPoint`／`.toggleSign`／`.none`（0 佔兩格） | 頁面自己畫 1–9＋0＋刪除的數字鍵盤；調整庫存改用系統數字鍵盤 |
 | `SearchField` | `View/Components/SearchField.swift` | （新）場次頁與管理商品頁的搜尋框（2026-12-07，從 `EventsView` 抽出） | 頁面自己排放大鏡＋`TextField`＋清除鈕的搜尋框 |
 | `repriceReminderAlert(isPresented:dataSource:)` | `View/Components/RepriceReminderAlert.swift` | （新）「要重新傳給對方嗎？」提醒＋「重新匯出」打開的 `ExportEventView`（2026-12-07）：場次工作區、商品詳細頁、套餐詳細頁共用，提醒在表單關閉後回到的那一頁顯示 | 頁面自己寫 `repriceReminderMessage` alert 與重新匯出的 sheet |
@@ -627,3 +630,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-05 | 重構 Task 7.2 文件總整理：資料同步規則 1–4 的範例改成現有程式（`EventsView`、`VoidTransactionView`、`completedCheckoutAmount`、場次列表摘要）；「共用計算元件」表新增 `VoidRecorder`、`BackupExporter`／`BackupSnapshot`、`AutoBackupPolicy`／`AutoBackupScheduler`，更新 `BackupImporter`（只用實例 API、套餐照片在同一次存檔）、`BackupStore`（實際 API 與含種類的檔名）、`InventoryLedger`（`isManualStockAllowed` 在 `StockChangeEditor`）、`ImageProcessor`（尺寸是點）；原則 2 的 clamp 位置改成 `DiscountCalculator`／`CheckoutSubmitter`；測試坑 3 改寫（Auth 已移除）；ViewModel 對應表依實際檔案重列；檔案組織樹補 `EventScopedFetch`、`JSONFieldCodec`、`LedgerWriter` 等；放置判斷新增「持有 Repository 實例、同頁 VM 共用的流程放 `ViewModel/<頁>/`」（`CheckoutSubmitter`） |
 | 2026-12-07 | 重構後追加修正 §4b-10：「共用計算元件」表新增 `EventPurge`（永久刪除改硬刪除）；`RecentlyDeleted.isImageExpired` 改名 `isExpired`；`update(from:)` 說明拿掉 `purgedAt` |
 | 2026-12-07 | 管理商品頁改版（`docs/superpowers/specs/2026-12-07-inventory-ux-design.md`）：「共用計算元件」表新增 `SearchField`、`repriceReminderAlert`；`InventoryLedger` 列的手動庫存規則改在 `StockAdjustmentEditor`；ViewModel 對應表加商品／套餐詳細頁、調整庫存面板，清單子元件改成 `InventoryProductRow`／`InventoryBundleRow`；放置判斷的值型別例子加 `StockAdjustmentEditor`、`InventoryChangeHistory`、`InventoryListRows`；功能說明頁表更新 `oversold-stock.html` 範圍 |
+| 2026-12-16 | 第 4 批（會員收費）：「共用計算元件」表新增 `FeatureGate`、`MembershipStore`、`membershipPaywall`；規則 3 補 `MembershipStore` 的注入方式；`MyPage` 改名 `SettingPage` |
