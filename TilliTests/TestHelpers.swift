@@ -307,3 +307,46 @@ extension FeatureAccess {
     /// 非會員：全部拒絕
     static let denyAll = FeatureAccess(isAllowed: { _ in false })
 }
+
+/// 假的訂閱來源：直接指定 App Store 會回什麼
+@MainActor
+final class FakeSubscriptionSource: SubscriptionSource {
+    var active: EntitlementSnapshot?
+    var detail: SubscriptionLookup = .neverSubscribed
+    /// true = 續訂細節一直查不完
+    var isDetailStuck = false
+    var availablePlans: [PaywallPlan] = []
+    var canUseIntroOffer = false
+    var purchaseResponse: PurchaseResponse = .failed
+    var syncSucceeds = true
+
+    private let (stream, continuation) = AsyncStream<EntitlementSnapshot>.makeStream()
+
+    func activeSubscription() async -> EntitlementSnapshot? { active }
+    func renewalDetail() async -> SubscriptionLookup {
+        while isDetailStuck, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+        return detail
+    }
+    func plans() async -> [PaywallPlan] { availablePlans }
+    func isIntroOfferEligible() async -> Bool { canUseIntroOffer }
+    func purchase(planId: String) async -> PurchaseResponse { purchaseResponse }
+    func sync() async -> Bool { syncSucceeds }
+    func changes() -> AsyncStream<EntitlementSnapshot> { stream }
+    func showManageSubscriptions() async {}
+    func presentOfferCodeRedeemSheet() async {}
+
+    /// App 開著時 App Store 送來一筆訂閱變動
+    func send(_ snapshot: EntitlementSnapshot) { continuation.yield(snapshot) }
+}
+
+extension EntitlementSnapshot {
+    static func mock(until expiration: Date, isInTrial: Bool = false, willAutoRenew: Bool = true,
+                     phase: RenewalPhase = .subscribed) -> EntitlementSnapshot {
+        EntitlementSnapshot(expiration: expiration, isInTrial: isInTrial, willAutoRenew: willAutoRenew, phase: phase)
+    }
+}
+
+extension PaywallPlan {
+    static let mockMonthly = PaywallPlan(id: MembershipProductID.monthly, period: .month, displayPrice: "$90", price: 90)
+    static let mockYearly = PaywallPlan(id: MembershipProductID.yearly, period: .year, displayPrice: "$790", price: 790)
+}

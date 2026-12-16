@@ -1,0 +1,258 @@
+//
+//  MembershipStoreTests.swift
+//  TilliTests
+//
+//  會員狀態的持有者：讀狀態的兩段順序、記住的到期日、購買與恢復、Debug 覆蓋。
+//  App Store 用 `FakeSubscriptionSource` 代替；真正的購買流程用 `StoreKit/Tilli.storekit` 手動測。
+//
+
+import XCTest
+@testable import Tilli
+
+@MainActor
+final class MembershipStoreTests: XCTestCase {
+
+    private var defaults: UserDefaults!
+    private let suite = "MembershipStoreTests"
+    private var source: FakeSubscriptionSource!
+    private var now = Date(timeIntervalSince1970: 1_800_000_000)
+    private var nextMonth: Date { now.addingTimeInterval(30 * 86_400) }
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        source = FakeSubscriptionSource()
+    }
+
+    private func makeStore(status: MembershipStatus = .unknown) -> MembershipStore {
+        MembershipStore(status: status, source: source, defaults: defaults, now: { self.now })
+    }
+
+    /// 等背景工作（續訂細節、變動監聽）跑到指定結果，最多 2 秒
+    private func waitUntil(_ condition: () -> Bool, line: UInt = #line) async {
+        for _ in 0..<100 where !condition() { try? await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(condition(), line: line)
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    // MARK: - 權限與 Debug 覆蓋
+
+    func testStartsUnknownAndRefusesMemberFeatures() {
+        let store = makeStore()
+        XCTAssertEqual(store.status, .unknown)
+        XCTAssertFalse(store.access.isAllowed(.salesAnalytics))
+    }
+
+    func testAccessReadsCurrentStatusNotInitial() {
+        let store = makeStore(status: .none)
+        let access = store.access
+        XCTAssertFalse(access.isAllowed(.salesAnalytics))
+        store.debugOverride = .member
+        XCTAssertTrue(access.isAllowed(.salesAnalytics))
+    }
+
+    func testDebugOverrideWinsOverRealStatus() {
+        let store = makeStore(status: .member(renewsAt: .distantFuture))
+        store.debugOverride = .expired
+        XCTAssertEqual(store.status, .expired)
+    }
+
+    func testClearingDebugOverrideRestoresRealStatus() {
+        let store = makeStore(status: .member(renewsAt: .distantFuture))
+        store.debugOverride = .expired
+        store.debugOverride = nil
+        XCTAssertEqual(store.status, .member(renewsAt: .distantFuture))
+    }
+
+    func testDebugOverrideIsPersisted() {
+        makeStore(status: .none).debugOverride = .trial
+        let reopened = makeStore(status: .none)
+        XCTAssertEqual(reopened.debugOverride, .trial)
+        XCTAssertTrue(reopened.status.isEntitled)
+    }
+
+    func testDebugOptionsCoverTheSixStatuses() {
+        let entitled = DebugMembershipStatus.allCases.filter { $0.status(now: Date()).isEntitled }
+        XCTAssertEqual(DebugMembershipStatus.allCases.count, 6)
+        XCTAssertEqual(entitled, [.trial, .member, .cancelledActive, .gracePeriod])
+    }
+
+    // MARK: - 讀狀態
+
+    func testActiveSubscriptionIsMember() async {
+        source.active = .mock(until: nextMonth)
+        source.detail = .found(.mock(until: nextMonth))
+        let store = makeStore()
+        await store.refreshStatus()
+        XCTAssertEqual(store.status, .member(renewsAt: nextMonth))
+    }
+
+    func testNeverSubscribedIsNone() async {
+        let store = makeStore()
+        await store.refreshStatus()
+        XCTAssertEqual(store.status, .none)
+    }
+
+    func testStuckDetailDoesNotBlockTheMember() async {
+        source.active = .mock(until: nextMonth)
+        source.isDetailStuck = true
+        let store = makeStore()
+        await store.refreshStatus()
+        XCTAssertTrue(store.access.isAllowed(.voidTransaction))
+    }
+
+    func testDetailAddsCancelledState() async {
+        source.active = .mock(until: nextMonth)
+        source.detail = .found(.mock(until: nextMonth, willAutoRenew: false))
+        let store = makeStore()
+        await store.refreshStatus()
+        await waitUntil { store.status == .cancelledActive(until: self.nextMonth) }
+    }
+
+    func testPastSubscriberIsExpiredNotNone() async {
+        source.detail = .found(.mock(until: now.addingTimeInterval(-86_400), phase: .expired))
+        let store = makeStore()
+        await store.refreshStatus()
+        await waitUntil { store.status == .expired }
+    }
+
+    func testDetailSayingExpiredDoesNotOverrideActiveSubscription() async {
+        source.active = .mock(until: nextMonth)
+        source.detail = .found(.mock(until: now.addingTimeInterval(-86_400), phase: .expired))
+        source.canUseIntroOffer = true
+        let store = makeStore()
+        await store.refreshStatus()
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(store.status, .member(renewsAt: nextMonth))
+        XCTAssertFalse(store.isIntroOfferEligible)
+    }
+
+    // MARK: - 記住會員有效到哪天
+
+    func testReopenedAppIsMemberBeforeReadingAppStore() async {
+        source.active = .mock(until: nextMonth)
+        await makeStore().refreshStatus()
+        XCTAssertEqual(makeStore().status, .member(renewsAt: nextMonth))
+    }
+
+    func testUnreadableSubscriptionStaysMemberUntilRememberedDate() async {
+        source.active = .mock(until: nextMonth)
+        await makeStore().refreshStatus()
+
+        source.active = nil
+        source.detail = .unavailable
+        let reopened = makeStore()
+        await reopened.refreshStatus()
+        XCTAssertTrue(reopened.access.isAllowed(.exportReport))
+
+        now = nextMonth
+        await reopened.refreshStatus()
+        XCTAssertEqual(reopened.status, .expired)
+        XCTAssertEqual(makeStore().status, .unknown, "記住的日期已過，開 App 時不先放行")
+    }
+
+    func testRefundEndsMembershipBeforeRememberedDate() async {
+        source.active = .mock(until: nextMonth)
+        source.detail = .found(.mock(until: nextMonth))
+        let store = makeStore()
+        await store.refreshStatus()
+
+        source.active = nil
+        source.detail = .found(.mock(until: nextMonth, phase: .revoked))
+        await store.refreshStatus()
+        await waitUntil { store.status == .expired }
+
+        source.detail = .unavailable
+        let reopened = makeStore()
+        await reopened.refreshStatus()
+        XCTAssertEqual(reopened.status, .expired)
+    }
+
+    // MARK: - App 開著時的變動
+
+    func testRefundWhileOpenEndsMembership() async {
+        source.active = .mock(until: nextMonth)
+        source.detail = .unavailable
+        let store = makeStore()
+        await store.start()
+
+        source.active = nil
+        source.send(.mock(until: nextMonth, phase: .revoked))
+        await waitUntil { store.status == .expired }
+    }
+
+    func testOldRefundDoesNotEndNewerSubscription() async {
+        source.active = .mock(until: nextMonth)
+        source.detail = .unavailable
+        let store = makeStore()
+        await store.start()
+
+        source.active = nil
+        source.send(.mock(until: now.addingTimeInterval(-86_400), phase: .revoked))
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(store.status.isEntitled)
+    }
+
+    func testRedeemedCodeMakesMemberEvenIfNotListedYet() async {
+        let store = makeStore()
+        await store.start()
+        source.send(.mock(until: nextMonth))
+        await waitUntil { store.status.isEntitled }
+    }
+
+    // MARK: - 方案、購買、恢復
+
+    func testStartLoadsPlansAndIntroOffer() async {
+        source.availablePlans = [.mockMonthly, .mockYearly]
+        source.canUseIntroOffer = true
+        let store = makeStore()
+        await store.start()
+        XCTAssertEqual(store.plans, [.mockMonthly, .mockYearly])
+        await waitUntil { store.isIntroOfferEligible }
+    }
+
+    func testPlansAreRetriedWhenMissing() async {
+        let store = makeStore()
+        await store.start()
+        XCTAssertTrue(store.plans.isEmpty)
+        source.availablePlans = [.mockMonthly]
+        await store.loadPlansIfNeeded()
+        XCTAssertEqual(store.plans, [.mockMonthly])
+    }
+
+    func testPurchaseMakesMemberEvenIfNotListedYet() async {
+        source.purchaseResponse = .success(.mock(until: nextMonth, isInTrial: true))
+        source.detail = .unavailable
+        let store = makeStore(status: .none)
+        let result = await store.purchase(.mockYearly)
+        XCTAssertEqual(result, .success)
+        XCTAssertEqual(store.status, .trial(until: nextMonth))
+    }
+
+    func testUnfinishedPurchasesDoNotChangeStatus() async {
+        let store = makeStore(status: .none)
+        for (response, expected) in [(PurchaseResponse.cancelled, PurchaseResult.cancelled), (.pending, .pending), (.failed, .failed)] {
+            source.purchaseResponse = response
+            let result = await store.purchase(.mockMonthly)
+            XCTAssertEqual(result, expected)
+            XCTAssertEqual(store.status, .none)
+        }
+    }
+
+    func testRestoreFindsSubscription() async {
+        source.active = .mock(until: nextMonth)
+        let store = makeStore(status: .none)
+        let restored = await store.restore()
+        XCTAssertTrue(restored)
+        XCTAssertTrue(store.status.isEntitled)
+    }
+
+    func testFailedRestoreReportsFailure() async {
+        source.syncSucceeds = false
+        let restored = await makeStore(status: .none).restore()
+        XCTAssertFalse(restored)
+    }
+}

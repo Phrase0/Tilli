@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">220 個 Swift 檔、32 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">224 個 Swift 檔、32 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -556,6 +556,7 @@ a { color: var(--accent); }
     Data_Backup[&quot;Backup&quot;]
     Data_CoreData[&quot;CoreData&quot;]
     Data_Local[&quot;Local&quot;]
+    Data_Membership[&quot;Membership&quot;]
     Data_Repositories[&quot;Repositories&quot;]
   end
   Data --&gt; Data_Repositories
@@ -1681,6 +1682,8 @@ a { color: var(--accent); }
 │   │                     QRCodeRepository、RepositorySupport、TransactionRepository
 │   ├── Local/            AutoBackupSettings、ExportFileStore、POSLayoutPreference
 │   │                     PaymentQRCodePreference、SharedEventRegistry
+│   ├── Membership/       MembershipProductID、MembershipStore、StoreKitSubscriptionSource
+│   │                     SubscriptionSource
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore、PreRestoreBackup
 ├── Model/        資料的形狀
@@ -1757,6 +1760,11 @@ a { color: var(--accent); }
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
   <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（<code>AutoBackupSettings</code>）；以及交給分享面板的 Excel 暫存檔（<code>ExportFileStore</code>）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 <code>Utilities/Identity</code>；語言、深色模式、計算機、Pro 測試開關是 View 的 <code>@AppStorage</code>）；ViewModel 只把 <code>defaults</code> 參數轉交給這些 helper。</p></div>
   <div class="files"><code>AutoBackupSettings</code> <code>ExportFileStore</code> <code>POSLayoutPreference</code> <code>PaymentQRCodePreference</code> <code>SharedEventRegistry</code></div>
+</article>
+<article class="card">
+  <header><h3>會員訂閱</h3><code class="type">Data/Membership/</code></header>
+  <div class="desc"><p>會員狀態的唯一持有者 <code>MembershipStore</code>（由 <code>TilliApp</code> 建立，放進 environment），以及記住「會員有效到哪天」。碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>，它實作 <code>SubscriptionSource</code>，測試換成假來源。判斷規則在 <code>Service/Membership</code>。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 <code>StoreKit/Tilli.storekit</code>，不會打包進 App。</p></div>
+  <div class="files"><code>MembershipProductID</code> <code>MembershipStore</code> <code>StoreKitSubscriptionSource</code> <code>SubscriptionSource</code></div>
 </article>
 <article class="card">
   <header><h3>備份的讀寫</h3><code class="type">Data/Backup/</code></header>
@@ -2246,12 +2254,13 @@ a { color: var(--accent); }
     EventsViewModel-&gt;&gt;TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次（查詢失敗記錄後每個場次都是 0 筆、0 元）
     EventsViewModel-&gt;&gt;EventsViewModel: 更新 events／summaries
     EventsViewModel--&gt;&gt;EventsView: @Published 更新列表（已刪除的不出現）
-</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/features/backup.html</code>）。根畫面出現時另外在背景把刪除滿 30 天的場次永久刪除（硬刪除場次與底下所有資料，只留刪除紀錄，不另外提醒；見 08-permanent-delete）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/features/backup.html</code>）。根畫面出現時另外在背景把刪除滿 30 天的場次永久刪除（硬刪除場次與底下所有資料，只留刪除紀錄，不另外提醒；見 08-permanent-delete）。會員狀態由 <code>MembershipStore</code> 先用記住的到期日，再讀 App Store 的訂閱（不是跑測試時）；之後每次回到前景重讀一次。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
     participant FB as Firebase
     participant RootTabView
     participant EventsView
     participant Repo as EventRepository
+    participant Member as MembershipStore
 
     App-&gt;&gt;FB: FirebaseApp.configure()
     App-&gt;&gt;App: AccountIdentity.startSync()
@@ -2259,6 +2268,9 @@ a { color: var(--accent); }
     App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
     RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
     App-&gt;&gt;Repo: purgeExpiredDeletedEvents()（.task，背景 context）
+    opt 不是跑測試
+        App-&gt;&gt;Member: start()（.task）：監聽訂閱變動、讀狀態、讀方案
+    end
     opt Debug 建置、seedSampleData 打開、不是跑測試
         App-&gt;&gt;App: SampleDataSeeder.seedIfNeeded（.task）
     end

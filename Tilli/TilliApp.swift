@@ -18,8 +18,12 @@ struct TilliApp: App {
     @StateObject private var bundleRepository = BundleRepository()
     @StateObject private var inventoryChangeRepository = InventoryChangeRepository()
     @StateObject private var qRCodeDataManager = QRCodeRepository()
+    @StateObject private var membershipStore = MembershipStore()
 
     @Environment(\.scenePhase) private var scenePhase
+
+    /// 跑測試時不連 App Store（測試的宿主也是這個 App）
+    private static let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     /// 實機測試用：改成 true、用 Debug 建置執行，第一次開啟會匯入大量假資料（單日、多日、永久、美金、空場次；
     /// 含補記帳、作廢、超賣、改價、下架、收款碼改名與刪除）。已有「【範例】」場次就不會重複匯入。
@@ -55,6 +59,10 @@ struct TilliApp: App {
                 .environmentObject(bundleRepository)
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
+                .environmentObject(membershipStore)
+                .task {
+                    if !Self.isRunningTests { await membershipStore.start() }
+                }
                 .task { await eventDataManager.purgeExpiredDeletedEvents() }
                 .task {
                     #if DEBUG
@@ -72,6 +80,7 @@ struct TilliApp: App {
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { AutoBackupScheduler.runInBackgroundTask() }
+                    if phase == .active, !Self.isRunningTests { Task { await membershipStore.refreshStatus() } }
                 }
                 .onOpenURL { url in Task { await openedFile.open(url) } }
                 // 讀檔與解碼中（大檔要一段時間）

@@ -122,6 +122,8 @@ struct FeatureAccess {   // 傳給 VM 用的唯一型別，VM 不直接碰 Membe
 
 ### Task 3: MembershipStore（StoreKit 2）與 StoreKit 設定檔
 
+> **2026-12-16 更正（以設計 §6.2、§8 為準）：** StoreKit 呼叫移到 `SubscriptionSource`／`StoreKitSubscriptionSource`，`MembershipStore` 用假來源測；加「記住會員有效到哪天」；沒有群組常數（群組 ID 從交易取得）；真實購買流程手動測；`.storekit` 的優惠碼在 Xcode 裡加。
+
 **Files:**
 - Create: `Tilli/Data/Membership/MembershipProductID.swift`、`Tilli/Data/Membership/MembershipStore.swift`、`StoreKit/Tilli.storekit`
 - Modify: `Tilli/TilliApp.swift`（`@StateObject private var membershipStore = MembershipStore()`、`.environmentObject`、`.task { await membershipStore.start() }`）、`Tilli.xcodeproj/xcshareddata/xcschemes/Tilli.xcscheme`（Run 的 StoreKit Configuration 指向 `StoreKit/Tilli.storekit`，用 Xcode 的 Scheme › Run › Options 設定後確認 diff，不要手寫路徑）

@@ -26,6 +26,10 @@ CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）�
 
 只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（`AutoBackupSettings`）；以及交給分享面板的 Excel 暫存檔（`ExportFileStore`）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 `Utilities/Identity`；語言、深色模式、計算機、Pro 測試開關是 View 的 `@AppStorage`）；ViewModel 只把 `defaults` 參數轉交給這些 helper。
 
+## Data/Membership｜會員訂閱
+
+會員狀態的唯一持有者 `MembershipStore`（由 `TilliApp` 建立，放進 environment），以及記住「會員有效到哪天」。碰 StoreKit 的只有 `StoreKitSubscriptionSource`，它實作 `SubscriptionSource`，測試換成假來源。判斷規則在 `Service/Membership`。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 `StoreKit/Tilli.storekit`，不會打包進 App。
+
 ## Data/Backup｜備份的讀寫
 
 匯出、匯入、還原前備份（`PreRestoreBackup`）、自動備份排程、備份檔存放位置。實際碰資料庫和檔案的部分在這裡，規則在 `Service/Backup`。ViewModel 注入 `BackupExporter`／`BackupImporter` 的實例（帶 context），自己不持有 context。

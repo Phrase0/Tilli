@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  會員狀態與它的唯一推導。輸入是一份單純的訂閱資料（`EntitlementSnapshot`），不碰 StoreKit；
-//  讀 StoreKit、組出這份資料的是 `MembershipStore`。
+//  讀 StoreKit、組出這份資料的是 `StoreKitSubscriptionSource`。
 //
 
 import Foundation
@@ -17,7 +17,7 @@ enum MembershipStatus: Equatable {
     case member(renewsAt: Date)
     /// 已取消續訂、還沒到期
     case cancelledActive(until: Date)
-    /// 扣款失敗、Apple 寬限期內；日期是原本的到期日
+    /// 扣款失敗、Apple 寬限期內；日期是寬限期結束（讀不到時是原本的到期日）
     case gracePeriod(until: Date)
     case expired
 
@@ -26,6 +26,14 @@ enum MembershipStatus: Equatable {
         switch self {
         case .trial, .member, .cancelledActive, .gracePeriod: return true
         case .unknown, .none, .expired: return false
+        }
+    }
+
+    /// 能用到什麼時候；不能用時為 nil
+    var validUntil: Date? {
+        switch self {
+        case .trial(let date), .member(let date), .cancelledActive(let date), .gracePeriod(let date): return date
+        case .unknown, .none, .expired: return nil
         }
     }
 }

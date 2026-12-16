@@ -36,6 +36,7 @@
 
 /* Begin PBXFileReference section */
 		07ECE23602E14FEFB3FB6F2B /* TilliTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TilliTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		21F387E430D294FC00F5C4C7 /* Tilli.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; name = Tilli.storekit; path = StoreKit/Tilli.storekit; sourceTree = "<group>"; };
 		F84D81F62DB85002006730C2 /* Tilli.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tilli.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -95,6 +96,7 @@
 		F84D81ED2DB85002006730C2 = {
 			isa = PBXGroup;
 			children = (
+				21F387E430D294FC00F5C4C7 /* Tilli.storekit */,
 				F84D81F82DB85002006730C2 /* Tilli */,
 				EBA83A4249FE4DE79BD90435 /* TilliTests */,
 				211060E72F1F329E00BB0E0F /* Frameworks */,

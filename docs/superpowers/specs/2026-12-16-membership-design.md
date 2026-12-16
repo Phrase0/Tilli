@@ -111,7 +111,12 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 
 - `@MainActor final class MembershipStore: ObservableObject`，由 `TilliApp` 持有並以 `environmentObject` 注入，和其他 Repository 同一種方式。
 - `@Published private(set) var status: MembershipStatus`（啟動時是 `unknown`）。
-- 啟動時：讀商品（`Product.products(for:)`）、用 `Transaction.currentEntitlements` 與 `Product.SubscriptionInfo.status(for: groupId)` 取得目前狀態，餵給 `MembershipStatus.derive`；同時開一個長駐的 `Transaction.updates` 監聽，續訂、取消、退款、換機後的更新即時反映。
+- StoreKit 呼叫全部在 `StoreKitSubscriptionSource`（實作 `SubscriptionSource`），`MembershipStore` 只有判斷，自動測試換成假來源。
+- 狀態分兩段讀：
+  1. `Transaction.currentEntitlements` 決定放不放行（Apple 文件：包含寬限期、排除退款）。
+  2. 續訂細節（已取消、寬限期結束日、曾經訂閱）用 `Product.SubscriptionInfo.status(for:)` 在背景補，查很慢或查不到都不影響放行。
+- **記住會員有效到哪天**（UserDefaults `membershipValidUntil`）：啟動時先用它，系統讀不到訂閱時，到期前仍放行。原因：iOS 26.5 的版本說明寫到，手機用非西曆（例如民國曆）時 `currentEntitlements` 可能是空的。讀到明確的退款紀錄會立刻清掉；其他讀不到的情況用到當期結束。
+- 長駐監聽 `Transaction.updates`（續訂、退款、別台購買、優惠碼）。取消續訂與到期不一定有通知，所以回到前景、關閉訂閱管理、到期當下各重算一次。
 - 動作：`purchase(_ product)`（`.success` 驗證通過後 `finish()` 並更新狀態；`.userCancelled`、`.pending` 不當錯誤）、`restore()`（`AppStore.sync()` 後重算）、`openManageSubscriptions()`（`AppStore.showManageSubscriptions`）。
 - `isEligibleForIntroOffer`：讀訂閱群組的試用資格，決定付費牆要不要顯示「免費試用 7 天」。
 - 讀不到商品（沒網路、商品還沒在 App Store Connect 建好）：付費牆顯示「暫時無法取得價格，請稍後再試」，**不影響已是會員者**（會員狀態不依賴商品列表）。
@@ -193,7 +198,7 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 
 ## 7. 資料與相容
 
-- 新增：沒有 CoreData 欄位。會員狀態不存本機資料庫（由 StoreKit 決定），只有 Debug 覆蓋存 UserDefaults。
+- 新增：沒有 CoreData 欄位。會員狀態不存本機資料庫（由 StoreKit 決定）；UserDefaults 只有「會員有效到哪天」與 Debug 覆蓋。
 - 刪除：`CDUserProfileEntity`。尚未上架，不需要資料遷移，刪 App 重裝即可（`CLAUDE.md`）。
 - 備份格式：`BackupSnapshot` 拿掉 `profile`；匯入時忽略舊檔裡的 `profile`。
 
@@ -205,7 +210,8 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 - `CheckoutSubmitter`：非會員＋補記帳 → 拒絕且不寫入（交易數、庫存異動不變）；非會員＋一般結帳 → 照常成功；會員＋補記帳 → 成功；沒有任何路徑在拒絕時改用現在時間。
 - `VoidTransactionViewModel`、`ReportsViewModel.prepareExport`：非會員拒絕、會員通過；報表頁每個分頁與庫存兩個匯出入口都被擋，備份與場次檔匯出不受影響。
 - 備份：匯出不含 `profile`；匯入含 `profile` 的舊檔不報錯。
-- `MembershipStore` 本身不測 StoreKit 網路行為（用 StoreKit 設定檔手動測）。
+- `MembershipStore`：用假的 `SubscriptionSource` 測狀態判斷、記住的到期日、退款、細節查詢沒有回應、購買結果。
+- 真正的購買、取消、到期、退款用 StoreKit 設定檔在 Xcode 手動測。`SKTestSession` 在 Xcode 26.3 的 iOS 26.3 模擬器不能用（`SKInternalErrorDomain 3`；Apple 在 26.5、26.6 的版本說明列為已修正），升級 Xcode 後可再評估。
 
 手動測試（接在第 3 批 M28 之後，編號 M29 起，寫實作計畫時定稿）：每種會員狀態的「我的」頁與付費牆、購買（月／年）、試用、取消、到期、扣款失敗、恢復購買（換裝置或重裝）、飛航模式、深色模式、英文介面、被擋時的畫面、結帳全程不被擋、降級後資料完整。
 
@@ -218,7 +224,7 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 
 **我替使用者做的判斷（請檢查）**
 - （已由使用者決定，2026-12-16）所有 Excel 匯出都是會員功能，包含交易明細與庫存；非會員的資料只能在 App 內看。副作用：要把資料給會計師就得訂閱。備份檔與場次檔不是報表，維持免費。
-- 讀不到訂閱資訊（沒網路、StoreKit 失敗）時，不依賴自己的快取，直接用 StoreKit 本機已驗證的交易；若飛航模式實測發現會員被判成非會員，再補「最後一次已驗證的到期日」快取。
+- （已由使用者決定，2026-12-16）讀不到訂閱時，用記住的到期日放行到當期結束；代價是少數退款的人可能用到當期結束（§6.2）。
 - 付費牆預設選年訂閱。
 - 狀態 `unknown` 視為未放行，付費牆顯示「確認中」，變成會員後自動關閉。
 - 產品識別碼先用 `tilli.membership.monthly`／`tilli.membership.yearly`。
