@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">224 個 Swift 檔、32 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">232 個 Swift 檔、34 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -424,6 +424,28 @@ a { color: var(--accent); }
     
   </dl>
 </article>
+<article class="card" id="page-PaywallView">
+  <header><h3>付費牆</h3><code class="type">PaywallView</code></header>
+  <div class="desc"><p>從「我的」的會員卡，或被會員功能擋住時打開。列出 5 項會員功能、月／年方案（預設年，顯示省多少 %）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。讀不到價格時顯示「暫時無法取得價格」與重試，不影響已是會員的人。成為會員後自己關閉。結帳流程不會打開這一頁。</p></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
+    <dt>會打開</dt><dd><span class="muted">—</span></dd>
+    <dt>ViewModel</dt><dd><code>PaywallViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>FeatureGate</code> <code>MembershipAnalytics</code> <code>MembershipProductID</code> <code>MembershipStore</code> <code>SubscriptionSource</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-MembershipDetailView">
+  <header><h3>會員</h3><code class="type">MembershipDetailView</code></header>
+  <div class="desc"><p>會員（含試用中、將結束、需更新付款）點會員卡進來。顯示目前狀態與到期或續訂日；管理訂閱（開 iOS 的訂閱設定，取消也在那裡）、恢復購買、兌換優惠碼。</p></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
+    <dt>會打開</dt><dd><span class="muted">—</span></dd>
+    <dt>ViewModel</dt><dd><code>PaywallViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>MembershipProductID</code> <code>MembershipStore</code> <code>SubscriptionSource</code></dd>
+    
+  </dl>
+</article>
 <article class="card" id="page-TilliProSheetView">
   <header><h3>Tilli Pro</h3><code class="type">TilliProSheetView</code></header>
   <div class="desc"><p>顯示目前是 Pro 會員或免費版。狀態存在本機 <code>debugIsPro</code>，目前有一個測試用開關可直接切換會員狀態；第 4 批改為 StoreKit 訂閱與付費牆。</p></div>
@@ -477,7 +499,9 @@ a { color: var(--accent); }
     BackupView[&quot;備份與還原&lt;br/&gt;&lt;small&gt;BackupView&lt;/small&gt;&quot;]
     DeviceNameEditView[&quot;收銀裝置名稱&lt;br/&gt;&lt;small&gt;DeviceNameEditView&lt;/small&gt;&quot;]
     ImportFlowView[&quot;匯入備份&lt;br/&gt;&lt;small&gt;ImportFlowView&lt;/small&gt;&quot;]
+    MembershipDetailView[&quot;會員&lt;br/&gt;&lt;small&gt;MembershipDetailView&lt;/small&gt;&quot;]
     MyView[&quot;我的&lt;br/&gt;&lt;small&gt;MyView&lt;/small&gt;&quot;]
+    PaywallView[&quot;付費牆&lt;br/&gt;&lt;small&gt;PaywallView&lt;/small&gt;&quot;]
     QRCodeEditView[&quot;編輯收款碼&lt;br/&gt;&lt;small&gt;QRCodeEditView&lt;/small&gt;&quot;]
     QRCodeListView[&quot;收款碼&lt;br/&gt;&lt;small&gt;QRCodeListView&lt;/small&gt;&quot;]
     RecentlyDeletedView[&quot;最近刪除&lt;br/&gt;&lt;small&gt;RecentlyDeletedView&lt;/small&gt;&quot;]
@@ -559,10 +583,15 @@ a { color: var(--accent); }
     Data_Membership[&quot;Membership&quot;]
     Data_Repositories[&quot;Repositories&quot;]
   end
+  subgraph L_External[&quot;外部套件&quot;]
+    direction TB
+    External_Firebase[&quot;Firebase&quot;]:::ext
+  end
   Data --&gt; Data_Repositories
   Data_Backup --&gt; Data_CoreData
   Data_Backup --&gt; Data_Local
   Data_CoreData --&gt; Data_Local
+  Data_Membership --&gt; External_Firebase
   Data_Repositories --&gt; Data_CoreData
   Service_Analytics --&gt; Service_Bundle
   Service_Checkout --&gt; Service_Bundle
@@ -589,7 +618,9 @@ a { color: var(--accent); }
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
   View_MyPage --&gt; Data_Backup
+  View_MyPage --&gt; Data_Membership
   View_MyPage --&gt; Data_Repositories
+  View_MyPage --&gt; Service_Membership
   View_MyPage --&gt; Service_Transaction
   View_MyPage --&gt; ViewModel_MyPage
   View_POSPage --&gt; Data_Repositories
@@ -617,8 +648,10 @@ a { color: var(--accent); }
   ViewModel_InventoryPage --&gt; Service_Transaction
   ViewModel_MyPage --&gt; Data_Backup
   ViewModel_MyPage --&gt; Data_Local
+  ViewModel_MyPage --&gt; Data_Membership
   ViewModel_MyPage --&gt; Data_Repositories
   ViewModel_MyPage --&gt; Service_Backup
+  ViewModel_MyPage --&gt; Service_Membership
   ViewModel_MyPage --&gt; Service_SoftDelete
   ViewModel_MyPage --&gt; Service_Transaction
   ViewModel_MyPage --&gt; ViewModel_EventsPage
@@ -1505,7 +1538,10 @@ a { color: var(--accent); }
     DeviceNameEditView[&quot;DeviceNameEditView&quot;]
     ImportFlowSteps[&quot;ImportFlowSteps&quot;]
     ImportFlowView[&quot;ImportFlowView&quot;]
+    MembershipCard[&quot;MembershipCard&quot;]
+    MembershipDetailView[&quot;MembershipDetailView&quot;]
     MyView[&quot;MyView&quot;]
+    PaywallView[&quot;PaywallView&quot;]
     QRCodeEditView[&quot;QRCodeEditView&quot;]
     QRCodeListView[&quot;QRCodeListView&quot;]
     RecentlyDeletedView[&quot;RecentlyDeletedView&quot;]
@@ -1516,6 +1552,8 @@ a { color: var(--accent); }
     BackupViewModel[&quot;BackupViewModel&quot;]
     DeviceNameViewModel[&quot;DeviceNameViewModel&quot;]
     ImportFlowViewModel[&quot;ImportFlowViewModel&quot;]
+    MembershipCardContent[&quot;MembershipCardContent&quot;]
+    PaywallViewModel[&quot;PaywallViewModel&quot;]
     QRCodeEditViewModel[&quot;QRCodeEditViewModel&quot;]
     QRCodeListViewModel[&quot;QRCodeListViewModel&quot;]
     RecentlyDeletedViewModel[&quot;RecentlyDeletedViewModel&quot;]
@@ -1529,7 +1567,9 @@ a { color: var(--accent); }
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleServings[&quot;BundleServings&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
@@ -1554,6 +1594,9 @@ a { color: var(--accent); }
     EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
+    MembershipAnalytics[&quot;MembershipAnalytics&quot;]
+    MembershipProductID[&quot;MembershipProductID&quot;]
+    MembershipStore[&quot;MembershipStore&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     PreRestoreBackup[&quot;PreRestoreBackup&quot;]
@@ -1561,6 +1604,12 @@ a { color: var(--accent); }
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
+    StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
+    SubscriptionSource[&quot;SubscriptionSource&quot;]
+  end
+  subgraph L_External[&quot;外部套件&quot;]
+    direction TB
+    X_Firebase[&quot;Firebase&quot;]:::ext
   end
   BackupCodec --&gt; BackupSnapshot
   BackupExporter --&gt; CDBundleEntity_CoreDataClass
@@ -1615,6 +1664,7 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  FeatureGate --&gt; MembershipStatus
   ImportFlowSteps --&gt; ImportFlowViewModel
   ImportFlowView --&gt; BackupFileIO
   ImportFlowView --&gt; ImportFlowSteps
@@ -1628,11 +1678,29 @@ a { color: var(--accent); }
   ImportFlowViewModel --&gt; PreRestoreBackup
   ImportFlowViewModel --&gt; PriceMismatchFinder
   InventoryLedger --&gt; TransactionVoidIndex
+  MembershipAnalytics --&gt; MembershipProductID
+  MembershipAnalytics -.-&gt; X_Firebase
+  MembershipCard --&gt; MembershipCardContent
+  MembershipCard --&gt; MembershipStatus
+  MembershipCard --&gt; MembershipStore
+  MembershipCardContent --&gt; MembershipStatus
+  MembershipDetailView --&gt; MembershipCard
+  MembershipDetailView --&gt; MembershipStore
+  MembershipDetailView --&gt; PaywallViewModel
+  MembershipStore --&gt; MembershipProductID
+  MembershipStore --&gt; StoreKitSubscriptionSource
+  MembershipStore --&gt; SubscriptionSource
   MyView --&gt; BackupView
   MyView --&gt; DeviceNameEditView
   MyView --&gt; QRCodeListView
   MyView --&gt; RecentlyDeletedView
   MyView --&gt; TilliProSheetView
+  PaywallView --&gt; FeatureGate
+  PaywallView --&gt; MembershipAnalytics
+  PaywallView --&gt; MembershipStore
+  PaywallView --&gt; PaywallViewModel
+  PaywallViewModel --&gt; MembershipProductID
+  PaywallViewModel --&gt; SubscriptionSource
   PreRestoreBackup --&gt; AutoBackupSettings
   PreRestoreBackup --&gt; BackupExporter
   PreRestoreBackup --&gt; BackupStore
@@ -1662,6 +1730,9 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  StoreKitSubscriptionSource --&gt; MembershipProductID
+  StoreKitSubscriptionSource --&gt; SubscriptionSource
+  SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
   classDef ext stroke-dasharray: 4 3</pre></div></section>
   <section class="tab" id="tab-folders"><h2>資料夾結構</h2><p>一個動作的走向：<strong>View</strong>（畫面）→ <strong>ViewModel</strong>（畫面狀態與流程）→ <strong>Service</strong>（計算）與 <strong>Data</strong>（讀寫）。<strong>Model</strong> 是各層之間傳遞的資料，<strong>Utilities</strong>、<strong>Extensions</strong> 是每層都能用的工具。</p><div class="diagram"><pre class="tree">Tilli/
@@ -1682,8 +1753,8 @@ a { color: var(--accent); }
 │   │                     QRCodeRepository、RepositorySupport、TransactionRepository
 │   ├── Local/            AutoBackupSettings、ExportFileStore、POSLayoutPreference
 │   │                     PaymentQRCodePreference、SharedEventRegistry
-│   ├── Membership/       MembershipProductID、MembershipStore、StoreKitSubscriptionSource
-│   │                     SubscriptionSource
+│   ├── Membership/       MembershipAnalytics、MembershipProductID、MembershipStore
+│   │                     StoreKitSubscriptionSource、SubscriptionSource
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore、PreRestoreBackup
 ├── Model/        資料的形狀
@@ -1718,19 +1789,19 @@ a { color: var(--accent); }
 ├── Debug/        SampleDataSeeder
 ├── View/         畫面
 │   ├── Root/            1 個檔案
-│   ├── Components/      19 個檔案
+│   ├── Components/      21 個檔案
 │   ├── EventsPage/      10 個檔案
 │   ├── POSPage/         10 個檔案
 │   ├── InventoryPage/   9 個檔案
 │   ├── ReportsPage/     8 個檔案
-│   └── MyPage/          9 個檔案
+│   └── MyPage/          12 個檔案
 └── ViewModel/    畫面狀態與流程
     ├── Root/            1 個檔案
     ├── EventsPage/      7 個檔案
     ├── POSPage/         7 個檔案
     ├── InventoryPage/   12 個檔案
     ├── ReportsPage/     6 個檔案
-    └── MyPage/          6 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
+    └── MyPage/          8 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
 <article class="card">
   <header><h3>App 根目錄</h3><code class="type">Tilli/</code></header>
   <div class="desc"><p>App 的進入點與設定檔。<code>TilliApp</code> 負責啟動：設定 Firebase（Analytics、Crashlytics）、建立各 Repository 與寫入元件、進背景時自動備份、處理從外部點開的備份檔；Debug 建置可匯入假資料（<code>seedSampleData</code>）。</p></div>
@@ -1764,7 +1835,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>會員訂閱</h3><code class="type">Data/Membership/</code></header>
   <div class="desc"><p>會員狀態的唯一持有者 <code>MembershipStore</code>（由 <code>TilliApp</code> 建立，放進 environment），以及記住「會員有效到哪天」。碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>，它實作 <code>SubscriptionSource</code>，測試換成假來源。判斷規則在 <code>Service/Membership</code>。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 <code>StoreKit/Tilli.storekit</code>，不會打包進 App。</p></div>
-  <div class="files"><code>MembershipProductID</code> <code>MembershipStore</code> <code>StoreKitSubscriptionSource</code> <code>SubscriptionSource</code></div>
+  <div class="files"><code>MembershipAnalytics</code> <code>MembershipProductID</code> <code>MembershipStore</code> <code>StoreKitSubscriptionSource</code> <code>SubscriptionSource</code></div>
 </article>
 <article class="card">
   <header><h3>備份的讀寫</h3><code class="type">Data/Backup/</code></header>
@@ -1879,7 +1950,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>共用元件</h3><code class="type">View/Components/</code></header>
   <div class="desc"><p>兩個以上頁面會用到的畫面元件。</p></div>
-  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MetricSwitch</code> <code>NumericKeypad</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SearchField</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
+  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MembershipFeature+Style</code> <code>MembershipPaywallModifier</code> <code>MetricSwitch</code> <code>NumericKeypad</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SearchField</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
 </article>
 <article class="card">
   <header><h3>場次</h3><code class="type">View/EventsPage/</code></header>
@@ -1904,7 +1975,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>我的</h3><code class="type">View/MyPage/</code></header>
   <div class="desc"><p>收款碼、收銀裝置名稱、備份與匯入、最近刪除。</p></div>
-  <div class="files"><code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MyView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>TilliProSheetView</code></div>
+  <div class="files"><code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MembershipCard</code> <code>MembershipDetailView</code> <code>MyView</code> <code>PaywallView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>TilliProSheetView</code></div>
 </article>
 <article class="card">
   <header><h3>畫面狀態與流程</h3><code class="type">ViewModel/</code></header>
@@ -1939,7 +2010,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>我的</h3><code class="type">ViewModel/MyPage/</code></header>
   <div class="desc"><p>對應 <code>View/MyPage</code>。</p></div>
-  <div class="files"><code>BackupViewModel</code> <code>DeviceNameViewModel</code> <code>ImportFlowViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
+  <div class="files"><code>BackupViewModel</code> <code>DeviceNameViewModel</code> <code>ImportFlowViewModel</code> <code>MembershipCardContent</code> <code>PaywallViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
 </article></div></section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>
