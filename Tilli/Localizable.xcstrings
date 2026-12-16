@@ -561,70 +561,6 @@
         }
       }
     },
-    "mySectionAbout" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關於"
-          }
-        }
-      }
-    },
-    "mySectionData" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "資料"
-          }
-        }
-      }
-    },
-    "mySectionPreference" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preferences"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "偏好"
-          }
-        }
-      }
-    },
-    "mySectionShop" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shop"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "店家"
-          }
-        }
-      }
-    },
     "paywallMonthly" : {
       "localizations" : {
         "en" : {
@@ -3939,18 +3875,18 @@
       }
     },
     "deviceNameRequiredHint" : {
-      "comment" : "另一台會看到「來自 這個名字」，交易也會記下是哪台收的。之後可以在「我的」修改。",
+      "comment" : "另一台會看到「來自 這個名字」，交易也會記下是哪台收的。之後可以在「設定」修改。",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Other phones will see “From this name”, and each sale records which device took it. You can change it later in Me."
+            "value" : "Other phones will see “From this name”, and each sale records which device took it. You can change it later in Settings."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另一台會看到「來自 這個名字」，交易也會記下是哪台收的。之後可以在「我的」修改。"
+            "value" : "另一台會看到「來自 這個名字」，交易也會記下是哪台收的。之後可以在「設定」修改。"
           }
         }
       }
@@ -4124,13 +4060,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can restore them within 30 days from Me → Recently Deleted. Transactions are kept."
+            "value" : "You can restore them within 30 days from Settings → Recently Deleted. Transactions are kept."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除後可在「我的 → 最近刪除」於 30 天內復原，交易紀錄會保留。"
+            "value" : "刪除後可在「設定 → 最近刪除」於 30 天內復原，交易紀錄會保留。"
           }
         }
       }
@@ -4156,13 +4092,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can restore it within 30 days from Me → Recently Deleted. Transactions are kept."
+            "value" : "You can restore it within 30 days from Settings → Recently Deleted. Transactions are kept."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除後可在「我的 → 最近刪除」於 30 天內復原，交易紀錄會保留。"
+            "value" : "刪除後可在「設定 → 最近刪除」於 30 天內復原，交易紀錄會保留。"
           }
         }
       }
@@ -5968,119 +5904,6 @@
         }
       }
     },
-    "myAppVersion" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App Version"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App Version"
-          }
-        }
-      }
-    },
-    "myCalculator" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calculator"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "計算機功能"
-          }
-        }
-      }
-    },
-    "myDarkMode" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dark Mode"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "深色模式"
-          }
-        }
-      }
-    },
-    "myDeviceName" : {
-      "comment" : "收銀裝置名稱",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cashier Device Name"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "收銀裝置名稱"
-          }
-        }
-      }
-    },
-    "myLanguage" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Language"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語言"
-          }
-        }
-      }
-    },
-    "myPageTitle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "My"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我的"
-          }
-        }
-      }
-    },
-    "myQrCode" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "QR Payment"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我的收款碼"
-          }
-        }
-      }
-    },
     "ownershipFrom %@" : {
       "comment" : "來自 %@",
       "localizations" : {
@@ -7847,6 +7670,183 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法儲存"
+          }
+        }
+      }
+    },
+    "settingAppVersion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Version"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 版本"
+          }
+        }
+      }
+    },
+    "settingCalculator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculator"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "計算機功能"
+          }
+        }
+      }
+    },
+    "settingDarkMode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Mode"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色模式"
+          }
+        }
+      }
+    },
+    "settingDeviceName" : {
+      "comment" : "收銀裝置名稱",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cashier Device Name"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收銀裝置名稱"
+          }
+        }
+      }
+    },
+    "settingLanguage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語言"
+          }
+        }
+      }
+    },
+    "settingPageTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
+          }
+        }
+      }
+    },
+    "settingQrCode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR Payment"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的收款碼"
+          }
+        }
+      }
+    },
+    "settingSectionAbout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關於"
+          }
+        }
+      }
+    },
+    "settingSectionData" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料"
+          }
+        }
+      }
+    },
+    "settingSectionPreference" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferences"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "偏好"
+          }
+        }
+      }
+    },
+    "settingSectionShop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shop"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "店家"
           }
         }
       }

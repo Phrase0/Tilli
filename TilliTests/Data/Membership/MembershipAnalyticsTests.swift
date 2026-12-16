@@ -16,8 +16,8 @@ final class MembershipAnalyticsTests: XCTestCase {
         XCTAssertEqual(event.parameters, ["source": "void"])
     }
 
-    func testPaywallOpenedFromMyPage() {
-        XCTAssertEqual(MembershipAnalyticsEvent.paywallShown(reason: nil).parameters, ["source": "my_page"])
+    func testPaywallOpenedFromSettings() {
+        XCTAssertEqual(MembershipAnalyticsEvent.paywallShown(reason: nil).parameters, ["source": "settings"])
         XCTAssertEqual(MembershipAnalyticsEvent.paywallShown(reason: .backfill).parameters, ["source": "backfill"])
     }
 
@@ -31,6 +31,6 @@ final class MembershipAnalyticsTests: XCTestCase {
         let sources = MembershipFeature.allCases.map(\.analyticsSource)
         XCTAssertEqual(Set(sources).count, MembershipFeature.allCases.count)
         XCTAssertFalse(sources.contains(""))
-        XCTAssertFalse(sources.contains("my_page"))
+        XCTAssertFalse(sources.contains("settings"))
     }
 }

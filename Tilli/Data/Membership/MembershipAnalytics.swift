@@ -11,9 +11,9 @@ enum MembershipAnalyticsEvent: Equatable {
     case paywallShown(source: String)
     case purchaseSuccess(plan: PaywallPlan)
 
-    /// nil = 從「我的」頁打開，不是被功能擋住
+    /// nil = 從設定頁打開，不是被功能擋住
     static func paywallShown(reason: MembershipFeature?) -> MembershipAnalyticsEvent {
-        .paywallShown(source: reason?.analyticsSource ?? "my_page")
+        .paywallShown(source: reason?.analyticsSource ?? "settings")
     }
 
     var name: String {

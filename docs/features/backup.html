@@ -297,11 +297,11 @@ const FILES = [
     "啟動時 <code>AccountIdentity.startSync()</code>，請 iCloud 鍵值儲存同步帳號代碼",
     "進背景時 <code>AutoBackupScheduler.runInBackgroundTask()</code>",
     "<code>onOpenURL</code>：從其他 App 點開的 <code>.tilli</code> 交給 <code>OpenedFileViewModel</code>（冷啟動也會經過）"] },
-  { f: "BackupView.swift", p: "Tilli/View/MyPage/", l: "view", d: [
-    "我的 → 備份與還原：自動備份開關（預設關）、上次備份時間與檔名",
+  { f: "BackupView.swift", p: "Tilli/View/SettingPage/", l: "view", d: [
+    "設定 → 備份與還原：自動備份開關（預設關）、上次備份時間與檔名",
     "匯出整個 App（分享完成跳「匯出成功」）",
     "從「檔案」選一個 <code>.tilli</code> 還原，說明自動備份與還原前備份放在哪"] },
-  { f: "ImportFlowSteps.swift", p: "Tilli/View/MyPage/", l: "view", d: [
+  { f: "ImportFlowSteps.swift", p: "Tilli/View/SettingPage/", l: "view", d: [
     "<code>ImportChooseModeStep</code>：選覆蓋或合併（整個 App 只能覆蓋）",
     "<code>ImportResultStep</code>：新增筆數、超賣、價格跟目前不同、合併提示",
     "<code>ImportFailedStep</code>：無法匯入的原因"] },
@@ -310,12 +310,12 @@ const FILES = [
     "還沒設定收銀裝置名稱就先跳出填寫"] },
   { f: "BackupStyles.swift", p: "Tilli/View/Components/", l: "view", d: [
     "備份、匯出、匯入畫面共用的卡片、滿版按鈕（主要／次要／破壞性）、勾選圈"] },
-  { f: "BackupViewModel.swift", p: "Tilli/ViewModel/MyPage/", l: "vm", d: [
+  { f: "BackupViewModel.swift", p: "Tilli/ViewModel/SettingPage/", l: "vm", d: [
     "自動備份開關與狀態（經 <code>AutoBackupSettings</code> 讀寫，組成 <code>BackupStatus</code>），收到 <code>autoBackupDidFinish</code> 或回到前景就更新",
     "匯出整個 App：沒設定收銀裝置名稱先填；<strong>沒開 iCloud 雲碟不能匯出</strong>（沒有帳號代碼就沒辦法還原）",
     "經注入的 <code>BackupExporter</code> 讀資料（主執行緒），編碼與寫檔在背景；不持有 context；分享 <code>completed</code> 才跳成功",
     "「從檔案選擇」選完後在背景解碼，再打開匯入流程"] },
-  { f: "ImportFlowViewModel.swift", p: "Tilli/ViewModel/MyPage/", l: "vm", d: [
+  { f: "ImportFlowViewModel.swift", p: "Tilli/ViewModel/SettingPage/", l: "vm", d: [
     "匯入流程：整個 App 的檔案只能覆蓋；單一場次可選覆蓋或合併",
     "覆蓋確認：整個 App 列出這台才有的場次數、交易數；單一場次列出這台才有的交易數",
     "單一場次的場次在這台已永久刪除（<code>importer.isPurged</code>）：選覆蓋或合併都先跳「這個場次已永久刪除」；「重新匯入」帶 <code>reimportPurged</code> 寫入（不再跳覆蓋確認），「不要」取消",

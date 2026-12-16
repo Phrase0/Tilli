@@ -1,5 +1,5 @@
 //
-//  MyView.swift
+//  SettingView.swift
 //  Tilli
 //
 //  Created by Peiyun on 2025/7/28.
@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct MyView: View {
+struct SettingView: View {
 
     @EnvironmentObject private var membershipStore: MembershipStore
 
@@ -39,8 +39,8 @@ struct MyView: View {
             }
         }
         .background(DesignSystem.ColorToken.paper)
-        // 我的
-        .navigationTitle(String.localized("myPageTitle"))
+        // 設定
+        .navigationTitle(String.localized("settingPageTitle"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showPaywall) {
             PaywallView(reason: nil)
@@ -65,12 +65,12 @@ struct MyView: View {
 
     private var shopSection: some View {
         // 店家
-        section("mySectionShop") {
+        section("settingSectionShop") {
             // 收銀裝置名稱
             NavigationLink {
                 DeviceNameEditView()
             } label: {
-                menuRow(icon: "iphone", titleKey: "myDeviceName") {
+                menuRow(icon: "iphone", titleKey: "settingDeviceName") {
                     Text(verbatim: deviceName)
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.muted)
@@ -84,14 +84,14 @@ struct MyView: View {
             NavigationLink {
                 QRCodeListView()
             } label: {
-                menuRow(icon: "qrcode", titleKey: "myQrCode") { chevron }
+                menuRow(icon: "qrcode", titleKey: "settingQrCode") { chevron }
             }
         }
     }
 
     private var dataSection: some View {
         // 資料
-        section("mySectionData") {
+        section("settingSectionData") {
             // 備份與還原
             NavigationLink {
                 BackupView()
@@ -112,9 +112,9 @@ struct MyView: View {
 
     private var preferenceSection: some View {
         // 偏好
-        section("mySectionPreference") {
+        section("settingSectionPreference") {
             // 語言
-            menuRow(icon: "globe", titleKey: "myLanguage") {
+            menuRow(icon: "globe", titleKey: "settingLanguage") {
                 Picker("", selection: $selectedLanguage) {
                     Text(verbatim: "中文").tag("zh-Hant")
                     Text(verbatim: "English").tag("en")
@@ -126,7 +126,7 @@ struct MyView: View {
             rowDivider
 
             // 計算機功能
-            menuRow(icon: "questionmark.circle", titleKey: "myCalculator") {
+            menuRow(icon: "questionmark.circle", titleKey: "settingCalculator") {
                 Toggle("", isOn: $calculatorEnabled)
                     .labelsHidden()
             }
@@ -134,7 +134,7 @@ struct MyView: View {
             rowDivider
 
             // 深色模式
-            menuRow(icon: "moon", titleKey: "myDarkMode") {
+            menuRow(icon: "moon", titleKey: "settingDarkMode") {
                 Toggle("", isOn: $darkModeEnabled)
                     .labelsHidden()
             }
@@ -143,9 +143,9 @@ struct MyView: View {
 
     private var aboutSection: some View {
         // 關於
-        section("mySectionAbout") {
+        section("settingSectionAbout") {
             // App 版本
-            menuRow(icon: "info.circle", titleKey: "myAppVersion") {
+            menuRow(icon: "info.circle", titleKey: "settingAppVersion") {
                 Text(verbatim: Bundle.main.appVersion)
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)

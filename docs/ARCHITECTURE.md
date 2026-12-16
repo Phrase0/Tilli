@@ -465,9 +465,9 @@ python3 scripts/check_field_classification.py
 ```
 Tilli/TilliApp.swift
 Tilli/View/EventsPage/RootTabView.swift          ← 含全螢幕轉圈的遮罩
-Tilli/View/MyPage/PaywallView.swift
-Tilli/View/MyPage/MembershipDetailView.swift
-Tilli/View/MyPage/MembershipCard.swift
+Tilli/View/SettingPage/PaywallView.swift
+Tilli/View/SettingPage/MembershipDetailView.swift
+Tilli/View/SettingPage/MembershipCard.swift
 Tilli/ViewModel/QRCodeViewModel.swift
 Tilli/Data/Repositories/EventRepository.swift
 Tilli/Data/Repositories/ProductRepository.swift

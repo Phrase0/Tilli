@@ -1,8 +1,8 @@
 //
-//  ReportsAndMyPageViewLogicTests.swift
+//  ReportsAndSettingPageViewLogicTests.swift
 //  TilliTests
 //
-//  報表頁、收銀頁、「我的」頁由 ViewModel／Model 提供的計算與狀態：
+//  報表頁、收銀頁、設定頁由 ViewModel／Model 提供的計算與狀態：
 //  時間範圍的可選日期與重算時機、套餐成員名稱、付款快照、收銀裝置名稱、收款碼清單、
 //  交易日期分組、低庫存門檻。
 //

@@ -138,9 +138,9 @@ App 最外層的分頁列。
 
 交易紀錄、交易明細、作廢、銷售分析、商品績效。
 
-## View/MyPage｜我的
+## View/SettingPage｜設定
 
-收款碼、收銀裝置名稱、備份與匯入、最近刪除。
+設定頁、付費牆與會員頁、收銀裝置名稱、收款碼、備份與匯入、最近刪除。
 
 ## ViewModel｜畫面狀態與流程
 
@@ -166,6 +166,6 @@ App 最外層的分頁列。
 
 對應 `View/ReportsPage`。
 
-## ViewModel/MyPage｜我的
+## ViewModel/SettingPage｜設定
 
-對應 `View/MyPage`。
+對應 `View/SettingPage`。

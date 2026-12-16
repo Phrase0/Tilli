@@ -331,7 +331,7 @@ UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single
 - 規則 5 的例外（2026-11-04 盤點後決定）：
   - **容器**（`EventWorkspaceView`、`CheckoutFlowView`、`RootTabView`）只裝其他頁面、狀態只有分頁與 sheet 開關，不加 ViewModel。
   - **只有畫面狀態的頁面**（`CalendarMonthYearPicker`）不加 ViewModel，但仍放自己的檔案。
-  - **我的** 只有會員卡入口、設定開關與收銀裝置名稱，不加 ViewModel；**會員頁** 只顯示 `MembershipStore` 的狀態並轉呼叫它的動作，也不加。
+  - **設定** 只有會員卡入口、設定開關與收銀裝置名稱，不加 ViewModel；**會員頁** 只顯示 `MembershipStore` 的狀態並轉呼叫它的動作，也不加。
   - **頁面的一部分**（商品卡片、套餐區塊、增減元件、報表小卡等）屬於子元件，用父層 VM。
   - 共用狀態本來就該共用：訂單摘要有自己的 `CheckoutSummaryViewModel`，購物車讀收銀頁的 `POSViewModel`。
 
@@ -450,7 +450,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | | InventoryProductRow、InventoryBundleRow | 無（子元件，只收算好的列資料） |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView、TransactionDetailView、VoidTransactionView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel、TransactionDetailViewModel、VoidTransactionViewModel |
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
-| `MyPage/` | MyView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
+| `SettingPage/` | SettingView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
 | | ImportFlowSteps | 無（匯入流程各步驟的子畫面，用 `ImportFlowViewModel`） |
 | | PaywallView | PaywallViewModel |
 | | MembershipDetailView | 無（直接用 `MembershipStore`） |
@@ -525,10 +525,10 @@ Tilli/
 ├── View/
 │   ├── Root/                   RootTabView（App 根視圖）
 │   ├── Components/             跨頁面可重用元件
-│   └── EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
+│   └── EventsPage/  POSPage/  InventoryPage/  ReportsPage/  SettingPage/
 │
 └── ViewModel/                  ⭐ 比照 View 分組，同名資料夾（Root/ 是 OpenedFileViewModel）
-    └── Root/  EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
+    └── Root/  EventsPage/  POSPage/  InventoryPage/  ReportsPage/  SettingPage/
 ```
 
 各資料夾的職責說明在 `docs/architecture/folders.md`（架構地圖「資料夾結構」分頁）；新增或改名資料夾時兩邊一起改。

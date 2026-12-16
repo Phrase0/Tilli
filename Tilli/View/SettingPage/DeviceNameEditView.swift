@@ -17,7 +17,7 @@ struct DeviceNameEditView: View {
                 .ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-                Text("myDeviceName")
+                Text("settingDeviceName")
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
 
@@ -35,7 +35,7 @@ struct DeviceNameEditView: View {
             }
             .padding(DesignSystem.Spacing.lg)
         }
-        .navigationTitle(String.localized("myDeviceName"))
+        .navigationTitle(String.localized("settingDeviceName"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {

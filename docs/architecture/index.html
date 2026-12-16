@@ -73,7 +73,7 @@ a { color: var(--accent); }
 <article class="card" id="page-RootTabView">
   <header><h3>根畫面</h3><code class="type">RootTabView</code></header>
   <div class="desc"><p>App 的最外層。沒有登入流程，啟動後直接進入場次列表。</p>
-<ul><li>套用深色模式設定（「我的」的開關，關掉時強制淺色）。從其他 App 點開 <code>.tilli</code> 的讀檔與匯入視窗由 <code>TilliApp</code>（<code>OpenedFileViewModel</code>）處理。</li></ul></div>
+<ul><li>套用深色模式設定（「設定」的開關，關掉時強制淺色）。從其他 App 點開 <code>.tilli</code> 的讀檔與匯入視窗由 <code>TilliApp</code>（<code>OpenedFileViewModel</code>）處理。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
     <dt>會打開</dt><dd><code>場次列表</code></dd>
@@ -85,10 +85,10 @@ a { color: var(--accent); }
 <article class="card" id="page-EventsView">
   <header><h3>場次列表</h3><code class="type">EventsView</code></header>
   <div class="desc"><p>打開 App 第一個看到的畫面，列出所有場次。</p>
-<ul><li>可切換「列表」與「日曆」兩種顯示；列表分成今天、即將到來、已結束，可搜尋。</li><li>新增、編輯、複製、匯出場次；單筆或批次刪除（軟刪除，可在最近刪除復原；批次刪除同一次存檔，失敗時一個都不刪）。</li><li>複製場次是半高視窗 <code>DuplicateEventSheet</code>（<code>DuplicateEventViewModel</code>）：名稱、日期類型與日期（多日最多 31 天），確定後列表重新載入。</li><li>別台建立的場次標「來自 X」，選單沒有「編輯」；刪除時若有上次匯出後才收的交易，確認視窗多一行「有 N 筆交易還沒傳回 X」（spec §9.7）。</li><li>點場次進入場次工作區，預設分頁依場次狀態決定：沒有商品或未開始 → 管理商品、進行中 → 收銀、已結束 → 報表。</li><li>右上角進「我的」。</li></ul></div>
+<ul><li>可切換「列表」與「日曆」兩種顯示；列表分成今天、即將到來、已結束，可搜尋。</li><li>新增、編輯、複製、匯出場次；單筆或批次刪除（軟刪除，可在最近刪除復原；批次刪除同一次存檔，失敗時一個都不刪）。</li><li>複製場次是半高視窗 <code>DuplicateEventSheet</code>（<code>DuplicateEventViewModel</code>）：名稱、日期類型與日期（多日最多 31 天），確定後列表重新載入。</li><li>別台建立的場次標「來自 X」，選單沒有「編輯」；刪除時若有上次匯出後才收的交易，確認視窗多一行「有 N 筆交易還沒傳回 X」（spec §9.7）。</li><li>點場次進入場次工作區，預設分頁依場次狀態決定：沒有商品或未開始 → 管理商品、進行中 → 收銀、已結束 → 報表。</li><li>右上角進「設定」。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>根畫面</code></dd>
-    <dt>會打開</dt><dd><code>新增／編輯場次</code> <code>場次工作區</code> <code>場次日曆</code> <code>匯出這個場次</code> <code>我的</code></dd>
+    <dt>會打開</dt><dd><code>新增／編輯場次</code> <code>場次工作區</code> <code>場次日曆</code> <code>匯出這個場次</code> <code>設定</code></dd>
     <dt>ViewModel</dt><dd><code>DuplicateEventViewModel</code> <code>EventsCalendarViewModel</code> <code>EventsViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>EventDateRules</code> <code>EventDuplicator</code> <code>EventRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>SharedEventRegistry</code> <code>TransactionRepository</code></dd>
     
@@ -344,9 +344,9 @@ a { color: var(--accent); }
     <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>LedgerWriter</code> <code>VoidRecorder</code></dd>
     
   </dl>
-</article></div></section><section class="folder"><h2>我的 <span class="muted">MyPage</span></h2><div class="cards">
-<article class="card" id="page-MyView">
-  <header><h3>我的</h3><code class="type">MyView</code></header>
+</article></div></section><section class="folder"><h2>設定 <span class="muted">SettingPage</span></h2><div class="cards">
+<article class="card" id="page-SettingView">
+  <header><h3>設定</h3><code class="type">SettingView</code></header>
   <div class="desc"><p>最上方是會員卡（依會員狀態顯示標籤與按鈕；非會員與已結束進付費牆，其餘進會員頁）。下面四組：店家（收銀裝置名稱、收款碼）、資料（備份與還原、最近刪除）、偏好（語言、計算機、深色模式）、關於（App 版本）。Debug 建置在最下方多一區「測試用」，可切換六種會員狀態；TestFlight 與 App Store 版沒有。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
@@ -358,10 +358,10 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-BackupView">
   <header><h3>備份與還原</h3><code class="type">BackupView</code></header>
-  <div class="desc"><p>「我的」→ 備份與還原。</p>
+  <div class="desc"><p>「設定」→ 備份與還原。</p>
 <ul><li>「自動備份到 iCloud」開關（預設關，存 <code>UserDefaults</code>）；下方狀態：關閉時「自動備份已關閉」，打開時「上次備份：時間」與上次備份的檔名，iCloud 不可用時「iCloud 未開啟」。自動備份在背景寫完、或 App 回到前景時，狀態馬上更新。</li><li>「匯出備份」：還沒設定收銀裝置名稱時先跳出填寫（沒填不能匯出），下方顯示「收銀裝置：&lt;名稱&gt;」；要開 iCloud 雲碟（整個 App 的備份綁 Apple ID），沒開時跳說明；整個 App 產生 <code>Tilli-&lt;裝置名稱&gt;-all-yyyyMMdd_HHmmss.tilli</code>（手機所在地時間），跳分享面板；分享完成後跳「匯出成功」。換手機用備份覆蓋或 iPhone 快速開始（spec §9.6）。</li><li>「從檔案選擇」一個 <code>.tilli</code>：先在背景讀檔與解碼（按鈕顯示讀取中），再開匯入流程。App 內不列備份清單；說明文字寫出自動備份（iCloud 雲碟 › Tilli）與還原前備份（我的 iPhone › Tilli）的位置，並顯示上次還原前備份的檔名。</li></ul></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><code>匯入備份</code></dd>
     <dt>ViewModel</dt><dd><code>BackupViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>AutoBackupSettings</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupStore</code></dd>
@@ -382,9 +382,9 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-RecentlyDeletedView">
   <header><h3>最近刪除</h3><code class="type">RecentlyDeletedView</code></header>
-  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」，按下先跳確認視窗。右上「編輯」進入選取模式（比照場次頁）：每列出現圈圈，下方按鈕沒選時是「全部復原」「全部刪除」，選了之後是「復原」「刪除」，都先確認。刪除＝永久刪除：場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動都從資料庫移除，只留刪除紀錄（<code>EventPurge</code>），不能復原。復原只救回跟場次一起刪的類別、商品（之前單獨刪掉的不論有沒有交易都維持刪除），並重算庫存。刪除滿 30 天的場次在啟動時自動永久刪除（不另外提醒）。免費功能。從「我的」進入。</p></div>
+  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」，按下先跳確認視窗。右上「編輯」進入選取模式（比照場次頁）：每列出現圈圈，下方按鈕沒選時是「全部復原」「全部刪除」，選了之後是「復原」「刪除」，都先確認。刪除＝永久刪除：場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動都從資料庫移除，只留刪除紀錄（<code>EventPurge</code>），不能復原。復原只救回跟場次一起刪的類別、商品（之前單獨刪掉的不論有沒有交易都維持刪除），並重算庫存。刪除滿 30 天的場次在啟動時自動永久刪除（不另外提醒）。免費功能。從「設定」進入。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>RecentlyDeletedViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>RecentlyDeleted</code> <code>TransactionBreakdown</code></dd>
@@ -393,9 +393,9 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-DeviceNameEditView">
   <header><h3>收銀裝置名稱</h3><code class="type">DeviceNameEditView</code></header>
-  <div class="desc"><p>編輯這台裝置的收銀名稱（預設為裝置型號，留空就回到預設）。交易、作廢、庫存異動寫入時會記下當下的名稱；改名不影響舊紀錄。從「我的」進入。</p></div>
+  <div class="desc"><p>編輯這台裝置的收銀名稱（預設為裝置型號，留空就回到預設）。交易、作廢、庫存異動寫入時會記下當下的名稱；改名不影響舊紀錄。從「設定」進入。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>DeviceNameViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><span class="muted">—</span></dd>
@@ -404,9 +404,9 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-QRCodeListView">
   <header><h3>收款碼</h3><code class="type">QRCodeListView</code></header>
-  <div class="desc"><p>「我的」→ 收款碼清單：新增、拖曳排序、滑動刪除（軟刪除，圖片立刻清掉）、點進編輯。別台來的收款碼標「來自 X」，只能用、只能刪（spec §9.3b）。排在最上面的是新場次電子支付預設顯示的收款碼；「場次上次用的」只存 <code>UserDefaults</code>。</p></div>
+  <div class="desc"><p>「設定」→ 收款碼清單：新增、拖曳排序、滑動刪除（軟刪除，圖片立刻清掉）、點進編輯。別台來的收款碼標「來自 X」，只能用、只能刪（spec §9.3b）。排在最上面的是新場次電子支付預設顯示的收款碼；「場次上次用的」只存 <code>UserDefaults</code>。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><code>編輯收款碼</code></dd>
     <dt>ViewModel</dt><dd><code>QRCodeListViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>QRCodeRepository</code></dd>
@@ -426,9 +426,9 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-PaywallView">
   <header><h3>付費牆</h3><code class="type">PaywallView</code></header>
-  <div class="desc"><p>從「我的」的會員卡，或被會員功能擋住時打開。列出 5 項會員功能、月／年方案（預設年，顯示省多少 %）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。讀不到價格時顯示「暫時無法取得價格」與重試，不影響已是會員的人。成為會員後自己關閉。結帳流程不會打開這一頁。</p></div>
+  <div class="desc"><p>從「設定」的會員卡，或被會員功能擋住時打開。列出 5 項會員功能、月／年方案（預設年，顯示省多少 %）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。讀不到價格時顯示「暫時無法取得價格」與重試，不影響已是會員的人。成為會員後自己關閉。結帳流程不會打開這一頁。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>PaywallViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>FeatureGate</code> <code>MembershipAnalytics</code> <code>MembershipProductID</code> <code>MembershipStore</code> <code>SubscriptionSource</code></dd>
@@ -439,7 +439,7 @@ a { color: var(--accent); }
   <header><h3>會員</h3><code class="type">MembershipDetailView</code></header>
   <div class="desc"><p>會員（含試用中、將結束、需更新付款）點會員卡進來。顯示目前狀態與到期或續訂日；管理訂閱（開 iOS 的訂閱設定，取消也在那裡）、恢復購買、兌換優惠碼。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>PaywallViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>MembershipProductID</code> <code>MembershipStore</code> <code>SubscriptionSource</code></dd>
@@ -484,16 +484,16 @@ a { color: var(--accent); }
     TransactionHistoryView[&quot;交易紀錄&lt;br/&gt;&lt;small&gt;TransactionHistoryView&lt;/small&gt;&quot;]
     VoidTransactionView[&quot;作廢交易&lt;br/&gt;&lt;small&gt;VoidTransactionView&lt;/small&gt;&quot;]
   end
-  subgraph F_MyPage[&quot;我的&quot;]
+  subgraph F_SettingPage[&quot;設定&quot;]
     BackupView[&quot;備份與還原&lt;br/&gt;&lt;small&gt;BackupView&lt;/small&gt;&quot;]
     DeviceNameEditView[&quot;收銀裝置名稱&lt;br/&gt;&lt;small&gt;DeviceNameEditView&lt;/small&gt;&quot;]
     ImportFlowView[&quot;匯入備份&lt;br/&gt;&lt;small&gt;ImportFlowView&lt;/small&gt;&quot;]
     MembershipDetailView[&quot;會員&lt;br/&gt;&lt;small&gt;MembershipDetailView&lt;/small&gt;&quot;]
-    MyView[&quot;我的&lt;br/&gt;&lt;small&gt;MyView&lt;/small&gt;&quot;]
     PaywallView[&quot;付費牆&lt;br/&gt;&lt;small&gt;PaywallView&lt;/small&gt;&quot;]
     QRCodeEditView[&quot;編輯收款碼&lt;br/&gt;&lt;small&gt;QRCodeEditView&lt;/small&gt;&quot;]
     QRCodeListView[&quot;收款碼&lt;br/&gt;&lt;small&gt;QRCodeListView&lt;/small&gt;&quot;]
     RecentlyDeletedView[&quot;最近刪除&lt;br/&gt;&lt;small&gt;RecentlyDeletedView&lt;/small&gt;&quot;]
+    SettingView[&quot;設定&lt;br/&gt;&lt;small&gt;SettingView&lt;/small&gt;&quot;]
   end
   BackupView --&gt; ImportFlowView
   CheckoutFlowView --&gt; CheckoutSummaryView
@@ -512,23 +512,23 @@ a { color: var(--accent); }
   EventsView --&gt; EventWorkspaceView
   EventsView --&gt; EventsCalendarView
   EventsView --&gt; ExportEventView
-  EventsView --&gt; MyView
+  EventsView --&gt; SettingView
   InventoryBundleDetailView --&gt; BundleFormView
   InventoryBundleDetailView --&gt; InventoryProductDetailView
   InventoryProductDetailView --&gt; AddNewProductView
   InventoryProductDetailView --&gt; StockAdjustmentView
-  MyView --&gt; BackupView
-  MyView --&gt; DeviceNameEditView
-  MyView --&gt; MembershipDetailView
-  MyView --&gt; PaywallView
-  MyView --&gt; QRCodeListView
-  MyView --&gt; RecentlyDeletedView
   POSView --&gt; CheckoutFlowView
   QRCodeListView --&gt; QRCodeEditView
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; SalesAnalyticsView
   ReportsView --&gt; TransactionHistoryView
   RootTabView --&gt; EventsView
+  SettingView --&gt; BackupView
+  SettingView --&gt; DeviceNameEditView
+  SettingView --&gt; MembershipDetailView
+  SettingView --&gt; PaywallView
+  SettingView --&gt; QRCodeListView
+  SettingView --&gt; RecentlyDeletedView
   TransactionDetailView --&gt; VoidTransactionView</pre></div>
   </section>
   <section class="tab" id="tab-arch"><h2>分層架構總覽</h2><p class="muted">箭頭表示「會用到」。只畫 View → ViewModel → Service → Data → 外部套件，Model、Utilities、Extensions 每層都會用，不畫。虛線框是外部套件。</p><div class="diagram wide"><pre class="mermaid">flowchart LR
@@ -536,19 +536,19 @@ a { color: var(--accent); }
     direction TB
     View_EventsPage[&quot;EventsPage&lt;br/&gt;場次&quot;]
     View_InventoryPage[&quot;InventoryPage&lt;br/&gt;管理商品&quot;]
-    View_MyPage[&quot;MyPage&lt;br/&gt;我的&quot;]
     View_POSPage[&quot;POSPage&lt;br/&gt;收銀&quot;]
     View_ReportsPage[&quot;ReportsPage&lt;br/&gt;報表&quot;]
     View_Root[&quot;Root&lt;br/&gt;根畫面&quot;]
+    View_SettingPage[&quot;SettingPage&lt;br/&gt;設定&quot;]
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
     ViewModel_EventsPage[&quot;EventsPage&lt;br/&gt;場次&quot;]
     ViewModel_InventoryPage[&quot;InventoryPage&lt;br/&gt;管理商品&quot;]
-    ViewModel_MyPage[&quot;MyPage&lt;br/&gt;我的&quot;]
     ViewModel_POSPage[&quot;POSPage&lt;br/&gt;收銀&quot;]
     ViewModel_ReportsPage[&quot;ReportsPage&lt;br/&gt;報表&quot;]
     ViewModel_Root[&quot;Root&lt;br/&gt;根畫面&quot;]
+    ViewModel_SettingPage[&quot;SettingPage&lt;br/&gt;設定&quot;]
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
@@ -594,9 +594,9 @@ a { color: var(--accent); }
   View_EventsPage --&gt; Data
   View_EventsPage --&gt; Data_Repositories
   View_EventsPage --&gt; View_InventoryPage
-  View_EventsPage --&gt; View_MyPage
   View_EventsPage --&gt; View_POSPage
   View_EventsPage --&gt; View_ReportsPage
+  View_EventsPage --&gt; View_SettingPage
   View_EventsPage --&gt; ViewModel_EventsPage
   View_EventsPage --&gt; ViewModel_InventoryPage
   View_EventsPage --&gt; ViewModel_POSPage
@@ -606,12 +606,6 @@ a { color: var(--accent); }
   View_InventoryPage --&gt; Service_Transaction
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
-  View_MyPage --&gt; Data_Backup
-  View_MyPage --&gt; Data_Membership
-  View_MyPage --&gt; Data_Repositories
-  View_MyPage --&gt; Service_Membership
-  View_MyPage --&gt; Service_Transaction
-  View_MyPage --&gt; ViewModel_MyPage
   View_POSPage --&gt; Data_Repositories
   View_POSPage --&gt; Service_Checkout
   View_POSPage --&gt; ViewModel_POSPage
@@ -621,6 +615,12 @@ a { color: var(--accent); }
   View_ReportsPage --&gt; Service_Transaction
   View_ReportsPage --&gt; ViewModel_ReportsPage
   View_Root --&gt; View_EventsPage
+  View_SettingPage --&gt; Data_Backup
+  View_SettingPage --&gt; Data_Membership
+  View_SettingPage --&gt; Data_Repositories
+  View_SettingPage --&gt; Service_Membership
+  View_SettingPage --&gt; Service_Transaction
+  View_SettingPage --&gt; ViewModel_SettingPage
   ViewModel_EventsPage --&gt; Data_Backup
   ViewModel_EventsPage --&gt; Data_Local
   ViewModel_EventsPage --&gt; Data_Repositories
@@ -635,16 +635,6 @@ a { color: var(--accent); }
   ViewModel_InventoryPage --&gt; Service_Export
   ViewModel_InventoryPage --&gt; Service_Inventory
   ViewModel_InventoryPage --&gt; Service_Transaction
-  ViewModel_MyPage --&gt; Data_Backup
-  ViewModel_MyPage --&gt; Data_Local
-  ViewModel_MyPage --&gt; Data_Membership
-  ViewModel_MyPage --&gt; Data_Repositories
-  ViewModel_MyPage --&gt; Service_Backup
-  ViewModel_MyPage --&gt; Service_Membership
-  ViewModel_MyPage --&gt; Service_SoftDelete
-  ViewModel_MyPage --&gt; Service_Transaction
-  ViewModel_MyPage --&gt; ViewModel_EventsPage
-  ViewModel_MyPage --&gt; ViewModel_InventoryPage
   ViewModel_POSPage --&gt; Data
   ViewModel_POSPage --&gt; Data_Local
   ViewModel_POSPage --&gt; Data_Repositories
@@ -660,6 +650,16 @@ a { color: var(--accent); }
   ViewModel_ReportsPage --&gt; Service_Transaction
   ViewModel_Root --&gt; Data_Backup
   ViewModel_Root --&gt; Service_Backup
+  ViewModel_SettingPage --&gt; Data_Backup
+  ViewModel_SettingPage --&gt; Data_Local
+  ViewModel_SettingPage --&gt; Data_Membership
+  ViewModel_SettingPage --&gt; Data_Repositories
+  ViewModel_SettingPage --&gt; Service_Backup
+  ViewModel_SettingPage --&gt; Service_Membership
+  ViewModel_SettingPage --&gt; Service_SoftDelete
+  ViewModel_SettingPage --&gt; Service_Transaction
+  ViewModel_SettingPage --&gt; ViewModel_EventsPage
+  ViewModel_SettingPage --&gt; ViewModel_InventoryPage
   classDef ext stroke-dasharray: 4 3</pre></div><h2>根畫面 <span class="muted">Root</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
@@ -1520,7 +1520,7 @@ a { color: var(--accent); }
   VoidTransactionViewModel --&gt; VoidRecorder
   XLSXWriter --&gt; PriceMismatchFinder
   XLSXWriter --&gt; ZipStoreWriter
-  classDef ext stroke-dasharray: 4 3</pre></div><h2>我的 <span class="muted">MyPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
+  classDef ext stroke-dasharray: 4 3</pre></div><h2>設定 <span class="muted">SettingPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
     BackupView[&quot;BackupView&quot;]
@@ -1529,11 +1529,11 @@ a { color: var(--accent); }
     ImportFlowView[&quot;ImportFlowView&quot;]
     MembershipCard[&quot;MembershipCard&quot;]
     MembershipDetailView[&quot;MembershipDetailView&quot;]
-    MyView[&quot;MyView&quot;]
     PaywallView[&quot;PaywallView&quot;]
     QRCodeEditView[&quot;QRCodeEditView&quot;]
     QRCodeListView[&quot;QRCodeListView&quot;]
     RecentlyDeletedView[&quot;RecentlyDeletedView&quot;]
+    SettingView[&quot;SettingView&quot;]
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
@@ -1678,14 +1678,6 @@ a { color: var(--accent); }
   MembershipStore --&gt; MembershipProductID
   MembershipStore --&gt; StoreKitSubscriptionSource
   MembershipStore --&gt; SubscriptionSource
-  MyView --&gt; BackupView
-  MyView --&gt; DeviceNameEditView
-  MyView --&gt; MembershipCard
-  MyView --&gt; MembershipDetailView
-  MyView --&gt; MembershipStore
-  MyView --&gt; PaywallView
-  MyView --&gt; QRCodeListView
-  MyView --&gt; RecentlyDeletedView
   PaywallView --&gt; FeatureGate
   PaywallView --&gt; MembershipAnalytics
   PaywallView --&gt; MembershipStore
@@ -1712,6 +1704,14 @@ a { color: var(--accent); }
   RecentlyDeletedViewModel --&gt; EventRepository
   RecentlyDeletedViewModel --&gt; RecentlyDeleted
   RecentlyDeletedViewModel --&gt; TransactionBreakdown
+  SettingView --&gt; BackupView
+  SettingView --&gt; DeviceNameEditView
+  SettingView --&gt; MembershipCard
+  SettingView --&gt; MembershipDetailView
+  SettingView --&gt; MembershipStore
+  SettingView --&gt; PaywallView
+  SettingView --&gt; QRCodeListView
+  SettingView --&gt; RecentlyDeletedView
   SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
@@ -1785,14 +1785,14 @@ a { color: var(--accent); }
 │   ├── POSPage/         10 個檔案
 │   ├── InventoryPage/   9 個檔案
 │   ├── ReportsPage/     8 個檔案
-│   └── MyPage/          11 個檔案
+│   └── SettingPage/     11 個檔案
 └── ViewModel/    畫面狀態與流程
     ├── Root/            1 個檔案
     ├── EventsPage/      7 個檔案
     ├── POSPage/         7 個檔案
     ├── InventoryPage/   12 個檔案
     ├── ReportsPage/     6 個檔案
-    └── MyPage/          8 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
+    └── SettingPage/     8 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
 <article class="card">
   <header><h3>App 根目錄</h3><code class="type">Tilli/</code></header>
   <div class="desc"><p>App 的進入點與設定檔。<code>TilliApp</code> 負責啟動：設定 Firebase（Analytics、Crashlytics）、建立各 Repository 與寫入元件、進背景時自動備份、處理從外部點開的備份檔；Debug 建置可匯入假資料（<code>seedSampleData</code>）。</p></div>
@@ -1964,9 +1964,9 @@ a { color: var(--accent); }
   <div class="files"><code>ProductPerformanceComponents</code> <code>ProductPerformanceView</code> <code>ReportTimeRangeSelector</code> <code>ReportsView</code> <code>SalesAnalyticsView</code> <code>TransactionDetailView</code> <code>TransactionHistoryView</code> <code>VoidTransactionView</code></div>
 </article>
 <article class="card">
-  <header><h3>我的</h3><code class="type">View/MyPage/</code></header>
-  <div class="desc"><p>收款碼、收銀裝置名稱、備份與匯入、最近刪除。</p></div>
-  <div class="files"><code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MembershipCard</code> <code>MembershipDetailView</code> <code>MyView</code> <code>PaywallView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code></div>
+  <header><h3>設定</h3><code class="type">View/SettingPage/</code></header>
+  <div class="desc"><p>設定頁、付費牆與會員頁、收銀裝置名稱、收款碼、備份與匯入、最近刪除。</p></div>
+  <div class="files"><code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MembershipCard</code> <code>MembershipDetailView</code> <code>PaywallView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>SettingView</code></div>
 </article>
 <article class="card">
   <header><h3>畫面狀態與流程</h3><code class="type">ViewModel/</code></header>
@@ -1999,8 +1999,8 @@ a { color: var(--accent); }
   <div class="files"><code>ProductPerformanceViewModel</code> <code>ReportsViewModel</code> <code>SalesAnalyticsViewModel</code> <code>TransactionDetailViewModel</code> <code>TransactionHistoryViewModel</code> <code>VoidTransactionViewModel</code></div>
 </article>
 <article class="card">
-  <header><h3>我的</h3><code class="type">ViewModel/MyPage/</code></header>
-  <div class="desc"><p>對應 <code>View/MyPage</code>。</p></div>
+  <header><h3>設定</h3><code class="type">ViewModel/SettingPage/</code></header>
+  <div class="desc"><p>對應 <code>View/SettingPage</code>。</p></div>
   <div class="files"><code>BackupViewModel</code> <code>DeviceNameViewModel</code> <code>ImportFlowViewModel</code> <code>MembershipCardContent</code> <code>PaywallViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
 </article></div></section>
   <section class="tab" id="tab-er">

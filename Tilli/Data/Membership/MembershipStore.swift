@@ -208,7 +208,7 @@ final class MembershipStore: ObservableObject {
     #if DEBUG
     private static let debugKey = "debugMembershipStatus"
 
-    /// 手動測試用：有值時蓋過真正的狀態（「我的」頁最下方切換），只有 Debug 建置有
+    /// 手動測試用：有值時蓋過真正的狀態（設定頁最下方切換），只有 Debug 建置有
     var debugOverride: DebugMembershipStatus? {
         get { defaults.string(forKey: Self.debugKey).flatMap(DebugMembershipStatus.init(rawValue:)) }
         set {
@@ -221,7 +221,7 @@ final class MembershipStore: ObservableObject {
 }
 
 #if DEBUG
-/// 「我的」頁測試區可選的會員狀態
+/// 設定頁測試區可選的會員狀態
 enum DebugMembershipStatus: String, CaseIterable, Identifiable {
     case none, trial, member, cancelledActive, gracePeriod, expired
 

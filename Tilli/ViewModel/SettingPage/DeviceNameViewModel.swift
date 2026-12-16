@@ -12,7 +12,7 @@ import UIKit
 final class DeviceNameViewModel: ObservableObject {
 
     enum Mode {
-        /// 「我的」頁的編輯：設定過名稱就帶入，留空儲存會回到裝置型號
+        /// 設定頁的編輯：設定過名稱就帶入，留空儲存會回到裝置型號
         case edit
         /// 匯入、匯出前的必填視窗：從空白開始，沒填不能儲存
         case required
