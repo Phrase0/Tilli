@@ -4,7 +4,7 @@
 //
 //  作廢視窗：選原因、補充說明、庫存回流與否，確認後寫入作廢紀錄（與回流異動、商品庫存）。
 //  視窗每次打開都新建這個 VM，所以原因與庫存方式一律從未選開始。
-//  寫入邊界在 `performVoid`：已作廢、原因或庫存方式未選一律拒絕（由 `VoidRecorder` 判斷），不依賴 View 的 disabled。
+//  寫入邊界在 `performVoid`：作廢是會員功能，不能用就拒絕；已作廢、原因或庫存方式未選一律拒絕（由 `VoidRecorder` 判斷），不依賴 View 的 disabled。
 //
 
 import Foundation
@@ -17,6 +17,8 @@ final class VoidTransactionViewModel: ObservableObject {
         case done
         /// 寫入前被拒絕（已作廢、原因或庫存方式未選），什麼都沒寫
         case rejected
+        /// 現在不能用作廢（會員功能），什麼都沒寫，填好的內容保留
+        case membershipRequired
         /// 存檔失敗，什麼都沒寫
         case voidFailed
     }
@@ -24,6 +26,8 @@ final class VoidTransactionViewModel: ObservableObject {
     let transaction: TransactionModel
     private let dataSource: EventDataSource
     private var ledgerWriter: LedgerWriter?
+    /// 和寫入點一起注入；沒注入時沒有寫入點，本來就寫不進去
+    private var access: FeatureAccess?
 
     @Published var selectedReason: VoidReason?
     @Published var note: String = ""
@@ -35,9 +39,10 @@ final class VoidTransactionViewModel: ObservableObject {
         self.dataSource = dataSource
     }
 
-    /// 由 View 的 onAppear 注入作廢寫入點
-    func updateDataManagers(ledgerWriter: LedgerWriter) {
+    /// 由 View 的 onAppear 注入作廢寫入點與會員權限
+    func updateDataManagers(ledgerWriter: LedgerWriter, access: FeatureAccess) {
         self.ledgerWriter = ledgerWriter
+        self.access = access
     }
 
     var transactionNumber: String { transaction.displayNumber }
@@ -68,6 +73,8 @@ final class VoidTransactionViewModel: ObservableObject {
 
     /// 作廢紀錄、（回流時）作廢回流異動、商品庫存一次存檔（`LedgerWriter.recordVoid`），失敗時都不留。
     func performVoid(now: Date = Date()) -> VoidOutcome {
+        if let access, !access.isAllowed(.voidTransaction) { return .membershipRequired }
+
         // 先重新載入，作廢判斷與目前庫存都用最新資料
         dataSource.reload()
 

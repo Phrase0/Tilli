@@ -305,7 +305,7 @@ extension FeatureAccess {
     /// 會員：全部放行
     static let allowAll = FeatureAccess(isAllowed: { _ in true })
     /// 非會員：全部拒絕
-    static let denyAll = FeatureAccess(isAllowed: { _ in false })
+    static let denyAll = FeatureAccess.denied
 }
 
 /// 假的訂閱來源：直接指定 App Store 會回什麼

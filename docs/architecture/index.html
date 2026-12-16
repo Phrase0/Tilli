@@ -136,7 +136,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>套餐詳細頁</code> <code>商品詳細頁</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -182,7 +182,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>CashPaymentViewModel</code> <code>CheckoutSummaryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>RevenueAllocator</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>ProductRepository</code> <code>RevenueAllocator</code></dd>
     
   </dl>
 </article>
@@ -193,7 +193,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>管理商品 <span class="muted">InventoryPage</span></h2><div class="cards">
@@ -205,7 +205,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>InventoryRules</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>InventoryRules</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -286,7 +286,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>商品績效</code> <code>銷售分析</code> <code>交易紀錄</code></dd>
     <dt>ViewModel</dt><dd><code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -341,7 +341,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>交易明細</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>VoidTransactionViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>LedgerWriter</code> <code>VoidRecorder</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>VoidRecorder</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>設定 <span class="muted">SettingPage</span></h2><div class="cards">
@@ -592,6 +592,7 @@ a { color: var(--accent); }
   Service_Transaction --&gt; Service_Bundle
   Service_Transaction --&gt; Service_Checkout
   View_EventsPage --&gt; Data
+  View_EventsPage --&gt; Data_Membership
   View_EventsPage --&gt; Data_Repositories
   View_EventsPage --&gt; View_InventoryPage
   View_EventsPage --&gt; View_POSPage
@@ -606,12 +607,15 @@ a { color: var(--accent); }
   View_InventoryPage --&gt; Service_Transaction
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
+  View_POSPage --&gt; Data_Membership
   View_POSPage --&gt; Data_Repositories
   View_POSPage --&gt; Service_Checkout
   View_POSPage --&gt; ViewModel_POSPage
   View_ReportsPage --&gt; Data
+  View_ReportsPage --&gt; Data_Membership
   View_ReportsPage --&gt; Data_Repositories
   View_ReportsPage --&gt; Service_Analytics
+  View_ReportsPage --&gt; Service_Membership
   View_ReportsPage --&gt; Service_Transaction
   View_ReportsPage --&gt; ViewModel_ReportsPage
   View_Root --&gt; View_EventsPage
@@ -634,6 +638,7 @@ a { color: var(--accent); }
   ViewModel_InventoryPage --&gt; Service_Bundle
   ViewModel_InventoryPage --&gt; Service_Export
   ViewModel_InventoryPage --&gt; Service_Inventory
+  ViewModel_InventoryPage --&gt; Service_Membership
   ViewModel_InventoryPage --&gt; Service_Transaction
   ViewModel_POSPage --&gt; Data
   ViewModel_POSPage --&gt; Data_Local
@@ -641,12 +646,14 @@ a { color: var(--accent); }
   ViewModel_POSPage --&gt; Service_Bundle
   ViewModel_POSPage --&gt; Service_Checkout
   ViewModel_POSPage --&gt; Service_Event
+  ViewModel_POSPage --&gt; Service_Membership
   ViewModel_POSPage --&gt; Service_Transaction
   ViewModel_ReportsPage --&gt; Data
   ViewModel_ReportsPage --&gt; Data_Local
   ViewModel_ReportsPage --&gt; Data_Repositories
   ViewModel_ReportsPage --&gt; Service_Analytics
   ViewModel_ReportsPage --&gt; Service_Export
+  ViewModel_ReportsPage --&gt; Service_Membership
   ViewModel_ReportsPage --&gt; Service_Transaction
   ViewModel_Root --&gt; Data_Backup
   ViewModel_Root --&gt; Service_Backup
@@ -725,8 +732,10 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     InventoryRules[&quot;InventoryRules&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
@@ -762,6 +771,8 @@ a { color: var(--accent); }
     ExportFileStore[&quot;ExportFileStore&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
+    MembershipProductID[&quot;MembershipProductID&quot;]
+    MembershipStore[&quot;MembershipStore&quot;]
     POSLayoutPreference[&quot;POSLayoutPreference&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -770,6 +781,8 @@ a { color: var(--accent); }
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
+    StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
+    SubscriptionSource[&quot;SubscriptionSource&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
   AddEventCategorySection --&gt; AddEventView
@@ -850,6 +863,7 @@ a { color: var(--accent); }
   EventWorkspaceView --&gt; EventRepository
   EventWorkspaceView --&gt; InventoryChangeRepository
   EventWorkspaceView --&gt; InventoryViewModel
+  EventWorkspaceView --&gt; MembershipStore
   EventWorkspaceView --&gt; POSViewModel
   EventWorkspaceView --&gt; ProductRepository
   EventWorkspaceView --&gt; QRCodeRepository
@@ -881,16 +895,21 @@ a { color: var(--accent); }
   ExportEventViewModel --&gt; BackupFileIO
   ExportEventViewModel --&gt; BackupSnapshot
   ExportEventViewModel --&gt; SharedEventRegistry
+  FeatureGate --&gt; MembershipStatus
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   InventoryViewModel --&gt; EventDataSource
   InventoryViewModel --&gt; ExportFileStore
+  InventoryViewModel --&gt; FeatureGate
   InventoryViewModel --&gt; InventoryRules
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; RepriceReminder
   InventoryViewModel --&gt; SharedEventRegistry
   InventoryViewModel --&gt; XLSXWriter
+  MembershipStore --&gt; MembershipProductID
+  MembershipStore --&gt; StoreKitSubscriptionSource
+  MembershipStore --&gt; SubscriptionSource
   POSViewModel --&gt; BundleAvailability
   POSViewModel --&gt; CartPricing
   POSViewModel --&gt; ComboApplier
@@ -916,6 +935,7 @@ a { color: var(--accent); }
   ReportWorkbooks --&gt; XLSXWriter
   ReportsViewModel --&gt; EventDataSource
   ReportsViewModel --&gt; ExportFileStore
+  ReportsViewModel --&gt; FeatureGate
   ReportsViewModel --&gt; ReportWorkbooks
   ReportsViewModel --&gt; XLSXWriter
   RepriceReminder --&gt; BundleDeletionImpact
@@ -928,6 +948,9 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  StoreKitSubscriptionSource --&gt; MembershipProductID
+  StoreKitSubscriptionSource --&gt; SubscriptionSource
+  SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -969,7 +992,9 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
@@ -995,6 +1020,8 @@ a { color: var(--accent); }
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     LedgerWriter[&quot;LedgerWriter&quot;]
+    MembershipProductID[&quot;MembershipProductID&quot;]
+    MembershipStore[&quot;MembershipStore&quot;]
     POSLayoutPreference[&quot;POSLayoutPreference&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
@@ -1003,6 +1030,8 @@ a { color: var(--accent); }
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
+    StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
+    SubscriptionSource[&quot;SubscriptionSource&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
   BundleRepository --&gt; CDBundleEntity_CoreDataClass
@@ -1015,9 +1044,11 @@ a { color: var(--accent); }
   CashPaymentView --&gt; CashPaymentViewModel
   CashPaymentView --&gt; CheckoutSummaryViewModel
   CashPaymentView --&gt; LedgerWriter
+  CashPaymentView --&gt; MembershipStore
   CashPaymentView --&gt; ProductRepository
   CashPaymentViewModel --&gt; CheckoutSubmitter
   CashPaymentViewModel --&gt; CheckoutSummaryViewModel
+  CashPaymentViewModel --&gt; FeatureGate
   CashPaymentViewModel --&gt; LedgerWriter
   CashPaymentViewModel --&gt; ProductRepository
   CheckoutFlowView --&gt; CheckoutSummaryView
@@ -1028,6 +1059,7 @@ a { color: var(--accent); }
   CheckoutSubmitter --&gt; CheckoutRecorder
   CheckoutSubmitter --&gt; CheckoutSummaryViewModel
   CheckoutSubmitter --&gt; EventDateRules
+  CheckoutSubmitter --&gt; FeatureGate
   CheckoutSubmitter --&gt; LedgerWriter
   CheckoutSubmitter --&gt; ProductRepository
   CheckoutSummaryView --&gt; CashPaymentView
@@ -1040,10 +1072,12 @@ a { color: var(--accent); }
   EPaymentView --&gt; CheckoutSummaryViewModel
   EPaymentView --&gt; EPaymentViewModel
   EPaymentView --&gt; LedgerWriter
+  EPaymentView --&gt; MembershipStore
   EPaymentView --&gt; ProductRepository
   EPaymentView --&gt; QRCodeRepository
   EPaymentViewModel --&gt; CheckoutSubmitter
   EPaymentViewModel --&gt; CheckoutSummaryViewModel
+  EPaymentViewModel --&gt; FeatureGate
   EPaymentViewModel --&gt; LedgerWriter
   EPaymentViewModel --&gt; PaymentQRCodePreference
   EPaymentViewModel --&gt; ProductRepository
@@ -1069,6 +1103,7 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  FeatureGate --&gt; MembershipStatus
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1079,6 +1114,9 @@ a { color: var(--accent); }
   LedgerWriter --&gt; InventoryChangeRepository
   LedgerWriter --&gt; Persistence
   LedgerWriter --&gt; StockRecalculator
+  MembershipStore --&gt; MembershipProductID
+  MembershipStore --&gt; StoreKitSubscriptionSource
+  MembershipStore --&gt; SubscriptionSource
   POSBundleSection --&gt; POSView
   POSBundleSection --&gt; POSViewModel
   POSCart --&gt; BundleAvailability
@@ -1120,6 +1158,9 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  StoreKitSubscriptionSource --&gt; MembershipProductID
+  StoreKitSubscriptionSource --&gt; SubscriptionSource
+  SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -1163,8 +1204,10 @@ a { color: var(--accent); }
     BundleServings[&quot;BundleServings&quot;]
     BundleValidator[&quot;BundleValidator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     InventoryRules[&quot;InventoryRules&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
@@ -1245,6 +1288,7 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  FeatureGate --&gt; MembershipStatus
   InventoryBundleDetailView --&gt; BundleFormView
   InventoryBundleDetailView --&gt; BundleRepository
   InventoryBundleDetailView --&gt; EventDataSource
@@ -1287,6 +1331,7 @@ a { color: var(--accent); }
   InventoryView --&gt; InventoryViewModel
   InventoryViewModel --&gt; EventDataSource
   InventoryViewModel --&gt; ExportFileStore
+  InventoryViewModel --&gt; FeatureGate
   InventoryViewModel --&gt; InventoryBundleSummary
   InventoryViewModel --&gt; InventoryListRows
   InventoryViewModel --&gt; InventoryRules
@@ -1365,7 +1410,9 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
@@ -1398,6 +1445,8 @@ a { color: var(--accent); }
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     LedgerWriter[&quot;LedgerWriter&quot;]
+    MembershipProductID[&quot;MembershipProductID&quot;]
+    MembershipStore[&quot;MembershipStore&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
@@ -1405,6 +1454,8 @@ a { color: var(--accent); }
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
+    StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
+    SubscriptionSource[&quot;SubscriptionSource&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
   BackupCodec --&gt; BackupSnapshot
@@ -1440,6 +1491,7 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  FeatureGate --&gt; MembershipStatus
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1450,6 +1502,9 @@ a { color: var(--accent); }
   LedgerWriter --&gt; InventoryChangeRepository
   LedgerWriter --&gt; Persistence
   LedgerWriter --&gt; StockRecalculator
+  MembershipStore --&gt; MembershipProductID
+  MembershipStore --&gt; StoreKitSubscriptionSource
+  MembershipStore --&gt; SubscriptionSource
   PriceMismatchFinder --&gt; BackupSnapshot
   ProductPerformanceView --&gt; ProductPerformanceComponents
   ProductPerformanceView --&gt; ProductPerformanceViewModel
@@ -1479,6 +1534,7 @@ a { color: var(--accent); }
   ReportsView --&gt; TransactionHistoryView
   ReportsViewModel --&gt; EventDataSource
   ReportsViewModel --&gt; ExportFileStore
+  ReportsViewModel --&gt; FeatureGate
   ReportsViewModel --&gt; ProductPerformanceViewModel
   ReportsViewModel --&gt; ReportWorkbooks
   ReportsViewModel --&gt; SalesAnalyticsViewModel
@@ -1497,6 +1553,9 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  StoreKitSubscriptionSource --&gt; MembershipProductID
+  StoreKitSubscriptionSource --&gt; SubscriptionSource
+  SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
   TransactionDetailView --&gt; EventDataSource
   TransactionDetailView --&gt; TransactionBreakdown
@@ -1513,9 +1572,12 @@ a { color: var(--accent); }
   VoidRecorder --&gt; CheckoutRecorder
   VoidRecorder --&gt; TransactionVoidIndex
   VoidTransactionView --&gt; EventDataSource
+  VoidTransactionView --&gt; FeatureGate
   VoidTransactionView --&gt; LedgerWriter
+  VoidTransactionView --&gt; MembershipStore
   VoidTransactionView --&gt; VoidTransactionViewModel
   VoidTransactionViewModel --&gt; EventDataSource
+  VoidTransactionViewModel --&gt; FeatureGate
   VoidTransactionViewModel --&gt; LedgerWriter
   VoidTransactionViewModel --&gt; VoidRecorder
   XLSXWriter --&gt; PriceMismatchFinder
@@ -2126,7 +2188,7 @@ a { color: var(--accent); }
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
     <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li><li><a href="#seq-08-permanent-delete">永久刪除場次（硬刪除）</a></li><li><a href="#seq-09-adjust-stock">調整庫存</a></li></ul>
-    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：先用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：有補記帳日期才查會員權限（<code>FeatureAccess</code>），不能用就拒絕、不會改用現在時間；沒有補記帳的結帳完全不查會員。接著用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
     participant POSViewModel
@@ -2146,11 +2208,14 @@ a { color: var(--accent); }
     U-&gt;&gt;CheckoutSummaryView: 確認內容、（可選）改交易日期、選現金
     CheckoutSummaryView-&gt;&gt;CheckoutSummaryViewModel: checkout（makePaymentSnapshot 把定價拆成寫入列、帶上補記帳日期；檢查交易日期，通過才導頁）
     CheckoutSummaryView-&gt;&gt;CashPaymentView: 帶著定價快照（paymentSnapshot）進付款頁
-    CashPaymentView-&gt;&gt;CashPaymentViewModel: onAppear：updateDataManagers（LedgerWriter、ProductRepository → 建 CheckoutSubmitter）
+    CashPaymentView-&gt;&gt;CashPaymentViewModel: onAppear：updateDataManagers（LedgerWriter、ProductRepository、會員權限 → 建 CheckoutSubmitter）
     U-&gt;&gt;CashPaymentView: 輸入收款金額、按「完成」
     CashPaymentView-&gt;&gt;CashPaymentViewModel: performCheckout
     CashPaymentViewModel-&gt;&gt;CheckoutSubmitter: submit(快照, 現金, 收款碼 nil, now)
-    alt 補記帳日期（沒有就用現在）不在場次期間
+    alt 有補記帳日期、但現在不能用補記帳
+        CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: membershipRequired（什麼都不寫）
+        CashPaymentViewModel--&gt;&gt;U: 付費牆；關閉後留在付款頁
+    else 補記帳日期（沒有就用現在）不在場次期間
         CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: dateRejected（什麼都不寫）
         CashPaymentViewModel--&gt;&gt;U: 「無法新增交易」提示，留在付款頁
     else 沒有注入寫入點（LedgerWriter 或 ProductRepository）
@@ -2185,6 +2250,9 @@ a { color: var(--accent); }
     TransactionDetailView-&gt;&gt;VoidTransactionView: 打開作廢視窗
     U-&gt;&gt;VoidTransactionView: 選原因、選回流與否、按「作廢」並確認
     VoidTransactionView-&gt;&gt;VoidTransactionViewModel: performVoid
+    opt 現在不能用作廢（會員在視窗開著時到期）
+        VoidTransactionViewModel--&gt;&gt;U: membershipRequired：付費牆，什麼都不寫，填好的內容保留
+    end
     VoidTransactionViewModel-&gt;&gt;VoidTransactionViewModel: EventDataSource.reload（作廢判斷與目前庫存用最新資料）
     VoidTransactionViewModel-&gt;&gt;VoidRecorder: makeRecord
     alt 已作廢、沒選原因或回流

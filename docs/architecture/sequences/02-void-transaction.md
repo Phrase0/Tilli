@@ -17,6 +17,9 @@ sequenceDiagram
     TransactionDetailView->>VoidTransactionView: 打開作廢視窗
     U->>VoidTransactionView: 選原因、選回流與否、按「作廢」並確認
     VoidTransactionView->>VoidTransactionViewModel: performVoid
+    opt 現在不能用作廢（會員在視窗開著時到期）
+        VoidTransactionViewModel-->>U: membershipRequired：付費牆，什麼都不寫，填好的內容保留
+    end
     VoidTransactionViewModel->>VoidTransactionViewModel: EventDataSource.reload（作廢判斷與目前庫存用最新資料）
     VoidTransactionViewModel->>VoidRecorder: makeRecord
     alt 已作廢、沒選原因或回流

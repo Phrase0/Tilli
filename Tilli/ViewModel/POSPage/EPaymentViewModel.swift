@@ -36,7 +36,7 @@ class EPaymentViewModel: ObservableObject {
     init(event: EventModel, snapshot: PaymentSnapshot) {
         self.event = event
         self.snapshot = snapshot
-        self.submitter = CheckoutSubmitter(event: event, ledgerWriter: nil, productRepository: nil)
+        self.submitter = CheckoutSubmitter(event: event, ledgerWriter: nil, productRepository: nil, access: .denied)
         localDataObserver = NotificationCenter.default.publisher(for: .localDataDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.reloadQRCodes() }
@@ -67,9 +67,11 @@ class EPaymentViewModel: ObservableObject {
         selectedQRCode?.imageData.flatMap(UIImage.init(data:))
     }
 
-    /// 由 View 的 onAppear 注入結帳寫入點、庫存來源與收款碼來源
-    func updateDataManagers(ledgerWriter: LedgerWriter, productRepository: ProductRepository, qrCodeRepository: QRCodeRepository) {
-        submitter = CheckoutSubmitter(event: event, ledgerWriter: ledgerWriter, productRepository: productRepository)
+    /// 由 View 的 onAppear 注入結帳寫入點、庫存來源、收款碼來源與會員權限
+    func updateDataManagers(ledgerWriter: LedgerWriter, productRepository: ProductRepository, qrCodeRepository: QRCodeRepository,
+                            access: FeatureAccess) {
+        submitter = CheckoutSubmitter(event: event, ledgerWriter: ledgerWriter, productRepository: productRepository,
+                                      access: access)
         self.qrCodeRepository = qrCodeRepository
     }
 

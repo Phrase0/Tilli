@@ -20,6 +20,7 @@ final class InventorySectionTests: XCTestCase {
         try await super.setUp()
         fixture = try SectionFixture()
         viewModel = InventoryViewModel(dataSource: try fixture.makeDataSource())
+        viewModel.updateAccess(.allowAll)
         viewModel.loadData()
     }
 
@@ -89,6 +90,7 @@ final class InventorySectionTests: XCTestCase {
         InventoryChangeRepository.insertChange(change, eventId: fixture.eventId, at: old, in: context)
         try context.save()
         let viewModel = InventoryViewModel(dataSource: try fixture.makeDataSource())
+        viewModel.updateAccess(.allowAll)
         viewModel.loadData()
 
         let succeeded = await viewModel.prepareExport()

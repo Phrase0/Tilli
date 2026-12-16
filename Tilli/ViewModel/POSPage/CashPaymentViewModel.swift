@@ -84,15 +84,17 @@ class CashPaymentViewModel: ObservableObject {
     init(event: EventModel, snapshot: PaymentSnapshot) {
         self.event = event
         self.snapshot = snapshot
-        self.submitter = CheckoutSubmitter(event: event, ledgerWriter: nil, productRepository: nil)
+        self.submitter = CheckoutSubmitter(event: event, ledgerWriter: nil, productRepository: nil, access: .denied)
     }
 
     /// 注入前沒有寫入點，送出一律失敗
     private var submitter: CheckoutSubmitter
 
-    /// 由 View 的 onAppear 注入結帳寫入點與庫存來源
-    func updateDataManagers(ledgerWriter: LedgerWriter, productRepository: ProductRepository) {
-        submitter = CheckoutSubmitter(event: event, ledgerWriter: ledgerWriter, productRepository: productRepository)
+    /// 由 View 的 onAppear 注入結帳寫入點、庫存來源與會員權限
+    func updateDataManagers(ledgerWriter: LedgerWriter, productRepository: ProductRepository,
+                            access: FeatureAccess) {
+        submitter = CheckoutSubmitter(event: event, ledgerWriter: ledgerWriter, productRepository: productRepository,
+                                      access: access)
     }
 
     /// 結帳寫入（`CheckoutSubmitter`）：交易、銷售扣庫存異動、商品庫存一次存檔。

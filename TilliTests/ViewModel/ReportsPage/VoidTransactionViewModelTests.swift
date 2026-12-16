@@ -138,4 +138,45 @@ final class VoidTransactionViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.confirmMessage,
                        String.localized("voidConfirmMessage") + "\n" + String.localized("voidConfirmNoRestock"))
     }
+
+    // MARK: - 會員功能
+
+    private func filledViewModel(access: FeatureAccess) -> VoidTransactionViewModel {
+        let viewModel = makeViewModel(for: openTransactionId)
+        viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container), access: access)
+        viewModel.selectedReason = .returned
+        viewModel.note = "客人退貨"
+        viewModel.restockChoice = true
+        return viewModel
+    }
+
+    private func voidCount() throws -> Int {
+        let request: NSFetchRequest<CDTransactionVoidEntity> = CDTransactionVoidEntity.fetchRequest()
+        return try container.viewContext.count(for: request)
+    }
+
+    func testPerformVoidRejectedWhenNotAllowed() throws {
+        let viewModel = filledViewModel(access: .denyAll)
+
+        XCTAssertEqual(viewModel.performVoid(), .membershipRequired)
+        XCTAssertEqual(try voidCount(), 1, "只有原本那筆已作廢的紀錄")
+        XCTAssertFalse(dataSource.voidIndex.isVoided(openTransactionId))
+        XCTAssertEqual(viewModel.selectedReason, .returned, "成為會員後可以直接再按一次")
+        XCTAssertEqual(viewModel.note, "客人退貨")
+        XCTAssertEqual(viewModel.restockChoice, true)
+    }
+
+    func testPerformVoidDoneWhenAllowed() throws {
+        XCTAssertEqual(filledViewModel(access: .allowAll).performVoid(), .done)
+        XCTAssertEqual(try voidCount(), 2)
+    }
+
+    func testMembershipEndingWhileSheetIsOpenRejectsSubmit() throws {
+        var isMember = true
+        let viewModel = filledViewModel(access: FeatureAccess(isAllowed: { _ in isMember }))
+        isMember = false
+
+        XCTAssertEqual(viewModel.performVoid(), .membershipRequired)
+        XCTAssertEqual(try voidCount(), 1)
+    }
 }

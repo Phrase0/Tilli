@@ -147,7 +147,7 @@ final class PaymentQRCodeTests: XCTestCase {
         let viewModel = EPaymentViewModel(event: mockEvent, snapshot: snapshot)
         viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container),
                                      productRepository: ProductRepository(container: container),
-                                     qrCodeRepository: repository)
+                                     qrCodeRepository: repository, access: .allowAll)
         XCTAssertTrue(viewModel.performCheckout(paymentQRCode: codes[1], defaults: defaults))
         context.refresh(event, mergeChanges: false)
         XCTAssertEqual(PaymentQRCodePreference.lastUsedId(eventId: event.id, defaults: defaults), codes[1].id)

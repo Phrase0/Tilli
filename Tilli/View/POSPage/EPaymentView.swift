@@ -12,6 +12,7 @@ struct EPaymentView: View {
 
     @EnvironmentObject var ledgerWriter: LedgerWriter
     @EnvironmentObject var productRepository: ProductRepository
+    @EnvironmentObject private var membershipStore: MembershipStore
     @EnvironmentObject var qrCodeDataManager: QRCodeRepository
 
     let event: EventModel
@@ -114,12 +115,13 @@ struct EPaymentView: View {
         .padding()
         .background(DesignSystem.ColorToken.paper)
         .navigationTitle("")
+        .membershipPaywall(feature: $viewModel.alerts.requiredFeature)
         .checkoutFailedAlert(isPresented: $viewModel.alerts.showCheckoutFailed)
         .checkoutDateWarningAlert(isPresented: $viewModel.alerts.showDateWarning,
                                   message: viewModel.alerts.dateWarningMessage)
         .onAppear {
             viewModel.updateDataManagers(ledgerWriter: ledgerWriter, productRepository: productRepository,
-                                         qrCodeRepository: qrCodeDataManager)
+                                         qrCodeRepository: qrCodeDataManager, access: membershipStore.access)
             viewModel.loadQRCodes()
         }
     }

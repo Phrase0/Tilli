@@ -31,6 +31,7 @@ struct EventWorkspaceView: View {
     @EnvironmentObject private var inventoryChangeRepository: InventoryChangeRepository
     @EnvironmentObject private var qrCodeRepository: QRCodeRepository
     @EnvironmentObject private var bundleRepository: BundleRepository
+    @EnvironmentObject private var membershipStore: MembershipStore
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab: WorkspaceTab
@@ -108,9 +109,11 @@ struct EventWorkspaceView: View {
                 bundleRepository: bundleRepository,
                 qrCodeRepository: qrCodeRepository
             )
+            updateMembershipAccess()
             // 從新增表單或套餐詳細頁（刪除套餐）返回：已關閉，顯示待處理的改價提醒
             inventoryVM.presentPendingRepriceReminder()
         }
+        .onChange(of: membershipStore.status.isEntitled) { updateMembershipAccess() }
         .onChange(of: inventoryFormTarget) {
             if inventoryFormTarget == nil { inventoryVM.presentPendingRepriceReminder() }
         }
@@ -170,6 +173,12 @@ struct EventWorkspaceView: View {
         .navigationDestination(item: $selectedTransaction) { transaction in
             TransactionDetailView(transaction: transaction, dataSource: dataSource)
         }
+    }
+
+    /// 工作區開著時成為會員（或到期），兩個分頁要重畫
+    private func updateMembershipAccess() {
+        inventoryVM.updateAccess(membershipStore.access)
+        reportsVM.updateAccess(membershipStore.access)
     }
 
     // MARK: - 右上角 toolbar（依 selectedTab 切換內容）

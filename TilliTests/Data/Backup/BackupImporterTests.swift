@@ -699,6 +699,7 @@ final class BackupImporterTests: XCTestCase {
                           inventoryChangeRepository: repositories.3, bundleRepository: BundleRepository(container: container),
                           qrCodeRepository: repositories.4)
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: Date())
         viewModel.reloadAllData()
         await viewModel.waitForPrefetch()
@@ -726,6 +727,7 @@ final class BackupImporterTests: XCTestCase {
         let paymentTexts = try await texts(.analytics, sheet: 1)
         XCTAssertTrue(paymentTexts.contains("LINE Pay"))
         let inventory = InventoryViewModel(dataSource: dataSource)
+        inventory.updateAccess(.allowAll)
         inventory.loadData()
         let inventoryExport = await inventory.prepareExport()
         XCTAssertTrue(inventoryExport)

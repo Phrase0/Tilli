@@ -25,6 +25,9 @@ enum FeatureGate {
 struct FeatureAccess {
     let isAllowed: (MembershipFeature) -> Bool
 
+    /// 全部拒絕：會員狀態還沒注入時用
+    static let denied = FeatureAccess(isAllowed: { _ in false })
+
     static func live(status: @escaping () -> MembershipStatus) -> FeatureAccess {
         FeatureAccess(isAllowed: { FeatureGate.isAllowed($0, status: status()) })
     }

@@ -104,6 +104,7 @@ final class ReportsTimeRangeTests: XCTestCase {
     private func loadedViewModel() throws -> ReportsViewModel {
         try saveTransaction()
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
         XCTAssertEqual(viewModel.transactionViewModel.transactions.count, 1)
@@ -133,6 +134,7 @@ final class ReportsTimeRangeTests: XCTestCase {
 
     func testExportDisabledFollowsTheLoadedTab() async throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
         XCTAssertTrue(viewModel.isCurrentTabExportDisabled)
@@ -149,6 +151,7 @@ final class ReportsTimeRangeTests: XCTestCase {
     func testSwitchingTabsPublishesOnlyTheTabChange() async throws {
         try saveTransaction()
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
         await viewModel.waitForPrefetch()
@@ -167,6 +170,7 @@ final class ReportsTimeRangeTests: XCTestCase {
     func testEnteringTheReportsPagePrecomputesTheOtherTabsInTheBackground() async throws {
         try saveTransaction()
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.now = { [start = fixture.startDate] in start }
 
         viewModel.reloadAllData()
@@ -182,6 +186,7 @@ final class ReportsTimeRangeTests: XCTestCase {
     func testChangingTheRangeClearsOtherTabsUntilTheyAreRecomputed() async throws {
         try saveTransaction()
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
         await viewModel.waitForPrefetch()
@@ -202,6 +207,7 @@ final class ReportsTimeRangeTests: XCTestCase {
     func testChangingTheRangeRecomputesEveryTabAndDropsStaleResults() async throws {
         try saveTransaction()
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.now = { [start = fixture.startDate] in start }
         viewModel.reloadAllData()
 
@@ -219,6 +225,7 @@ final class ReportsTimeRangeTests: XCTestCase {
     /// 還沒進過報表頁時，匯入後不算（停在別的分頁不浪費時間）
     func testImportBeforeVisitingTheReportsPageDoesNotCompute() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.now = { [start = fixture.startDate] in start }
         try saveTransaction()
         NotificationCenter.default.post(name: .localDataDidChange, object: nil)
@@ -247,6 +254,7 @@ final class BundleMemberNamesTests: XCTestCase {
                                defaults: UserDefaults(suiteName: "BundleMemberNamesTests")!)
         pos.loadProducts()
         let inventory = InventoryViewModel(dataSource: try fixture.makeDataSource())
+        inventory.updateAccess(.allowAll)
         inventory.loadData()
         let teaSet = try XCTUnwrap(pos.fixedBundles.first { $0.id == fixture.teaSetId })
 
@@ -434,7 +442,7 @@ final class QRCodeListViewModelTests: XCTestCase {
         let container = TestStore.makeInMemoryContainer()
         viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container),
                                      productRepository: ProductRepository(container: container),
-                                     qrCodeRepository: repository)
+                                     qrCodeRepository: repository, access: .allowAll)
         let defaults = UserDefaults(suiteName: "QRCodeListViewModelTests")!
         defaults.removePersistentDomain(forName: "QRCodeListViewModelTests")
 
