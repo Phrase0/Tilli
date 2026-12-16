@@ -171,6 +171,77 @@ final class MembershipStoreTests: XCTestCase {
         XCTAssertEqual(reopened.status, .expired)
     }
 
+    // MARK: - App 一直開著到期（用真正的時間）
+
+    func testRememberedDatePassingWhileOpenEndsMembership() async {
+        defaults.set(Date().addingTimeInterval(0.3), forKey: "membershipValidUntil")
+        source.detail = .unavailable
+        let store = MembershipStore(source: source, defaults: defaults)
+        await store.refreshStatus()
+        XCTAssertTrue(store.status.isEntitled)
+        await waitUntil { store.status == .expired }
+    }
+
+    func testGracePeriodEndingWhileOpenEndsMembershipWhenDetailIsUnavailable() async {
+        let graceEnd = Date().addingTimeInterval(0.5)
+        source.active = .mock(until: Date().addingTimeInterval(-60), phase: .inGracePeriod)
+        source.detail = .found(.mock(until: graceEnd, phase: .inGracePeriod))
+        let store = MembershipStore(source: source, defaults: defaults)
+        await store.refreshStatus()
+        await waitUntil { store.status == .gracePeriod(until: graceEnd) }
+
+        source.detail = .unavailable
+        await store.refreshStatus()
+        XCTAssertTrue(store.status.isEntitled)
+        source.active = nil
+        await waitUntil { store.status == .expired }
+    }
+
+    // MARK: - 已取消續訂
+
+    /// 已經知道取消了續訂的會員
+    private func makeCancelledStore() async -> MembershipStore {
+        source.active = .mock(until: nextMonth)
+        source.detail = .found(.mock(until: nextMonth, willAutoRenew: false))
+        let store = makeStore()
+        await store.refreshStatus()
+        await waitUntil { store.status == .cancelledActive(until: self.nextMonth) }
+        return store
+    }
+
+    func testKnownCancellationSurvivesRefreshWithoutDetail() async {
+        let store = await makeCancelledStore()
+        source.detail = .unavailable
+        await store.refreshStatus()
+        XCTAssertEqual(store.status, .cancelledActive(until: nextMonth))
+    }
+
+    func testKnownCancellationSurvivesReopeningWithoutDetail() async {
+        _ = await makeCancelledStore()
+        source.detail = .unavailable
+        let reopened = makeStore()
+        XCTAssertEqual(reopened.status, .cancelledActive(until: nextMonth))
+        await reopened.refreshStatus()
+        XCTAssertEqual(reopened.status, .cancelledActive(until: nextMonth))
+    }
+
+    func testTurningRenewalBackOnClearsCancellation() async {
+        let store = await makeCancelledStore()
+        source.detail = .found(.mock(until: nextMonth))
+        await store.refreshStatus()
+        await waitUntil { store.status == .member(renewsAt: self.nextMonth) }
+        XCTAssertEqual(makeStore().status, .member(renewsAt: nextMonth))
+    }
+
+    func testNewPeriodAfterCancellationIsMember() async {
+        let store = await makeCancelledStore()
+        let later = nextMonth.addingTimeInterval(30 * 86_400)
+        source.active = .mock(until: later)
+        source.detail = .unavailable
+        await store.refreshStatus()
+        XCTAssertEqual(store.status, .member(renewsAt: later))
+    }
+
     // MARK: - App 開著時的變動
 
     func testRefundWhileOpenEndsMembership() async {

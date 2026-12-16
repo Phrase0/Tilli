@@ -426,7 +426,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-PaywallView">
   <header><h3>付費牆</h3><code class="type">PaywallView</code></header>
-  <div class="desc"><p>從「設定」的會員卡，或被會員功能擋住時打開。列出 5 項會員功能、月／年方案（預設年，顯示省多少 %）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。讀不到價格時顯示「暫時無法取得價格」與重試，不影響已是會員的人。成為會員後自己關閉。結帳流程不會打開這一頁。</p></div>
+  <div class="desc"><p>從「設定」的會員卡，或被會員功能擋住時打開。列出 5 項會員功能、月／年方案（預設年，顯示省多少 %）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。讀不到價格時顯示「暫時無法取得價格」與重試，不影響已是會員的人。成為會員後自己關閉。一般結帳不會打開這一頁，只有補記帳會。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -2528,7 +2528,7 @@ a { color: var(--accent); }
         InventoryProductDetailView-&gt;&gt;InventoryProductDetailViewModel: loadData（EventDataSource.reload，重算異動紀錄）
         InventoryProductDetailView-&gt;&gt;InventoryViewModel: loadData（清單的庫存徽章同步）
     end
-</pre></div></section><section class="seq" id="seq-10-membership"><h2>會員狀態與購買</h2><p>會員狀態只有一個持有者 <code>MembershipStore</code>，碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>。 狀態分兩段讀：先用目前有效的訂閱決定能不能用，續訂細節在背景補，查很慢或查不到都不影響使用。 另外記住「會員有效到哪天」（UserDefaults）：開 App 時先用它，讀不到訂閱時用到那一天；讀到那一期的退款就立刻停止。 重新讀狀態的時機：啟動、回到前景、到期當下、恢復購買、關閉訂閱管理、兌換優惠碼，以及 App 開著時收到的訂閱變動。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-10-membership"><h2>會員狀態與購買</h2><p>會員狀態只有一個持有者 <code>MembershipStore</code>，碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>。 狀態分兩段讀：先用目前有效的訂閱決定能不能用，續訂細節在背景補，查很慢或查不到都不影響使用。 另外記住「會員有效到哪天、有沒有取消續訂」（UserDefaults）：開 App 時先用它，讀不到訂閱時用到那一天；讀到那一期的退款就立刻停止。已經知道取消續訂的人，同一期內重讀也維持「將結束」，等續訂細節說又開啟了才改回。 重新讀狀態的時機：啟動、回到前景、到期當下、恢復購買、關閉訂閱管理、兌換優惠碼，以及 App 開著時收到的訂閱變動。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant App as TilliApp
     participant PaywallView

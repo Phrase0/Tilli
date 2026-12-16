@@ -4,7 +4,7 @@
 //
 //  會員狀態的唯一持有者。狀態分兩段讀：先用目前有效的訂閱決定能不能用會員功能，
 //  續訂細節（已取消、寬限期、曾經訂閱）在背景補，查很慢或查不到都不影響放行。
-//  另外記住會員有效到哪天：讀不到訂閱時，到期前仍可使用（手機用民國曆等非西曆時，舊版 iOS 可能讀不到）。
+//  另外記住會員有效到哪天、有沒有取消續訂：讀不到訂閱時，到期前仍可使用（手機用民國曆等非西曆時，舊版 iOS 可能讀不到）。
 //
 
 import Foundation
@@ -35,7 +35,10 @@ final class MembershipStore: ObservableObject {
         self.now = now
         self.status = status
         realStatus = status
-        if status == .unknown, let end = validUntil, end > now() { realStatus = .member(renewsAt: end) }
+        if status == .unknown, let remembered = rememberedStatus {
+            realStatus = remembered
+            scheduleRefreshAtExpiry()
+        }
         publishStatus()
     }
 
@@ -70,9 +73,12 @@ final class MembershipStore: ObservableObject {
 
     private func use(active: EntitlementSnapshot?) {
         if let active {
-            apply(.derive(from: active, now: now()))
-        } else if let end = validUntil, end > now() {
-            if !realStatus.isEntitled { apply(.member(renewsAt: end)) }
+            let derived = MembershipStatus.derive(from: active, now: now())
+            // 有效訂閱本身不知道有沒有取消續訂：同一期已經知道取消了就保留，等細節更新
+            let isKnownCancelled = realStatus == .cancelledActive(until: active.expiration)
+            apply(isKnownCancelled && derived.isEntitled ? realStatus : derived)
+        } else if let remembered = rememberedStatus {
+            if !realStatus.isEntitled { apply(remembered) }
         } else if validUntil != nil || realStatus.isEntitled || realStatus == .expired {
             apply(.expired)
         } else {
@@ -116,17 +122,23 @@ final class MembershipStore: ObservableObject {
 
     private func apply(_ new: MembershipStatus) {
         realStatus = new
-        if let end = new.validUntil, end > now() { validUntil = end }
+        if let end = new.validUntil, end > now() {
+            validUntil = end
+            defaults.set(new == .cancelledActive(until: end), forKey: Self.cancelledKey)
+        }
         if new.isEntitled { isIntroOfferEligible = false }
         publishStatus()
         scheduleRefreshAtExpiry()
     }
 
-    /// App 一直開著時到期不一定有通知：在到期時間重讀一次
+    /// App 一直開著時到期不一定有通知：在到期時間重讀一次。
+    /// 寬限期只讀到原本的到期日（已過）時，用記住的日期
     private func scheduleRefreshAtExpiry() {
         expiryTask?.cancel()
         expiryTask = nil
-        guard let seconds = realStatus.validUntil?.timeIntervalSince(now()), seconds > 0 else { return }
+        guard realStatus.isEntitled,
+              let seconds = [realStatus.validUntil, validUntil].compactMap({ $0?.timeIntervalSince(now()) }).first(where: { $0 > 0 })
+        else { return }
         expiryTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds + 1))
             guard !Task.isCancelled else { return }
@@ -137,10 +149,17 @@ final class MembershipStore: ObservableObject {
     // MARK: - 記住會員有效到哪天
 
     private static let validUntilKey = "membershipValidUntil"
+    private static let cancelledKey = "membershipIsCancelled"
 
     private var validUntil: Date? {
         get { defaults.object(forKey: Self.validUntilKey) as? Date }
         set { defaults.set(newValue, forKey: Self.validUntilKey) }
+    }
+
+    /// 記住的那一期還沒過時的狀態；已過或沒記住時為 nil
+    private var rememberedStatus: MembershipStatus? {
+        guard let end = validUntil, end > now() else { return nil }
+        return defaults.bool(forKey: Self.cancelledKey) ? .cancelledActive(until: end) : .member(renewsAt: end)
     }
 
     /// 退款的是記住的那一期（或更新的）才停止；更早的退款不影響現在的訂閱
