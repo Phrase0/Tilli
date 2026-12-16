@@ -58,6 +58,10 @@ CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）�
 
 購物車定價、折扣金額、把折扣攤到每個品項、組出要寫進流水帳的交易。
 
+## Service/Membership｜會員狀態與功能權限
+
+會員狀態的推導（`MembershipStatus.derive`）與「哪個功能要會員、現在能不能用」的唯一判斷（`FeatureGate`，傳給 ViewModel 用 `FeatureAccess`）。只算，不碰 StoreKit；讀 StoreKit 的是 `Data/Membership`。
+
 ## Service/SoftDelete｜軟刪除時間規則
 
 「最近刪除」的 30 天規則（`RecentlyDeleted`：是否可復原、剩幾天、何時永久刪除）。

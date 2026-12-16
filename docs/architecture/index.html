@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">218 個 Swift 檔、32 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">220 個 Swift 檔、32 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -546,6 +546,7 @@ a { color: var(--accent); }
     Service_Event[&quot;Event&quot;]
     Service_Export[&quot;Export&quot;]
     Service_Inventory[&quot;Inventory&quot;]
+    Service_Membership[&quot;Membership&quot;]
     Service_SoftDelete[&quot;SoftDelete&quot;]
     Service_Transaction[&quot;Transaction&quot;]
   end
@@ -1695,6 +1696,7 @@ a { color: var(--accent); }
 │   │                  BundleValidator、ComboApplier、RepriceReminder
 │   ├── Checkout/      CartPricing、CheckoutRecorder、DiscountCalculator
 │   │                  RevenueAllocator
+│   ├── Membership/    FeatureGate、MembershipStatus
 │   ├── SoftDelete/    RecentlyDeleted
 │   ├── Transaction/   TransactionBreakdown、TransactionIndex、TransactionVoidIndex
 │   │                  VoidRecorder
@@ -1795,6 +1797,11 @@ a { color: var(--accent); }
   <header><h3>結帳</h3><code class="type">Service/Checkout/</code></header>
   <div class="desc"><p>購物車定價、折扣金額、把折扣攤到每個品項、組出要寫進流水帳的交易。</p></div>
   <div class="files"><code>CartPricing</code> <code>CheckoutRecorder</code> <code>DiscountCalculator</code> <code>RevenueAllocator</code></div>
+</article>
+<article class="card">
+  <header><h3>會員狀態與功能權限</h3><code class="type">Service/Membership/</code></header>
+  <div class="desc"><p>會員狀態的推導（<code>MembershipStatus.derive</code>）與「哪個功能要會員、現在能不能用」的唯一判斷（<code>FeatureGate</code>，傳給 ViewModel 用 <code>FeatureAccess</code>）。只算，不碰 StoreKit；讀 StoreKit 的是 <code>Data/Membership</code>。</p></div>
+  <div class="files"><code>FeatureGate</code> <code>MembershipStatus</code></div>
 </article>
 <article class="card">
   <header><h3>軟刪除時間規則</h3><code class="type">Service/SoftDelete/</code></header>

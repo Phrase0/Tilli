@@ -298,3 +298,12 @@ extension ReportsViewModel {
         await prefetchTask?.value
     }
 }
+
+// MARK: - 會員功能
+
+extension FeatureAccess {
+    /// 會員：全部放行
+    static let allowAll = FeatureAccess(isAllowed: { _ in true })
+    /// 非會員：全部拒絕
+    static let denyAll = FeatureAccess(isAllowed: { _ in false })
+}
