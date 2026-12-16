@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>「我的」頁與會員入口 版面草稿（第 4 批，依 DESIGN.md）</title>
+<style>
+  /* 只用 DESIGN.md 的 token：墨黑、紙灰、卡片白、靜音灰、靜謐填色；綠色只留給「進行中」，這份草稿沒有用到 */
+  :root{--ink:#000;--paper:#F2F2F7;--card:#FFF;--muted:#8E8E93;--quiet:#E5E5EA;--border:rgba(0,0,0,.06)}
+  *{box-sizing:border-box}
+  body{margin:0;background:#d9d9de;font-family:-apple-system,"SF Pro","PingFang TC",system-ui,sans-serif;color:var(--ink);font-size:16px}
+  header.page,section.group,.note{max-width:1300px;margin:0 auto;padding:16px}
+  header.page h1{font-size:28px;margin:0 0 12px}
+  header.page p,.note p,p.lead{margin:4px 0;color:#333;font-size:16px;line-height:1.4}
+  section.group>h2,.note h2{font-size:22px;margin:24px 0 4px}
+  .row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  .option{width:340px}
+  .option h3{font-size:16px;margin:0 0 8px}
+  .option ul{font-size:12px;line-height:1.5;color:#333;margin:12px 0 0;padding-left:16px}
+  .phone{width:340px;height:700px;background:var(--paper);border-radius:36px;border:8px solid #111;overflow:hidden;display:flex;flex-direction:column}
+  .nav{padding:12px 16px 8px;text-align:center;font-size:16px;font-weight:600;position:relative}
+  .nav .back{position:absolute;left:16px;font-weight:400}
+  .scroll{flex:1;overflow-y:auto;padding:8px 16px 40px}
+  .card{background:var(--card);border-radius:16px;border:.5px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,.05);margin-bottom:24px;overflow:hidden}
+  .pad{padding:16px}
+  .r{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:.5px solid var(--quiet);font-size:16px}
+  .r:last-child{border-bottom:none}
+  .r .ic{width:22px;text-align:center;color:var(--muted)}
+  .r .t{flex:1}
+  .r .v{font-size:12px;color:var(--muted)}
+  .r .chev{color:var(--muted)}
+  .sec{font-size:12px;color:var(--muted);margin:0 0 8px 16px}
+  .pill{display:inline-block;font-size:12px;padding:4px 8px;border-radius:999px;background:var(--quiet);color:var(--muted)}
+  .pill.on{background:var(--ink);color:#fff}
+  .btn{display:block;text-align:center;background:var(--ink);color:#fff;border-radius:16px;padding:16px;font-size:16px;font-weight:600}
+  .btn.q{background:var(--quiet);color:var(--ink);font-weight:400}
+  .mc .top{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
+  .mc .top .pill{margin-left:auto}
+  .mc .s{font-size:12px;color:var(--muted);margin:4px 0 16px;line-height:1.3}
+  .states{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .states button{border:0;background:var(--quiet);border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer}
+  .states button.on{background:var(--ink);color:#fff}
+  .bn{display:flex;gap:12px;padding:8px 0;font-size:16px;line-height:1.4}
+  .bn .i{width:32px;height:32px;border-radius:12px;background:var(--quiet);display:flex;align-items:center;justify-content:center;flex:none;font-size:16px}
+  .bn small{display:block;color:var(--muted);font-size:12px}
+  .seg{display:flex;background:var(--quiet);border-radius:999px;padding:2px;margin:0 0 8px}
+  .seg div{flex:1;text-align:center;font-size:12px;padding:8px 0;border-radius:999px}
+  .seg div.on{background:var(--ink);color:#fff}
+  .free{background:var(--quiet);border-radius:12px;padding:12px;font-size:12px;line-height:1.3;margin-bottom:16px}
+  .fine{font-size:12px;color:var(--muted);line-height:1.3;text-align:center;margin-top:16px}
+  .fine u{color:var(--ink)}
+  .price{text-align:center;margin:16px 0}
+  .price b{font-size:22px}
+  .price span{font-size:12px;color:var(--muted)}
+  .hdr{text-align:center;margin:8px 0 24px}
+  .hdr .big{width:56px;height:56px;border-radius:16px;background:var(--quiet);display:inline-flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:12px}
+  .hdr .t{font-size:22px;font-weight:600}
+  .hdr .s{font-size:12px;color:var(--muted);margin-top:4px}
+  .note table{border-collapse:collapse;background:#fff;font-size:12px;margin:8px 0}
+  .note td,.note th{border:1px solid var(--quiet);padding:8px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>「我的」頁與會員入口 版面草稿</h1>
+  <p>依 <code>DESIGN.md</code> 重畫：只用墨黑、紙灰、卡片白、靜音灰、靜謐填色；沒有綠、橘、藍、漸層；字級 12／16／22／28；圓角 12／16／膠囊。「會員中」用墨黑膠囊表示（選中＝墨黑）。</p>
+  <p>已定：選方案 B；個人資料（頭像＋名稱）與店家資料先拿掉。價格先用 <b>NT$ ___</b> 代替。文字不用「解鎖」這類行銷詞（<code>PRODUCT.md</code> 語氣）。</p>
+</header>
+
+<section class="group">
+  <h2>一、「我的」頁</h2>
+  <p class="lead">按狀態按鈕看會員卡怎麼變。</p>
+  <div class="row">
+    <div class="option" data-opt>
+      <div class="states"></div>
+      <div class="phone">
+        <div class="nav">我的</div>
+        <div class="scroll">
+          <div class="slot-card"></div>
+          <div class="sec">店家</div>
+          <div class="card">
+            <div class="r"><span class="ic">▦</span><span class="t">我的收款碼</span><span class="chev">›</span></div>
+            <div class="r"><span class="ic">▯</span><span class="t">收銀裝置名稱</span><span class="v">主機</span><span class="chev">›</span></div>
+          </div>
+          <div class="sec">資料</div>
+          <div class="card">
+            <div class="r"><span class="ic">⛁</span><span class="t">備份與還原</span><span class="chev">›</span></div>
+            <div class="r"><span class="ic">▭</span><span class="t">最近刪除</span><span class="chev">›</span></div>
+          </div>
+          <div class="sec">偏好</div>
+          <div class="card">
+            <div class="r"><span class="ic">◍</span><span class="t">語言</span><span class="v">中文 ⌄</span></div>
+            <div class="r"><span class="ic">?</span><span class="t">計算機功能</span><span class="v">●</span></div>
+            <div class="r"><span class="ic">☾</span><span class="t">深色模式</span><span class="v">○</span></div>
+          </div>
+          <div class="sec">關於</div>
+          <div class="card">
+            <div class="r"><span class="ic">ⓘ</span><span class="t">App 版本</span><span class="v">1.0.0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="width:340px;font-size:12px;line-height:1.5;color:#333">
+      <p><b>和現在相比</b></p>
+      <ul>
+        <li>拿掉：個人資料卡（頭像、名稱）、「店家資料」。名稱與照片只在這一頁顯示，沒有別處讀取，所以連資料層一併刪除。</li>
+        <li>會員方案那一列升級成頂部的會員卡。</li>
+        <li>其餘項目依用途分成店家、資料、偏好、關於。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="group">
+  <h2>二、付費牆與會員管理頁</h2>
+  <div class="row">
+    <div class="option">
+      <h3>付費牆（從「我的」進來）</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">關閉</span>Tilli 會員</div>
+        <div class="scroll">
+          <div class="hdr"><div class="big">♛</div><div class="t">Tilli 會員</div><div class="s">結帳永遠免費。會員用來事後查帳、更正帳。</div></div>
+          <div class="card pad">
+            <div class="bn"><span class="i">▤</span><div>商品績效<small>每個商品、套餐賣了多少</small></div></div>
+            <div class="bn"><span class="i">◔</span><div>銷售分析<small>營收、時間分布、付款方式</small></div></div>
+            <div class="bn"><span class="i">⇪</span><div>匯出 Excel 報表<small>交易明細、商品績效、銷售分析、庫存</small></div></div>
+            <div class="bn"><span class="i">↶</span><div>作廢交易<small>不限次數</small></div></div>
+            <div class="bn"><span class="i">✎</span><div>補記帳<small>忘了記的單，事後補上</small></div></div>
+          </div>
+          <div class="seg"><div>每月</div><div class="on">每年　省 27%</div></div>
+          <div class="price"><b>免費試用 7 天</b><br><span>之後每年 NT$ ___（約每月 NT$ ___），可隨時取消</span></div>
+          <div class="btn">開始 7 天免費試用</div>
+          <div class="btn q" style="margin-top:8px">恢復購買</div>
+          <div class="btn q" style="margin-top:8px">兌換優惠碼</div>
+          <div class="fine">試用結束前 24 小時內取消，不會扣款。未取消則於試用結束後，自動以 Apple ID 每月續訂；可隨時到 iOS「設定 › Apple ID › 訂閱項目」取消。<br><u>使用條款</u> · <u>隱私權政策</u></div>
+        </div>
+      </div>
+      <ul>
+        <li>月、年兩個方案放同一個訂閱群組，使用者可互相切換，試用只給一次；預設選年訂閱</li>
+        <li>價格、試用條件、自動續訂說明、恢復購買、條款與隱私連結是 App Store 審核必備</li>
+      </ul>
+    </div>
+
+    <div class="option">
+      <h3>被功能擋住時進來（例：商品績效）</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">關閉</span>Tilli 會員</div>
+        <div class="scroll">
+          <div class="card pad"><div style="font-size:16px;font-weight:600">商品績效是會員功能</div><div style="font-size:12px;color:var(--muted);margin-top:4px">你的資料都還在，成為會員就能直接看。</div></div>
+          <div class="card pad">
+            <div class="bn"><span class="i">▤</span><div>商品績效</div></div>
+            <div class="bn"><span class="i">◔</span><div>銷售分析</div></div>
+            <div class="bn"><span class="i">⇪</span><div>匯出 Excel 報表</div></div>
+            <div class="bn"><span class="i">↶</span><div>作廢交易</div></div>
+            <div class="bn"><span class="i">✎</span><div>補記帳</div></div>
+          </div>
+          <div class="seg"><div>每月</div><div class="on">每年　省 27%</div></div>
+          <div class="price"><b>免費試用 7 天</b><br><span>之後每年 NT$ ___</span></div>
+          <div class="btn">開始 7 天免費試用</div>
+          <div class="btn q" style="margin-top:8px">看廣告，使用 5 分鐘（第 5 批）</div>
+          <div class="btn q" style="margin-top:8px">恢復購買</div>
+        </div>
+      </div>
+      <ul>
+        <li>看廣告那顆到第 5 批才有；第 4 批完成時非會員會直接被擋（尚未上架，可接受）</li>
+        <li>結帳流程不會出現這張畫面</li>
+      </ul>
+    </div>
+
+    <div class="option">
+      <h3>會員管理頁（點會員卡進來）</h3>
+      <div class="phone">
+        <div class="nav"><span class="back">‹ 我的</span>會員</div>
+        <div class="scroll">
+          <div class="card pad mc"><div class="top">♛ Tilli 會員<span class="pill on">試用中</span></div><div class="s">還剩 5 天；試用結束後 2026/12/20 開始每月 NT$ ___</div></div>
+          <div class="card">
+            <div class="r"><span class="t">狀態</span><span class="v">免費試用中</span></div>
+            <div class="r"><span class="t">下次扣款</span><span class="v">2026/12/20</span></div>
+            <div class="r"><span class="t">管理訂閱</span><span class="chev">›</span></div>
+            <div class="r"><span class="t">恢復購買</span><span class="chev">›</span></div>
+            <div class="r"><span class="t">兌換優惠碼</span><span class="chev">›</span></div>
+          </div>
+          <div class="fine" style="margin-top:0">「管理訂閱」會開啟 iOS 的訂閱設定，取消也在那裡。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="note">
+  <h2>三、會員狀態與入口文字</h2>
+  <table>
+    <tr><th>狀態</th><th>膠囊</th><th>會員卡文字</th><th>按鈕</th><th>會員功能</th></tr>
+    <tr><td>非會員（沒試用過）</td><td>—</td><td>成為會員，免費試用 7 天</td><td>了解會員（黑）</td><td>被擋</td></tr>
+    <tr><td>試用中</td><td>試用中（墨黑）</td><td>還剩 N 天</td><td>管理會員（灰）</td><td>全開</td></tr>
+    <tr><td>會員</td><td>會員（墨黑）</td><td>下次續訂 YYYY/MM/DD</td><td>管理會員（灰）</td><td>全開</td></tr>
+    <tr><td>已取消、還沒到期</td><td>將結束（墨黑）</td><td>YYYY/MM/DD 結束，到期前照常使用</td><td>重新訂閱（灰）</td><td>全開到結束</td></tr>
+    <tr><td>扣款失敗（寬限期）</td><td>需更新付款（墨黑）</td><td>付款失敗，請到 Apple ID 更新付款方式</td><td>管理訂閱（灰）</td><td>全開（StoreKit 寬限期內）</td></tr>
+    <tr><td>已結束</td><td>已結束（灰）</td><td>你的資料都還在，重新訂閱即可使用</td><td>重新訂閱（黑）</td><td>被擋</td></tr>
+  </table>
+  <p>已用過試用的人，「免費試用」字樣與按鈕要消失（Apple 一個 Apple ID 只能試用一次，StoreKit 2 的 <code>isEligibleForIntroOffer</code> 會告訴我們）。降級後沒有任何資料被鎖。</p>
+</section>
+
+<script>
+const S={
+  none:{label:'非會員',pill:'',t:'成為會員',s:'商品績效、銷售分析、報表匯出、作廢、補記帳。免費試用 7 天。',b:'了解會員',bq:false},
+  trial:{label:'試用中',pill:'<span class="pill on">試用中</span>',t:'Tilli 會員',s:'還剩 5 天；試用結束後每月 NT$ ___',b:'管理會員',bq:true},
+  member:{label:'會員',pill:'<span class="pill on">會員</span>',t:'Tilli 會員',s:'下次續訂 2027/01/15',b:'管理會員',bq:true},
+  cancelled:{label:'已取消未到期',pill:'<span class="pill on">將結束</span>',t:'Tilli 會員',s:'2027/01/15 結束，到期前功能照常使用',b:'重新訂閱',bq:true},
+  failed:{label:'扣款失敗',pill:'<span class="pill on">需更新付款</span>',t:'Tilli 會員',s:'付款失敗，請到 Apple ID 更新付款方式；寬限期內功能照常使用',b:'管理訂閱',bq:true},
+  expired:{label:'已結束',pill:'<span class="pill">已結束</span>',t:'會員已結束',s:'你的資料都還在，重新訂閱即可使用會員功能。',b:'重新訂閱',bq:false}
+};
+document.querySelectorAll('.option[data-opt]').forEach(opt=>{
+  const bar=opt.querySelector('.states');
+  Object.entries(S).forEach(([k,v],i)=>{
+    const b=document.createElement('button');b.textContent=v.label;if(i===0)b.className='on';
+    b.onclick=()=>{bar.querySelectorAll('button').forEach(x=>x.className='');b.className='on';draw(opt,k)};
+    bar.appendChild(b);
+  });
+  draw(opt,'none');
+});
+function draw(opt,k){
+  const v=S[k];
+  opt.querySelector('.slot-card').innerHTML=
+   `<div class="card pad mc"><div class="top">♛ ${v.t}${v.pill}</div><div class="s">${v.s}</div><div class="btn${v.bq?' q':''}">${v.b}</div></div>`;
+}
+</script>
+</body>
+</html>
