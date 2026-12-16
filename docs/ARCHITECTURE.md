@@ -465,7 +465,9 @@ python3 scripts/check_field_classification.py
 ```
 Tilli/TilliApp.swift
 Tilli/View/EventsPage/RootTabView.swift          ← 含全螢幕轉圈的遮罩
-Tilli/View/MyPage/TilliProSheetView.swift
+Tilli/View/MyPage/PaywallView.swift
+Tilli/View/MyPage/MembershipDetailView.swift
+Tilli/View/MyPage/MembershipCard.swift
 Tilli/ViewModel/QRCodeViewModel.swift
 Tilli/Data/Repositories/EventRepository.swift
 Tilli/Data/Repositories/ProductRepository.swift
@@ -502,7 +504,8 @@ grep -rn "SYNC-PENDING" Tilli/
 | `InventoryChangeRepository` | 2 | 單筆／批次庫存異動的 enqueue |
 | `QRCodeRepository` | 2 | 收款碼儲存／刪除的 enqueue |
 | `RootTabView` | 1 | 全量下載遮罩（**重建時必須有上限**） |
-| `TilliProSheetView` | 1 | 會員等級連動 |
+| `PaywallView` | 1 | 付費牆 |
+| `MembershipDetailView` | 1 | 會員狀態與訂閱管理 |
 | `NetworkMonitor` | 1 | 網路恢復只叫醒 worker（**不可觸發 pull**） |
 | `LocalDataManager` | 1 | 清除後的 UI 通知 |
 

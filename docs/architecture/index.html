@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">232 個 Swift 檔、34 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">231 個 Swift 檔、33 個畫面、9 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -347,12 +347,12 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>我的 <span class="muted">MyPage</span></h2><div class="cards">
 <article class="card" id="page-MyView">
   <header><h3>我的</h3><code class="type">MyView</code></header>
-  <div class="desc"><p>會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、備份與還原、最近刪除、App 版本，以及設定：語言、計算機、深色模式。</p></div>
+  <div class="desc"><p>最上方是會員卡（依會員狀態顯示標籤與按鈕；非會員與已結束進付費牆，其餘進會員頁）。下面四組：店家（收銀裝置名稱、收款碼）、資料（備份與還原、最近刪除）、偏好（語言、計算機、深色模式）、關於（App 版本）。Debug 建置在最下方多一區「測試用」，可切換六種會員狀態；TestFlight 與 App Store 版沒有。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
-    <dt>會打開</dt><dd><code>備份與還原</code> <code>收銀裝置名稱</code> <code>收款碼</code> <code>最近刪除</code> <code>Tilli Pro</code></dd>
+    <dt>會打開</dt><dd><code>備份與還原</code> <code>收銀裝置名稱</code> <code>會員</code> <code>付費牆</code> <code>收款碼</code> <code>最近刪除</code></dd>
     <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
-    <dt>共用計算／資料層</dt><dd><span class="muted">—</span></dd>
+    <dt>共用計算／資料層</dt><dd><code>MembershipStore</code></dd>
     
   </dl>
 </article>
@@ -382,7 +382,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-RecentlyDeletedView">
   <header><h3>最近刪除</h3><code class="type">RecentlyDeletedView</code></header>
-  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」，按下先跳確認視窗。右上「編輯」進入選取模式（比照場次頁）：每列出現圈圈，下方按鈕沒選時是「全部復原」「全部刪除」，選了之後是「復原」「刪除」，都先確認。刪除＝永久刪除：場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動都從資料庫移除，只留刪除紀錄（<code>EventPurge</code>），不能復原。復原只救回跟場次一起刪的類別、商品（之前單獨刪掉的不論有沒有交易都維持刪除），並重算庫存。刪除滿 30 天的場次在啟動時自動永久刪除（不另外提醒）。會員功能，權限檢查第 4 批加入。從「我的」進入。</p></div>
+  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」，按下先跳確認視窗。右上「編輯」進入選取模式（比照場次頁）：每列出現圈圈，下方按鈕沒選時是「全部復原」「全部刪除」，選了之後是「復原」「刪除」，都先確認。刪除＝永久刪除：場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動都從資料庫移除，只留刪除紀錄（<code>EventPurge</code>），不能復原。復原只救回跟場次一起刪的類別、商品（之前單獨刪掉的不論有沒有交易都維持刪除），並重算庫存。刪除滿 30 天的場次在啟動時自動永久刪除（不另外提醒）。免費功能。從「我的」進入。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -428,7 +428,7 @@ a { color: var(--accent); }
   <header><h3>付費牆</h3><code class="type">PaywallView</code></header>
   <div class="desc"><p>從「我的」的會員卡，或被會員功能擋住時打開。列出 5 項會員功能、月／年方案（預設年，顯示省多少 %）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。讀不到價格時顯示「暫時無法取得價格」與重試，不影響已是會員的人。成為會員後自己關閉。結帳流程不會打開這一頁。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
+    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>PaywallViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>FeatureGate</code> <code>MembershipAnalytics</code> <code>MembershipProductID</code> <code>MembershipStore</code> <code>SubscriptionSource</code></dd>
@@ -439,21 +439,10 @@ a { color: var(--accent); }
   <header><h3>會員</h3><code class="type">MembershipDetailView</code></header>
   <div class="desc"><p>會員（含試用中、將結束、需更新付款）點會員卡進來。顯示目前狀態與到期或續訂日；管理訂閱（開 iOS 的訂閱設定，取消也在那裡）、恢復購買、兌換優惠碼。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
+    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>PaywallViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>MembershipProductID</code> <code>MembershipStore</code> <code>SubscriptionSource</code></dd>
-    
-  </dl>
-</article>
-<article class="card" id="page-TilliProSheetView">
-  <header><h3>Tilli Pro</h3><code class="type">TilliProSheetView</code></header>
-  <div class="desc"><p>顯示目前是 Pro 會員或免費版。狀態存在本機 <code>debugIsPro</code>，目前有一個測試用開關可直接切換會員狀態；第 4 批改為 StoreKit 訂閱與付費牆。</p></div>
-  <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
-    <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
-    <dt>共用計算／資料層</dt><dd><span class="muted">—</span></dd>
     
   </dl>
 </article></div></section></section>
@@ -505,7 +494,6 @@ a { color: var(--accent); }
     QRCodeEditView[&quot;編輯收款碼&lt;br/&gt;&lt;small&gt;QRCodeEditView&lt;/small&gt;&quot;]
     QRCodeListView[&quot;收款碼&lt;br/&gt;&lt;small&gt;QRCodeListView&lt;/small&gt;&quot;]
     RecentlyDeletedView[&quot;最近刪除&lt;br/&gt;&lt;small&gt;RecentlyDeletedView&lt;/small&gt;&quot;]
-    TilliProSheetView[&quot;Tilli Pro&lt;br/&gt;&lt;small&gt;TilliProSheetView&lt;/small&gt;&quot;]
   end
   BackupView --&gt; ImportFlowView
   CheckoutFlowView --&gt; CheckoutSummaryView
@@ -531,9 +519,10 @@ a { color: var(--accent); }
   InventoryProductDetailView --&gt; StockAdjustmentView
   MyView --&gt; BackupView
   MyView --&gt; DeviceNameEditView
+  MyView --&gt; MembershipDetailView
+  MyView --&gt; PaywallView
   MyView --&gt; QRCodeListView
   MyView --&gt; RecentlyDeletedView
-  MyView --&gt; TilliProSheetView
   POSView --&gt; CheckoutFlowView
   QRCodeListView --&gt; QRCodeEditView
   ReportsView --&gt; ProductPerformanceView
@@ -1545,7 +1534,6 @@ a { color: var(--accent); }
     QRCodeEditView[&quot;QRCodeEditView&quot;]
     QRCodeListView[&quot;QRCodeListView&quot;]
     RecentlyDeletedView[&quot;RecentlyDeletedView&quot;]
-    TilliProSheetView[&quot;TilliProSheetView&quot;]
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
@@ -1692,9 +1680,12 @@ a { color: var(--accent); }
   MembershipStore --&gt; SubscriptionSource
   MyView --&gt; BackupView
   MyView --&gt; DeviceNameEditView
+  MyView --&gt; MembershipCard
+  MyView --&gt; MembershipDetailView
+  MyView --&gt; MembershipStore
+  MyView --&gt; PaywallView
   MyView --&gt; QRCodeListView
   MyView --&gt; RecentlyDeletedView
-  MyView --&gt; TilliProSheetView
   PaywallView --&gt; FeatureGate
   PaywallView --&gt; MembershipAnalytics
   PaywallView --&gt; MembershipStore
@@ -1794,7 +1785,7 @@ a { color: var(--accent); }
 │   ├── POSPage/         10 個檔案
 │   ├── InventoryPage/   9 個檔案
 │   ├── ReportsPage/     8 個檔案
-│   └── MyPage/          12 個檔案
+│   └── MyPage/          11 個檔案
 └── ViewModel/    畫面狀態與流程
     ├── Root/            1 個檔案
     ├── EventsPage/      7 個檔案
@@ -1829,7 +1820,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
-  <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（<code>AutoBackupSettings</code>）；以及交給分享面板的 Excel 暫存檔（<code>ExportFileStore</code>）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 <code>Utilities/Identity</code>；語言、深色模式、計算機、Pro 測試開關是 View 的 <code>@AppStorage</code>）；ViewModel 只把 <code>defaults</code> 參數轉交給這些 helper。</p></div>
+  <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（<code>AutoBackupSettings</code>）；以及交給分享面板的 Excel 暫存檔（<code>ExportFileStore</code>）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 <code>Utilities/Identity</code>；語言、深色模式、計算機是 View 的 <code>@AppStorage</code>；會員有效到哪天與 Debug 會員狀態在 <code>Data/Membership/MembershipStore</code>）；ViewModel 只把 <code>defaults</code> 參數轉交給這些 helper。</p></div>
   <div class="files"><code>AutoBackupSettings</code> <code>ExportFileStore</code> <code>POSLayoutPreference</code> <code>PaymentQRCodePreference</code> <code>SharedEventRegistry</code></div>
 </article>
 <article class="card">
@@ -1975,7 +1966,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>我的</h3><code class="type">View/MyPage/</code></header>
   <div class="desc"><p>收款碼、收銀裝置名稱、備份與匯入、最近刪除。</p></div>
-  <div class="files"><code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MembershipCard</code> <code>MembershipDetailView</code> <code>MyView</code> <code>PaywallView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>TilliProSheetView</code></div>
+  <div class="files"><code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MembershipCard</code> <code>MembershipDetailView</code> <code>MyView</code> <code>PaywallView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code></div>
 </article>
 <article class="card">
   <header><h3>畫面狀態與流程</h3><code class="type">ViewModel/</code></header>

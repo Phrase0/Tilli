@@ -331,7 +331,7 @@ UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single
 - 規則 5 的例外（2026-11-04 盤點後決定）：
   - **容器**（`EventWorkspaceView`、`CheckoutFlowView`、`RootTabView`）只裝其他頁面、狀態只有分頁與 sheet 開關，不加 ViewModel。
   - **只有畫面狀態的頁面**（`CalendarMonthYearPicker`）不加 ViewModel，但仍放自己的檔案。
-  - **我的** 只有設定開關與收銀裝置名稱，不加 ViewModel；**Tilli Pro** 目前直接讀本機 `@AppStorage("debugIsPro")`（第 4 批換 StoreKit）。
+  - **我的** 只有會員卡入口、設定開關與收銀裝置名稱，不加 ViewModel；**會員頁** 只顯示 `MembershipStore` 的狀態並轉呼叫它的動作，也不加。
   - **頁面的一部分**（商品卡片、套餐區塊、增減元件、報表小卡等）屬於子元件，用父層 VM。
   - 共用狀態本來就該共用：訂單摘要有自己的 `CheckoutSummaryViewModel`，購物車讀收銀頁的 `POSViewModel`。
 
@@ -452,7 +452,8 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
 | `MyPage/` | MyView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
 | | ImportFlowSteps | 無（匯入流程各步驟的子畫面，用 `ImportFlowViewModel`） |
-| | TilliProSheetView | 無（讀 `@AppStorage("debugIsPro")`） |
+| | PaywallView | PaywallViewModel |
+| | MembershipDetailView | 無（直接用 `MembershipStore`） |
 | `Components/` | DeviceNameRequiredSheet、DeviceNameSavedLabel | DeviceNameViewModel（必填視窗用 `.required`；標示只讀 `DeviceNameViewModel.savedName()`） |
 | | 其他共用元件（`DiscountBreakdownView`、`EventCardView`、`EntityImageView`、`SectionedScrollView`…） | 無 |
 | `Root/` | RootTabView | 無；從其他 App 點開的 `.tilli` 由 `TilliApp` 持有的 `OpenedFileViewModel`（`ViewModel/Root/`）處理 |

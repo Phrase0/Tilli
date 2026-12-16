@@ -9,13 +9,14 @@ import SwiftUI
 
 struct MyView: View {
 
-    @AppStorage("debugIsPro") private var isPro = false
+    @EnvironmentObject private var membershipStore: MembershipStore
 
     @AppStorage("selectedLanguage") private var selectedLanguage = "zh-Hant"
     @AppStorage("calculatorEnabled") private var calculatorEnabled = true
     @AppStorage("darkModeEnabled") private var darkModeEnabled = false
 
-    @State private var showTilliProSheet = false
+    @State private var showPaywall = false
+    @State private var showMembershipDetail = false
     /// 收銀裝置名稱（沒設定時是裝置型號）；每次回到這頁重讀
     @State private var deviceName = DeviceName.current()
 
@@ -23,8 +24,14 @@ struct MyView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: DesignSystem.Spacing.lg) {
-                    menuCard
-                    settingsCard
+                    MembershipCard(status: membershipStore.status, action: openMembership)
+                    shopSection
+                    dataSection
+                    preferenceSection
+                    aboutSection
+                    #if DEBUG
+                    debugSection
+                    #endif
                 }
                 .padding(.horizontal, DesignSystem.Spacing.md)
                 .padding(.top, DesignSystem.Spacing.md)
@@ -35,49 +42,30 @@ struct MyView: View {
         // 我的
         .navigationTitle(String.localized("myPageTitle"))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showTilliProSheet) {
-            TilliProSheetView()
+        .sheet(isPresented: $showPaywall) {
+            PaywallView(reason: nil)
+        }
+        .navigationDestination(isPresented: $showMembershipDetail) {
+            MembershipDetailView()
         }
         .onAppear {
             deviceName = DeviceName.current()
         }
     }
 
-    // MARK: - 功能選單卡片
+    private func openMembership() {
+        if membershipStore.status.isEntitled {
+            showMembershipDetail = true
+        } else {
+            showPaywall = true
+        }
+    }
 
-    private var menuCard: some View {
-        VStack(spacing: 0) {
-            // 會員方案
-            Button(action: { showTilliProSheet = true }) {
-                menuRow(icon: "crown.fill", iconColor: .orange, titleKey: "myMembership") {
-                    if isPro {
-                        // Pro 會員
-                        Text("myProLabel")
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundColor(.orange)
-                    } else {
-                        // 免費版
-                        Text("myFreeLabel")
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundColor(DesignSystem.ColorToken.muted)
-                    }
-                    chevron
-                }
-            }
+    // MARK: - 各組
 
-            rowDivider
-
-            // 我的收款碼
-            NavigationLink {
-                QRCodeListView()
-            } label: {
-                menuRow(icon: "qrcode", titleKey: "myQrCode") {
-                    chevron
-                }
-            }
-
-            rowDivider
-
+    private var shopSection: some View {
+        // 店家
+        section("mySectionShop") {
             // 收銀裝置名稱
             NavigationLink {
                 DeviceNameEditView()
@@ -92,45 +80,39 @@ struct MyView: View {
 
             rowDivider
 
+            // 我的收款碼
+            NavigationLink {
+                QRCodeListView()
+            } label: {
+                menuRow(icon: "qrcode", titleKey: "myQrCode") { chevron }
+            }
+        }
+    }
+
+    private var dataSection: some View {
+        // 資料
+        section("mySectionData") {
             // 備份與還原
             NavigationLink {
                 BackupView()
             } label: {
-                menuRow(icon: "externaldrive", titleKey: "backupTitle") {
-                    chevron
-                }
+                menuRow(icon: "externaldrive", titleKey: "backupTitle") { chevron }
             }
 
             rowDivider
 
-            // 最近刪除（會員功能，目前還沒有權限檢查）
+            // 最近刪除
             NavigationLink {
                 RecentlyDeletedView()
             } label: {
-                menuRow(icon: "trash", titleKey: "recentlyDeletedTitle") {
-                    chevron
-                }
-            }
-
-            rowDivider
-
-            // App Version
-            menuRow(icon: "info.circle", titleKey: "myAppVersion") {
-                Text(verbatim: Bundle.main.appVersion)
-                    .font(DesignSystem.Typography.caption)
-                    .foregroundColor(DesignSystem.ColorToken.muted)
+                menuRow(icon: "trash", titleKey: "recentlyDeletedTitle") { chevron }
             }
         }
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-        .shadow(color: DesignSystem.Shadow.cardColor, radius: DesignSystem.Shadow.cardRadius,
-                x: DesignSystem.Shadow.cardX, y: DesignSystem.Shadow.cardY)
     }
 
-    // MARK: - 設定卡片
-
-    private var settingsCard: some View {
-        VStack(spacing: 0) {
+    private var preferenceSection: some View {
+        // 偏好
+        section("mySectionPreference") {
             // 語言
             menuRow(icon: "globe", titleKey: "myLanguage") {
                 Picker("", selection: $selectedLanguage) {
@@ -157,23 +139,73 @@ struct MyView: View {
                     .labelsHidden()
             }
         }
-        .background(DesignSystem.ColorToken.cardSurface)
-        .cornerRadius(DesignSystem.Radius.md)
-        .shadow(color: DesignSystem.Shadow.cardColor, radius: DesignSystem.Shadow.cardRadius,
-                x: DesignSystem.Shadow.cardX, y: DesignSystem.Shadow.cardY)
     }
+
+    private var aboutSection: some View {
+        // 關於
+        section("mySectionAbout") {
+            // App 版本
+            menuRow(icon: "info.circle", titleKey: "myAppVersion") {
+                Text(verbatim: Bundle.main.appVersion)
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.ColorToken.muted)
+            }
+        }
+    }
+
+    #if DEBUG
+    /// 手動測試用：切換會員狀態。只有 Debug 建置有，文字不翻譯
+    private var debugSection: some View {
+        section(Text(verbatim: "測試用（Debug）")) {
+            HStack {
+                Text(verbatim: "會員狀態")
+                    .font(DesignSystem.Typography.body)
+                Spacer()
+                Picker("", selection: Binding(get: { membershipStore.debugOverride },
+                                              set: { membershipStore.debugOverride = $0 })) {
+                    Text(verbatim: "真實狀態").tag(DebugMembershipStatus?.none)
+                    ForEach(DebugMembershipStatus.allCases) { option in
+                        Text(verbatim: option.title).tag(Optional(option))
+                    }
+                }
+                .labelsHidden()
+                .tint(DesignSystem.ColorToken.muted)
+            }
+            .padding(.horizontal, DesignSystem.Spacing.md)
+            .padding(.vertical, DesignSystem.Spacing.sm)
+        }
+    }
+    #endif
 
     // MARK: - 共用元件
 
+    private func section<Content: View>(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+        section(Text(titleKey), content: content)
+    }
+
+    private func section<Content: View>(_ title: Text, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
+            title
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.ColorToken.muted)
+                .padding(.leading, DesignSystem.Spacing.md)
+
+            VStack(spacing: 0, content: content)
+                .background(DesignSystem.ColorToken.cardSurface)
+                .cornerRadius(DesignSystem.Radius.md)
+                .shadow(color: DesignSystem.Shadow.cardColor, radius: DesignSystem.Shadow.cardRadius,
+                        x: DesignSystem.Shadow.cardX, y: DesignSystem.Shadow.cardY)
+        }
+    }
+
     private func menuRow<Trailing: View>(
         icon: String,
-        iconColor: Color = DesignSystem.ColorToken.muted,
         titleKey: LocalizedStringKey,
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         HStack(spacing: DesignSystem.Spacing.sm) {
             Image(systemName: icon)
-                .foregroundColor(iconColor)
+                .foregroundColor(DesignSystem.ColorToken.muted)
                 .frame(width: 24)
 
             Text(titleKey)
@@ -199,3 +231,18 @@ struct MyView: View {
             .padding(.leading, DesignSystem.Spacing.md + 24 + DesignSystem.Spacing.sm)
     }
 }
+
+#if DEBUG
+private extension DebugMembershipStatus {
+    var title: String {
+        switch self {
+        case .none: return "非會員"
+        case .trial: return "試用中"
+        case .member: return "會員"
+        case .cancelledActive: return "已取消、還沒到期"
+        case .gracePeriod: return "扣款失敗"
+        case .expired: return "已結束"
+        }
+    }
+}
+#endif

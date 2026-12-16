@@ -24,7 +24,7 @@ CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）�
 
 ## Data/Local｜CoreData 以外的本機紀錄
 
-只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（`AutoBackupSettings`）；以及交給分享面板的 Excel 暫存檔（`ExportFileStore`）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 `Utilities/Identity`；語言、深色模式、計算機、Pro 測試開關是 View 的 `@AppStorage`）；ViewModel 只把 `defaults` 參數轉交給這些 helper。
+只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（`AutoBackupSettings`）；以及交給分享面板的 Excel 暫存檔（`ExportFileStore`）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 `Utilities/Identity`；語言、深色模式、計算機是 View 的 `@AppStorage`；會員有效到哪天與 Debug 會員狀態在 `Data/Membership/MembershipStore`）；ViewModel 只把 `defaults` 參數轉交給這些 helper。
 
 ## Data/Membership｜會員訂閱
 
