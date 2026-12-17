@@ -579,11 +579,10 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 
 ## HTML 文件（docs/html/）
 
-所有 HTML 放這裡，不和 `.md` 混放。新增時依用途選資料夾：
+手寫的 HTML 都放這裡，不和 `.md` 混放。例外：架構地圖 `docs/architecture/index.html` 由 `scripts/build_docs.py` 產生，和它的來源放在一起，不要手改。新增時依用途選資料夾：
 
 | 位置 | 放什麼 | 要不要更新 |
 |------|------|------|
-| `architecture.html` | 架構地圖，由 `scripts/build_docs.py` 從程式碼與 `docs/architecture/` 產生 | 自動，不要手改 |
 | `features/` | 功能說明頁（見下一節） | 改規則時同一次修改更新 |
 | `guides/` | 操作步驟（設定帳號、怎麼測試） | 步驟變了就更新 |
 | `mockups/` | 討論用的畫面草稿 | 不更新，現況以程式為準 |
@@ -646,4 +645,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-07 | 管理商品頁改版（`docs/superpowers/specs/2026-12-07-inventory-ux-design.md`）：「共用計算元件」表新增 `SearchField`、`repriceReminderAlert`；`InventoryLedger` 列的手動庫存規則改在 `StockAdjustmentEditor`；ViewModel 對應表加商品／套餐詳細頁、調整庫存面板，清單子元件改成 `InventoryProductRow`／`InventoryBundleRow`；放置判斷的值型別例子加 `StockAdjustmentEditor`、`InventoryChangeHistory`、`InventoryListRows`；功能說明頁表更新 `oversold-stock.html` 範圍 |
 | 2026-12-16 | 第 4 批（會員收費）：「共用計算元件」表新增 `FeatureGate`、`MembershipStore`、`membershipPaywall`；規則 3 補 `MembershipStore` 的注入方式；`MyPage` 改名 `SettingPage` |
 | 2026-12-17 | 「共用計算元件」表新增 `CardStyles`；日期字串一律西元年（`DateFormatter.gregorian`） |
-| 2026-12-17 | 新增「HTML 文件」：HTML 集中到 `docs/html/`（架構地圖、`features/`、`guides/`、`mockups/`） |
+| 2026-12-17 | 新增「HTML 文件」：手寫的 HTML 集中到 `docs/html/`（`features/`、`guides/`、`mockups/`），架構地圖留在 `docs/architecture/` |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-產生 docs/html/architecture.html：頁面說明、頁面地圖、架構圖、資料夾結構、資料結構圖、循序圖。
+產生 docs/architecture/index.html：頁面說明、頁面地圖、架構圖、資料夾結構、資料結構圖、循序圖。
 
 自動產生（讀程式碼，不用維護）：
   - 頁面地圖：哪個畫面會打開哪個畫面（畫面 = View/<頁>/ 底下檔名以 View 結尾的檔案）
@@ -35,7 +35,7 @@ ROOT_FOLDER = "Tilli"
 # 結構樹裡只寫檔案數的資料夾（檔名太多，詳列在下方卡片）
 TREE_COUNT_ONLY = ("View", "ViewModel", "Data/CoreData/Entities")
 TREE_NAMES_PER_LINE = 3
-OUT = ROOT / "docs/html/architecture.html"
+OUT = DOCS / "index.html"
 MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
 
 EXCLUDED_DIRS = {"Preview Content"}
@@ -777,7 +777,7 @@ def main():
 
     if check:
         if not OUT.exists() or OUT.read_text(encoding="utf-8") != output:
-            errors.append("docs/html/architecture.html 不是最新，請執行 python3 scripts/build_docs.py")
+            errors.append("docs/architecture/index.html 不是最新，請執行 python3 scripts/build_docs.py")
         for e in errors:
             print("❌", e)
         if errors:
