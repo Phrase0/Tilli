@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  付費牆：會員功能、月／年方案、開始試用或訂閱、恢復購買、兌換優惠碼、續訂說明與條款。
-//  兩個入口：設定頁（`reason` 為 nil）、被會員功能擋住。成為會員後自己關閉。
+//  三個入口：設定頁（`reason` 為 nil）、被會員功能擋住、想看廣告但看不了（`showsAdHint`）。成為會員後自己關閉。
 //
 
 import SwiftUI
@@ -18,6 +18,8 @@ enum MembershipLinks {
 
 struct PaywallView: View {
     let reason: MembershipFeature?
+    /// 因為看不了廣告才打開：說明開網路可以看廣告
+    var showsAdHint = false
 
     @EnvironmentObject private var store: MembershipStore
     @StateObject private var viewModel = PaywallViewModel()
@@ -72,12 +74,18 @@ struct PaywallView: View {
             Text(verbatim: reason.map { String.localized("paywallReasonTitle \($0.title)") } ?? String.localized("paywallTitle"))
                 .font(DesignSystem.Typography.title2)
                 .foregroundColor(DesignSystem.ColorToken.ink)
-            // 你的資料都還在，成為會員就能使用。／事後查帳、更正帳用的功能。
-            Text(reason == nil ? "paywallSubtitle" : "paywallReasonHint")
+            Text(hintKey)
                 .font(DesignSystem.Typography.body)
                 .foregroundColor(DesignSystem.ColorToken.muted)
         }
         .cardContainer()
+    }
+
+    private var hintKey: LocalizedStringKey {
+        guard let reason else { return "paywallSubtitle" } // 事後查帳、更正帳用的功能。
+        return showsAdHint
+            ? reason.adOfflineHintKey
+            : "paywallReasonHint" // 你的資料都還在，成為會員就能使用。
     }
 
     private var featureList: some View {

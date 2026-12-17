@@ -12,7 +12,7 @@ struct ReportsView: View {
     @ObservedObject var viewModel: ReportsViewModel
     @EnvironmentObject private var membershipStore: MembershipStore
     @EnvironmentObject private var adPasses: AdPassStore
-    @State private var paywallFeature: MembershipFeature?
+    @StateObject private var adPrompt = AdPromptViewModel()
 
     @Binding var showingShareSheet: Bool
     @Binding var selectedTransaction: TransactionModel?
@@ -60,7 +60,7 @@ struct ReportsView: View {
         .onAppear {
             viewModel.reloadAllData()
         }
-        .membershipPaywall(feature: $paywallFeature)
+        .membershipPaywall(adPrompt)
         .shareSheet(
             isPresented: $showingShareSheet,
             activityItems: { viewModel.currentShareItems },
@@ -84,13 +84,20 @@ struct ReportsView: View {
         }
     }
 
-    /// 需要會員的分頁：非會員顯示說明，時間範圍與分頁切換照常可用
+    /// 需要會員的分頁：非會員顯示說明，時間範圍與分頁切換照常可用；看完廣告顯示內容與剩餘時間，時間到回到說明
     @ViewBuilder
     private func memberOnly<Content: View>(_ feature: MembershipFeature, @ViewBuilder content: () -> Content) -> some View {
         if membershipStore.access(passes: adPasses).isAllowed(feature) {
-            content()
+            VStack(spacing: 0) {
+                AdPassRemainingLabel(feature: feature)
+                content()
+            }
         } else {
-            MembershipLockedView(feature: feature) { paywallFeature = feature }
+            MembershipLockedView(feature: feature, isLoadingAd: adPrompt.isBusy(feature),
+                                 onWatchAd: { adPrompt.start(feature) },
+                                 onJoin: { adPrompt.showPaywall(feature) })
+                // 滑到別的分頁就不再等廣告
+                .onDisappear { adPrompt.cancelWaiting(feature) }
         }
     }
 

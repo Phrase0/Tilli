@@ -8,6 +8,7 @@
 import Foundation
 import CoreData
 import XCTest
+import SwiftUI
 @testable import Tilli
 
 extension EventModel {
@@ -339,6 +340,16 @@ final class FakeRewardedAdSource: RewardedAdSource {
         plays.append(format)
         while isPlayStuck { await Task.yield() }
         return playResult
+    }
+}
+
+extension View {
+    /// App 一定會給的會員狀態、通行與廣告播放器；測試用假來源，不碰 App Store 與廣告平台
+    @MainActor
+    func membershipEnvironment() -> some View {
+        environmentObject(MembershipStore(status: .none, source: FakeSubscriptionSource()))
+            .environmentObject(AdPassStore())
+            .environmentObject(RewardedAdPlayer(source: FakeRewardedAdSource(), tracking: FakeTrackingPermission(), isOnline: { true }))
     }
 }
 

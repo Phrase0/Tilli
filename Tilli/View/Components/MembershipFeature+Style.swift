@@ -2,7 +2,7 @@
 //  MembershipFeature+Style.swift
 //  Tilli
 //
-//  會員功能的名稱、說明與圖示（付費牆與被擋住的畫面共用）。
+//  會員功能的名稱、說明、圖示，以及看廣告的文字（付費牆、提示頁與被擋住的畫面共用）。
 //
 
 import SwiftUI
@@ -28,6 +28,22 @@ extension MembershipFeature {
         case .exportReport: return "membershipFeatureExportDetail" // 交易明細、商品績效、銷售分析、庫存
         case .voidTransaction: return "membershipFeatureVoidDetail" // 記錯的單可以作廢，不限次數
         case .backfill: return "membershipFeatureBackfillDetail" // 忘了記的單，事後補上
+        }
+    }
+
+    /// 看廣告得到什麼
+    var adOfferKey: LocalizedStringKey {
+        switch adReward {
+        case .once: return "adOfferOnce" // 觀看廣告免費解鎖一次
+        case .timed: return "adOfferTimed" // 觀看廣告免費解鎖五分鐘
+        }
+    }
+
+    /// 看不了廣告時付費牆上的說明
+    var adOfflineHintKey: LocalizedStringKey {
+        switch adReward {
+        case .once: return "adOfflineOnce" // 開啟網路，觀看廣告免費解鎖一次
+        case .timed: return "adOfflineTimed" // 開啟網路，觀看廣告免費解鎖五分鐘
         }
     }
 

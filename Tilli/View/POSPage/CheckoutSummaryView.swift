@@ -17,7 +17,7 @@ struct CheckoutSummaryView: View {
     @Environment(\.dismiss) private var dismiss
 
     @StateObject private var viewModel = CheckoutSummaryViewModel()
-    @State private var paywallFeature: MembershipFeature?
+    @StateObject private var adPrompt = AdPromptViewModel()
 
     private var event: EventModel { posViewModel.event }
 
@@ -57,11 +57,7 @@ struct CheckoutSummaryView: View {
             // MARK: 補記帳（場次開始後才有）
             if viewModel.isBackfillAvailable(for: event) {
                 HStack {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            paywallFeature = viewModel.toggleBackdatedMode(for: event, access: membershipStore.access(passes: adPasses))
-                        }
-                    } label: {
+                    Button(action: toggleBackfill) {
                         HStack(spacing: DesignSystem.Spacing.xxs) {
                             Image(systemName: viewModel.isBackdatedMode ? "clock.badge.checkmark.fill" : "clock.arrow.circlepath")
                                 .foregroundColor(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
@@ -173,7 +169,7 @@ struct CheckoutSummaryView: View {
                 EPaymentView(event: event, snapshot: snapshot)
             }
         }
-        .membershipPaywall(feature: $paywallFeature)
+        .membershipPaywall(adPrompt) { _ in toggleBackfill() }
         .checkoutDateWarningAlert(isPresented: $viewModel.showDateWarning, message: viewModel.dateWarningMessage)
         // 訂單摘要
         .navigationTitle("checkoutSummaryTitle")
@@ -188,6 +184,14 @@ struct CheckoutSummaryView: View {
                         .foregroundColor(DesignSystem.ColorToken.muted)
                 }
             }
+        }
+    }
+
+    /// 開關補記帳；被擋時看廣告，看完直接打開
+    private func toggleBackfill() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            let access = membershipStore.access(passes: adPasses)
+            if let blocked = viewModel.toggleBackdatedMode(for: event, access: access) { adPrompt.start(blocked) }
         }
     }
 

@@ -33,6 +33,7 @@ struct EventWorkspaceView: View {
     @EnvironmentObject private var bundleRepository: BundleRepository
     @EnvironmentObject private var membershipStore: MembershipStore
     @EnvironmentObject private var adPasses: AdPassStore
+    @EnvironmentObject private var adPlayer: RewardedAdPlayer
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab: WorkspaceTab
@@ -53,8 +54,8 @@ struct EventWorkspaceView: View {
     @State private var selectedTransaction: TransactionModel?
     // 管理商品的排序畫面：「排序」按鈕在容器的 toolbar，呈現狀態也由容器持有
     @State private var isReordering = false
-    // 按匯出但不是會員時開付費牆
-    @State private var paywallFeature: MembershipFeature?
+    // 按匯出但不是會員時先看廣告
+    @StateObject private var adPrompt = AdPromptViewModel()
 
     init(event: EventModel, initialTab: WorkspaceTab) {
         _selectedTab = State(initialValue: initialTab)
@@ -113,10 +114,13 @@ struct EventWorkspaceView: View {
                 qrCodeRepository: qrCodeRepository
             )
             updateMembershipAccess()
+            preloadAds()
             // 從新增表單或套餐詳細頁（刪除套餐）返回：已關閉，顯示待處理的改價提醒
             inventoryVM.presentPendingRepriceReminder()
         }
         .onChange(of: membershipStore.status.isEntitled) { updateMembershipAccess() }
+        .onChange(of: FeatureGate.canWatchAd(status: membershipStore.status)) { preloadAds() }
+        .onChange(of: adPasses.active) { updateMembershipAccess() }
         .onChange(of: inventoryFormTarget) {
             if inventoryFormTarget == nil { inventoryVM.presentPendingRepriceReminder() }
         }
@@ -128,7 +132,7 @@ struct EventWorkspaceView: View {
             // 場次被刪除 → 整個工作區退回上一頁
             if dataSource.isEventDeleted { dismiss() }
         }
-        .membershipPaywall(feature: $paywallFeature)
+        .membershipPaywall(adPrompt) { _ in exportCurrentTab() }
         .navigationTitle(dataSource.event.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -179,10 +183,15 @@ struct EventWorkspaceView: View {
         }
     }
 
-    /// 工作區開著時成為會員（或到期），兩個分頁要重畫
+    /// 工作區開著時成為會員、看完廣告（或到期），兩個分頁要重畫
     private func updateMembershipAccess() {
         inventoryVM.updateAccess(membershipStore.access(passes: adPasses))
         reportsVM.updateAccess(membershipStore.access(passes: adPasses))
+    }
+
+    /// 非會員先載好廣告，按下去不用等
+    private func preloadAds() {
+        Task { await adPlayer.preload(status: membershipStore.status) }
     }
 
     // MARK: - 右上角 toolbar（依 selectedTab 切換內容）
@@ -227,16 +236,37 @@ struct EventWorkspaceView: View {
         .accessibilityLabel(Text("inventoryReorderButton"))
     }
 
+    // MARK: - 匯出 Excel 的動作：被擋時看廣告，看完直接匯出
+
+    /// 看完廣告時還在同一個工作區分頁（視窗蓋住，不能切換）
+    private func exportCurrentTab() {
+        switch selectedTab {
+        case .inventory: exportInventory()
+        case .reports: exportReports()
+        case .pos: break
+        }
+    }
+
+    private func exportInventory() {
+        if let blocked = inventoryVM.exportBlockingFeature() {
+            return adPrompt.start(blocked, isUsable: inventoryVM.hasDataToExport)
+        }
+        // 產生期間切到別的工作區分頁就不跳分享面板
+        Task { if await inventoryVM.prepareExport(), selectedTab == .inventory { inventoryShowShareSheet = true } }
+    }
+
+    private func exportReports() {
+        if let blocked = reportsVM.exportBlockingFeature() {
+            return adPrompt.start(blocked, isUsable: reportsVM.hasDataToExport)
+        }
+        // 產生期間切到別的工作區分頁就不跳分享面板
+        Task { if await reportsVM.prepareExport(), selectedTab == .reports { reportsShowingShareSheet = true } }
+    }
+
     // MARK: - 管理商品：匯出 Excel
 
     private var inventoryExportMenu: some View {
-        Button {
-            // 產生期間切到別的工作區分頁就不跳分享面板
-            let tab = selectedTab
-            paywallFeature = inventoryVM.exportBlockingFeature()
-            guard paywallFeature == nil else { return }
-            Task { if await inventoryVM.prepareExport(), selectedTab == tab { inventoryShowShareSheet = true } }
-        } label: {
+        Button(action: exportInventory) {
             if inventoryVM.isExporting {
                 ProgressView()
             } else {
@@ -252,13 +282,7 @@ struct EventWorkspaceView: View {
     // MARK: - 查看分析：匯出 Excel（三個分頁各自匯出對應的檔案）
 
     private var reportsExportMenu: some View {
-        Button {
-            // 產生期間切到別的工作區分頁就不跳分享面板
-            let tab = selectedTab
-            paywallFeature = reportsVM.exportBlockingFeature()
-            guard paywallFeature == nil else { return }
-            Task { if await reportsVM.prepareExport(), selectedTab == tab { reportsShowingShareSheet = true } }
-        } label: {
+        Button(action: exportReports) {
             if reportsVM.isExporting {
                 ProgressView()
             } else {

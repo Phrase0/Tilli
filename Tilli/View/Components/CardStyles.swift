@@ -23,15 +23,20 @@ extension View {
 
 /// 滿版按鈕的外觀
 struct ActionButtonLabel: View {
-    enum Kind { case primary, secondary, destructive }
+    /// `plain` 沒有底色，給「返回」這類最不重要的動作
+    enum Kind { case primary, secondary, destructive, plain }
 
     let title: LocalizedStringKey
     var kind: Kind = .primary
     var isEnabled = true
+    /// 處理中：文字換成轉圈，大小不變
+    var isLoading = false
 
     var body: some View {
         Text(title)
             .font(.system(size: 16, weight: .semibold))
+            .opacity(isLoading ? 0 : 1)
+            .overlay { if isLoading { ProgressView().tint(foreground) } }
             .frame(maxWidth: .infinity)
             .padding(.vertical, DesignSystem.Spacing.md)
             .foregroundColor(foreground)
@@ -45,11 +50,16 @@ struct ActionButtonLabel: View {
         case .primary: return DesignSystem.ColorToken.onButtonFilled
         case .secondary: return DesignSystem.ColorToken.ink
         case .destructive: return DesignSystem.ColorToken.alertRed
+        case .plain: return DesignSystem.ColorToken.muted
         }
     }
 
     private var background: Color {
-        kind == .primary && isEnabled ? DesignSystem.ColorToken.buttonFilled : DesignSystem.ColorToken.quietFill
+        switch kind {
+        case .primary: return isEnabled ? DesignSystem.ColorToken.buttonFilled : DesignSystem.ColorToken.quietFill
+        case .secondary, .destructive: return DesignSystem.ColorToken.quietFill
+        case .plain: return .clear
+        }
     }
 }
 

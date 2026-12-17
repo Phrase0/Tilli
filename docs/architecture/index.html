@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">242 個 Swift 檔、33 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">244 個 Swift 檔、34 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -135,8 +135,8 @@ a { color: var(--accent); }
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>套餐詳細頁</code> <code>商品詳細頁</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
-    <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>BundleAvailability</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code> <code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>BundleAvailability</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>RewardedAdPlayer</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -170,8 +170,8 @@ a { color: var(--accent); }
   <dl>
     <dt>從哪裡進來</dt><dd><code>結帳視窗</code></dd>
     <dt>會打開</dt><dd><code>現金付款</code> <code>電子支付</code></dd>
-    <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>POSViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code> <code>CheckoutSummaryViewModel</code> <code>POSViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>RevenueAllocator</code> <code>RewardedAdPlayer</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -285,8 +285,8 @@ a { color: var(--accent); }
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>商品績效</code> <code>銷售分析</code> <code>交易紀錄</code></dd>
-    <dt>ViewModel</dt><dd><code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code> <code>ReportsViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>ReportWorkbooks</code> <code>RewardedAdPlayer</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -329,8 +329,8 @@ a { color: var(--accent); }
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>作廢交易</code></dd>
-    <dt>ViewModel</dt><dd><code>TransactionDetailViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>TransactionBreakdown</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code> <code>TransactionDetailViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>FeatureGate</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>RewardedAdPlayer</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -426,12 +426,23 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-PaywallView">
   <header><h3>付費牆</h3><code class="type">PaywallView</code></header>
-  <div class="desc"><p>從「設定」的會員卡，或被會員功能擋住時打開。列出 5 項會員功能、月／年方案（預設年，顯示省多少 % 與約每月多少錢）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。價格讀取中顯示轉圈，讀不到才顯示「暫時無法取得價格」與重試，不影響已是會員的人。右上 ✕ 關閉；成為會員後自己關閉。一般結帳不會打開這一頁，只有補記帳會。</p></div>
+  <div class="desc"><p>從「設定」的會員卡、被會員功能擋住、或想看廣告但看不了時打開（最後一種第一張卡片說明開網路可以看廣告）。列出 5 項會員功能、月／年方案（預設年，顯示省多少 % 與約每月多少錢）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。價格讀取中顯示轉圈，讀不到才顯示「暫時無法取得價格」與重試，不影響已是會員的人。右上 ✕ 關閉；成為會員後自己關閉。一般結帳不會打開這一頁，只有補記帳會。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
+    <dt>從哪裡進來</dt><dd><code>看廣告提示頁</code> <code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>PaywallViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>FeatureGate</code> <code>MembershipAnalytics</code> <code>MembershipProductID</code> <code>MembershipStore</code> <code>SubscriptionSource</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-AdPromptView">
+  <header><h3>看廣告提示頁</h3><code class="type">AdPromptView</code></header>
+  <div class="desc"><p>非會員按「作廢交易」「補記帳」或匯出時打開。說明「觀看廣告免費解鎖一次」，廣告載好後倒數 5 秒自動播滿版廣告；三個按鈕：「觀看廣告」（馬上播）、「成為會員，跳過廣告」（換成付費牆）、「返回」。看完直接接著做原本的動作，不用再按一次；中途關掉廣告就回到原本的頁面。10 秒內載不到、沒有網路或播不出來，同一個視窗換成付費牆，說明「開啟網路，觀看廣告免費解鎖一次」。第一次看廣告前 iOS 會先問追蹤，選哪個都能看。會員、會員狀態還沒確認、沒有東西可匯出時不會出現；一般結帳不會出現。</p></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
+    <dt>會打開</dt><dd><code>付費牆</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>FeatureGate</code> <code>MembershipStatus</code> <code>RewardedAdPlayer</code></dd>
     
   </dl>
 </article>
@@ -485,6 +496,7 @@ a { color: var(--accent); }
     VoidTransactionView[&quot;作廢交易&lt;br/&gt;&lt;small&gt;VoidTransactionView&lt;/small&gt;&quot;]
   end
   subgraph F_SettingPage[&quot;設定&quot;]
+    AdPromptView[&quot;看廣告提示頁&lt;br/&gt;&lt;small&gt;AdPromptView&lt;/small&gt;&quot;]
     BackupView[&quot;備份與還原&lt;br/&gt;&lt;small&gt;BackupView&lt;/small&gt;&quot;]
     DeviceNameEditView[&quot;收銀裝置名稱&lt;br/&gt;&lt;small&gt;DeviceNameEditView&lt;/small&gt;&quot;]
     ImportFlowView[&quot;匯入備份&lt;br/&gt;&lt;small&gt;ImportFlowView&lt;/small&gt;&quot;]
@@ -495,6 +507,7 @@ a { color: var(--accent); }
     RecentlyDeletedView[&quot;最近刪除&lt;br/&gt;&lt;small&gt;RecentlyDeletedView&lt;/small&gt;&quot;]
     SettingView[&quot;設定&lt;br/&gt;&lt;small&gt;SettingView&lt;/small&gt;&quot;]
   end
+  AdPromptView --&gt; PaywallView
   BackupView --&gt; ImportFlowView
   CheckoutFlowView --&gt; CheckoutSummaryView
   CheckoutSummaryView --&gt; CashPaymentView
@@ -606,6 +619,7 @@ a { color: var(--accent); }
   View_EventsPage --&gt; ViewModel_InventoryPage
   View_EventsPage --&gt; ViewModel_POSPage
   View_EventsPage --&gt; ViewModel_ReportsPage
+  View_EventsPage --&gt; ViewModel_SettingPage
   View_InventoryPage --&gt; Data
   View_InventoryPage --&gt; Data_Repositories
   View_InventoryPage --&gt; Service_Transaction
@@ -615,8 +629,8 @@ a { color: var(--accent); }
   View_POSPage --&gt; Data_Membership
   View_POSPage --&gt; Data_Repositories
   View_POSPage --&gt; Service_Checkout
-  View_POSPage --&gt; Service_Membership
   View_POSPage --&gt; ViewModel_POSPage
+  View_POSPage --&gt; ViewModel_SettingPage
   View_ReportsPage --&gt; Data
   View_ReportsPage --&gt; Data_Ads
   View_ReportsPage --&gt; Data_Membership
@@ -625,6 +639,7 @@ a { color: var(--accent); }
   View_ReportsPage --&gt; Service_Membership
   View_ReportsPage --&gt; Service_Transaction
   View_ReportsPage --&gt; ViewModel_ReportsPage
+  View_ReportsPage --&gt; ViewModel_SettingPage
   View_Root --&gt; View_EventsPage
   View_SettingPage --&gt; Data_Backup
   View_SettingPage --&gt; Data_Membership
@@ -717,6 +732,7 @@ a { color: var(--accent); }
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
+    AdPromptViewModel[&quot;AdPromptViewModel&quot;]
     AddEventViewModel[&quot;AddEventViewModel&quot;]
     CategoryEditor[&quot;CategoryEditor&quot;]
     DiscountEditor[&quot;DiscountEditor&quot;]
@@ -730,6 +746,7 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    AdReward[&quot;AdReward&quot;]
     BackupCodec[&quot;BackupCodec&quot;]
     BackupSnapshot[&quot;BackupSnapshot&quot;]
     BundleAvailability[&quot;BundleAvailability&quot;]
@@ -759,7 +776,9 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdCache[&quot;AdCache&quot;]
     AdPassStore[&quot;AdPassStore&quot;]
+    AdUnitID[&quot;AdUnitID&quot;]
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
     BackupStore[&quot;BackupStore&quot;]
@@ -778,22 +797,33 @@ a { color: var(--accent); }
     EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     ExportFileStore[&quot;ExportFileStore&quot;]
+    GoogleRewardedAdSource[&quot;GoogleRewardedAdSource&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     MembershipProductID[&quot;MembershipProductID&quot;]
     MembershipStore[&quot;MembershipStore&quot;]
+    NetworkStatus[&quot;NetworkStatus&quot;]
     POSLayoutPreference[&quot;POSLayoutPreference&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    RewardedAdPlayer[&quot;RewardedAdPlayer&quot;]
+    RewardedAdSource[&quot;RewardedAdSource&quot;]
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
     SubscriptionSource[&quot;SubscriptionSource&quot;]
+    TrackingPermission[&quot;TrackingPermission&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
+  AdPromptViewModel --&gt; AdPassStore
+  AdPromptViewModel --&gt; FeatureGate
+  AdPromptViewModel --&gt; MembershipStatus
+  AdPromptViewModel --&gt; RewardedAdPlayer
+  AdReward --&gt; FeatureGate
+  AdUnitID --&gt; RewardedAdSource
   AddEventCategorySection --&gt; AddEventView
   AddEventCategorySection --&gt; CategoryEditor
   AddEventDiscountSection --&gt; AddEventView
@@ -868,6 +898,7 @@ a { color: var(--accent); }
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   EventWorkspaceView --&gt; AdPassStore
+  EventWorkspaceView --&gt; AdPromptViewModel
   EventWorkspaceView --&gt; BundleRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
@@ -879,6 +910,7 @@ a { color: var(--accent); }
   EventWorkspaceView --&gt; ProductRepository
   EventWorkspaceView --&gt; QRCodeRepository
   EventWorkspaceView --&gt; ReportsViewModel
+  EventWorkspaceView --&gt; RewardedAdPlayer
   EventWorkspaceView --&gt; TransactionRepository
   EventsCalendarView --&gt; CalendarMonthYearPicker
   EventsCalendarView --&gt; EventsCalendarViewModel
@@ -907,6 +939,9 @@ a { color: var(--accent); }
   ExportEventViewModel --&gt; BackupSnapshot
   ExportEventViewModel --&gt; SharedEventRegistry
   FeatureGate --&gt; MembershipStatus
+  GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdUnitID
+  GoogleRewardedAdSource --&gt; RewardedAdSource
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -951,6 +986,10 @@ a { color: var(--accent); }
   ReportsViewModel --&gt; ReportWorkbooks
   ReportsViewModel --&gt; XLSXWriter
   RepriceReminder --&gt; BundleDeletionImpact
+  RewardedAdPlayer --&gt; GoogleRewardedAdSource
+  RewardedAdPlayer --&gt; NetworkStatus
+  RewardedAdPlayer --&gt; RewardedAdSource
+  RewardedAdPlayer --&gt; TrackingPermission
   SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
@@ -985,6 +1024,7 @@ a { color: var(--accent); }
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
+    AdPromptViewModel[&quot;AdPromptViewModel&quot;]
     CashPaymentViewModel[&quot;CashPaymentViewModel&quot;]
     CheckoutSubmitter[&quot;CheckoutSubmitter&quot;]
     CheckoutSummaryViewModel[&quot;CheckoutSummaryViewModel&quot;]
@@ -995,6 +1035,7 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    AdReward[&quot;AdReward&quot;]
     BundleAvailability[&quot;BundleAvailability&quot;]
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleServings[&quot;BundleServings&quot;]
@@ -1016,7 +1057,9 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdCache[&quot;AdCache&quot;]
     AdPassStore[&quot;AdPassStore&quot;]
+    AdUnitID[&quot;AdUnitID&quot;]
     BundleRepository[&quot;BundleRepository&quot;]
     CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
@@ -1030,23 +1073,34 @@ a { color: var(--accent); }
     EventDataSource[&quot;EventDataSource&quot;]
     EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
+    GoogleRewardedAdSource[&quot;GoogleRewardedAdSource&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     LedgerWriter[&quot;LedgerWriter&quot;]
     MembershipProductID[&quot;MembershipProductID&quot;]
     MembershipStore[&quot;MembershipStore&quot;]
+    NetworkStatus[&quot;NetworkStatus&quot;]
     POSLayoutPreference[&quot;POSLayoutPreference&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    RewardedAdPlayer[&quot;RewardedAdPlayer&quot;]
+    RewardedAdSource[&quot;RewardedAdSource&quot;]
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
     SubscriptionSource[&quot;SubscriptionSource&quot;]
+    TrackingPermission[&quot;TrackingPermission&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
+  AdPromptViewModel --&gt; AdPassStore
+  AdPromptViewModel --&gt; FeatureGate
+  AdPromptViewModel --&gt; MembershipStatus
+  AdPromptViewModel --&gt; RewardedAdPlayer
+  AdReward --&gt; FeatureGate
+  AdUnitID --&gt; RewardedAdSource
   BundleRepository --&gt; CDBundleEntity_CoreDataClass
   BundleRepository --&gt; CDEventEntity_CoreDataClass
   BundleRepository --&gt; Persistence
@@ -1077,10 +1131,10 @@ a { color: var(--accent); }
   CheckoutSubmitter --&gt; LedgerWriter
   CheckoutSubmitter --&gt; ProductRepository
   CheckoutSummaryView --&gt; AdPassStore
+  CheckoutSummaryView --&gt; AdPromptViewModel
   CheckoutSummaryView --&gt; CashPaymentView
   CheckoutSummaryView --&gt; CheckoutSummaryViewModel
   CheckoutSummaryView --&gt; EPaymentView
-  CheckoutSummaryView --&gt; FeatureGate
   CheckoutSummaryView --&gt; MembershipStore
   CheckoutSummaryView --&gt; POSViewModel
   CheckoutSummaryViewModel --&gt; CartPricing
@@ -1123,6 +1177,9 @@ a { color: var(--accent); }
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   FeatureGate --&gt; MembershipStatus
+  GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdUnitID
+  GoogleRewardedAdSource --&gt; RewardedAdSource
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1169,6 +1226,10 @@ a { color: var(--accent); }
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
   QRCodeRepository --&gt; SoftDelete
+  RewardedAdPlayer --&gt; GoogleRewardedAdSource
+  RewardedAdPlayer --&gt; NetworkStatus
+  RewardedAdPlayer --&gt; RewardedAdSource
+  RewardedAdPlayer --&gt; TrackingPermission
   SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
@@ -1400,6 +1461,7 @@ a { color: var(--accent); }
   classDef ext stroke-dasharray: 4 3</pre></div><h2>報表 <span class="muted">ReportsPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
+    AdPassRemainingLabel[&quot;AdPassRemainingLabel&quot;]
     ProductPerformanceComponents[&quot;ProductPerformanceComponents&quot;]
     ProductPerformanceView[&quot;ProductPerformanceView&quot;]
     ReportTimeRangeSelector[&quot;ReportTimeRangeSelector&quot;]
@@ -1411,6 +1473,7 @@ a { color: var(--accent); }
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
+    AdPromptViewModel[&quot;AdPromptViewModel&quot;]
     ProductPerformanceViewModel[&quot;ProductPerformanceViewModel&quot;]
     ReportsViewModel[&quot;ReportsViewModel&quot;]
     SalesAnalyticsViewModel[&quot;SalesAnalyticsViewModel&quot;]
@@ -1420,6 +1483,7 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    AdReward[&quot;AdReward&quot;]
     BackupCodec[&quot;BackupCodec&quot;]
     BackupSnapshot[&quot;BackupSnapshot&quot;]
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
@@ -1448,7 +1512,9 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdCache[&quot;AdCache&quot;]
     AdPassStore[&quot;AdPassStore&quot;]
+    AdUnitID[&quot;AdUnitID&quot;]
     BundleRepository[&quot;BundleRepository&quot;]
     CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
@@ -1463,22 +1529,36 @@ a { color: var(--accent); }
     EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     ExportFileStore[&quot;ExportFileStore&quot;]
+    GoogleRewardedAdSource[&quot;GoogleRewardedAdSource&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     LedgerWriter[&quot;LedgerWriter&quot;]
     MembershipProductID[&quot;MembershipProductID&quot;]
     MembershipStore[&quot;MembershipStore&quot;]
+    NetworkStatus[&quot;NetworkStatus&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    RewardedAdPlayer[&quot;RewardedAdPlayer&quot;]
+    RewardedAdSource[&quot;RewardedAdSource&quot;]
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
     SubscriptionSource[&quot;SubscriptionSource&quot;]
+    TrackingPermission[&quot;TrackingPermission&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
+  AdPassRemainingLabel --&gt; AdPassStore
+  AdPassRemainingLabel --&gt; FeatureGate
+  AdPassRemainingLabel --&gt; MembershipStore
+  AdPromptViewModel --&gt; AdPassStore
+  AdPromptViewModel --&gt; FeatureGate
+  AdPromptViewModel --&gt; MembershipStatus
+  AdPromptViewModel --&gt; RewardedAdPlayer
+  AdReward --&gt; FeatureGate
+  AdUnitID --&gt; RewardedAdSource
   BackupCodec --&gt; BackupSnapshot
   BackupSnapshot --&gt; BackupCodec
   BundleRepository --&gt; CDBundleEntity_CoreDataClass
@@ -1513,6 +1593,9 @@ a { color: var(--accent); }
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   FeatureGate --&gt; MembershipStatus
+  GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdUnitID
+  GoogleRewardedAdSource --&gt; RewardedAdSource
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1549,7 +1632,9 @@ a { color: var(--accent); }
   ReportWorkbooks --&gt; SharePercentage
   ReportWorkbooks --&gt; TransactionVoidIndex
   ReportWorkbooks --&gt; XLSXWriter
+  ReportsView --&gt; AdPassRemainingLabel
   ReportsView --&gt; AdPassStore
+  ReportsView --&gt; AdPromptViewModel
   ReportsView --&gt; FeatureGate
   ReportsView --&gt; MembershipStore
   ReportsView --&gt; ProductPerformanceView
@@ -1565,6 +1650,10 @@ a { color: var(--accent); }
   ReportsViewModel --&gt; SalesAnalyticsViewModel
   ReportsViewModel --&gt; TransactionHistoryViewModel
   ReportsViewModel --&gt; XLSXWriter
+  RewardedAdPlayer --&gt; GoogleRewardedAdSource
+  RewardedAdPlayer --&gt; NetworkStatus
+  RewardedAdPlayer --&gt; RewardedAdSource
+  RewardedAdPlayer --&gt; TrackingPermission
   SalesAnalyticsView --&gt; SalesAnalyticsViewModel
   SalesAnalyticsViewModel --&gt; EventDataSource
   SalesAnalyticsViewModel --&gt; ReportCalculator
@@ -1583,8 +1672,8 @@ a { color: var(--accent); }
   SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
   TransactionDetailView --&gt; AdPassStore
+  TransactionDetailView --&gt; AdPromptViewModel
   TransactionDetailView --&gt; EventDataSource
-  TransactionDetailView --&gt; FeatureGate
   TransactionDetailView --&gt; MembershipStore
   TransactionDetailView --&gt; TransactionBreakdown
   TransactionDetailView --&gt; TransactionDetailViewModel
@@ -1614,6 +1703,7 @@ a { color: var(--accent); }
   classDef ext stroke-dasharray: 4 3</pre></div><h2>設定 <span class="muted">SettingPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
+    AdPromptView[&quot;AdPromptView&quot;]
     BackupView[&quot;BackupView&quot;]
     DeviceNameEditView[&quot;DeviceNameEditView&quot;]
     ImportFlowSteps[&quot;ImportFlowSteps&quot;]
@@ -1700,6 +1790,8 @@ a { color: var(--accent); }
     direction TB
     X_Firebase[&quot;Firebase&quot;]:::ext
   end
+  AdPromptView --&gt; AdPromptViewModel
+  AdPromptView --&gt; PaywallView
   AdPromptViewModel --&gt; AdPassStore
   AdPromptViewModel --&gt; FeatureGate
   AdPromptViewModel --&gt; MembershipStatus
@@ -1902,8 +1994,8 @@ a { color: var(--accent); }
 │   ├── EventsPage/      10 個檔案
 │   ├── POSPage/         10 個檔案
 │   ├── InventoryPage/   9 個檔案
-│   ├── ReportsPage/     8 個檔案
-│   └── SettingPage/     11 個檔案
+│   ├── ReportsPage/     9 個檔案
+│   └── SettingPage/     12 個檔案
 └── ViewModel/    畫面狀態與流程
     ├── Root/            1 個檔案
     ├── EventsPage/      7 個檔案
@@ -2084,12 +2176,12 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>報表</h3><code class="type">View/ReportsPage/</code></header>
   <div class="desc"><p>交易紀錄、交易明細、作廢、銷售分析、商品績效。</p></div>
-  <div class="files"><code>ProductPerformanceComponents</code> <code>ProductPerformanceView</code> <code>ReportTimeRangeSelector</code> <code>ReportsView</code> <code>SalesAnalyticsView</code> <code>TransactionDetailView</code> <code>TransactionHistoryView</code> <code>VoidTransactionView</code></div>
+  <div class="files"><code>AdPassRemainingLabel</code> <code>ProductPerformanceComponents</code> <code>ProductPerformanceView</code> <code>ReportTimeRangeSelector</code> <code>ReportsView</code> <code>SalesAnalyticsView</code> <code>TransactionDetailView</code> <code>TransactionHistoryView</code> <code>VoidTransactionView</code></div>
 </article>
 <article class="card">
   <header><h3>設定</h3><code class="type">View/SettingPage/</code></header>
   <div class="desc"><p>設定頁、付費牆與會員頁、收銀裝置名稱、收款碼、備份與匯入、最近刪除。</p></div>
-  <div class="files"><code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MembershipCard</code> <code>MembershipDetailView</code> <code>PaywallView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>SettingView</code></div>
+  <div class="files"><code>AdPromptView</code> <code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MembershipCard</code> <code>MembershipDetailView</code> <code>PaywallView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>SettingView</code></div>
 </article>
 <article class="card">
   <header><h3>畫面狀態與流程</h3><code class="type">ViewModel/</code></header>

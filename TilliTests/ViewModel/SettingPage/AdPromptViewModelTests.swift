@@ -216,6 +216,15 @@ final class AdPromptViewModelTests: XCTestCase {
         XCTAssertTrue(passes.current.isEmpty)
     }
 
+    /// 例如場次沒有東西可匯出：看完也不能用，所以不播
+    func testNoAdWhenThereIsNothingToUseItOn() async {
+        viewModel.start(.exportReport, isUsable: false)
+        await settle()
+        XCTAssertEqual(viewModel.phase, .paywall(showsAdHint: false))
+        XCTAssertEqual(source.loads, [])
+        XCTAssertEqual(tracking.requestCount, 0)
+    }
+
     func testOfflineOpensThePaywallWithoutAskingForTracking() async {
         isOnline = false
         await start(.salesAnalytics)

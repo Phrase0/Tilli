@@ -4,7 +4,7 @@
 //
 //  交易明細頁：（已作廢卡片）→ 資訊區（交易編號、時間、場次、收銀裝置、付款方式、收款碼）→ 商品 → 優惠明細 →（作廢交易按鈕）。
 //  商品與優惠區塊由 `TransactionBreakdown` 從交易快照還原，版面與訂單摘要相同；作廢後快照照常顯示。
-//  「作廢交易」開作廢視窗（`VoidTransactionView`），非會員改開付費牆；視窗關閉後（onDismiss）重新讀取作廢狀態。
+//  「作廢交易」開作廢視窗（`VoidTransactionView`），非會員先看廣告（看不了開付費牆），看完直接打開；視窗關閉後（onDismiss）重新讀取作廢狀態。
 //
 
 import SwiftUI
@@ -15,7 +15,7 @@ struct TransactionDetailView: View {
     @StateObject private var viewModel: TransactionDetailViewModel
 
     @State private var showVoidSheet = false
-    @State private var paywallFeature: MembershipFeature?
+    @StateObject private var adPrompt = AdPromptViewModel()
 
     init(transaction: TransactionModel, dataSource: EventDataSource) {
         _viewModel = StateObject(wrappedValue: TransactionDetailViewModel(transaction: transaction, dataSource: dataSource))
@@ -44,7 +44,7 @@ struct TransactionDetailView: View {
         // 交易明細
         .navigationTitle("transactionDetailTitle")
         .navigationBarTitleDisplayMode(.inline)
-        .membershipPaywall(feature: $paywallFeature)
+        .membershipPaywall(adPrompt) { _ in openVoidSheet() }
         .sheet(isPresented: $showVoidSheet, onDismiss: { viewModel.refreshVoidState() }) {
             VoidTransactionView(transaction: transaction, dataSource: viewModel.dataSource)
         }
@@ -93,11 +93,7 @@ struct TransactionDetailView: View {
 
     private var voidButton: some View {
         Button {
-            if membershipStore.access(passes: adPasses).isAllowed(.voidTransaction) {
-                showVoidSheet = true
-            } else {
-                paywallFeature = .voidTransaction
-            }
+            openVoidSheet()
         } label: {
             // 作廢交易
             Text("voidTransactionButton")
@@ -110,6 +106,14 @@ struct TransactionDetailView: View {
                 .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
         }
         .buttonStyle(.plain)
+    }
+
+    private func openVoidSheet() {
+        if membershipStore.access(passes: adPasses).isAllowed(.voidTransaction) {
+            showVoidSheet = true
+        } else {
+            adPrompt.start(.voidTransaction)
+        }
     }
 
     // MARK: - 資訊區

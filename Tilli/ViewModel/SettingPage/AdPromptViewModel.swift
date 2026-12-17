@@ -71,10 +71,11 @@ final class AdPromptViewModel: ObservableObject {
 
     // MARK: - 開始
 
-    /// 按下被擋住的功能。不能看廣告的人（會員狀態還沒確認）改開付費牆
-    func start(_ feature: MembershipFeature) {
+    /// 按下被擋住的功能。會員狀態還沒確認時不能看廣告，改開付費牆
+    /// - Parameter isUsable: 看完馬上用得到；例如場次沒有東西可匯出時為 false，不播廣告
+    func start(_ feature: MembershipFeature, isUsable: Bool = true) {
         guard !isRunning else { return }
-        guard let player, FeatureGate.canWatchAd(status: status()) else { return showPaywall(feature) }
+        guard let player, isUsable, FeatureGate.canWatchAd(status: status()) else { return showPaywall(feature) }
         self.feature = feature
         unlocked = nil
         phase = .preparing
