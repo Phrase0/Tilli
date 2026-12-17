@@ -577,7 +577,20 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 
 ---
 
-## 功能說明頁（docs/features/）
+## HTML 文件（docs/html/）
+
+所有 HTML 放這裡，不和 `.md` 混放。新增時依用途選資料夾：
+
+| 位置 | 放什麼 | 要不要更新 |
+|------|------|------|
+| `architecture.html` | 架構地圖，由 `scripts/build_docs.py` 從程式碼與 `docs/architecture/` 產生 | 自動，不要手改 |
+| `features/` | 功能說明頁（見下一節） | 改規則時同一次修改更新 |
+| `guides/` | 操作步驟（設定帳號、怎麼測試） | 步驟變了就更新 |
+| `mockups/` | 討論用的畫面草稿 | 不更新，現況以程式為準 |
+
+---
+
+## 功能說明頁（docs/html/features/）
 
 手寫的 HTML 說明頁，一個功能一頁，描述**目前規則**（不是某一批的快照）：檔案職責、流程、可操作的 demo。單一檔案、不連外部資源，瀏覽器直接打開。
 
@@ -614,7 +627,7 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-18 | 第 2 批 Task 4：「共用計算元件」表新增 `BackupImporter`（匯入一次存檔、失敗撤回）、`SharedEventRegistry`（共用中的場次只存 UserDefaults） |
 | 2026-11-19 | 第 2 批 Task 7：幫手來回整合測試（`HelperRoundTripTests`）；共用計算元件表無新增 |
 | 2026-11-19 | 第 2 批最終審查：「共用計算元件」表新增 `BackupCodec`（共用日期格式化器、背景解碼成 `ImportFileRequest`）、`BackupStore`（檔名含裝置名稱、iCloud 只清這台的舊檔）；更新 `BackupImporter`（匯入後記資料變更時間、新收款碼排在後面）、`PriceMismatchFinder`（帶幣別）；新增「備份檔要容忍欄位缺少」（新欄位用 `decodeIfPresent`） |
-| 2026-12-01 | 新增「功能說明頁」：`docs/features/backup.html`、`oversold-stock.html` 描述目前規則，改規則時同一次修改更新；`InventoryLedger` 補上手動編輯庫存只能填 0 以上 |
+| 2026-12-01 | 新增「功能說明頁」：`docs/html/features/backup.html`、`oversold-stock.html` 描述目前規則，改規則時同一次修改更新；`InventoryLedger` 補上手動編輯庫存只能填 0 以上 |
 | 2026-12-03 | 第 3 批：「共用計算元件」表新增 `ReportCalculator`、`SharePercentage`、`BundleServings`、`XLSXWriter`／`ReportWorkbooks`，移除 `CSVExporter`（匯出改成 Excel）；多語言規則 3、4 改成 Excel 的寫法 |
 | 2026-12-03 | 第 3 批：`DiscountCalculator` 的百分比折扣改成折後金額四捨五入到幣別最小單位（客人付多少帳上記多少）；`EventDataSource.reloadIfNeeded()`／`dataVersion`：有存檔才重讀、資料沒變報表不重算 |
 | 2026-12-03 | 多語言規範新增「套餐／組合用詞」：英文介面套餐為 Set、組合為 Combo，不使用 bundle；14 個英文字串由 Bundle 改為 Set |
@@ -633,3 +646,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-07 | 管理商品頁改版（`docs/superpowers/specs/2026-12-07-inventory-ux-design.md`）：「共用計算元件」表新增 `SearchField`、`repriceReminderAlert`；`InventoryLedger` 列的手動庫存規則改在 `StockAdjustmentEditor`；ViewModel 對應表加商品／套餐詳細頁、調整庫存面板，清單子元件改成 `InventoryProductRow`／`InventoryBundleRow`；放置判斷的值型別例子加 `StockAdjustmentEditor`、`InventoryChangeHistory`、`InventoryListRows`；功能說明頁表更新 `oversold-stock.html` 範圍 |
 | 2026-12-16 | 第 4 批（會員收費）：「共用計算元件」表新增 `FeatureGate`、`MembershipStore`、`membershipPaywall`；規則 3 補 `MembershipStore` 的注入方式；`MyPage` 改名 `SettingPage` |
 | 2026-12-17 | 「共用計算元件」表新增 `CardStyles`；日期字串一律西元年（`DateFormatter.gregorian`） |
+| 2026-12-17 | 新增「HTML 文件」：HTML 集中到 `docs/html/`（架構地圖、`features/`、`guides/`、`mockups/`） |

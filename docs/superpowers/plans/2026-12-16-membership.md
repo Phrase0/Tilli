@@ -2,7 +2,7 @@
 
 > **狀態：程式完成（2026-12-17），待手動測試 M29–M55。** 內容已改成實際做出來的樣子；和原計畫不同的地方集中在「實作後的調整」。
 > 打勾 = 已完成；沒打勾的是只能用眼睛看的項目，併入手動測試。
-> 設計：`docs/superpowers/specs/2026-12-16-membership-design.md`（簡稱「設計」）　畫面草稿：`docs/plans/membership-my-page-mockups.html`　範圍與手動測試：`docs/plans/FEATURE_PLAN_V2.md` 第 4 批
+> 設計：`docs/superpowers/specs/2026-12-16-membership-design.md`（簡稱「設計」）　畫面草稿：`docs/html/mockups/membership-my-page-mockups.html`　範圍與手動測試：`docs/plans/FEATURE_PLAN_V2.md` 第 4 批
 
 **目標：** 用 StoreKit 2 做月＋年訂閱，5 項事後查帳／更正功能只有會員能用，「設定」頁（原「我的」頁）改版，並拿掉沒有用的個人資料與舊的假會員開關。
 
@@ -137,7 +137,7 @@ struct FeatureAccess { static func live(status: @escaping () -> MembershipStatus
 
 ### Task 5：「設定」頁改版、移除舊假會員、Debug 測試區　`8bd032c`、`0c451a8`
 
-- [x] 頂部會員卡（非會員與已結束進付費牆，其餘進會員管理頁），下面四組：店家（收銀裝置名稱、我的收款碼）、資料、偏好、關於。
+- [x] 頂部會員卡（非會員與已結束進付費牆，其餘進會員管理頁），下面四組：店家（收銀裝置名稱、我的收款碼）、資料、偏好、關於（App 版本、隱私權政策、使用條款）。
 - [x] `#if DEBUG` 的「測試用」區：真實狀態＋七種會員狀態。Release 建置沒有這段程式，TestFlight 與 App Store 版因此都沒有。
 - [x] 刪除 `TilliProSheetView`、`debugIsPro` 與相關字串。
 - [x] 「我的」改名「設定」：齒輪圖示，`MyPage`／`MyView` → `SettingPage`／`SettingView`。
@@ -188,6 +188,8 @@ struct FeatureAccess { static func live(status: @escaping () -> MembershipStatus
 | 2026-12-17 | `backupCard` 等樣式改名 `cardContainer()` 等（`CardStyles.swift`） | 九個畫面共用，不只備份 |
 | 2026-12-17 | StoreKit 設定檔加優惠碼 `FREE1MONTH`（月方案免費 1 個月） | 測 M46 |
 | 2026-12-17 | 付費牆的「關閉」改成右上角 ✕ | 和調整庫存、結帳頁一致 |
+| 2026-12-17 | 設定頁「關於」加隱私權政策與使用條款 | 會員打不開付費牆，找不到連結 |
+| 2026-12-17 | 上架前測兌換用沙箱優惠碼，不發一次性碼給 TestFlight 測試者 | 一次性碼要等 App 上架才能兌換 |
 
 2026-12-17 的調整先寫失敗測試再實作（純畫面與設定檔除外），commit `07f8280`，1148 個測試通過；✕ 在那之後。
 

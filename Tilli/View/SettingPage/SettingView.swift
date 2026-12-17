@@ -150,6 +150,20 @@ struct SettingView: View {
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
             }
+
+            rowDivider
+
+            // 隱私權政策
+            Link(destination: MembershipLinks.privacy) {
+                menuRow(icon: "hand.raised", titleKey: "paywallPrivacy") { externalLinkMark }
+            }
+
+            rowDivider
+
+            // 使用條款
+            Link(destination: MembershipLinks.terms) {
+                menuRow(icon: "doc.text", titleKey: "paywallTerms") { externalLinkMark }
+            }
         }
     }
 
@@ -222,6 +236,13 @@ struct SettingView: View {
 
     private var chevron: some View {
         Image(systemName: "chevron.right")
+            .font(DesignSystem.Typography.caption)
+            .foregroundColor(DesignSystem.ColorToken.muted)
+    }
+
+    /// 點了會離開 App、用瀏覽器打開
+    private var externalLinkMark: some View {
+        Image(systemName: "arrow.up.right")
             .font(DesignSystem.Typography.caption)
             .foregroundColor(DesignSystem.ColorToken.muted)
     }

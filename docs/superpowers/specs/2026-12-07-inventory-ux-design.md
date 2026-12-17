@@ -1,6 +1,6 @@
 # 管理商品頁改版（效能＋清單／詳細頁／調整庫存）設計
 
-> 2026-12-07。分支 `feature/InventoryUX`。討論紀錄：`docs/plans/INVENTORY_UX_BRAINSTORM.md`；版面草稿：`docs/plans/inventory-ux-mockups.html`（A2、B2、C1-a、D1、E1／E2、F1、G2）。
+> 2026-12-07。分支 `feature/InventoryUX`。討論紀錄：`docs/plans/INVENTORY_UX_BRAINSTORM.md`；版面草稿：`docs/html/mockups/inventory-ux-mockups.html`（A2、B2、C1-a、D1、E1／E2、F1、G2）。
 > 實作計畫：`docs/superpowers/plans/2026-12-07-inventory-ux.md`。
 > 同時完成 `FEATURE_PLAN_V1.md` §10「功能 H：庫存 ＋／− 與盤點雙模式」（V2 §2 列為 Backlog）。
 
@@ -56,7 +56,7 @@
 
 ### 3.4 調整庫存頁（`StockAdjustmentView`，C1-a）
 
-從商品詳細頁打開，2026-12-08 起跟結帳一樣**直接整頁**（`presentationDetents([.large])`、拖曳條、右上 ✕ 關閉；草稿 `docs/plans/inventory-ux-adjust-fullpage.html`）。由上而下**位置固定**：商品縮圖／名稱／現有庫存（超賣紅字）、模式切換、輸入區（含預覽與超賣提示的位置）、原因（一排 4 個、兩排）、「其他調整」輸入框的位置（沒選時空著）；「儲存」釘在底部，有鍵盤時在鍵盤上方；鍵盤上方有「完成」收起鍵盤。兩種模式（分段切換），**內容區高度固定**，切換時不跳動：
+從商品詳細頁打開，2026-12-08 起跟結帳一樣**直接整頁**（`presentationDetents([.large])`、拖曳條、右上 ✕ 關閉；草稿 `docs/html/mockups/inventory-ux-adjust-fullpage.html`）。由上而下**位置固定**：商品縮圖／名稱／現有庫存（超賣紅字）、模式切換、輸入區（含預覽與超賣提示的位置）、原因（一排 4 個、兩排）、「其他調整」輸入框的位置（沒選時空著）；「儲存」釘在底部，有鍵盤時在鍵盤上方；鍵盤上方有「完成」收起鍵盤。兩種模式（分段切換），**內容區高度固定**，切換時不跳動：
 
 | 模式 | 輸入 | 變化量 |
 |------|------|--------|
@@ -131,7 +131,7 @@
 - `docs/architecture/pages.md`：`InventoryView` 改寫；新增 `InventoryProductDetailView`、`InventoryBundleDetailView`、`StockAdjustmentView`；`AddNewProductView`、`BundleFormView` 的說明。
 - `docs/architecture/sequences/03-save-product.md`：編輯不再調庫存；新增 `09-adjust-stock.md`（調整庫存）。
 - `docs/CONVENTIONS.md`：ViewModel 對應表、放置判斷的值型別例子、`InventoryLedger` 列的 `isManualStockAllowed` 位置、`SearchField`／`RepriceReminderAlert` 共用元件、功能說明頁表、版本記錄。
-- `docs/features/oversold-stock.html`：超賣商品改在調整面板處理的規則與 demo、「最後更新」。
+- `docs/html/features/oversold-stock.html`：超賣商品改在調整面板處理的規則與 demo、「最後更新」。
 - `docs/plans/FEATURE_PLAN_V2.md`：V1 Backlog「庫存 ＋／− 與盤點雙模式」標完成、§3 加這一批、版本記錄。
 - `docs/plans/INVENTORY_UX_BRAINSTORM.md`：狀態。
 

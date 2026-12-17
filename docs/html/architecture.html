@@ -347,7 +347,7 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>設定 <span class="muted">SettingPage</span></h2><div class="cards">
 <article class="card" id="page-SettingView">
   <header><h3>設定</h3><code class="type">SettingView</code></header>
-  <div class="desc"><p>最上方是會員卡（依會員狀態顯示標籤與按鈕；非會員與已結束進付費牆，其餘進會員頁）。下面四組：店家（收銀裝置名稱、收款碼）、資料（備份與還原、最近刪除）、偏好（語言、計算機、深色模式）、關於（App 版本）。Debug 建置在最下方多一區「測試用」，可切換七種會員狀態；TestFlight 與 App Store 版沒有。</p></div>
+  <div class="desc"><p>最上方是會員卡（依會員狀態顯示標籤與按鈕；非會員與已結束進付費牆，其餘進會員頁）。下面四組：店家（收銀裝置名稱、收款碼）、資料（備份與還原、最近刪除）、偏好（語言、計算機、深色模式）、關於（App 版本、隱私權政策、使用條款，後兩個用瀏覽器打開）。Debug 建置在最下方多一區「測試用」，可切換七種會員狀態；TestFlight 與 App Store 版沒有。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>備份與還原</code> <code>收銀裝置名稱</code> <code>會員</code> <code>付費牆</code> <code>收款碼</code> <code>最近刪除</code></dd>
@@ -2395,7 +2395,7 @@ a { color: var(--accent); }
     EventsViewModel-&gt;&gt;TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次（查詢失敗記錄後每個場次都是 0 筆、0 元）
     EventsViewModel-&gt;&gt;EventsViewModel: 更新 events／summaries
     EventsViewModel--&gt;&gt;EventsView: @Published 更新列表（已刪除的不出現）
-</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/features/backup.html</code>）。根畫面出現時另外在背景把刪除滿 30 天的場次永久刪除（硬刪除場次與底下所有資料，只留刪除紀錄，不另外提醒；見 08-permanent-delete）。會員狀態由 <code>MembershipStore</code> 先用記住的到期日，再讀 App Store 的訂閱（不是跑測試時）；之後每次回到前景重讀一次。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/html/features/backup.html</code>）。根畫面出現時另外在背景把刪除滿 30 天的場次永久刪除（硬刪除場次與底下所有資料，只留刪除紀錄，不另外提醒；見 08-permanent-delete）。會員狀態由 <code>MembershipStore</code> 先用記住的到期日，再讀 App Store 的訂閱（不是跑測試時）；之後每次回到前景重讀一次。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
     participant FB as Firebase
     participant RootTabView

@@ -8,7 +8,7 @@
 
 import SwiftUI
 
-/// 付費牆的對外連結
+/// 使用條款與隱私權政策的網址（付費牆、設定頁「關於」共用）
 enum MembershipLinks {
     /// Apple 標準使用條款
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!

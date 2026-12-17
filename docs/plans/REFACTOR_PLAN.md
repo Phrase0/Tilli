@@ -22,7 +22,7 @@
 - 使用者可見文字一律走 `Localizable.xcstrings`（lowerCamelCase key，上方註解中文原文）。
 - 程式註解只寫「現在怎麼運作」；改了什麼寫在本文件 §4 差異表。
 - 每個 CoreData 欄位在 `docs/ARCHITECTURE.md` §4 有一列；改 model 後跑 `python3 scripts/check_field_classification.py`。
-- 新增／刪除／改名 `View/<頁>/*View.swift` → 更新 `docs/architecture/pages.md`；資料夾異動 → `folders.md`；結帳、作廢、商品存檔、進入工作區、刪除場次、啟動流程 → `docs/architecture/sequences/`；備份規則 → `docs/features/backup.html`；超賣庫存 → `docs/features/oversold-stock.html`。
+- 新增／刪除／改名 `View/<頁>/*View.swift` → 更新 `docs/architecture/pages.md`；資料夾異動 → `folders.md`；結帳、作廢、商品存檔、進入工作區、刪除場次、啟動流程 → `docs/architecture/sequences/`；備份規則 → `docs/html/features/backup.html`；超賣庫存 → `docs/html/features/oversold-stock.html`。
 - 每批結束：全部測試通過（基準 759 個、0 失敗）、`python3 scripts/build_docs.py --check` 通過、更新本文件 §3 狀態與 §4 差異表，**經使用者同意後**才 commit。
 - 不改任何畫面外觀、文案、計算結果。若某項整理會改到行為，停下來問。
 
@@ -206,7 +206,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 #### Task 2.3：最近刪除、軟刪除規則納入套餐
 
-**Files:** `Service/RecentlyDeleted.swift`（同時移到 `Service/SoftDelete/`）、`SoftDeleteOps`、`docs/features/oversold-stock.html`（若提到套餐儲存位置）
+**Files:** `Service/RecentlyDeleted.swift`（同時移到 `Service/SoftDelete/`）、`SoftDeleteOps`、`docs/html/features/oversold-stock.html`（若提到套餐儲存位置）
 
 - [x] **Step 1: 測試** `testSoftDeleteEventMarksBundlesByEventId`、`testPurgeAfter30DaysClearsBundleImageData`。（實際：`testSoftDeleteEventMarksBundlesByEventId` 不新增，見 §4 2.3；`testPurgeAfter30DaysClearsBundleImageData` 已於 2026-12-07 §4b-10 改硬刪除時換成 `testEventsDeletedOver30DaysAgoArePermanentlyDeleted…`）
 - [x] **Step 2: 實作；`isListed = !isImageExpired` 改名為描述用途的 `isRestorable`。**
@@ -214,7 +214,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 #### Task 2.4：備份格式
 
-**Files:** `Service/Backup/BackupSnapshot.swift`（刪 `bundleImages`；`EventRecord.bundles` 改頂層 `bundles: [BundleRecord]`，`imageData` 以 base64 放在 record 內）、`BackupCodec.currentFormatVersion` +1、`BackupExporter`、`BackupImporter`（刪 L224–227 寫死的 `allEntityNames`，改從 model 取；刪 L346–352 用 `bundlesData` 重編碼排序）、`EventJSONRecords`（`activeBundles/activeDiscounts` 改名 `bundles/discounts`）、`docs/features/backup.html`
+**Files:** `Service/Backup/BackupSnapshot.swift`（刪 `bundleImages`；`EventRecord.bundles` 改頂層 `bundles: [BundleRecord]`，`imageData` 以 base64 放在 record 內）、`BackupCodec.currentFormatVersion` +1、`BackupExporter`、`BackupImporter`（刪 L224–227 寫死的 `allEntityNames`，改從 model 取；刪 L346–352 用 `bundlesData` 重編碼排序）、`EventJSONRecords`（`activeBundles/activeDiscounts` 改名 `bundles/discounts`）、`docs/html/features/backup.html`
 
 **Interfaces:** `struct BundleRecord: Codable`，欄位同 `CDBundleEntity`。Exporter／Importer 用 `BundleModel` ↔ `BundleRecord`，不自己再寫一層 entity 對應（第 2 層、第 3 層對應刪除，只留 `+Mapping` 與 Record 轉換）。
 
@@ -397,7 +397,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 
 - [x] `ARCHITECTURE.md`、`CONVENTIONS.md`（共用元件表、Repository 規則、MVVM 規則、檔案組織）與程式一致。
 - [x] `docs/architecture/pages.md`、`folders.md`、`sequences/*` 逐一核對；`python3 scripts/build_docs.py --check` 通過。
-- [x] `docs/features/backup.html`、`oversold-stock.html` 規則、檔名、測試數、「最後更新」。
+- [x] `docs/html/features/backup.html`、`oversold-stock.html` 規則、檔名、測試數、「最後更新」。
 - [x] `CLAUDE.md` 文件表與共用元件清單。
 - [x] 確認 DEBUG 種子資料開關（`seedSampleData`，實際在 `TilliApp`，不在 `Persistence`）預設值是使用者要的。（2026-12-07 使用者決定維持 `true`）
 - [x] 本文件 §3 全部「完成」、§4 差異表補齊；請使用者確認後 commit。（2026-12-07 §4b-6 逐項對照 commit 與測試勾選；手動檢查、`seedSampleData` 維持不勾）
@@ -599,7 +599,7 @@ xcodebuild test -project Tilli.xcodeproj -scheme Tilli -destination 'platform=iO
 | 4 | 刪除收款碼／類別時列先消失又跳回，再跳確認視窗 | 改：滑動刪除鈕拿掉 `role: .destructive`，改 `.tint(alertRed)`；`QRCodeListView`、`AddEventCategorySection` 兩處 | ✅ c889227 |
 | 5 | 5 個測試檔讀系統時間（跨午夜偶發失敗） | 改：測試設 `vm.now` 固定時間；報表頁子 VM 拿報表頁的 `now` | ✅ bd9ed42 |
 | 6 | 本文件 §3 打勾 | 改：逐項對照 commit 與測試，只勾實際做完的；手動測試與待使用者決定的維持不勾並註明 | ✅ 本次（§3 勾選） |
-| 7 | 合併時檔案裡的套餐沒有照片 → 保留這台原本的照片（商品則跟著檔案清掉） | 改成和商品一樣：採用檔案設定時照片照檔案（沒有就清掉）；同步更新 `docs/features/backup.html` | ✅ f091569 |
+| 7 | 合併時檔案裡的套餐沒有照片 → 保留這台原本的照片（商品則跟著檔案清掉） | 改成和商品一樣：採用檔案設定時照片照檔案（沒有就清掉）；同步更新 `docs/html/features/backup.html` | ✅ f091569 |
 | 10 | 永久刪除改成硬刪除場次與底下所有資料（含交易），只留極小的刪除紀錄 | 改：<br>・手動永久刪除與刪除滿 30 天（啟動時自動、不另外提醒）都硬刪除場次與底下類別、商品、套餐、交易、作廢、庫存異動<br>・刪除紀錄放新資料表（只有場次 id 與刪除時間），整機備份帶著它<br>・匯入（合併／開檔）遇到已永久刪除的場次要問：標題「這個場次已永久刪除」，內容「要用檔案內容重新匯入嗎？只會有檔案裡的資料。」，按鈕「重新匯入」／「不要」；重新匯入只用檔案內容重建、拿掉刪除紀錄，擁有者照檔案；選「不要」略過，下次匯入同一檔案仍會再問<br>・整機還原：照備份回來，刪除紀錄以備份為準 | ✅ 446d9c1（實作差異見下；需刪 App 重裝） |
 | 8 | 匯出 Excel 暫存檔分享完不刪 | 不改 | —（不改） |
 | 11 | 個人資料、收款碼存檔失敗時畫面沒有提示 | 改：存檔失敗跳「無法儲存」，內容「請再試一次。」；按確定後留在原畫面，填的內容不動（`showingSaveFailed`） | ✅ 本次 |

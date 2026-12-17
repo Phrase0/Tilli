@@ -3,7 +3,7 @@
 > 建立日期：2026-12-16　最後更新：2026-12-17　狀態：**程式完成，待手動測試 M29–M55**；內容是目前的做法，§9 列出上架前要準備的事
 > 「設定」頁原本叫「我的」頁（`MyPage`／`MyView`），2026-12-16 使用者決定改名
 > 分支：`feature/Membership`（從 `develop` 開）　對應計畫：`FEATURE_PLAN_V2.md` 第 4 批（4.1～4.10）
-> 畫面草稿：`docs/plans/membership-my-page-mockups.html`（討論時的草稿：當時叫「我的」頁、六種狀態，沒有「確認續訂中」；目前文案以程式為準）
+> 畫面草稿：`docs/html/mockups/membership-my-page-mockups.html`（討論時的草稿：當時叫「我的」頁、六種狀態，沒有「確認續訂中」；目前文案以程式為準）
 > 實作計畫：`docs/superpowers/plans/2026-12-16-membership.md`
 
 ---
@@ -54,7 +54,7 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 | 8 | 舊假會員（`debugIsPro`、`TilliProSheetView`）拿掉；最後要留一個可以手動測試會員狀態的版本 |
 | 9 | 畫面配色、字級、圓角一律照 `DESIGN.md`：沒有綠、橘、藍、漸層；「會員中」用墨黑膠囊；用字不用「解鎖」這類行銷詞 |
 | 10 | 優惠碼：用 Apple 訂閱優惠碼，本批做兌換入口；不做雙邊獎勵的推薦碼 |
-| 11 | TestFlight 與 App Store 版**都沒有**測試用會員開關（兩者都是 Release 設定，不加執行時判斷）；TestFlight 用 Sandbox 帳號與一次性優惠碼測試 |
+| 11 | TestFlight 與 App Store 版**都沒有**測試用會員開關（兩者都是 Release 設定，不加執行時判斷）；TestFlight 直接按訂閱測試（不會扣款），優惠碼用沙箱優惠碼測（§6.9） |
 | 12 | 加兩個 Analytics 事件：`paywall_shown`、`purchase_success` |
 | 13 | 隱私權政策網址、使用條款屬「上架前準備」，不卡開發 |
 
@@ -144,7 +144,7 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 
 場次頁右上角的齒輪圖示進入。照草稿方案 B：
 - 頂部會員卡（依會員狀態切換說明、膠囊、按鈕，內容在 `MembershipCardContent`）；點擊：非會員與已結束進付費牆，其餘進會員管理頁。
-- 下面分四組：店家（收銀裝置名稱、我的收款碼）、資料（備份與還原、最近刪除）、偏好（語言、計算機、深色模式）、關於（App 版本）。
+- 下面分四組：店家（收銀裝置名稱、我的收款碼）、資料（備份與還原、最近刪除）、偏好（語言、計算機、深色模式）、關於（App 版本、隱私權政策、使用條款）。會員打不開付費牆，所以兩個連結在這裡也要有。
 - 拿掉：個人資料卡與編輯頁。
 
 ### 6.5 付費牆與會員管理頁
@@ -164,7 +164,7 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 - 已刪除 `TilliProSheetView.swift`、`@AppStorage("debugIsPro")` 與相關字串。
 - 「設定」頁最下方（只在 Debug 建置）加「測試用」區：選擇會員狀態（真實狀態、七種狀態）。選了就套用 `MembershipStore.debugOverride`，用於手動測試每種狀態的畫面與功能放行／拒絕。
 - 加一份 StoreKit 設定檔（`.storekit`，放專案裡，供模擬器與實機用 Xcode 跑時測購買、取消、試用到期、扣款失敗、退款）。
-- 「最後要留可以測試的版本」：第 4 批結束時，Debug 建置有上述測試區與 StoreKit 設定檔。**TestFlight 與 App Store 版都沒有測試區**：兩者都用 Release 設定打包，`#if DEBUG` 本來就不存在，刻意不加「執行時判斷是不是 TestFlight」（正式版會帶著隱藏功能）。TestFlight 用 Sandbox 帳號測真正的購買流程（月訂閱在 Sandbox 幾分鐘就到期），要讓測試者直接用會員功能就發一次性優惠碼。
+- 「最後要留可以測試的版本」：第 4 批結束時，Debug 建置有上述測試區與 StoreKit 設定檔。**TestFlight 與 App Store 版都沒有測試區**：兩者都用 Release 設定打包，`#if DEBUG` 本來就不存在，刻意不加「執行時判斷是不是 TestFlight」（正式版會帶著隱藏功能）。TestFlight 的購買都在沙箱環境，不會扣款，測試者直接按訂閱就能用會員功能（一天續訂一次，最多 6 次）。一次性優惠碼要等 App 上架才能兌換，上架前不能拿來發給測試者。
 
 ### 6.7 拿掉個人資料
 
@@ -174,7 +174,7 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 - 刪：`ProfileEditView`、`ProfileEditViewModel`、`UserRepository`、`CDUserProfileEntity`（含 `+Mapping`、`+CoreDataClass`、`+CoreDataProperties` 與 CoreData 模型的 entity）。
 - 改：`TilliApp`（移除 `UserRepository` 與 `environmentObject`）、`BackupExporter`／`BackupImporter`／`BackupSnapshot`（移除 `profile`）、`SampleDataSeeder`（如有）、字串（`profileEdit*`、`myNoName`、`myEditProfile`）。
 - 舊備份檔若帶 `profile` 欄位：不認得的欄位直接忽略（現有備份規範已要求新欄位用 `decodeIfPresent`；移除欄位時確認解碼不報錯）。
-- 文件：`ARCHITECTURE.md` §4 分類表刪掉 `CDUserProfileEntity` 各列，改完跑 `python3 scripts/check_field_classification.py`；`docs/architecture/pages.md`、`folders.md`、`docs/features/backup.html` 若提到個人資料一併更新。
+- 文件：`ARCHITECTURE.md` §4 分類表刪掉 `CDUserProfileEntity` 各列，改完跑 `python3 scripts/check_field_classification.py`；`docs/architecture/pages.md`、`folders.md`、`docs/html/features/backup.html` 若提到個人資料一併更新。
 - 測試：`ReportsAndSettingPageViewLogicTests`、`TilliSmokeTests`、`BackupImporterTests`、`BackupExporterTests`、`EntityMappingRoundTripTests` 裡與 profile 有關的部分刪掉或改寫。
 
 ### 6.8 文件與規範同步
@@ -182,13 +182,14 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 - `CONVENTIONS.md`「共用計算元件」表新增 `MembershipStatus`／`FeatureGate`（會員判斷唯一來源；不准各畫面自己判斷是不是會員）與 `MembershipStore`；MVVM 注入清單補上 `MembershipStore`。
 - `docs/architecture/`：`folders.md`（新資料夾 `Service/Membership/`、`Data/Membership/`）、`pages.md`（付費牆、會員管理頁新增；個人資料編輯頁刪除）、循序圖：結帳（補記帳守衛）、作廢（守衛）各補一段；新增一張「訂閱與會員狀態」循序圖。
 - `FEATURE_PLAN_V2.md` 第 4 批各項狀態與差異表，完成時更新。
-- `docs/features/backup.html`：移除個人資料相關說明（若有）。
+- `docs/html/features/backup.html`：移除個人資料相關說明（若有）。
 
 ### 6.9 優惠碼兌換
 
 - Apple 的訂閱優惠碼在 App Store Connect 建立（一次性碼或自訂碼，內容如免費 1 個月、3 個月），使用者可在 App Store 兌換，或在 App 內輸入。
 - 本批在付費牆與會員管理頁各加一個「兌換優惠碼」，呼叫 `AppStore.presentOfferCodeRedeemSheet(in:)`（`MembershipStore.presentOfferCodeRedeemSheet()`）。兌換後的訂閱經 `Transaction.updates` 進來，會員狀態自動更新，不另外處理。
-- 建議的碼（在 App Store Connect 由使用者建立，要等訂閱產品建好）：早期測試者與朋友用一次性碼、免費 1 個月；市集主辦方或攤商社群合作用自訂碼、免費 3 個月、限新訂閱者。數量與資格上限以 App Store Connect 當時規則為準。
+- **一次性碼與自訂碼要等 App 上架（「銷售準備就緒」）才能兌換**，一次性碼一次最少 500 組。上架前測試兌換用**沙箱優惠碼**（App Store Connect 的優惠頁建立，一次最少 10 組）或 StoreKit 設定檔裡的 `FREE1MONTH`。
+- 上架後建議的碼（由使用者在 App Store Connect 建立）：早期使用者與朋友用一次性碼、免費 1 個月；市集主辦方或攤商社群合作用自訂碼、免費 3 個月、限新訂閱者。數量與資格上限以 App Store Connect 當時規則為準。
 - 不做兩邊都有獎勵的推薦碼：要記錄誰推薦誰，需要伺服器與帳號。
 
 ### 6.10 Analytics 事件
