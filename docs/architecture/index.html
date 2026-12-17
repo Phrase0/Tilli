@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">241 個 Swift 檔、33 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">242 個 Swift 檔、33 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -664,6 +664,7 @@ a { color: var(--accent); }
   ViewModel_ReportsPage --&gt; Service_Transaction
   ViewModel_Root --&gt; Data_Backup
   ViewModel_Root --&gt; Service_Backup
+  ViewModel_SettingPage --&gt; Data_Ads
   ViewModel_SettingPage --&gt; Data_Backup
   ViewModel_SettingPage --&gt; Data_Local
   ViewModel_SettingPage --&gt; Data_Membership
@@ -1627,6 +1628,7 @@ a { color: var(--accent); }
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
+    AdPromptViewModel[&quot;AdPromptViewModel&quot;]
     BackupViewModel[&quot;BackupViewModel&quot;]
     DeviceNameViewModel[&quot;DeviceNameViewModel&quot;]
     ImportFlowViewModel[&quot;ImportFlowViewModel&quot;]
@@ -1638,6 +1640,7 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    AdReward[&quot;AdReward&quot;]
     AutoBackupPolicy[&quot;AutoBackupPolicy&quot;]
     BackupCodec[&quot;BackupCodec&quot;]
     BackupMerger[&quot;BackupMerger&quot;]
@@ -1655,7 +1658,9 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdCache[&quot;AdCache&quot;]
     AdPassStore[&quot;AdPassStore&quot;]
+    AdUnitID[&quot;AdUnitID&quot;]
     AutoBackupSettings[&quot;AutoBackupSettings&quot;]
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
@@ -1672,24 +1677,35 @@ a { color: var(--accent); }
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
     EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
+    GoogleRewardedAdSource[&quot;GoogleRewardedAdSource&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     MembershipAnalytics[&quot;MembershipAnalytics&quot;]
     MembershipProductID[&quot;MembershipProductID&quot;]
     MembershipStore[&quot;MembershipStore&quot;]
+    NetworkStatus[&quot;NetworkStatus&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     PreRestoreBackup[&quot;PreRestoreBackup&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    RewardedAdPlayer[&quot;RewardedAdPlayer&quot;]
+    RewardedAdSource[&quot;RewardedAdSource&quot;]
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
     StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
     SubscriptionSource[&quot;SubscriptionSource&quot;]
+    TrackingPermission[&quot;TrackingPermission&quot;]
   end
   subgraph L_External[&quot;外部套件&quot;]
     direction TB
     X_Firebase[&quot;Firebase&quot;]:::ext
   end
+  AdPromptViewModel --&gt; AdPassStore
+  AdPromptViewModel --&gt; FeatureGate
+  AdPromptViewModel --&gt; MembershipStatus
+  AdPromptViewModel --&gt; RewardedAdPlayer
+  AdReward --&gt; FeatureGate
+  AdUnitID --&gt; RewardedAdSource
   BackupCodec --&gt; BackupSnapshot
   BackupExporter --&gt; CDBundleEntity_CoreDataClass
   BackupExporter --&gt; CDCategoryEntity_CoreDataClass
@@ -1744,6 +1760,9 @@ a { color: var(--accent); }
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
   FeatureGate --&gt; MembershipStatus
+  GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdUnitID
+  GoogleRewardedAdSource --&gt; RewardedAdSource
   ImportFlowSteps --&gt; ImportFlowViewModel
   ImportFlowView --&gt; BackupFileIO
   ImportFlowView --&gt; ImportFlowSteps
@@ -1796,6 +1815,10 @@ a { color: var(--accent); }
   RecentlyDeletedViewModel --&gt; EventRepository
   RecentlyDeletedViewModel --&gt; RecentlyDeleted
   RecentlyDeletedViewModel --&gt; TransactionBreakdown
+  RewardedAdPlayer --&gt; GoogleRewardedAdSource
+  RewardedAdPlayer --&gt; NetworkStatus
+  RewardedAdPlayer --&gt; RewardedAdSource
+  RewardedAdPlayer --&gt; TrackingPermission
   SettingView --&gt; BackupView
   SettingView --&gt; DeviceNameEditView
   SettingView --&gt; MembershipCard
@@ -1887,7 +1910,7 @@ a { color: var(--accent); }
     ├── POSPage/         7 個檔案
     ├── InventoryPage/   12 個檔案
     ├── ReportsPage/     6 個檔案
-    └── SettingPage/     8 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
+    └── SettingPage/     9 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
 <article class="card">
   <header><h3>App 根目錄</h3><code class="type">Tilli/</code></header>
   <div class="desc"><p>App 的進入點與設定檔。<code>TilliApp</code> 負責啟動：設定 Firebase（Analytics、Crashlytics）、建立各 Repository 與寫入元件、進背景時自動備份、處理從外部點開的備份檔；Debug 建置可匯入假資料（<code>seedSampleData</code>）。</p></div>
@@ -2101,7 +2124,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>設定</h3><code class="type">ViewModel/SettingPage/</code></header>
   <div class="desc"><p>對應 <code>View/SettingPage</code>。</p></div>
-  <div class="files"><code>BackupViewModel</code> <code>DeviceNameViewModel</code> <code>ImportFlowViewModel</code> <code>MembershipCardContent</code> <code>PaywallViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
+  <div class="files"><code>AdPromptViewModel</code> <code>BackupViewModel</code> <code>DeviceNameViewModel</code> <code>ImportFlowViewModel</code> <code>MembershipCardContent</code> <code>PaywallViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
 </article></div></section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>

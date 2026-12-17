@@ -342,6 +342,41 @@ final class FakeRewardedAdSource: RewardedAdSource {
     }
 }
 
+/// 用手推進的時間：`sleep` 等到推進夠了才回來，測試不用真的等
+@MainActor
+final class ManualClock {
+    private var now: Duration = .zero
+    private var sleepers: [(until: Duration, continuation: CheckedContinuation<Void, Never>)] = []
+
+    func sleep(_ duration: Duration) async {
+        await withCheckedContinuation { sleepers.append((now + duration, $0)) }
+    }
+
+    /// 一次推進一秒，讓每一秒之後的工作都跑完
+    func advance(seconds: Int) async {
+        for _ in 0..<seconds {
+            now += .seconds(1)
+            wake { $0 <= now }
+            await settle()
+        }
+    }
+
+    /// 測試結束時放掉還在等的
+    func finish() { wake { _ in true } }
+
+    private func wake(_ isDue: (Duration) -> Bool) {
+        let due = sleepers.filter { isDue($0.until) }
+        sleepers.removeAll { isDue($0.until) }
+        due.forEach { $0.continuation.resume() }
+    }
+}
+
+/// 讓已經排進來的工作跑完
+@MainActor
+func settle() async {
+    for _ in 0..<50 { await Task.yield() }
+}
+
 @MainActor
 final class FakeTrackingPermission: TrackingPermission {
     var isDecided = false
