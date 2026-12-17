@@ -35,6 +35,7 @@ final class TilliSmokeTests: XCTestCase {
     }
 
     func testSourceHasNoFirebaseSyncImports() throws {
+        try skipOnDevice("手機上沒有專案原始碼")
         // 掃描 Tilli/ 下所有 .swift，不可出現這些 import
         let banned = ["import FirebaseAuth", "import FirebaseFirestore", "import FirebaseFunctions",
                       "import FirebaseStorage", "import GoogleSignIn", "import Alamofire", "import Kingfisher"]

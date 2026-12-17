@@ -40,10 +40,13 @@ struct PaywallView: View {
             .navigationTitle(String.localized("membershipTitle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .foregroundColor(DesignSystem.ColorToken.muted)
+                    }
                     // 關閉
-                    Button("commonClose") { dismiss() }
-                        .tint(DesignSystem.ColorToken.ink)
+                    .accessibilityLabel(Text("commonClose"))
                 }
             }
         }

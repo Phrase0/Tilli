@@ -7,6 +7,7 @@
 
 import Foundation
 import CoreData
+import XCTest
 @testable import Tilli
 
 extension EventModel {
@@ -350,4 +351,11 @@ extension PaywallPlan {
     static let mockMonthly = PaywallPlan(id: MembershipProductID.monthly, period: .month, displayPrice: "$90", price: 90, priceFormat: twd)
     static let mockYearly = PaywallPlan(id: MembershipProductID.yearly, period: .year, displayPrice: "$790", price: 790, priceFormat: twd)
     private static let twd = Decimal.FormatStyle.Currency(code: "TWD", locale: Locale(identifier: "zh_TW"))
+}
+
+/// 只能在模擬器跑的測試：在實機上略過
+func skipOnDevice(_ reason: String) throws {
+    #if !targetEnvironment(simulator)
+    throw XCTSkip(reason)
+    #endif
 }

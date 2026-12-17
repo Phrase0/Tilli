@@ -210,6 +210,7 @@ final class BackupViewModelTests: XCTestCase {
         XCTAssertEqual(try BackupFileIO.readExternal(userFile), Data([1]))
         XCTAssertTrue(FileManager.default.fileExists(atPath: userFile.path), "別的資料夾剛好叫 Inbox 也不刪")
 
+        try skipOnDevice("iOS 不允許 App 自己建立 Documents/Inbox")
         let documents = try XCTUnwrap(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
         let inbox = documents.appendingPathComponent("Inbox", isDirectory: true)
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
