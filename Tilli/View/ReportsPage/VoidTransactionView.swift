@@ -11,6 +11,7 @@ import SwiftUI
 struct VoidTransactionView: View {
     @EnvironmentObject private var ledgerWriter: LedgerWriter
     @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: VoidTransactionViewModel
 
@@ -33,7 +34,7 @@ struct VoidTransactionView: View {
             // 作廢交易
             .navigationTitle("voidSheetTitle")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter, access: membershipStore.access) }
+            .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter, access: membershipStore.access(passes: adPasses)) }
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     // 取消

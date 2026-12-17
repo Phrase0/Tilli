@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">232 個 Swift 檔、33 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">234 個 Swift 檔、33 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -136,7 +136,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>套餐詳細頁</code> <code>商品詳細頁</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>BundleAvailability</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -171,7 +171,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>結帳視窗</code></dd>
     <dt>會打開</dt><dd><code>現金付款</code> <code>電子支付</code></dd>
     <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>POSViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -182,7 +182,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>CashPaymentViewModel</code> <code>CheckoutSummaryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>ProductRepository</code> <code>RevenueAllocator</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>CartPricing</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>ProductRepository</code> <code>RevenueAllocator</code></dd>
     
   </dl>
 </article>
@@ -193,7 +193,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>CartPricing</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>管理商品 <span class="muted">InventoryPage</span></h2><div class="cards">
@@ -286,7 +286,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>商品績效</code> <code>銷售分析</code> <code>交易紀錄</code></dd>
     <dt>ViewModel</dt><dd><code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -330,7 +330,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>作廢交易</code></dd>
     <dt>ViewModel</dt><dd><code>TransactionDetailViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>TransactionBreakdown</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>FeatureGate</code> <code>MembershipStore</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -341,7 +341,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>交易明細</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>VoidTransactionViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>VoidRecorder</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>VoidRecorder</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>設定 <span class="muted">SettingPage</span></h2><div class="cards">
@@ -566,6 +566,7 @@ a { color: var(--accent); }
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
     Data[&quot;Data&quot;]
+    Data_Ads[&quot;Ads&quot;]
     Data_Backup[&quot;Backup&quot;]
     Data_CoreData[&quot;CoreData&quot;]
     Data_Local[&quot;Local&quot;]
@@ -580,6 +581,7 @@ a { color: var(--accent); }
   Data_Backup --&gt; Data_CoreData
   Data_Backup --&gt; Data_Local
   Data_CoreData --&gt; Data_Local
+  Data_Membership --&gt; Data_Ads
   Data_Membership --&gt; External_Firebase
   Data_Repositories --&gt; Data_CoreData
   Service_Analytics --&gt; Service_Bundle
@@ -592,6 +594,7 @@ a { color: var(--accent); }
   Service_Transaction --&gt; Service_Bundle
   Service_Transaction --&gt; Service_Checkout
   View_EventsPage --&gt; Data
+  View_EventsPage --&gt; Data_Ads
   View_EventsPage --&gt; Data_Membership
   View_EventsPage --&gt; Data_Repositories
   View_EventsPage --&gt; Service_Membership
@@ -608,12 +611,14 @@ a { color: var(--accent); }
   View_InventoryPage --&gt; Service_Transaction
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
+  View_POSPage --&gt; Data_Ads
   View_POSPage --&gt; Data_Membership
   View_POSPage --&gt; Data_Repositories
   View_POSPage --&gt; Service_Checkout
   View_POSPage --&gt; Service_Membership
   View_POSPage --&gt; ViewModel_POSPage
   View_ReportsPage --&gt; Data
+  View_ReportsPage --&gt; Data_Ads
   View_ReportsPage --&gt; Data_Membership
   View_ReportsPage --&gt; Data_Repositories
   View_ReportsPage --&gt; Service_Analytics
@@ -753,6 +758,7 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdPassStore[&quot;AdPassStore&quot;]
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
     BackupStore[&quot;BackupStore&quot;]
@@ -860,6 +866,7 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  EventWorkspaceView --&gt; AdPassStore
   EventWorkspaceView --&gt; BundleRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
@@ -910,6 +917,7 @@ a { color: var(--accent); }
   InventoryViewModel --&gt; RepriceReminder
   InventoryViewModel --&gt; SharedEventRegistry
   InventoryViewModel --&gt; XLSXWriter
+  MembershipStore --&gt; AdPassStore
   MembershipStore --&gt; MembershipProductID
   MembershipStore --&gt; StoreKitSubscriptionSource
   MembershipStore --&gt; SubscriptionSource
@@ -1007,6 +1015,7 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdPassStore[&quot;AdPassStore&quot;]
     BundleRepository[&quot;BundleRepository&quot;]
     CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
@@ -1044,6 +1053,7 @@ a { color: var(--accent); }
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
+  CashPaymentView --&gt; AdPassStore
   CashPaymentView --&gt; CashPaymentViewModel
   CashPaymentView --&gt; CheckoutSummaryViewModel
   CashPaymentView --&gt; LedgerWriter
@@ -1065,6 +1075,7 @@ a { color: var(--accent); }
   CheckoutSubmitter --&gt; FeatureGate
   CheckoutSubmitter --&gt; LedgerWriter
   CheckoutSubmitter --&gt; ProductRepository
+  CheckoutSummaryView --&gt; AdPassStore
   CheckoutSummaryView --&gt; CashPaymentView
   CheckoutSummaryView --&gt; CheckoutSummaryViewModel
   CheckoutSummaryView --&gt; EPaymentView
@@ -1075,6 +1086,7 @@ a { color: var(--accent); }
   CheckoutSummaryViewModel --&gt; EventDateRules
   CheckoutSummaryViewModel --&gt; FeatureGate
   CheckoutSummaryViewModel --&gt; RevenueAllocator
+  EPaymentView --&gt; AdPassStore
   EPaymentView --&gt; CheckoutSummaryViewModel
   EPaymentView --&gt; EPaymentViewModel
   EPaymentView --&gt; LedgerWriter
@@ -1120,6 +1132,7 @@ a { color: var(--accent); }
   LedgerWriter --&gt; InventoryChangeRepository
   LedgerWriter --&gt; Persistence
   LedgerWriter --&gt; StockRecalculator
+  MembershipStore --&gt; AdPassStore
   MembershipStore --&gt; MembershipProductID
   MembershipStore --&gt; StoreKitSubscriptionSource
   MembershipStore --&gt; SubscriptionSource
@@ -1434,6 +1447,7 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdPassStore[&quot;AdPassStore&quot;]
     BundleRepository[&quot;BundleRepository&quot;]
     CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
@@ -1508,6 +1522,7 @@ a { color: var(--accent); }
   LedgerWriter --&gt; InventoryChangeRepository
   LedgerWriter --&gt; Persistence
   LedgerWriter --&gt; StockRecalculator
+  MembershipStore --&gt; AdPassStore
   MembershipStore --&gt; MembershipProductID
   MembershipStore --&gt; StoreKitSubscriptionSource
   MembershipStore --&gt; SubscriptionSource
@@ -1533,6 +1548,7 @@ a { color: var(--accent); }
   ReportWorkbooks --&gt; SharePercentage
   ReportWorkbooks --&gt; TransactionVoidIndex
   ReportWorkbooks --&gt; XLSXWriter
+  ReportsView --&gt; AdPassStore
   ReportsView --&gt; FeatureGate
   ReportsView --&gt; MembershipStore
   ReportsView --&gt; ProductPerformanceView
@@ -1565,6 +1581,7 @@ a { color: var(--accent); }
   StoreKitSubscriptionSource --&gt; SubscriptionSource
   SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
+  TransactionDetailView --&gt; AdPassStore
   TransactionDetailView --&gt; EventDataSource
   TransactionDetailView --&gt; FeatureGate
   TransactionDetailView --&gt; MembershipStore
@@ -1581,6 +1598,7 @@ a { color: var(--accent); }
   TransactionRepository --&gt; Persistence
   VoidRecorder --&gt; CheckoutRecorder
   VoidRecorder --&gt; TransactionVoidIndex
+  VoidTransactionView --&gt; AdPassStore
   VoidTransactionView --&gt; EventDataSource
   VoidTransactionView --&gt; FeatureGate
   VoidTransactionView --&gt; LedgerWriter
@@ -1637,6 +1655,7 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdPassStore[&quot;AdPassStore&quot;]
     AutoBackupSettings[&quot;AutoBackupSettings&quot;]
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
@@ -1747,6 +1766,7 @@ a { color: var(--accent); }
   MembershipDetailView --&gt; MembershipCard
   MembershipDetailView --&gt; MembershipStore
   MembershipDetailView --&gt; PaywallViewModel
+  MembershipStore --&gt; AdPassStore
   MembershipStore --&gt; MembershipProductID
   MembershipStore --&gt; StoreKitSubscriptionSource
   MembershipStore --&gt; SubscriptionSource
@@ -1818,6 +1838,7 @@ a { color: var(--accent); }
 │   │                     PaymentQRCodePreference、SharedEventRegistry
 │   ├── Membership/       MembershipAnalytics、MembershipProductID、MembershipStore
 │   │                     StoreKitSubscriptionSource、SubscriptionSource
+│   ├── Ads/              AdPassStore
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore、PreRestoreBackup
 ├── Model/        資料的形狀
@@ -1833,7 +1854,7 @@ a { color: var(--accent); }
 │   │                  BundleValidator、ComboApplier、RepriceReminder
 │   ├── Checkout/      CartPricing、CheckoutRecorder、DiscountCalculator
 │   │                  RevenueAllocator
-│   ├── Membership/    FeatureGate、MembershipStatus
+│   ├── Membership/    AdReward、FeatureGate、MembershipStatus
 │   ├── SoftDelete/    RecentlyDeleted
 │   ├── Transaction/   TransactionBreakdown、TransactionIndex、TransactionVoidIndex
 │   │                  VoidRecorder
@@ -1901,6 +1922,11 @@ a { color: var(--accent); }
   <div class="files"><code>MembershipAnalytics</code> <code>MembershipProductID</code> <code>MembershipStore</code> <code>StoreKitSubscriptionSource</code> <code>SubscriptionSource</code></div>
 </article>
 <article class="card">
+  <header><h3>看廣告</h3><code class="type">Data/Ads/</code></header>
+  <div class="desc"><p>非會員看廣告換通行。<code>AdPassStore</code> 是「看過廣告」的唯一持有者（只在記憶體，關掉 App 就沒了）；<code>RewardedAdPlayer</code> 是 App 唯一一份廣告播放器，包住三件事：廣告來源（<code>RewardedAdSource</code>，正式版 <code>GoogleRewardedAdSource</code> 是唯一碰 GoogleMobileAds 的檔案，測試換成假來源）、追蹤詢問（<code>TrackingPermission</code>，唯一碰 AppTrackingTransparency）、有沒有網路（<code>NetworkStatus</code>）。廣告編號在 <code>AdUnitID</code>，載好的廣告一小時過期（<code>AdCache</code>）。能不能用仍由 <code>Service/Membership</code> 的 <code>FeatureGate</code> 判斷。</p></div>
+  <div class="files"><code>AdPassStore</code></div>
+</article>
+<article class="card">
   <header><h3>備份的讀寫</h3><code class="type">Data/Backup/</code></header>
   <div class="desc"><p>匯出、匯入、還原前備份（<code>PreRestoreBackup</code>）、自動備份排程、備份檔存放位置。實際碰資料庫和檔案的部分在這裡，規則在 <code>Service/Backup</code>。ViewModel 注入 <code>BackupExporter</code>／<code>BackupImporter</code> 的實例（帶 context），自己不持有 context。</p></div>
   <div class="files"><code>AutoBackupScheduler</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupImporter</code> <code>BackupStore</code> <code>PreRestoreBackup</code></div>
@@ -1942,8 +1968,8 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>會員狀態與功能權限</h3><code class="type">Service/Membership/</code></header>
-  <div class="desc"><p>會員狀態的推導（<code>MembershipStatus.derive</code>）與「哪個功能要會員、現在能不能用」的唯一判斷（<code>FeatureGate</code>，傳給 ViewModel 用 <code>FeatureAccess</code>）。只算，不碰 StoreKit；讀 StoreKit 的是 <code>Data/Membership</code>。</p></div>
-  <div class="files"><code>FeatureGate</code> <code>MembershipStatus</code></div>
+  <div class="desc"><p>會員狀態的推導（<code>MembershipStatus.derive</code>）與「哪個功能要會員、現在能不能用」的唯一判斷（<code>FeatureGate</code>，傳給 ViewModel 用 <code>FeatureAccess</code>），以及每個功能看完廣告得到什麼（<code>AdReward</code>）。只算，不碰 StoreKit 與廣告；讀 StoreKit 的是 <code>Data/Membership</code>，看廣告的是 <code>Data/Ads</code>。</p></div>
+  <div class="files"><code>AdReward</code> <code>FeatureGate</code> <code>MembershipStatus</code></div>
 </article>
 <article class="card">
   <header><h3>軟刪除時間規則</h3><code class="type">Service/SoftDelete/</code></header>

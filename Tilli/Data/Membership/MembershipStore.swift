@@ -52,11 +52,13 @@ final class MembershipStore: ObservableObject {
         detailTask?.cancel()
     }
 
-    /// 給 ViewModel 的權限查詢，每次都讀當下狀態
-    var access: FeatureAccess {
-        FeatureAccess.live(status: { [weak self] in
-            MainActor.assumeIsolated { self?.status ?? .unknown }
-        })
+    /// 給 ViewModel 的權限查詢，每次都讀當下的會員狀態與看廣告得到的通行
+    func access(passes: AdPassStore) -> FeatureAccess {
+        FeatureAccess.live(
+            status: { [weak self] in MainActor.assumeIsolated { self?.status ?? .unknown } },
+            passes: { [weak passes] in MainActor.assumeIsolated { passes?.current ?? [] } },
+            consume: { [weak passes] feature in MainActor.assumeIsolated { passes?.consume(feature) } }
+        )
     }
 
     // MARK: - 讀狀態

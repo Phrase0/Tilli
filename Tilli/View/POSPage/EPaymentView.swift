@@ -13,6 +13,7 @@ struct EPaymentView: View {
     @EnvironmentObject var ledgerWriter: LedgerWriter
     @EnvironmentObject var productRepository: ProductRepository
     @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
     @EnvironmentObject var qrCodeDataManager: QRCodeRepository
 
     let event: EventModel
@@ -121,7 +122,7 @@ struct EPaymentView: View {
                                   message: viewModel.alerts.dateWarningMessage)
         .onAppear {
             viewModel.updateDataManagers(ledgerWriter: ledgerWriter, productRepository: productRepository,
-                                         qrCodeRepository: qrCodeDataManager, access: membershipStore.access)
+                                         qrCodeRepository: qrCodeDataManager, access: membershipStore.access(passes: adPasses))
             viewModel.loadQRCodes()
         }
     }

@@ -32,6 +32,7 @@ struct EventWorkspaceView: View {
     @EnvironmentObject private var qrCodeRepository: QRCodeRepository
     @EnvironmentObject private var bundleRepository: BundleRepository
     @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab: WorkspaceTab
@@ -180,8 +181,8 @@ struct EventWorkspaceView: View {
 
     /// 工作區開著時成為會員（或到期），兩個分頁要重畫
     private func updateMembershipAccess() {
-        inventoryVM.updateAccess(membershipStore.access)
-        reportsVM.updateAccess(membershipStore.access)
+        inventoryVM.updateAccess(membershipStore.access(passes: adPasses))
+        reportsVM.updateAccess(membershipStore.access(passes: adPasses))
     }
 
     // MARK: - 右上角 toolbar（依 selectedTab 切換內容）

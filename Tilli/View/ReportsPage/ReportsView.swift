@@ -11,6 +11,7 @@ struct ReportsView: View {
 
     @ObservedObject var viewModel: ReportsViewModel
     @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
     @State private var paywallFeature: MembershipFeature?
 
     @Binding var showingShareSheet: Bool
@@ -86,7 +87,7 @@ struct ReportsView: View {
     /// 需要會員的分頁：非會員顯示說明，時間範圍與分頁切換照常可用
     @ViewBuilder
     private func memberOnly<Content: View>(_ feature: MembershipFeature, @ViewBuilder content: () -> Content) -> some View {
-        if membershipStore.access.isAllowed(feature) {
+        if membershipStore.access(passes: adPasses).isAllowed(feature) {
             content()
         } else {
             MembershipLockedView(feature: feature) { paywallFeature = feature }

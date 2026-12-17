@@ -93,6 +93,7 @@ final class VoidTransactionViewModel: ObservableObject {
         let stockUpdates = VoidRecorder.stockUpdates(for: record.inventoryChanges, currentStock: currentStock)
         guard let ledgerWriter, ledgerWriter.recordVoid(record, stockUpdates: stockUpdates) else { return .voidFailed }
 
+        access?.consume(.voidTransaction)
         dataSource.reload()
         return .done
     }

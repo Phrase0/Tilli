@@ -13,6 +13,7 @@ struct CheckoutSummaryView: View {
     @ObservedObject var posViewModel: POSViewModel
 
     @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
     @Environment(\.dismiss) private var dismiss
 
     @StateObject private var viewModel = CheckoutSummaryViewModel()
@@ -58,7 +59,7 @@ struct CheckoutSummaryView: View {
                 HStack {
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) {
-                            paywallFeature = viewModel.toggleBackdatedMode(for: event, access: membershipStore.access)
+                            paywallFeature = viewModel.toggleBackdatedMode(for: event, access: membershipStore.access(passes: adPasses))
                         }
                     } label: {
                         HStack(spacing: DesignSystem.Spacing.xxs) {

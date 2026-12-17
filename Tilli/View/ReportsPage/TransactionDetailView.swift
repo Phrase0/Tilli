@@ -11,6 +11,7 @@ import SwiftUI
 
 struct TransactionDetailView: View {
     @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
     @StateObject private var viewModel: TransactionDetailViewModel
 
     @State private var showVoidSheet = false
@@ -92,7 +93,7 @@ struct TransactionDetailView: View {
 
     private var voidButton: some View {
         Button {
-            if membershipStore.access.isAllowed(.voidTransaction) {
+            if membershipStore.access(passes: adPasses).isAllowed(.voidTransaction) {
                 showVoidSheet = true
             } else {
                 paywallFeature = .voidTransaction

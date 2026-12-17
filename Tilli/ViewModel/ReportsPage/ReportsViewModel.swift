@@ -38,13 +38,20 @@ class ReportsViewModel: ObservableObject {
     }
     /// 正在看的分頁沒有可匯出的資料（右上角匯出按鈕停用）。畫面畫的時候才判斷、不存起來：
     /// 切頁當下若寫入一個 `@Published` 值，整個工作區會重畫，滑動切頁會停在一半
-    /// 匯出需要會員時按鈕維持可按，按了開付費牆
+    /// 匯出被擋時按鈕維持可按，按了看廣告或開付費牆
     var isCurrentTabExportDisabled: Bool {
-        guard exportBlockingFeature() == nil else { return false }
+        exportBlockingFeature() == nil && !hasDataToExport
+    }
+
+    /// 正在看的分頁有沒有東西可匯出；被擋的時候也能判斷，沒有東西就不播廣告。
+    /// 鎖住的分頁沒有算報表，直接看範圍內的交易（銷售分析的 Excel 也列出作廢的）
+    var hasDataToExport: Bool {
+        let isLocked = lockedFeature(of: selectedTab) != nil
+        let interval = timeRange.dateInterval(now: now())
         switch selectedTab {
-        case .transactions: return transactionViewModel.transactions.isEmpty
-        case .performance: return productPerformanceViewModel.isExportDisabled
-        case .analytics: return salesAnalyticsViewModel.isExportDisabled
+        case .transactions: return !transactionViewModel.transactions.isEmpty
+        case .performance: return isLocked ? !dataSource.transactions(in: interval).isEmpty : !productPerformanceViewModel.isExportDisabled
+        case .analytics: return isLocked ? !dataSource.allTransactions(in: interval).isEmpty : !salesAnalyticsViewModel.isExportDisabled
         }
     }
 
@@ -205,7 +212,9 @@ class ReportsViewModel: ObservableObject {
         return access.isAllowed(feature) ? nil : feature
     }
 
+    /// 分享完成：看廣告得到的那一次到這裡才用掉，取消分享不算
     func handleExportSuccess() {
+        access.consume(.exportReport)
         showingExportSuccessAlert = true
     }
 

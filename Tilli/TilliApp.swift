@@ -19,6 +19,7 @@ struct TilliApp: App {
     @StateObject private var inventoryChangeRepository = InventoryChangeRepository()
     @StateObject private var qRCodeDataManager = QRCodeRepository()
     @StateObject private var membershipStore = MembershipStore()
+    @StateObject private var adPasses = AdPassStore()
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -60,6 +61,7 @@ struct TilliApp: App {
                 .environmentObject(inventoryChangeRepository)
                 .environmentObject(qRCodeDataManager)
                 .environmentObject(membershipStore)
+                .environmentObject(adPasses)
                 .task {
                     if !Self.isRunningTests { await membershipStore.start() }
                 }

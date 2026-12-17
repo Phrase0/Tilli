@@ -179,4 +179,30 @@ final class VoidTransactionViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.performVoid(), .membershipRequired)
         XCTAssertEqual(try voidCount(), 1)
     }
+
+    // MARK: - 看廣告得到的那一次
+
+    func testVoidUsesUpThePassOnlyWhenSaved() {
+        let recorder = PassUseRecorder()
+        let viewModel = filledViewModel(access: recorder.access())
+        viewModel.selectedReason = nil
+        XCTAssertEqual(viewModel.performVoid(), .rejected)
+        XCTAssertEqual(recorder.used, [], "沒選原因、什麼都沒寫：這一次保留")
+
+        viewModel.selectedReason = .returned
+        XCTAssertEqual(viewModel.performVoid(), .done)
+        XCTAssertEqual(recorder.used, [.voidTransaction])
+    }
+
+    func testRefusedOrFailedVoidKeepsThePass() {
+        let recorder = PassUseRecorder()
+        XCTAssertEqual(filledViewModel(access: recorder.access(allowing: [])).performVoid(), .membershipRequired)
+        XCTAssertEqual(recorder.used, [])
+
+        let viewModel = filledViewModel(access: recorder.access())
+        // 不合法的類別讓存檔失敗
+        _ = CDCategoryEntity(context: container.viewContext)
+        XCTAssertEqual(viewModel.performVoid(), .voidFailed)
+        XCTAssertEqual(recorder.used, [])
+    }
 }

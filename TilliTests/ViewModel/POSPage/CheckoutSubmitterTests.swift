@@ -189,6 +189,31 @@ final class CheckoutSubmitterTests: XCTestCase {
         XCTAssertEqual(transactions(in: container).first?.timestamp, eventDay)
     }
 
+    func testBackfillUsesUpThePassOnlyWhenSaved() {
+        let recorder = PassUseRecorder()
+        let outside = calendar.date(byAdding: .day, value: -2, to: eventDay)!
+        _ = submitter(in: container, access: recorder.access())
+            .submit(snapshot: snapshot(occurredAt: outside), method: .cash, qrCode: nil, now: eventDay)
+        _ = submitter(in: container, ledgerWriter: false, access: recorder.access())
+            .submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay)
+        // 不合法的類別讓存檔失敗（失敗時一併撤回）
+        _ = CDCategoryEntity(context: container.viewContext)
+        XCTAssertEqual(submitter(in: container, access: recorder.access())
+            .submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay), .saveFailed)
+        XCTAssertEqual(recorder.used, [], "日期不合、沒有寫入點、存檔失敗：這一次保留")
+
+        _ = submitter(in: container, access: recorder.access())
+            .submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay)
+        XCTAssertEqual(recorder.used, [.backfill])
+    }
+
+    func testRegularCheckoutKeepsTheBackfillPass() {
+        let recorder = PassUseRecorder()
+        XCTAssertEqual(submitter(in: container, access: recorder.access())
+            .submit(snapshot: snapshot(), method: .cash, qrCode: nil, now: eventDay), .saved)
+        XCTAssertEqual(recorder.used, [])
+    }
+
     func testPaymentShowsRequiredFeatureWhenBackfillIsNotAllowed() {
         let viewModel = CashPaymentViewModel(event: event, snapshot: snapshot(occurredAt: eventDay))
         viewModel.now = { self.eventDay }

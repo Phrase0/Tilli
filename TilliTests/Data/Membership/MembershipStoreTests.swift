@@ -43,12 +43,13 @@ final class MembershipStoreTests: XCTestCase {
     func testStartsUnknownAndRefusesMemberFeatures() {
         let store = makeStore()
         XCTAssertEqual(store.status, .unknown)
-        XCTAssertFalse(store.access.isAllowed(.salesAnalytics))
+        XCTAssertFalse(store.access(passes: AdPassStore()).isAllowed(.salesAnalytics))
     }
 
     func testAccessReadsCurrentStatusNotInitial() {
         let store = makeStore(status: .none)
-        let access = store.access
+        let passes = AdPassStore()
+        let access = store.access(passes: passes)
         XCTAssertFalse(access.isAllowed(.salesAnalytics))
         store.debugOverride = .member
         XCTAssertTrue(access.isAllowed(.salesAnalytics))
@@ -101,7 +102,7 @@ final class MembershipStoreTests: XCTestCase {
         source.isDetailStuck = true
         let store = makeStore()
         await store.refreshStatus()
-        XCTAssertTrue(store.access.isAllowed(.voidTransaction))
+        XCTAssertTrue(store.access(passes: AdPassStore()).isAllowed(.voidTransaction))
     }
 
     func testDetailAddsCancelledState() async {
@@ -146,7 +147,7 @@ final class MembershipStoreTests: XCTestCase {
         source.detail = .unavailable
         let reopened = makeStore()
         await reopened.refreshStatus()
-        XCTAssertTrue(reopened.access.isAllowed(.exportReport))
+        XCTAssertTrue(reopened.access(passes: AdPassStore()).isAllowed(.exportReport))
 
         now = nextMonth.addingTimeInterval(86_400)
         await reopened.refreshStatus()
@@ -196,7 +197,7 @@ final class MembershipStoreTests: XCTestCase {
             let store = await makeStoreAtRenewalDate(isInTrial: isInTrial, detail: .unavailable)
             let bufferEnd = now.addingTimeInterval(86_400)
             XCTAssertEqual(store.status, .confirmingRenewal(until: bufferEnd))
-            XCTAssertTrue(store.access.isAllowed(.voidTransaction))
+            XCTAssertTrue(store.access(passes: AdPassStore()).isAllowed(.voidTransaction))
             XCTAssertEqual(makeStore().status, .confirmingRenewal(until: bufferEnd), "重開 App 也一樣")
 
             now = bufferEnd

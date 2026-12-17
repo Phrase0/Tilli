@@ -30,6 +30,10 @@ CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）�
 
 會員狀態的唯一持有者 `MembershipStore`（由 `TilliApp` 建立，放進 environment），以及記住「會員有效到哪天、是哪一種狀態」（到期後讀不到續訂多放行一天）。碰 StoreKit 的只有 `StoreKitSubscriptionSource`，它實作 `SubscriptionSource`，測試換成假來源。判斷規則在 `Service/Membership`。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 `StoreKit/Tilli.storekit`，不會打包進 App。
 
+## Data/Ads｜看廣告
+
+非會員看廣告換通行。`AdPassStore` 是「看過廣告」的唯一持有者（只在記憶體，關掉 App 就沒了）；`RewardedAdPlayer` 是 App 唯一一份廣告播放器，包住三件事：廣告來源（`RewardedAdSource`，正式版 `GoogleRewardedAdSource` 是唯一碰 GoogleMobileAds 的檔案，測試換成假來源）、追蹤詢問（`TrackingPermission`，唯一碰 AppTrackingTransparency）、有沒有網路（`NetworkStatus`）。廣告編號在 `AdUnitID`，載好的廣告一小時過期（`AdCache`）。能不能用仍由 `Service/Membership` 的 `FeatureGate` 判斷。
+
 ## Data/Backup｜備份的讀寫
 
 匯出、匯入、還原前備份（`PreRestoreBackup`）、自動備份排程、備份檔存放位置。實際碰資料庫和檔案的部分在這裡，規則在 `Service/Backup`。ViewModel 注入 `BackupExporter`／`BackupImporter` 的實例（帶 context），自己不持有 context。
@@ -64,7 +68,7 @@ CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）�
 
 ## Service/Membership｜會員狀態與功能權限
 
-會員狀態的推導（`MembershipStatus.derive`）與「哪個功能要會員、現在能不能用」的唯一判斷（`FeatureGate`，傳給 ViewModel 用 `FeatureAccess`）。只算，不碰 StoreKit；讀 StoreKit 的是 `Data/Membership`。
+會員狀態的推導（`MembershipStatus.derive`）與「哪個功能要會員、現在能不能用」的唯一判斷（`FeatureGate`，傳給 ViewModel 用 `FeatureAccess`），以及每個功能看完廣告得到什麼（`AdReward`）。只算，不碰 StoreKit 與廣告；讀 StoreKit 的是 `Data/Membership`，看廣告的是 `Data/Ads`。
 
 ## Service/SoftDelete｜軟刪除時間規則
 

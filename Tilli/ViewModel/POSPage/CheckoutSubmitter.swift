@@ -4,7 +4,7 @@
 //
 //  結帳送出：現金與電子支付共用的寫入邊界。
 //  補記帳是會員功能，不能用就拒絕（沒有補記帳的結帳完全不查會員）；再檢查交易日期（補記帳用補記帳日期，否則用現在），再讀目前庫存、組交易（`CheckoutRecorder`），
-//  最後經 `LedgerWriter.recordCheckout` 一次存檔。守衛只拒絕：不能補記帳、日期不在場次期間、沒有寫入點都不寫任何東西，也不會改用現在時間。
+//  最後經 `LedgerWriter.recordCheckout` 一次存檔，補記帳存檔成功才用掉看廣告得到的那一次。守衛只拒絕：不能補記帳、日期不在場次期間、沒有寫入點都不寫任何東西，也不會改用現在時間。
 //  持有 Repository 實例，所以放在付款頁的 ViewModel 資料夾，不放 Service。
 //
 
@@ -51,7 +51,9 @@ struct CheckoutSubmitter {
             paymentQRCode: qrCode,
             now: now
         )
-        return ledgerWriter.recordCheckout(record, stockUpdates: stockUpdates) ? .saved : .saveFailed
+        guard ledgerWriter.recordCheckout(record, stockUpdates: stockUpdates) else { return .saveFailed }
+        if snapshot.occurredAt != nil { access.consume(.backfill) }
+        return .saved
     }
 }
 

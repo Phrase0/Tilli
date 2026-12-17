@@ -247,6 +247,66 @@ final class ExportFlowTests: XCTestCase {
         XCTAssertFalse(vm.salesAnalyticsViewModel.isExportDisabled)
     }
 
+    // MARK: - 看廣告得到的那一次
+
+    func testReportExportUsesUpThePassOnlyAfterSharing() async {
+        let recorder = PassUseRecorder()
+        let vm = ReportsViewModel(dataSource: dataSource)
+        vm.now = { [fixedNow] in fixedNow }
+        vm.updateAccess(recorder.access(allowing: [.exportReport]))
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
+        vm.reloadAllData()
+
+        let succeeded = await vm.prepareExport()
+        XCTAssertTrue(succeeded)
+        XCTAssertEqual(recorder.used, [], "只是打開分享面板，取消的話這一次保留")
+        vm.handleExportSuccess()
+        XCTAssertEqual(recorder.used, [.exportReport])
+    }
+
+    func testInventoryExportUsesUpThePassOnlyAfterSharing() async {
+        let recorder = PassUseRecorder()
+        let vm = InventoryViewModel(dataSource: dataSource)
+        vm.updateAccess(recorder.access(allowing: [.exportReport]))
+        vm.loadData()
+
+        let succeeded = await vm.prepareExport()
+        XCTAssertTrue(succeeded)
+        XCTAssertEqual(recorder.used, [])
+        vm.handleExportSuccess()
+        XCTAssertEqual(recorder.used, [.exportReport])
+    }
+
+    /// 被擋的時候也要知道有沒有東西可匯出：沒有就不播廣告，免得看完卻不能用
+    func testLockedTabStillKnowsWhetherThereIsDataToExport() async {
+        let vm = ReportsViewModel(dataSource: dataSource)
+        vm.now = { [fixedNow] in fixedNow }
+        vm.updateAccess(.denyAll)
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
+        vm.reloadAllData()
+        for tab in ReportsTab.allCases {
+            vm.selectedTab = tab
+            XCTAssertTrue(vm.hasDataToExport, "\(tab)")
+        }
+
+        vm.updateAccess(PassUseRecorder().access(allowing: [.exportReport]))
+        for tab in ReportsTab.allCases {
+            vm.selectedTab = tab
+            XCTAssertFalse(vm.isCurrentTabExportDisabled, "看完匯出的廣告，鎖著的分頁也能匯出：\(tab)")
+        }
+
+        var longAgo = ReportTimeRange(event: dataSource.event, type: .custom, now: fixedNow)
+        longAgo.customStart = Date(timeIntervalSince1970: 0)
+        longAgo.customEnd = Date(timeIntervalSince1970: 1)
+        vm.timeRange = longAgo
+        vm.reloadAllData()
+        for tab in ReportsTab.allCases {
+            vm.selectedTab = tab
+            XCTAssertFalse(vm.hasDataToExport, "\(tab)")
+            XCTAssertTrue(vm.isCurrentTabExportDisabled, "\(tab)")
+        }
+    }
+
     private func compact(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

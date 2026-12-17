@@ -309,6 +309,16 @@ extension FeatureAccess {
     static let denyAll = FeatureAccess.denied
 }
 
+/// 記下哪些功能的通行被用掉
+final class PassUseRecorder {
+    private(set) var used: [MembershipFeature] = []
+
+    /// 全部放行，或只放行指定的功能
+    func access(allowing allowed: Set<MembershipFeature> = Set(MembershipFeature.allCases)) -> FeatureAccess {
+        FeatureAccess(isAllowed: { allowed.contains($0) }, consume: { self.used.append($0) })
+    }
+}
+
 /// 假的訂閱來源：直接指定 App Store 會回什麼
 @MainActor
 final class FakeSubscriptionSource: SubscriptionSource {

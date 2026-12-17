@@ -13,6 +13,7 @@ struct CashPaymentView: View {
     @EnvironmentObject var ledgerWriter: LedgerWriter
     @EnvironmentObject var productRepository: ProductRepository
     @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
 
     let event: EventModel
 
@@ -41,7 +42,7 @@ struct CashPaymentView: View {
                                   message: viewModel.alerts.dateWarningMessage)
         .onAppear {
             viewModel.updateDataManagers(ledgerWriter: ledgerWriter, productRepository: productRepository,
-                                         access: membershipStore.access)
+                                         access: membershipStore.access(passes: adPasses))
         }
     }
 
