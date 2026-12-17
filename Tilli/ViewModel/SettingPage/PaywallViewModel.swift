@@ -57,6 +57,11 @@ final class PaywallViewModel: ObservableObject {
         plans.first { $0.period == period }
     }
 
+    /// 選好方案、確定會員狀態、沒有正在處理的購買才能按
+    func canPurchase(status: MembershipStatus) -> Bool {
+        selectedPlan != nil && !isWorking && status != .unknown
+    }
+
     /// 年費比 12 個月的月費省多少 %；缺任一方案或沒有比較便宜時為 nil
     var savingsPercent: Int? {
         guard let month = plan(.month), let year = plan(.year), month.price > 0 else { return nil }

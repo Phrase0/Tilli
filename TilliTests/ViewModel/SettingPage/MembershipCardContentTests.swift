@@ -46,6 +46,19 @@ final class MembershipCardContentTests: XCTestCase {
         XCTAssertFalse(content.opensPaywall)
     }
 
+    func testDetailDatePerStatus() {
+        let end = now.addingTimeInterval(86_400)
+        XCTAssertEqual(content(.trial(until: end)).dateTitleKey, "membershipDateTrialEnds")
+        XCTAssertEqual(content(.member(renewsAt: end)).dateTitleKey, "membershipDateRenews")
+        XCTAssertEqual(content(.cancelledActive(until: end)).dateTitleKey, "membershipDateEnds")
+        XCTAssertEqual(content(.gracePeriod(until: end)).dateTitleKey, "membershipDateEnds")
+        XCTAssertEqual(content(.member(renewsAt: end)).dateText, DateFormatter.standardDate.string(from: end))
+        // 確認續訂中的日期是緩衝結束，不是到期或續訂日
+        for status in [MembershipStatus.unknown, .none, .expired, .confirmingRenewal(until: end)] {
+            XCTAssertNil(content(status).dateText, "\(status)")
+        }
+    }
+
     func testTrialDaysRoundUp() {
         XCTAssertEqual(MembershipCardContent.daysLeft(until: now.addingTimeInterval(4 * 86_400 + 60), now: now), 5)
         XCTAssertEqual(MembershipCardContent.daysLeft(until: now.addingTimeInterval(5 * 86_400), now: now), 5)

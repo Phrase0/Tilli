@@ -12,11 +12,13 @@ struct MembershipDetailView: View {
     @State private var notice: PaywallNotice?
     @State private var isWorking = false
 
+    private var content: MembershipCardContent { MembershipCardContent(status: store.status) }
+
     var body: some View {
         ScrollView {
             VStack(spacing: DesignSystem.Spacing.lg) {
                 MembershipCard(status: store.status)
-                if let date = shownDate { dateRow(date) }
+                if let title = content.dateTitleKey, let date = content.dateText { dateRow(title: title, date: date) }
                 VStack(spacing: DesignSystem.Spacing.sm) {
                     // 管理訂閱
                     actionButton("membershipManageSubscription") { await store.openManageSubscriptions() }
@@ -43,30 +45,16 @@ struct MembershipDetailView: View {
         .membershipNotice($notice)
     }
 
-    /// 確認續訂中的日期是緩衝結束，不是到期或續訂日，不顯示
-    private var shownDate: Date? {
-        if case .confirmingRenewal = store.status { return nil }
-        return store.status.validUntil
-    }
-
-    private func dateRow(_ date: Date) -> some View {
+    private func dateRow(title: String, date: String) -> some View {
         HStack {
-            Text(dateTitle)
+            Text(LocalizedStringKey(title))
                 .foregroundColor(DesignSystem.ColorToken.ink)
             Spacer()
-            Text(verbatim: DateFormatter.standardDate.string(from: date))
+            Text(verbatim: date)
                 .foregroundColor(DesignSystem.ColorToken.muted)
         }
         .font(DesignSystem.Typography.body)
         .cardContainer()
-    }
-
-    private var dateTitle: LocalizedStringKey {
-        switch store.status {
-        case .trial: return "membershipDateTrialEnds" // 試用結束
-        case .member: return "membershipDateRenews" // 下次扣款
-        default: return "membershipDateEnds" // 結束日
-        }
     }
 
     private func actionButton(_ title: LocalizedStringKey, action: @escaping () async -> Void) -> some View {

@@ -14,12 +14,21 @@ final class RewardedAdPlayer: ObservableObject {
     private let source: RewardedAdSource
     private let tracking: TrackingPermission
     private let isOnline: () async -> Bool
+    /// 正在用播放器的入口，以及叫它停止等待的方法
+    private var current: (owner: ObjectIdentifier, stopWaiting: () -> Void)?
 
     init(source: RewardedAdSource? = nil, tracking: TrackingPermission? = nil,
          isOnline: @escaping () async -> Bool = NetworkStatus.isOnline) {
         self.source = source ?? GoogleRewardedAdSource()
         self.tracking = tracking ?? AppTrackingPermission()
         self.isOnline = isOnline
+    }
+
+    /// 同時只服務一個入口：後按的開始時，前一個停止等待，免得兩支廣告互撞或蓋在別的視窗上
+    func takeOver(by owner: AnyObject, stopWaiting: @escaping () -> Void) {
+        let id = ObjectIdentifier(owner)
+        if let current, current.owner != id { current.stopWaiting() }
+        current = (id, stopWaiting)
     }
 
     /// 要看廣告之前呼叫；還沒問過追蹤就先問。沒有網路時回傳 false，也不問

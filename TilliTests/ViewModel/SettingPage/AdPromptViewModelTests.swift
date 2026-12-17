@@ -20,18 +20,22 @@ final class AdPromptViewModelTests: XCTestCase {
     private var isOnline = true
     private var viewModel: AdPromptViewModel!
 
+    private var player: RewardedAdPlayer!
+
     override func setUp() async throws {
         try await super.setUp()
         source = FakeRewardedAdSource()
         tracking = FakeTrackingPermission()
         clock = ManualClock()
         passes = AdPassStore()
-        viewModel = AdPromptViewModel(sleep: { [clock] in await clock!.sleep($0) })
-        viewModel.updateDataManagers(
-            player: RewardedAdPlayer(source: source, tracking: tracking, isOnline: { [unowned self] in isOnline }),
-            passes: passes,
-            status: { [unowned self] in status }
-        )
+        player = RewardedAdPlayer(source: source, tracking: tracking, isOnline: { [unowned self] in isOnline })
+        viewModel = makeViewModel()
+    }
+
+    private func makeViewModel() -> AdPromptViewModel {
+        let viewModel = AdPromptViewModel(sleep: { [clock] in await clock!.sleep($0) })
+        viewModel.updateDataManagers(player: player, passes: passes, status: { [unowned self] in status })
+        return viewModel
     }
 
     override func tearDown() async throws {
@@ -322,9 +326,7 @@ final class AdPromptViewModelTests: XCTestCase {
     func testLeavingTheLockedPageWhileLoadingStopsTheAd() async {
         source.isLoadStuck = true
         await start(.salesAnalytics)
-        viewModel.cancelWaiting(.productPerformance)
-        XCTAssertTrue(viewModel.isBusy(.salesAnalytics), "別的分頁離開不影響")
-        viewModel.cancelWaiting(.salesAnalytics)
+        viewModel.cancelWaiting()
         XCTAssertFalse(viewModel.isBusy(.salesAnalytics))
         source.isLoadStuck = false
         await settle()
@@ -337,11 +339,38 @@ final class AdPromptViewModelTests: XCTestCase {
     func testLeavingThePageWhileTheAdPlaysKeepsTheReward() async {
         source.isPlayStuck = true
         await start(.salesAnalytics)
-        viewModel.cancelWaiting(.salesAnalytics)
+        viewModel.cancelWaiting()
         viewModel.close()
         source.isPlayStuck = false
         await settle()
         XCTAssertEqual(passes.current, [.salesAnalytics])
+    }
+
+    /// 分析頁的鎖定頁等廣告時，又按了工作區右上角的匯出：只有後按的繼續
+    func testStartingAnotherPromptStopsTheWaitingOne() async {
+        source.isLoadStuck = true
+        await start(.salesAnalytics)
+        let export = makeViewModel()
+        export.start(.exportReport)
+        XCTAssertFalse(viewModel.isBusy(.salesAnalytics))
+        source.isLoadStuck = false
+        await settle()
+        await clock.advance(seconds: 5)
+        XCTAssertEqual(source.plays, [.rewardedInterstitial])
+        XCTAssertEqual(passes.current, [.exportReport])
+    }
+
+    func testOpeningAnotherPaywallStopsTheWaitingAd() async {
+        source.isLoadStuck = true
+        await start(.salesAnalytics)
+        let export = makeViewModel()
+        export.start(.exportReport, isUsable: false)
+        source.isLoadStuck = false
+        await settle()
+        await clock.advance(seconds: 15)
+        XCTAssertEqual(source.plays, [])
+        XCTAssertTrue(export.isPresented)
+        XCTAssertFalse(viewModel.isPresented)
     }
 
     func testJoinFromTheLockedPageOpensThePlainPaywall() async {

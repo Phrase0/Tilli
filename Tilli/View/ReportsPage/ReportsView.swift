@@ -61,6 +61,8 @@ struct ReportsView: View {
             viewModel.reloadAllData()
         }
         .membershipPaywall(adPrompt)
+        // 滑到別的分頁就不再等廣告
+        .onChange(of: viewModel.selectedTab) { adPrompt.cancelWaiting() }
         .shareSheet(
             isPresented: $showingShareSheet,
             activityItems: { viewModel.currentShareItems },
@@ -96,8 +98,6 @@ struct ReportsView: View {
             MembershipLockedView(feature: feature, isLoadingAd: adPrompt.isBusy(feature),
                                  onWatchAd: { adPrompt.start(feature) },
                                  onJoin: { adPrompt.showPaywall(feature) })
-                // 滑到別的分頁就不再等廣告
-                .onDisappear { adPrompt.cancelWaiting(feature) }
         }
     }
 

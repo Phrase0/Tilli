@@ -76,6 +76,7 @@ final class AdPromptViewModel: ObservableObject {
     func start(_ feature: MembershipFeature, isUsable: Bool = true) {
         guard !isRunning else { return }
         guard let player, isUsable, FeatureGate.canWatchAd(status: status()) else { return showPaywall(feature) }
+        takeOverPlayer()
         self.feature = feature
         unlocked = nil
         phase = .preparing
@@ -86,8 +87,13 @@ final class AdPromptViewModel: ObservableObject {
     /// 付費牆，不提廣告：「成為會員」，或看了廣告也沒有用的時候
     func showPaywall(_ feature: MembershipFeature) {
         guard phase != .playing else { return }
+        takeOverPlayer()
         self.feature = feature
         openPaywall(showsAdHint: false)
+    }
+
+    private func takeOverPlayer() {
+        player?.takeOver(by: self) { [weak self] in self?.cancelWaiting() }
     }
 
     private func openPaywall(showsAdHint: Bool) {
@@ -174,8 +180,8 @@ final class AdPromptViewModel: ObservableObject {
     }
 
     /// 還沒開視窗就離開頁面：不再等廣告，免得在別的頁面跳出來
-    func cancelWaiting(_ feature: MembershipFeature) {
-        guard isBusy(feature), !isPresented else { return }
+    func cancelWaiting() {
+        guard isRunning, !isPresented else { return }
         close()
     }
 

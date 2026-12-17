@@ -2,7 +2,7 @@
 //  MembershipCardContent.swift
 //  Tilli
 //
-//  會員卡依會員狀態顯示什麼：標籤、說明、按鈕，以及點了進付費牆還是會員管理頁。
+//  會員卡與會員管理頁依會員狀態顯示什麼：標籤、說明、按鈕、到期或續訂日，以及點了進付費牆還是會員管理頁。
 //
 
 import Foundation
@@ -13,10 +13,28 @@ struct MembershipCardContent {
     let buttonKey: String
     /// true = 進付費牆（墨黑按鈕）；false = 進會員管理頁（次要按鈕）
     let opensPaywall: Bool
+    /// 會員管理頁的日期列；沒有日期可顯示時兩個都是 nil
+    let dateTitleKey: String?
+    let dateText: String?
 
     init(status: MembershipStatus, now: Date = Date()) {
         func text(_ date: Date) -> String { DateFormatter.standardDate.string(from: date) }
         opensPaywall = !status.isEntitled
+        switch status {
+        case .trial(let end):
+            dateTitleKey = "membershipDateTrialEnds" // 試用結束
+            dateText = text(end)
+        case .member(let end):
+            dateTitleKey = "membershipDateRenews" // 下次扣款
+            dateText = text(end)
+        case .cancelledActive(let end), .gracePeriod(let end):
+            dateTitleKey = "membershipDateEnds" // 結束日
+            dateText = text(end)
+        // 確認續訂中的日期是緩衝結束，不是到期或續訂日，不顯示
+        case .unknown, .none, .confirmingRenewal, .expired:
+            dateTitleKey = nil
+            dateText = nil
+        }
         switch status {
         case .unknown:
             pillKey = nil

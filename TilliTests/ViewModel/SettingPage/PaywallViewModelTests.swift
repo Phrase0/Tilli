@@ -51,6 +51,15 @@ final class PaywallViewModelTests: XCTestCase {
         XCTAssertEqual(keys, ["paywallTrialThenMonthly", "paywallMonthly", "paywallTrialThenYearly", "paywallYearly"])
     }
 
+    func testCanPurchaseNeedsAPlanAKnownStatusAndNothingInProgress() {
+        let viewModel = make()
+        XCTAssertTrue(viewModel.canPurchase(status: .none))
+        XCTAssertFalse(viewModel.canPurchase(status: .unknown))
+        XCTAssertFalse(make([]).canPurchase(status: .none))
+        viewModel.isWorking = true
+        XCTAssertFalse(viewModel.canPurchase(status: .none))
+    }
+
     func testEmptyPlansHasNothingSelected() {
         XCTAssertNil(make([]).selectedPlan)
     }

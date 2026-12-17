@@ -152,7 +152,7 @@ struct PaywallView: View {
     }
 
     private var canPurchase: Bool {
-        viewModel.selectedPlan != nil && !viewModel.isWorking && store.status != .unknown
+        viewModel.canPurchase(status: store.status)
     }
 
     private var actions: some View {

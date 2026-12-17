@@ -39,9 +39,7 @@ private struct AdPromptModifier: ViewModifier {
                 viewModel.updateDataManagers(player: adPlayer, passes: adPasses,
                                              status: { [weak membershipStore] in membershipStore?.status ?? .unknown })
             }
-            .onDisappear {
-                if let feature = viewModel.feature { viewModel.cancelWaiting(feature) }
-            }
+            .onDisappear { viewModel.cancelWaiting() }
             .onChange(of: scenePhase, initial: true) { _, phase in viewModel.setActive(phase == .active) }
             .onChange(of: membershipStore.status.isEntitled) { viewModel.membershipChanged() }
     }
