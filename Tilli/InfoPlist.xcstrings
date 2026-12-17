@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "zh-Hant",
+  "strings" : {
+    "NSUserTrackingUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to show ads that suit you better. You can still watch ads if you don't allow this."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用來顯示比較適合你的廣告。不允許也能看廣告。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

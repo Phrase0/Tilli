@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		211060E92F1F329E00BB0E0F /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 211060E82F1F329E00BB0E0F /* FirebaseAnalytics */; };
 		C0DE00012F3A000100BB0E0F /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE00022F3A000100BB0E0F /* FirebaseCrashlytics */; };
+		AD5000032F50000100BB0E0F /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = AD5000022F50000100BB0E0F /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -80,6 +81,7 @@
 			files = (
 				211060E92F1F329E00BB0E0F /* FirebaseAnalytics in Frameworks */,
 				C0DE00012F3A000100BB0E0F /* FirebaseCrashlytics in Frameworks */,
+				AD5000032F50000100BB0E0F /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -158,6 +160,7 @@
 			packageProductDependencies = (
 				211060E82F1F329E00BB0E0F /* FirebaseAnalytics */,
 				C0DE00022F3A000100BB0E0F /* FirebaseCrashlytics */,
+				AD5000022F50000100BB0E0F /* GoogleMobileAds */,
 			);
 			productName = Tilli;
 			productReference = F84D81F62DB85002006730C2 /* Tilli.app */;
@@ -194,6 +197,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				2110601F2F1F2D1E00BB0E0F /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				AD5000012F50000100BB0E0F /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F84D81F72DB85002006730C2 /* Products */;
@@ -556,6 +560,14 @@
 				minimumVersion = 12.8.0;
 			};
 		};
+		AD5000012F50000100BB0E0F /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.13.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -568,6 +580,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2110601F2F1F2D1E00BB0E0F /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCrashlytics;
+		};
+		AD5000022F50000100BB0E0F /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD5000012F50000100BB0E0F /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

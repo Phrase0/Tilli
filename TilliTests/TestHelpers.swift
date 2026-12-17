@@ -319,6 +319,40 @@ final class PassUseRecorder {
     }
 }
 
+/// 假的廣告來源：直接指定載不載得到、播完的結果；`isLoadStuck`／`isPlayStuck` 讓它停在半路
+@MainActor
+final class FakeRewardedAdSource: RewardedAdSource {
+    var canLoad = true
+    var playResult: AdPlayResult = .earned
+    var isLoadStuck = false
+    var isPlayStuck = false
+    private(set) var loads: [AdFormat] = []
+    private(set) var plays: [AdFormat] = []
+
+    func load(_ format: AdFormat) async -> Bool {
+        loads.append(format)
+        while isLoadStuck { await Task.yield() }
+        return canLoad
+    }
+
+    func play(_ format: AdFormat) async -> AdPlayResult {
+        plays.append(format)
+        while isPlayStuck { await Task.yield() }
+        return playResult
+    }
+}
+
+@MainActor
+final class FakeTrackingPermission: TrackingPermission {
+    var isDecided = false
+    private(set) var requestCount = 0
+
+    func request() async {
+        requestCount += 1
+        isDecided = true
+    }
+}
+
 /// 假的訂閱來源：直接指定 App Store 會回什麼
 @MainActor
 final class FakeSubscriptionSource: SubscriptionSource {

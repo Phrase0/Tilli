@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">234 個 Swift 檔、33 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">241 個 Swift 檔、33 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -1838,7 +1838,9 @@ a { color: var(--accent); }
 │   │                     PaymentQRCodePreference、SharedEventRegistry
 │   ├── Membership/       MembershipAnalytics、MembershipProductID、MembershipStore
 │   │                     StoreKitSubscriptionSource、SubscriptionSource
-│   ├── Ads/              AdPassStore
+│   ├── Ads/              AdCache、AdPassStore、AdUnitID
+│   │                     GoogleRewardedAdSource、NetworkStatus、RewardedAdPlayer
+│   │                     RewardedAdSource、TrackingPermission
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore、PreRestoreBackup
 ├── Model/        資料的形狀
@@ -1924,7 +1926,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>看廣告</h3><code class="type">Data/Ads/</code></header>
   <div class="desc"><p>非會員看廣告換通行。<code>AdPassStore</code> 是「看過廣告」的唯一持有者（只在記憶體，關掉 App 就沒了）；<code>RewardedAdPlayer</code> 是 App 唯一一份廣告播放器，包住三件事：廣告來源（<code>RewardedAdSource</code>，正式版 <code>GoogleRewardedAdSource</code> 是唯一碰 GoogleMobileAds 的檔案，測試換成假來源）、追蹤詢問（<code>TrackingPermission</code>，唯一碰 AppTrackingTransparency）、有沒有網路（<code>NetworkStatus</code>）。廣告編號在 <code>AdUnitID</code>，載好的廣告一小時過期（<code>AdCache</code>）。能不能用仍由 <code>Service/Membership</code> 的 <code>FeatureGate</code> 判斷。</p></div>
-  <div class="files"><code>AdPassStore</code></div>
+  <div class="files"><code>AdCache</code> <code>AdPassStore</code> <code>AdUnitID</code> <code>GoogleRewardedAdSource</code> <code>NetworkStatus</code> <code>RewardedAdPlayer</code> <code>RewardedAdSource</code> <code>TrackingPermission</code></div>
 </article>
 <article class="card">
   <header><h3>備份的讀寫</h3><code class="type">Data/Backup/</code></header>
