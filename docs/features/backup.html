@@ -142,7 +142,7 @@ ol.steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 <div class="wrap">
   <h1>Tilli 備份功能導覽</h1>
   <p class="lede">第 2 批的備份與還原：整個 App 的備份、單一場次的匯出與合併、iCloud 自動備份，以及擁有者制。這頁依程式碼整理每個檔案做什麼，下方有三個可以操作的模擬。</p>
-  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-16（備份不再帶個人資料，舊檔的個人資料匯入時忽略；整機還原清掉備份裡沒有的場次紀錄；這台還有的場次不算已永久刪除；永久刪除改硬刪除：備份帶刪除紀錄，匯入已永久刪除的場次先問；套餐照片合併改成和商品一樣照檔案；依 refactor/FolderStructure 分支的程式碼；備份格式版本 2：套餐改成頂層 <code>bundles</code>，照片在 record 內；開關與紀錄集中在 <code>AutoBackupSettings</code>、還原前備份在 <code>PreRestoreBackup</code>；<code>BackupExporter</code>／<code>BackupImporter</code> 只用實例 API）</p>
+  <p class="lede" style="font-size:13px;margin-top:6px">目前規則；最後更新 2026-12-17（卡片樣式檔改名 CardStyles；備份不再帶個人資料，舊檔的個人資料匯入時忽略；整機還原清掉備份裡沒有的場次紀錄；這台還有的場次不算已永久刪除；永久刪除改硬刪除：備份帶刪除紀錄，匯入已永久刪除的場次先問；套餐照片合併改成和商品一樣照檔案；依 refactor/FolderStructure 分支的程式碼；備份格式版本 2：套餐改成頂層 <code>bundles</code>，照片在 record 內；開關與紀錄集中在 <code>AutoBackupSettings</code>、還原前備份在 <code>PreRestoreBackup</code>；<code>BackupExporter</code>／<code>BackupImporter</code> 只用實例 API）</p>
 
   <nav class="toc" aria-label="目錄">
     <a href="#overview">全貌</a><a href="#layers">分層</a><a href="#files">檔案地圖</a><a href="#flows">流程</a><a href="#demo-merge">Demo：攤主與幫手</a><a href="#demo-auto">Demo：自動備份</a><a href="#demo-restore">Demo：整包還原</a><a href="#tests">測試</a>
@@ -308,8 +308,8 @@ const FILES = [
   { f: "ExportEventView.swift", p: "Tilli/View/EventsPage/", l: "view", d: [
     "場次 ⋯ →「匯出這個場次」：勾選要帶上的收款碼，預設都不勾",
     "還沒設定收銀裝置名稱就先跳出填寫"] },
-  { f: "BackupStyles.swift", p: "Tilli/View/Components/", l: "view", d: [
-    "備份、匯出、匯入畫面共用的卡片、滿版按鈕（主要／次要／破壞性）、勾選圈"] },
+  { f: "CardStyles.swift", p: "Tilli/View/Components/", l: "view", d: [
+    "各頁共用的卡片、滿版按鈕（主要／次要／破壞性）、勾選圈"] },
   { f: "BackupViewModel.swift", p: "Tilli/ViewModel/SettingPage/", l: "vm", d: [
     "自動備份開關與狀態（經 <code>AutoBackupSettings</code> 讀寫，組成 <code>BackupStatus</code>），收到 <code>autoBackupDidFinish</code> 或回到前景就更新",
     "匯出整個 App：沒設定收銀裝置名稱先填；<strong>沒開 iCloud 雲碟不能匯出</strong>（沒有帳號代碼就沒辦法還原）",

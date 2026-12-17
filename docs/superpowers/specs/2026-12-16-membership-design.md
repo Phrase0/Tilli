@@ -100,8 +100,8 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 
 ### 6.1 會員狀態與權限判斷（純計算，`Service/Membership/`）
 
-- `MembershipStatus`：`unknown`（還沒讀到）、`none`（從沒訂閱）、`trial(until)`、`member(renewsAt)`、`cancelledActive(until)`（已取消、還沒到期）、`gracePeriod(until)`（扣款失敗、寬限期內）、`expired`。
-  `isEntitled`：`trial`、`member`、`cancelledActive`、`gracePeriod` 為 true；`unknown`、`none`、`expired` 為 false。
+- `MembershipStatus`：`unknown`（還沒讀到）、`none`（從沒訂閱）、`trial(until)`、`member(renewsAt)`、`confirmingRenewal(until)`（到期日已過、還讀不到續訂，緩衝一天）、`cancelledActive(until)`（已取消、還沒到期）、`gracePeriod(until)`（扣款失敗、寬限期內）、`expired`。
+  `isEntitled`：`trial`、`member`、`confirmingRenewal`、`cancelledActive`、`gracePeriod` 為 true；`unknown`、`none`、`expired` 為 false。
 - `MembershipStatus.derive(from:)`：輸入是一個單純的值（目前有效交易的產品、是否試用期、到期日、是否取消續訂、是否扣款重試中、現在時間），輸出狀態。**不碰 StoreKit**，所以可以用假資料測全部六種狀態與邊界（到期當天 23:59、剛好過期）。
 - `MembershipFeature`：`backfill`、`voidTransaction`、`exportReport`、`productPerformance`、`salesAnalytics`。
 - `FeatureGate.isAllowed(_ feature:, status:) -> Bool`：本批只看 `status.isEntitled`。**第 5 批在這裡加「廣告暫時放行」的輸入**，不要在別處另外判斷。
@@ -115,7 +115,8 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 - 狀態分兩段讀：
   1. `Transaction.currentEntitlements` 決定放不放行（Apple 文件：包含寬限期、排除退款）。
   2. 續訂細節（已取消、寬限期結束日、曾經訂閱）用 `Product.SubscriptionInfo.status(for:)` 在背景補，查很慢或查不到都不影響放行。
-- **記住會員有效到哪天**（UserDefaults `membershipValidUntil`）：啟動時先用它，系統讀不到訂閱時，到期前仍放行。原因：iOS 26.5 的版本說明寫到，手機用非西曆（例如民國曆）時 `currentEntitlements` 可能是空的。讀到明確的退款紀錄會立刻清掉；其他讀不到的情況用到當期結束。
+- **記住會員有效到哪天、是哪一種狀態**（UserDefaults `membershipValidUntil`、`membershipRememberedKind`）：啟動時先用它，系統讀不到訂閱時，到期前仍放行。原因：iOS 26.5 的版本說明寫到，手機用非西曆（例如民國曆）時 `currentEntitlements` 可能是空的。讀到明確的退款紀錄、或目前的 Apple ID 沒有訂閱紀錄（換帳號）會立刻停止；其他讀不到的情況用到當期結束。
+- **續訂日緩衝一天**（使用者決定，2026-12-17）：到期後讀不到續訂，多放行一天；已知取消、扣款失敗的寬限期結束、退款沒有緩衝。離線時分不出沒網路和扣款失敗，沒續訂成功的人最多多用一天。
 - 長駐監聽 `Transaction.updates`（續訂、退款、別台購買、優惠碼）。取消續訂與到期不一定有通知，所以回到前景、關閉訂閱管理、到期當下各重算一次。
 - 動作：`purchase(_ product)`（`.success` 驗證通過後 `finish()` 並更新狀態；`.userCancelled`、`.pending` 不當錯誤）、`restore()`（`AppStore.sync()` 後重算）、`openManageSubscriptions()`（`AppStore.showManageSubscriptions`）。
 - `isEligibleForIntroOffer`：讀訂閱群組的試用資格，決定付費牆要不要顯示「免費試用 7 天」。
@@ -160,7 +161,7 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 ### 6.6 舊假會員與 Debug 測試
 
 - 刪除 `TilliProSheetView.swift`、`MyView` 的 `@AppStorage("debugIsPro")`、相關字串（`tilliPro*`、`myProLabel`、`myFreeLabel` 若不再用）。
-- 「我的」頁最下方（只在 Debug 建置）加「測試用」區：選擇會員狀態（未覆蓋、六種狀態）。選了就套用 `MembershipStore.debugOverride`，用於手動測試每種狀態的畫面與功能放行／拒絕。
+- 「我的」頁最下方（只在 Debug 建置）加「測試用」區：選擇會員狀態（未覆蓋、七種狀態）。選了就套用 `MembershipStore.debugOverride`，用於手動測試每種狀態的畫面與功能放行／拒絕。
 - 加一份 StoreKit 設定檔（`.storekit`，放專案裡，供模擬器與實機用 Xcode 跑時測購買、取消、試用到期、扣款失敗、退款）。
 - 「最後要留可以測試的版本」：第 4 批結束時，Debug 建置有上述測試區與 StoreKit 設定檔。**TestFlight 與 App Store 版都沒有測試區**：兩者都用 Release 設定打包，`#if DEBUG` 本來就不存在，刻意不加「執行時判斷是不是 TestFlight」（正式版會帶著隱藏功能）。TestFlight 用 Sandbox 帳號測真正的購買流程（月訂閱在 Sandbox 幾分鐘就到期），要讓測試者直接用會員功能就發一次性優惠碼。
 
@@ -226,7 +227,8 @@ Tilli 的核心（結帳、商品、庫存、場次、備份）要永遠免費�
 
 **我替使用者做的判斷（請檢查）**
 - （已由使用者決定，2026-12-16）所有 Excel 匯出都是會員功能，包含交易明細與庫存；非會員的資料只能在 App 內看。副作用：要把資料給會計師就得訂閱。備份檔與場次檔不是報表，維持免費。
-- （已由使用者決定，2026-12-16）讀不到訂閱時，用記住的到期日放行到當期結束；代價是少數退款的人可能用到當期結束（§6.2）。
+- （已由使用者決定，2026-12-16）讀不到訂閱時，用記住的到期日放行到當期結束；代價是完全讀不到紀錄時，退款的人可能用到當期結束（§6.2）。
+- （使用者決定，2026-12-17）續訂日緩衝一天；還沒開始的場次不顯示補記帳；付費牆的年方案加上約每月多少錢。
 - 付費牆預設選年訂閱。
 - 狀態 `unknown` 視為未放行，付費牆顯示「確認中」，變成會員後自動關閉。
 - 產品識別碼先用 `tilli.membership.monthly`／`tilli.membership.yearly`。

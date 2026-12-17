@@ -30,7 +30,7 @@ final class PaywallViewModelTests: XCTestCase {
     }
 
     func testSavingsNilWhenYearlyIsNotCheaper() {
-        let yearly = PaywallPlan(id: "y", period: .year, displayPrice: "$1080", price: 1080)
+        let yearly = PaywallPlan(id: "y", period: .year, displayPrice: "$1080", price: 1080, priceFormat: PaywallPlan.mockYearly.priceFormat)
         XCTAssertNil(make([.mockMonthly, yearly]).savingsPercent)
     }
 
@@ -51,16 +51,24 @@ final class PaywallViewModelTests: XCTestCase {
         XCTAssertEqual(keys, ["paywallTrialThenMonthly", "paywallMonthly", "paywallTrialThenYearly", "paywallYearly"])
     }
 
-    func testEmptyPlansIsUnavailable() {
-        let viewModel = make([])
-        XCTAssertTrue(viewModel.isUnavailable)
-        XCTAssertNil(viewModel.selectedPlan)
+    func testEmptyPlansHasNothingSelected() {
+        XCTAssertNil(make([]).selectedPlan)
+    }
+
+    func testMonthlyEquivalentOnlyForYearlyPlan() {
+        XCTAssertEqual(PaywallPlan.mockYearly.monthlyEquivalent, "$66")
+        XCTAssertNil(PaywallPlan.mockMonthly.monthlyEquivalent)
+    }
+
+    func testMonthlyEquivalentKeepsCentsWhenTheCurrencyHasThem() {
+        let yearly = PaywallPlan(id: "y", period: .year, displayPrice: "$30.00", price: 30,
+                                 priceFormat: .currency(code: "USD").locale(Locale(identifier: "en_US")))
+        XCTAssertEqual(yearly.monthlyEquivalent, "$2.50")
     }
 
     func testPlansArrivingLaterAreUsed() {
         let viewModel = make([], trial: false)
         viewModel.update(plans: [.mockMonthly, .mockYearly], isIntroOfferEligible: true)
-        XCTAssertFalse(viewModel.isUnavailable)
         XCTAssertEqual(viewModel.selectedPlan, .mockYearly)
         XCTAssertEqual(viewModel.primaryButtonTitleKey, "paywallStartTrial")
     }

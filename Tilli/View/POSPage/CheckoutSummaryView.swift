@@ -53,43 +53,45 @@ struct CheckoutSummaryView: View {
 
             Divider()
 
-            // MARK: 補記帳
-            HStack {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        paywallFeature = viewModel.toggleBackdatedMode(for: event, access: membershipStore.access)
+            // MARK: 補記帳（場次開始後才有）
+            if viewModel.isBackfillAvailable(for: event) {
+                HStack {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            paywallFeature = viewModel.toggleBackdatedMode(for: event, access: membershipStore.access)
+                        }
+                    } label: {
+                        HStack(spacing: DesignSystem.Spacing.xxs) {
+                            Image(systemName: viewModel.isBackdatedMode ? "clock.badge.checkmark.fill" : "clock.arrow.circlepath")
+                                .foregroundColor(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
+                            // 補記帳
+                            Text("checkoutBackdated")
+                                .font(DesignSystem.Typography.body)
+                                .foregroundColor(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
+                        }
+                        .padding(.horizontal, DesignSystem.Spacing.sm)
+                        .padding(.vertical, DesignSystem.Spacing.xxs)
+                        .background(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed.opacity(0.1) : Color.clear)
+                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
                     }
-                } label: {
-                    HStack(spacing: DesignSystem.Spacing.xxs) {
-                        Image(systemName: viewModel.isBackdatedMode ? "clock.badge.checkmark.fill" : "clock.arrow.circlepath")
-                            .foregroundColor(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
-                        // 補記帳
-                        Text("checkoutBackdated")
-                            .font(DesignSystem.Typography.body)
-                            .foregroundColor(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
+                    .buttonStyle(PlainButtonStyle())
+
+                    Spacer()
+
+                    if viewModel.isBackdatedMode, let range = viewModel.backdatedDateRange {
+                        DatePicker(
+                            "",
+                            selection: $viewModel.backdatedDate,
+                            in: range,
+                            displayedComponents: [.date, .hourAndMinute]
+                        )
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
                     }
-                    .padding(.horizontal, DesignSystem.Spacing.sm)
-                    .padding(.vertical, DesignSystem.Spacing.xxs)
-                    .background(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed.opacity(0.1) : Color.clear)
-                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
                 }
-                .buttonStyle(PlainButtonStyle())
-
-                Spacer()
-
-                if viewModel.isBackdatedMode, let range = viewModel.backdatedDateRange {
-                    DatePicker(
-                        "",
-                        selection: $viewModel.backdatedDate,
-                        in: range,
-                        displayedComponents: [.date, .hourAndMinute]
-                    )
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                }
+                .padding(.horizontal)
+                .padding(.vertical, DesignSystem.Spacing.xs)
             }
-            .padding(.horizontal)
-            .padding(.vertical, DesignSystem.Spacing.xs)
 
             // MARK: 優惠明細（組合可取消／恢復，只對這一筆有效）
             DiscountBreakdownView(

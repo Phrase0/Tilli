@@ -28,7 +28,7 @@ CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）�
 
 ## Data/Membership｜會員訂閱
 
-會員狀態的唯一持有者 `MembershipStore`（由 `TilliApp` 建立，放進 environment），以及記住「會員有效到哪天」。碰 StoreKit 的只有 `StoreKitSubscriptionSource`，它實作 `SubscriptionSource`，測試換成假來源。判斷規則在 `Service/Membership`。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 `StoreKit/Tilli.storekit`，不會打包進 App。
+會員狀態的唯一持有者 `MembershipStore`（由 `TilliApp` 建立，放進 environment），以及記住「會員有效到哪天、是哪一種狀態」（到期後讀不到續訂多放行一天）。碰 StoreKit 的只有 `StoreKitSubscriptionSource`，它實作 `SubscriptionSource`，測試換成假來源。判斷規則在 `Service/Membership`。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 `StoreKit/Tilli.storekit`，不會打包進 App。
 
 ## Data/Backup｜備份的讀寫
 

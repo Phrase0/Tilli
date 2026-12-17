@@ -34,9 +34,16 @@ final class MembershipCardContentTests: XCTestCase {
         let end = now.addingTimeInterval(86_400)
         XCTAssertEqual(content(.trial(until: end)).pillKey, "membershipPillTrial")
         XCTAssertEqual(content(.member(renewsAt: end)).pillKey, "membershipPillMember")
+        XCTAssertEqual(content(.confirmingRenewal(until: end)).pillKey, "membershipPillMember")
         XCTAssertEqual(content(.cancelledActive(until: end)).pillKey, "membershipPillEnding")
         XCTAssertEqual(content(.gracePeriod(until: end)).pillKey, "membershipPillPayment")
         XCTAssertEqual(content(.expired).pillKey, "membershipPillExpired")
+    }
+
+    func testConfirmingRenewalDoesNotShowADate() {
+        let content = content(.confirmingRenewal(until: now.addingTimeInterval(86_400)))
+        XCTAssertEqual(content.message, String.localized("membershipConfirmingRenewal"))
+        XCTAssertFalse(content.opensPaywall)
     }
 
     func testTrialDaysRoundUp() {

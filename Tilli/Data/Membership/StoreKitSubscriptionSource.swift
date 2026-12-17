@@ -35,13 +35,26 @@ final class StoreKitSubscriptionSource: SubscriptionSource {
             guard case .verified(let transaction) = result else { return .unavailable }
             if transaction.purchaseDate > latest?.purchaseDate ?? .distantPast { latest = transaction }
         }
-        guard let latest else { return .neverSubscribed }
+        guard let latest else {
+            return Self.canTrustEmptyHistory(calendar: Calendar.current.identifier, readsAllCalendars: Self.readsAllCalendars)
+                ? .neverSubscribed : .unavailable
+        }
         guard let groupId = latest.subscriptionGroupID,
               let statuses = try? await Product.SubscriptionInfo.status(for: groupId) else { return .unavailable }
         let found = statuses.compactMap(EntitlementSnapshot.init(status:))
         guard let best = found.first(where: { $0.phase == .subscribed || $0.phase == .inGracePeriod }) ?? found.first
         else { return .unavailable }
         return .found(best)
+    }
+
+    /// 沒有任何紀錄時，能不能當成這個 Apple ID 沒訂閱過。iOS 26.5 以前，手機用非西曆時可能讀不到訂閱
+    static func canTrustEmptyHistory(calendar: Calendar.Identifier, readsAllCalendars: Bool) -> Bool {
+        readsAllCalendars || calendar == .gregorian || calendar == .iso8601
+    }
+
+    private static var readsAllCalendars: Bool {
+        if #available(iOS 26.5, *) { return true }
+        return false
     }
 
     func changes() -> AsyncStream<EntitlementSnapshot> {
@@ -68,7 +81,7 @@ final class StoreKitSubscriptionSource: SubscriptionSource {
         return Self.productIds.compactMap { id in
             products[id].map {
                 PaywallPlan(id: id, period: id == MembershipProductID.yearly ? .year : .month,
-                            displayPrice: $0.displayPrice, price: $0.price)
+                            displayPrice: $0.displayPrice, price: $0.price, priceFormat: $0.priceFormatStyle)
             }
         }
     }

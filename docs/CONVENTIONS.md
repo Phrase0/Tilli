@@ -171,6 +171,7 @@ struct VoidTransactionView: View {
 | `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動匯出各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
 | `MembershipStatus.derive`、`FeatureGate`／`FeatureAccess`、`MembershipFeature` | `Service/Membership/` | （新）會員狀態的唯一推導，以及「哪個功能要會員、現在能不能用」的唯一判斷（2026-12-16 第 4 批）。寫入邊界的守衛在 `CheckoutSubmitter`（只有補記帳）、`VoidTransactionViewModel.performVoid`、兩個 `prepareExport` | 畫面或 VM 自己比對會員狀態決定能不能用；在結帳流程查會員（補記帳除外）；被擋時改做別的事 |
 | `MembershipStore`／`SubscriptionSource` | `Data/Membership/` | （新）會員狀態的唯一持有者；碰 StoreKit 的只有 `StoreKitSubscriptionSource`，測試用 `FakeSubscriptionSource`（2026-12-16 第 4 批） | 別處 `import StoreKit`；自己存「是不是會員」 |
+| `cardContainer()`、`ActionButtonLabel`、`SelectionCheckmark` | `View/Components/CardStyles.swift` | 白卡片、滿版按鈕、勾選圈的外觀（2026-12-17 從備份頁專用改成通用名稱） | 頁面自己畫 16 圓角加陰影的卡片或滿版按鈕 |
 | `membershipPaywall(feature:)` | `View/Components/MembershipPaywallModifier.swift` | （新）會員功能被擋時開付費牆 | 頁面自己寫付費牆的 sheet |
 | `NumericKeypad` | `View/Components/NumericKeypad.swift` | （新）現金收銀付款頁私有的數字鍵盤（2026-12-09 抽出，調整庫存頁共用）：左下角 `.decimalPoint`／`.toggleSign`／`.none`（0 佔兩格） | 頁面自己畫 1–9＋0＋刪除的數字鍵盤；調整庫存改用系統數字鍵盤 |
 | `SearchField` | `View/Components/SearchField.swift` | （新）場次頁與管理商品頁的搜尋框（2026-12-07，從 `EventsView` 抽出） | 頁面自己排放大鏡＋`TextField`＋清除鈕的搜尋框 |
@@ -414,7 +415,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 
 規則：
 
-1. **日期字串一律走 `Extensions/DateFormatter.swift` 的 static**，不要在方法內 `DateFormatter()`
+1. **日期字串一律走 `Extensions/DateFormatter.swift` 的 static**（用 `DateFormatter.gregorian(format:)`／`gregorian(template:)` 建立，年份一律西元，手機設民國曆也一樣），不要在方法內 `DateFormatter()`
    —— 建立成本高，而且格式會散落。缺哪個格式就往那個檔案加一個 static。
 2. **同一個畫面不要混用通道 1 和通道 3。** 兩者的 locale 來源不同，混用會在切語言時
    讓同一畫面出現兩種語言（2026-09-12 的實例：銷售分析頁的 Charts 軸 vs ViewModel 用 `DateFormatter` 組的日期標籤）。
@@ -631,3 +632,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-07 | 重構後追加修正 §4b-10：「共用計算元件」表新增 `EventPurge`（永久刪除改硬刪除）；`RecentlyDeleted.isImageExpired` 改名 `isExpired`；`update(from:)` 說明拿掉 `purgedAt` |
 | 2026-12-07 | 管理商品頁改版（`docs/superpowers/specs/2026-12-07-inventory-ux-design.md`）：「共用計算元件」表新增 `SearchField`、`repriceReminderAlert`；`InventoryLedger` 列的手動庫存規則改在 `StockAdjustmentEditor`；ViewModel 對應表加商品／套餐詳細頁、調整庫存面板，清單子元件改成 `InventoryProductRow`／`InventoryBundleRow`；放置判斷的值型別例子加 `StockAdjustmentEditor`、`InventoryChangeHistory`、`InventoryListRows`；功能說明頁表更新 `oversold-stock.html` 範圍 |
 | 2026-12-16 | 第 4 批（會員收費）：「共用計算元件」表新增 `FeatureGate`、`MembershipStore`、`membershipPaywall`；規則 3 補 `MembershipStore` 的注入方式；`MyPage` 改名 `SettingPage` |
+| 2026-12-17 | 「共用計算元件」表新增 `CardStyles`；日期字串一律西元年（`DateFormatter.gregorian`） |

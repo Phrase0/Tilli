@@ -24,7 +24,7 @@ struct MembershipLockedView: View {
                     topPadding: 64
                 )
                 // 成為會員
-                Button(action: onJoin) { BackupButtonLabel(title: "membershipJoin") }
+                Button(action: onJoin) { ActionButtonLabel(title: "membershipJoin") }
                     .buttonStyle(.plain)
             }
             .padding(DesignSystem.Spacing.md)

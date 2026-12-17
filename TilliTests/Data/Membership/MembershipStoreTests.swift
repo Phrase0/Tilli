@@ -74,10 +74,10 @@ final class MembershipStoreTests: XCTestCase {
         XCTAssertTrue(reopened.status.isEntitled)
     }
 
-    func testDebugOptionsCoverTheSixStatuses() {
+    func testDebugOptionsCoverEveryStatus() {
         let entitled = DebugMembershipStatus.allCases.filter { $0.status(now: Date()).isEntitled }
-        XCTAssertEqual(DebugMembershipStatus.allCases.count, 6)
-        XCTAssertEqual(entitled, [.trial, .member, .cancelledActive, .gracePeriod])
+        XCTAssertEqual(DebugMembershipStatus.allCases.count, 7)
+        XCTAssertEqual(entitled, [.trial, .member, .confirmingRenewal, .cancelledActive, .gracePeriod])
     }
 
     // MARK: - 讀狀態
@@ -148,10 +148,91 @@ final class MembershipStoreTests: XCTestCase {
         await reopened.refreshStatus()
         XCTAssertTrue(reopened.access.isAllowed(.exportReport))
 
-        now = nextMonth
+        now = nextMonth.addingTimeInterval(86_400)
         await reopened.refreshStatus()
         XCTAssertEqual(reopened.status, .expired)
-        XCTAssertEqual(makeStore().status, .unknown, "記住的日期已過，開 App 時不先放行")
+        XCTAssertEqual(makeStore().status, .unknown, "記住的日期與緩衝都已過，開 App 時不先放行")
+    }
+
+    func testReopenedAppRemembersTrial() async {
+        source.active = .mock(until: nextMonth, isInTrial: true)
+        source.detail = .unavailable
+        await makeStore().refreshStatus()
+        XCTAssertEqual(makeStore().status, .trial(until: nextMonth))
+    }
+
+    func testSwitchingToAppleIDWithoutSubscriptionEndsMembership() async {
+        source.active = .mock(until: nextMonth)
+        source.detail = .found(.mock(until: nextMonth))
+        let store = makeStore()
+        await store.refreshStatus()
+
+        source.active = nil
+        source.detail = .neverSubscribed
+        await store.refreshStatus()
+        await waitUntil { store.status == .none }
+        XCTAssertEqual(makeStore().status, .unknown, "下次開 App 也不再相信前一個帳號的日期")
+    }
+
+    // MARK: - 續訂日讀不到續訂：緩衝一天
+
+    /// 到期日已到、App Store 還沒有續訂紀錄
+    private func makeStoreAtRenewalDate(isInTrial: Bool = false, detail: SubscriptionLookup) async -> MembershipStore {
+        source.active = .mock(until: nextMonth, isInTrial: isInTrial)
+        source.detail = .unavailable
+        let store = makeStore()
+        await store.refreshStatus()
+        now = nextMonth
+        source.active = nil
+        source.detail = detail
+        await store.refreshStatus()
+        return store
+    }
+
+    func testRenewalDayWithoutNetworkKeepsMemberForOneDay() async {
+        for isInTrial in [false, true] {
+            now = Date(timeIntervalSince1970: 1_800_000_000)
+            defaults.removePersistentDomain(forName: suite)
+            let store = await makeStoreAtRenewalDate(isInTrial: isInTrial, detail: .unavailable)
+            let bufferEnd = now.addingTimeInterval(86_400)
+            XCTAssertEqual(store.status, .confirmingRenewal(until: bufferEnd))
+            XCTAssertTrue(store.access.isAllowed(.voidTransaction))
+            XCTAssertEqual(makeStore().status, .confirmingRenewal(until: bufferEnd), "重開 App 也一樣")
+
+            now = bufferEnd
+            await store.refreshStatus()
+            XCTAssertEqual(store.status, .expired)
+        }
+    }
+
+    func testRenewalArrivingDuringBufferMakesMemberAgain() async {
+        let store = await makeStoreAtRenewalDate(detail: .unavailable)
+        let later = now.addingTimeInterval(30 * 86_400)
+        source.active = .mock(until: later)
+        await store.refreshStatus()
+        XCTAssertEqual(store.status, .member(renewsAt: later))
+    }
+
+    func testKnownCancellationHasNoBuffer() async {
+        let store = await makeCancelledStore()
+        now = nextMonth
+        source.active = nil
+        source.detail = .unavailable
+        await store.refreshStatus()
+        XCTAssertEqual(store.status, .expired)
+    }
+
+    func testCancellationLearnedAfterExpiryEndsBuffer() async {
+        let store = await makeStoreAtRenewalDate(
+            detail: .found(.mock(until: nextMonth, willAutoRenew: false, phase: .expired)))
+        await waitUntil { store.status == .expired }
+        XCTAssertEqual(makeStore().status, .unknown)
+    }
+
+    func testRefundHasNoBuffer() async {
+        let store = await makeStoreAtRenewalDate(detail: .found(.mock(until: nextMonth, phase: .revoked)))
+        await waitUntil { store.status == .expired }
+        XCTAssertEqual(makeStore().status, .unknown)
     }
 
     func testRefundEndsMembershipBeforeRememberedDate() async {
@@ -173,8 +254,8 @@ final class MembershipStoreTests: XCTestCase {
 
     // MARK: - App 一直開著到期（用真正的時間）
 
-    func testRememberedDatePassingWhileOpenEndsMembership() async {
-        defaults.set(Date().addingTimeInterval(0.3), forKey: "membershipValidUntil")
+    func testBufferEndingWhileOpenEndsMembership() async {
+        defaults.set(Date().addingTimeInterval(0.3 - 86_400), forKey: "membershipValidUntil")
         source.detail = .unavailable
         let store = MembershipStore(source: source, defaults: defaults)
         await store.refreshStatus()
@@ -287,10 +368,13 @@ final class MembershipStoreTests: XCTestCase {
 
     func testPlansAreRetriedWhenMissing() async {
         let store = makeStore()
+        XCTAssertFalse(store.didFailToLoadPlans, "還沒讀過不算失敗")
         await store.start()
         XCTAssertTrue(store.plans.isEmpty)
+        XCTAssertTrue(store.didFailToLoadPlans)
         source.availablePlans = [.mockMonthly]
         await store.loadPlansIfNeeded()
+        XCTAssertFalse(store.didFailToLoadPlans)
         XCTAssertEqual(store.plans, [.mockMonthly])
     }
 
@@ -319,6 +403,27 @@ final class MembershipStoreTests: XCTestCase {
         let restored = await store.restore()
         XCTAssertTrue(restored)
         XCTAssertTrue(store.status.isEntitled)
+    }
+
+    func testRestoreWaitsForDetailBeforeReporting() async {
+        source.detail = .found(.mock(until: nextMonth))
+        source.isDetailStuck = true
+        let store = makeStore(status: .none)
+        Task {
+            try? await Task.sleep(for: .milliseconds(200))
+            source.isDetailStuck = false
+        }
+        let restored = await store.restore()
+        XCTAssertTrue(restored)
+        XCTAssertTrue(store.status.isEntitled)
+    }
+
+    func testRestoreStopsWaitingForStuckDetail() async {
+        source.isDetailStuck = true
+        let start = Date()
+        let restored = await makeStore(status: .none).restore()
+        XCTAssertTrue(restored)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 8)
     }
 
     func testFailedRestoreReportsFailure() async {

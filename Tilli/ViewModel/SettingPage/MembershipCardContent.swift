@@ -34,6 +34,10 @@ struct MembershipCardContent {
             pillKey = "membershipPillMember" // 會員
             message = String.localized("membershipRenewsOn \(text(end))") // 下次續訂 %@
             buttonKey = "membershipManage" // 管理會員
+        case .confirmingRenewal:
+            pillKey = "membershipPillMember" // 會員
+            message = String.localized("membershipConfirmingRenewal") // 正在確認續訂，連上網路後會更新
+            buttonKey = "membershipManage" // 管理會員
         case .cancelledActive(let end):
             pillKey = "membershipPillEnding" // 將結束
             message = String.localized("membershipEndsOn \(text(end))") // %@ 結束，到期前照常使用

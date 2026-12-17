@@ -67,8 +67,6 @@ final class PaywallViewModel: ObservableObject {
         return value > 0 ? value : nil
     }
 
-    var isUnavailable: Bool { plans.isEmpty }
-
     var primaryButtonTitleKey: String {
         isIntroOfferEligible
             ? "paywallStartTrial" // 開始 7 天免費試用

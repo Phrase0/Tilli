@@ -1,8 +1,8 @@
 //
-//  BackupStyles.swift
+//  CardStyles.swift
 //  Tilli
 //
-//  備份、匯出、匯入畫面共用的卡片與按鈕樣式（卡片 16 圓角＋耳語陰影；
+//  各頁共用的卡片、滿版按鈕與勾選圈樣式（卡片 16 圓角＋耳語陰影；
 //  主要按鈕墨黑底白字；次要按鈕靜謐填色底，破壞性動作只把文字變紅）。
 //
 
@@ -10,7 +10,7 @@ import SwiftUI
 
 extension View {
     /// 白卡片：16 內距、16 圓角、唯一的卡片陰影
-    func backupCard() -> some View {
+    func cardContainer() -> some View {
         self
             .padding(DesignSystem.Spacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -22,7 +22,7 @@ extension View {
 }
 
 /// 滿版按鈕的外觀
-struct BackupButtonLabel: View {
+struct ActionButtonLabel: View {
     enum Kind { case primary, secondary, destructive }
 
     let title: LocalizedStringKey
@@ -54,7 +54,7 @@ struct BackupButtonLabel: View {
 }
 
 /// 勾選圈（選中用實心墨黑）
-struct BackupCheckmark: View {
+struct SelectionCheckmark: View {
     let isOn: Bool
 
     var body: some View {

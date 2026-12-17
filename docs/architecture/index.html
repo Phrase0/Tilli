@@ -166,7 +166,7 @@ a { color: var(--accent); }
 <article class="card" id="page-CheckoutSummaryView">
   <header><h3>訂單摘要</h3><code class="type">CheckoutSummaryView</code></header>
   <div class="desc"><p>結帳的第一步：列出商品、套餐、組合折抵與折扣，每行可再增減；可取消或恢復自動套用的組合。</p>
-<ul><li>選擇付款方式：現金或電子支付。</li><li>可改交易日期（補記帳，會員功能；非會員按了開付費牆，一般結帳不受影響），日期不在場次期間內會提醒。</li></ul></div>
+<ul><li>選擇付款方式：現金或電子支付。</li><li>可改交易日期（補記帳，場次開始日當天起才顯示；會員功能；非會員按了開付費牆，一般結帳不受影響），日期不在場次期間內會提醒。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>結帳視窗</code></dd>
     <dt>會打開</dt><dd><code>現金付款</code> <code>電子支付</code></dd>
@@ -347,7 +347,7 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>設定 <span class="muted">SettingPage</span></h2><div class="cards">
 <article class="card" id="page-SettingView">
   <header><h3>設定</h3><code class="type">SettingView</code></header>
-  <div class="desc"><p>最上方是會員卡（依會員狀態顯示標籤與按鈕；非會員與已結束進付費牆，其餘進會員頁）。下面四組：店家（收銀裝置名稱、收款碼）、資料（備份與還原、最近刪除）、偏好（語言、計算機、深色模式）、關於（App 版本）。Debug 建置在最下方多一區「測試用」，可切換六種會員狀態；TestFlight 與 App Store 版沒有。</p></div>
+  <div class="desc"><p>最上方是會員卡（依會員狀態顯示標籤與按鈕；非會員與已結束進付費牆，其餘進會員頁）。下面四組：店家（收銀裝置名稱、收款碼）、資料（備份與還原、最近刪除）、偏好（語言、計算機、深色模式）、關於（App 版本）。Debug 建置在最下方多一區「測試用」，可切換七種會員狀態；TestFlight 與 App Store 版沒有。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>備份與還原</code> <code>收銀裝置名稱</code> <code>會員</code> <code>付費牆</code> <code>收款碼</code> <code>最近刪除</code></dd>
@@ -426,7 +426,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-PaywallView">
   <header><h3>付費牆</h3><code class="type">PaywallView</code></header>
-  <div class="desc"><p>從「設定」的會員卡，或被會員功能擋住時打開。列出 5 項會員功能、月／年方案（預設年，顯示省多少 %）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。讀不到價格時顯示「暫時無法取得價格」與重試，不影響已是會員的人。成為會員後自己關閉。一般結帳不會打開這一頁，只有補記帳會。</p></div>
+  <div class="desc"><p>從「設定」的會員卡，或被會員功能擋住時打開。列出 5 項會員功能、月／年方案（預設年，顯示省多少 % 與約每月多少錢）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。價格讀取中顯示轉圈，讀不到才顯示「暫時無法取得價格」與重試，不影響已是會員的人。成為會員後自己關閉。一般結帳不會打開這一頁，只有補記帳會。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -437,7 +437,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-MembershipDetailView">
   <header><h3>會員</h3><code class="type">MembershipDetailView</code></header>
-  <div class="desc"><p>會員（含試用中、將結束、需更新付款）點會員卡進來。顯示目前狀態與到期或續訂日；管理訂閱（開 iOS 的訂閱設定，取消也在那裡）、恢復購買、兌換優惠碼。</p></div>
+  <div class="desc"><p>會員（含試用中、正在確認續訂、將結束、需更新付款）點會員卡進來。顯示目前狀態與到期或續訂日（正在確認續訂時不顯示日期）；管理訂閱（開 iOS 的訂閱設定，取消也在那裡）、恢復購買、兌換優惠碼。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
@@ -1897,7 +1897,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>會員訂閱</h3><code class="type">Data/Membership/</code></header>
-  <div class="desc"><p>會員狀態的唯一持有者 <code>MembershipStore</code>（由 <code>TilliApp</code> 建立，放進 environment），以及記住「會員有效到哪天」。碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>，它實作 <code>SubscriptionSource</code>，測試換成假來源。判斷規則在 <code>Service/Membership</code>。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 <code>StoreKit/Tilli.storekit</code>，不會打包進 App。</p></div>
+  <div class="desc"><p>會員狀態的唯一持有者 <code>MembershipStore</code>（由 <code>TilliApp</code> 建立，放進 environment），以及記住「會員有效到哪天、是哪一種狀態」（到期後讀不到續訂多放行一天）。碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>，它實作 <code>SubscriptionSource</code>，測試換成假來源。判斷規則在 <code>Service/Membership</code>。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 <code>StoreKit/Tilli.storekit</code>，不會打包進 App。</p></div>
   <div class="files"><code>MembershipAnalytics</code> <code>MembershipProductID</code> <code>MembershipStore</code> <code>StoreKitSubscriptionSource</code> <code>SubscriptionSource</code></div>
 </article>
 <article class="card">
@@ -2013,7 +2013,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>共用元件</h3><code class="type">View/Components/</code></header>
   <div class="desc"><p>兩個以上頁面會用到的畫面元件。</p></div>
-  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MembershipFeature+Style</code> <code>MembershipLockedView</code> <code>MembershipPaywallModifier</code> <code>MetricSwitch</code> <code>NumericKeypad</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SearchField</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
+  <div class="files"><code>ActivityViewController</code> <code>CardStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MembershipFeature+Style</code> <code>MembershipLockedView</code> <code>MembershipPaywallModifier</code> <code>MetricSwitch</code> <code>NumericKeypad</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SearchField</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
 </article>
 <article class="card">
   <header><h3>場次</h3><code class="type">View/EventsPage/</code></header>
@@ -2198,7 +2198,7 @@ a { color: var(--accent); }
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
     <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li><li><a href="#seq-08-permanent-delete">永久刪除場次（硬刪除）</a></li><li><a href="#seq-09-adjust-stock">調整庫存</a></li><li><a href="#seq-10-membership">會員狀態與購買</a></li></ul>
-    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：有補記帳日期才查會員權限（<code>FeatureAccess</code>），不能用就拒絕、不會改用現在時間；沒有補記帳的結帳完全不查會員。接著用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：有補記帳日期才查會員權限（<code>FeatureAccess</code>），不能用就拒絕、不會改用現在時間；沒有補記帳的結帳完全不查會員。補記帳按鈕在場次開始日當天起才出現。接著用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
     participant POSViewModel
@@ -2528,7 +2528,7 @@ a { color: var(--accent); }
         InventoryProductDetailView-&gt;&gt;InventoryProductDetailViewModel: loadData（EventDataSource.reload，重算異動紀錄）
         InventoryProductDetailView-&gt;&gt;InventoryViewModel: loadData（清單的庫存徽章同步）
     end
-</pre></div></section><section class="seq" id="seq-10-membership"><h2>會員狀態與購買</h2><p>會員狀態只有一個持有者 <code>MembershipStore</code>，碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>。 狀態分兩段讀：先用目前有效的訂閱決定能不能用，續訂細節在背景補，查很慢或查不到都不影響使用。 另外記住「會員有效到哪天、有沒有取消續訂」（UserDefaults）：開 App 時先用它，讀不到訂閱時用到那一天；讀到那一期的退款就立刻停止。已經知道取消續訂的人，同一期內重讀也維持「將結束」，等續訂細節說又開啟了才改回。 重新讀狀態的時機：啟動、回到前景、到期當下、恢復購買、關閉訂閱管理、兌換優惠碼，以及 App 開著時收到的訂閱變動。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-10-membership"><h2>會員狀態與購買</h2><p>會員狀態只有一個持有者 <code>MembershipStore</code>，碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>。 狀態分兩段讀：先用目前有效的訂閱決定能不能用，續訂細節在背景補，查很慢或查不到都不影響使用。 另外記住「會員有效到哪天、是哪一種狀態」（UserDefaults）：開 App 時先用它，讀不到訂閱時用到那一天。 到期日過了還讀不到續訂（例如續訂日整天離線），多放行一天，會員卡顯示「正在確認續訂」；已知取消、扣款失敗（寬限期）或退款的沒有這一天。 讀到那一期的退款、或目前的 Apple ID 沒有任何訂閱紀錄（換了帳號），立刻停止；iOS 26.5 以前手機用非西曆時，「沒有紀錄」不可信，不停止。已經知道取消續訂的人，同一期內重讀也維持「將結束」，等續訂細節說又開啟了才改回。 重新讀狀態的時機：啟動、回到前景、到期當下、恢復購買（沒馬上讀到有效訂閱時，最多等續訂細節 5 秒再回報）、關閉訂閱管理、兌換優惠碼，以及 App 開著時收到的訂閱變動。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant App as TilliApp
     participant PaywallView

@@ -22,7 +22,7 @@
     "_billingIssuesEnabled" : false,
     "_disableDialogs" : false,
     "_failTransactionsEnabled" : false,
-    "_locale" : "zh_Hans",
+    "_locale" : "zh_Hant",
     "_renewalBillingIssuesEnabled" : false,
     "_storefront" : "TWN",
     "_storeKitErrors" : [
@@ -80,7 +80,19 @@
 
           ],
           "codeOffers" : [
-
+            {
+              "displayPrice" : "0",
+              "eligibility" : [
+                "existing",
+                "expired",
+                "new"
+              ],
+              "internalID" : "9C4E7A31",
+              "isStackable" : true,
+              "paymentMode" : "free",
+              "referenceName" : "FREE1MONTH",
+              "subscriptionPeriod" : "P1M"
+            }
           ],
           "displayPrice" : "90",
           "familyShareable" : false,

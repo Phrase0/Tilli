@@ -1,7 +1,7 @@
 # 結帳（現金）
 
 收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 `EPaymentView`／`EPaymentViewModel`：進頁面時 `EPaymentViewModel.loadQRCodes` 從 `QRCodeRepository`（`updateDataManagers` 注入）讀收款碼、用 `PaymentQRCodePreference.resolve` 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），`CheckoutSubmitter` 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 `PaymentQRCodePreference.setLastUsed` 記下這次用的（只寫 UserDefaults，不碰場次資料）。
-兩種付款都經 `CheckoutSubmitter.submit` 送出（寫入邊界）：有補記帳日期才查會員權限（`FeatureAccess`），不能用就拒絕、不會改用現在時間；沒有補記帳的結帳完全不查會員。接著用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。
+兩種付款都經 `CheckoutSubmitter.submit` 送出（寫入邊界）：有補記帳日期才查會員權限（`FeatureAccess`），不能用就拒絕、不會改用現在時間；沒有補記帳的結帳完全不查會員。補記帳按鈕在場次開始日當天起才出現。接著用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。
 交易、銷售扣庫存的異動、商品庫存在**同一次存檔**完成，失敗時全部不留。
 
 ```mermaid

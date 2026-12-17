@@ -16,7 +16,7 @@ struct MembershipDetailView: View {
         ScrollView {
             VStack(spacing: DesignSystem.Spacing.lg) {
                 MembershipCard(status: store.status)
-                if let date = store.status.validUntil { dateRow(date) }
+                if let date = shownDate { dateRow(date) }
                 VStack(spacing: DesignSystem.Spacing.sm) {
                     // 管理訂閱
                     actionButton("membershipManageSubscription") { await store.openManageSubscriptions() }
@@ -39,7 +39,14 @@ struct MembershipDetailView: View {
         // 會員
         .navigationTitle(String.localized("membershipDetailTitle"))
         .navigationBarTitleDisplayMode(.inline)
+        .overlay { if isWorking { ProgressView() } }
         .membershipNotice($notice)
+    }
+
+    /// 確認續訂中的日期是緩衝結束，不是到期或續訂日，不顯示
+    private var shownDate: Date? {
+        if case .confirmingRenewal = store.status { return nil }
+        return store.status.validUntil
     }
 
     private func dateRow(_ date: Date) -> some View {
@@ -51,7 +58,7 @@ struct MembershipDetailView: View {
                 .foregroundColor(DesignSystem.ColorToken.muted)
         }
         .font(DesignSystem.Typography.body)
-        .backupCard()
+        .cardContainer()
     }
 
     private var dateTitle: LocalizedStringKey {
@@ -70,7 +77,7 @@ struct MembershipDetailView: View {
                 isWorking = false
             }
         } label: {
-            BackupButtonLabel(title: title, kind: .secondary)
+            ActionButtonLabel(title: title, kind: .secondary)
         }
         .buttonStyle(.plain)
         .disabled(isWorking)

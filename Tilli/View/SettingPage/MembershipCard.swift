@@ -36,13 +36,13 @@ struct MembershipCard: View {
 
             if let action {
                 Button(action: action) {
-                    BackupButtonLabel(title: LocalizedStringKey(content.buttonKey),
+                    ActionButtonLabel(title: LocalizedStringKey(content.buttonKey),
                                       kind: content.opensPaywall ? .primary : .secondary)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .backupCard()
+        .cardContainer()
     }
 
     @ViewBuilder private var pill: some View {

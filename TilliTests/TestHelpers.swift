@@ -347,6 +347,7 @@ extension EntitlementSnapshot {
 }
 
 extension PaywallPlan {
-    static let mockMonthly = PaywallPlan(id: MembershipProductID.monthly, period: .month, displayPrice: "$90", price: 90)
-    static let mockYearly = PaywallPlan(id: MembershipProductID.yearly, period: .year, displayPrice: "$790", price: 790)
+    static let mockMonthly = PaywallPlan(id: MembershipProductID.monthly, period: .month, displayPrice: "$90", price: 90, priceFormat: twd)
+    static let mockYearly = PaywallPlan(id: MembershipProductID.yearly, period: .year, displayPrice: "$790", price: 790, priceFormat: twd)
+    private static let twd = Decimal.FormatStyle.Currency(code: "TWD", locale: Locale(identifier: "zh_TW"))
 }

@@ -175,7 +175,7 @@ final class BackupExporterTests: XCTestCase {
         XCTAssertEqual(s.bundles.first { $0.id == a.bundleId }?.imageData, Data([1, 2, 3]))
     }
 
-    /// 備份不帶個人資料（只剩收銀裝置名稱，寫在 manifest）
+    /// 備份不帶個人資料
     func testExportHasNoProfileKey() throws {
         makeEventWithLedger(title: "A")
 

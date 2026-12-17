@@ -97,7 +97,7 @@ struct BackupView: View {
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.ColorToken.muted)
         }
-        .backupCard()
+        .cardContainer()
     }
 
     // MARK: - 匯出
@@ -112,7 +112,7 @@ struct BackupView: View {
                         ProgressView()
                     }
                     // 匯出備份
-                    BackupButtonLabel(title: "backupExport", isEnabled: !viewModel.isExporting)
+                    ActionButtonLabel(title: "backupExport", isEnabled: !viewModel.isExporting)
                 }
             }
             .buttonStyle(.plain)
@@ -123,7 +123,7 @@ struct BackupView: View {
                 .foregroundColor(DesignSystem.ColorToken.muted)
             DeviceNameSavedLabel()
         }
-        .backupCard()
+        .cardContainer()
     }
 
     // MARK: - 還原
@@ -148,7 +148,7 @@ struct BackupView: View {
                         ProgressView()
                     }
                     // 從檔案選擇
-                    BackupButtonLabel(title: "backupChooseFile", kind: .secondary,
+                    ActionButtonLabel(title: "backupChooseFile", kind: .secondary,
                                       isEnabled: !viewModel.isReadingPickedFile)
                 }
             }
@@ -166,6 +166,6 @@ struct BackupView: View {
                     .textSelection(.enabled)
             }
         }
-        .backupCard()
+        .cardContainer()
     }
 }

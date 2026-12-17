@@ -228,7 +228,7 @@ struct StockAdjustmentView: View {
                 }
             } label: {
                 // 儲存
-                BackupButtonLabel(title: "stockAdjustSave", isEnabled: viewModel.editor.canSave)
+                ActionButtonLabel(title: "stockAdjustSave", isEnabled: viewModel.editor.canSave)
             }
             .buttonStyle(.plain)
             .disabled(!viewModel.editor.canSave)

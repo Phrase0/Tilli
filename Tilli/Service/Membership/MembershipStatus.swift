@@ -15,6 +15,8 @@ enum MembershipStatus: Equatable {
     case none
     case trial(until: Date)
     case member(renewsAt: Date)
+    /// 到期日已過、還讀不到續訂（例如續訂日整天離線）；日期是緩衝結束
+    case confirmingRenewal(until: Date)
     /// 已取消續訂、還沒到期
     case cancelledActive(until: Date)
     /// 扣款失敗、Apple 寬限期內；日期是寬限期結束（讀不到時是原本的到期日）
@@ -24,7 +26,7 @@ enum MembershipStatus: Equatable {
     /// 現在能不能用會員功能
     var isEntitled: Bool {
         switch self {
-        case .trial, .member, .cancelledActive, .gracePeriod: return true
+        case .trial, .member, .confirmingRenewal, .cancelledActive, .gracePeriod: return true
         case .unknown, .none, .expired: return false
         }
     }
@@ -32,7 +34,8 @@ enum MembershipStatus: Equatable {
     /// 能用到什麼時候；不能用時為 nil
     var validUntil: Date? {
         switch self {
-        case .trial(let date), .member(let date), .cancelledActive(let date), .gracePeriod(let date): return date
+        case .trial(let date), .member(let date), .confirmingRenewal(let date), .cancelledActive(let date),
+             .gracePeriod(let date): return date
         case .unknown, .none, .expired: return nil
         }
     }
@@ -52,6 +55,9 @@ struct EntitlementSnapshot: Equatable {
 }
 
 extension MembershipStatus {
+    /// 到期日過了還讀不到續訂時，多放行多久
+    static let renewalBuffer: TimeInterval = 86_400
+
     /// nil = 這個 Apple ID 從沒訂閱過。到期時間等於現在就算已到期。
     static func derive(from snapshot: EntitlementSnapshot?, now: Date) -> MembershipStatus {
         guard let snapshot else { return .none }

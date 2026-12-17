@@ -239,6 +239,7 @@ private extension DebugMembershipStatus {
         case .none: return "非會員"
         case .trial: return "試用中"
         case .member: return "會員"
+        case .confirmingRenewal: return "確認續訂中"
         case .cancelledActive: return "已取消、還沒到期"
         case .gracePeriod: return "扣款失敗"
         case .expired: return "已結束"

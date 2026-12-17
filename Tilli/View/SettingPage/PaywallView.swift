@@ -57,6 +57,7 @@ struct PaywallView: View {
         .onChange(of: store.status.isEntitled) { _, isEntitled in
             if isEntitled { dismiss() }
         }
+        .overlay { if viewModel.isWorking { ProgressView() } }
         .membershipNotice($viewModel.notice)
     }
 
@@ -73,7 +74,7 @@ struct PaywallView: View {
                 .font(DesignSystem.Typography.body)
                 .foregroundColor(DesignSystem.ColorToken.muted)
         }
-        .backupCard()
+        .cardContainer()
     }
 
     private var featureList: some View {
@@ -95,7 +96,7 @@ struct PaywallView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .backupCard()
+        .cardContainer()
     }
 
     // MARK: - 方案
@@ -118,6 +119,14 @@ struct PaywallView: View {
                     .font(DesignSystem.Typography.body)
                     .foregroundColor(DesignSystem.ColorToken.ink)
                     .multilineTextAlignment(.center)
+                if let monthly = plan.monthlyEquivalent {
+                    // 約每月 %@
+                    Text(verbatim: String.localized("paywallMonthlyEquivalent \(monthly)"))
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.ColorToken.muted)
+                }
+            } else if !store.didFailToLoadPlans {
+                ProgressView()
             } else {
                 // 暫時無法取得價格，請稍後再試
                 Text("paywallUnavailable")
@@ -144,14 +153,14 @@ struct PaywallView: View {
                     .foregroundColor(DesignSystem.ColorToken.muted)
             }
             Button(action: purchase) {
-                BackupButtonLabel(title: LocalizedStringKey(viewModel.primaryButtonTitleKey), isEnabled: canPurchase)
+                ActionButtonLabel(title: LocalizedStringKey(viewModel.primaryButtonTitleKey), isEnabled: canPurchase)
             }
             .disabled(!canPurchase)
             // 恢復購買
-            Button(action: restore) { BackupButtonLabel(title: "membershipRestore", kind: .secondary) }
+            Button(action: restore) { ActionButtonLabel(title: "membershipRestore", kind: .secondary) }
                 .disabled(viewModel.isWorking)
             // 兌換優惠碼
-            Button(action: redeem) { BackupButtonLabel(title: "membershipRedeemCode", kind: .secondary) }
+            Button(action: redeem) { ActionButtonLabel(title: "membershipRedeemCode", kind: .secondary) }
                 .disabled(viewModel.isWorking)
         }
         .buttonStyle(.plain)

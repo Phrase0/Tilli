@@ -23,7 +23,7 @@ struct ImportChooseModeStep: View {
                             Task { await viewModel.chooseMerge() }
                         } label: {
                             // 合併
-                            BackupButtonLabel(title: "importMerge")
+                            ActionButtonLabel(title: "importMerge")
                         }
                         .buttonStyle(.plain)
                         // 把檔案裡的新交易加進這台，這台原有的資料都保留；商品、價格等設定以建立這個場次的手機為準。
@@ -38,7 +38,7 @@ struct ImportChooseModeStep: View {
                         viewModel.requestOverwrite()
                     } label: {
                         // 覆蓋
-                        BackupButtonLabel(title: "importOverwrite", kind: .destructive)
+                        ActionButtonLabel(title: "importOverwrite", kind: .destructive)
                     }
                     .buttonStyle(.plain)
                     Text(verbatim: viewModel.overwriteHint)
@@ -51,7 +51,7 @@ struct ImportChooseModeStep: View {
                     Text("importFullMergeHint")
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.ColorToken.muted)
-                        .backupCard()
+                        .cardContainer()
                 }
 
                 // 開始前會先自動備份這台目前的資料。
@@ -87,7 +87,7 @@ struct ImportChooseModeStep: View {
                 .padding(.top, DesignSystem.Spacing.xxs)
         }
         .foregroundColor(DesignSystem.ColorToken.ink)
-        .backupCard()
+        .cardContainer()
     }
 }
 
@@ -117,7 +117,7 @@ struct ImportResultStep: View {
                             .font(DesignSystem.Typography.body)
                     }
                     .foregroundColor(DesignSystem.ColorToken.ink)
-                    .backupCard()
+                    .cardContainer()
 
                     if !noticeRows.isEmpty {
                         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
@@ -128,7 +128,7 @@ struct ImportResultStep: View {
                         }
                         .foregroundColor(DesignSystem.ColorToken.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .backupCard()
+                        .cardContainer()
                     }
                     if !summary.oversold.isEmpty {
                         oversoldCard
@@ -142,7 +142,7 @@ struct ImportResultStep: View {
 
             Button(action: onDone) {
                 // 完成
-                BackupButtonLabel(title: "commonDone")
+                ActionButtonLabel(title: "commonDone")
             }
             .buttonStyle(.plain)
             .padding(DesignSystem.Spacing.md)
@@ -165,7 +165,7 @@ struct ImportResultStep: View {
                 .foregroundColor(DesignSystem.ColorToken.muted)
         }
         .foregroundColor(DesignSystem.ColorToken.ink)
-        .backupCard()
+        .cardContainer()
     }
 
     private var priceCard: some View {
@@ -183,7 +183,7 @@ struct ImportResultStep: View {
                 .foregroundColor(DesignSystem.ColorToken.muted)
         }
         .foregroundColor(DesignSystem.ColorToken.ink)
-        .backupCard()
+        .cardContainer()
     }
 }
 
@@ -210,7 +210,7 @@ struct ImportFailedStep: View {
             Spacer()
             Button(action: onDone) {
                 // 完成
-                BackupButtonLabel(title: "commonDone")
+                ActionButtonLabel(title: "commonDone")
             }
             .buttonStyle(.plain)
         }

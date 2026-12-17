@@ -33,6 +33,22 @@
         }
       }
     },
+    "membershipConfirmingRenewal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirming your renewal. This updates once you're online."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在確認續訂，連上網路後會更新"
+          }
+        }
+      }
+    },
     "membershipDateEnds" : {
       "localizations" : {
         "en" : {
@@ -605,6 +621,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個 Apple ID 沒有有效的訂閱。"
+          }
+        }
+      }
+    },
+    "paywallMonthlyEquivalent %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@ per month"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約每月 %@"
           }
         }
       }
