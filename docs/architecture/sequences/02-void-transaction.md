@@ -14,7 +14,7 @@ sequenceDiagram
     participant DB as CoreData
 
     U->>TransactionDetailView: 按「作廢交易」
-    Note over TransactionDetailView: 非會員：開付費牆，不打開作廢視窗
+    Note over TransactionDetailView: 非會員：先看廣告（見「看廣告」），看完直接打開作廢視窗；沒看完就不打開
     TransactionDetailView->>VoidTransactionView: 打開作廢視窗
     U->>VoidTransactionView: 選原因、選回流與否、按「作廢」並確認
     VoidTransactionView->>VoidTransactionViewModel: performVoid
@@ -39,6 +39,7 @@ sequenceDiagram
                 VoidTransactionViewModel-->>U: voidFailed：「作廢失敗」，留在視窗
             else 成功
                 LedgerWriter-->>VoidTransactionViewModel: true
+                Note over VoidTransactionViewModel: 用掉看廣告得到的那一次（會員沒有作用）
                 VoidTransactionViewModel->>VoidTransactionViewModel: EventDataSource.reload
                 VoidTransactionView->>TransactionDetailView: 關閉視窗
                 TransactionDetailView->>TransactionDetailView: refreshVoidState，顯示作廢卡片

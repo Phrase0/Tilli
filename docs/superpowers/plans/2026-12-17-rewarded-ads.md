@@ -66,15 +66,15 @@ static func FeatureAccess.live(status:passes:consume:) -> FeatureAccess   // 會
 func MembershipStore.access(passes: AdPassStore) -> FeatureAccess
 ```
 
-- [ ] 先寫測試：
+- [x] 先寫測試：
   - `testPassAllowsOnlyItsOwnFeature`：五個功能兩兩比對，非會員只有通行的那個能用；`.unknown` 有通行也能用。
   - `testAdsAreOnlyForKnownNonMembers`：`.none`、`.expired` true；`.unknown` 與所有會員狀態 false。
   - `testMemberActionsDoNotUseUpThePass`：會員呼叫 live access 的 consume，通行還在；非會員則用掉。
   - `testRewardPerFeature`：三個 `.once`、兩個 `.timed(.seconds(300))`。
   - AdPassStore：`testOnePassIsUsedOnce`、`testPassesDoNotAccumulate`（grant 兩次 consume 一次就沒了）、`testTimedPassEndsExactlyAfterFiveMinutes`（299.999 秒有效、300 秒無效且 remaining nil）、`testConsumeDoesNotEndATimedPass`、`testFeaturesAreTimedSeparately`、`testExpiryPublishesTheChange`（`now` 先回傳 299.9 秒前 grant，再回到真實時間，等 `active` 變空）、`testWatchingAgainRestartsTheFiveMinutes`。
-- [ ] 跑 TEST 看到失敗（找不到型別）。
-- [ ] 實作。到期通知用 `Task.sleep(until: 最早到期, clock: .continuous)`。
-- [ ] 跑 TEST 通過；commit。
+- [x] 跑 TEST 看到失敗（找不到型別）。
+- [x] 實作。到期通知用 `Task.sleep(until: 最早到期, clock: .continuous)`。
+- [x] 跑 TEST 通過；commit。
 
 ### Task 2：在寫入成功的地方用掉、匯出前確認有東西
 
@@ -86,12 +86,12 @@ func MembershipStore.access(passes: AdPassStore) -> FeatureAccess
 - Consumes: `FeatureAccess.consume`
 - Produces: `ReportsViewModel.hasDataToExport: Bool`、`InventoryViewModel.hasDataToExport: Bool`（入口用：被擋而且有東西可匯出才播廣告）；`isCurrentTabExportDisabled`／`isExportDisabled` = 沒被擋而且沒有東西。
 
-- [ ] 先寫測試（用會記錄 consume 的 access）：
+- [x] 先寫測試（用會記錄 consume 的 access）：
   - 作廢：成功 → `[.voidTransaction]`；被拒、存檔失敗、`.membershipRequired` → `[]`。
   - 結帳：補記帳成功 → `[.backfill]`；補記帳存檔失敗、日期不合 → `[]`；一般結帳 → `[]` 且不呼叫 `isAllowed`。
   - 匯出：`prepareExport()` 成功但沒分享 → `[]`；`handleExportSuccess()` → `[.exportReport]`（報表、庫存各一）。
   - `testLockedTabStillKnowsWhetherThereIsDataToExport`：只有匯出能用、績效鎖住：有交易時 `hasDataToExport` true 且按鈕可按；範圍內沒交易時 false。
-- [ ] 看到失敗 → 實作 → 通過 → commit。
+- [x] 看到失敗 → 實作 → 通過 → commit。
 
 鎖住的分頁沒有算報表，所以直接看資料源：績效看 `dataSource.transactions(in:)`（有效交易），銷售分析看 `allTransactions(in:)`（含作廢）。
 
@@ -121,8 +121,8 @@ struct AdCache<Ad> { mutating func store(_: Ad, at: ContinuousClock.Instant); fu
 }
 ```
 
-- [ ] 先寫測試：AdCache 59:59 可用、60:00 不可用、take 之後沒有；prepare 的離線／第一次／已問過；preload 對會員、unknown、沒問過追蹤都不載入；`AdConfigurationTests` 讀 `Bundle.main`：App ID 存在、`SKAdNetworkItems` 50 筆不重複、追蹤說明中英文都有且內容是「用來顯示比較適合你的廣告。不允許也能看廣告。」。
-- [ ] 看到失敗 → 加套件與實作 → 通過 → 建置 Debug 與 Release → commit。
+- [x] 先寫測試：AdCache 59:59 可用、60:00 不可用、take 之後沒有；prepare 的離線／第一次／已問過；preload 對會員、unknown、沒問過追蹤都不載入；`AdConfigurationTests` 讀 `Bundle.main`：App ID 存在、`SKAdNetworkItems` 50 筆不重複、追蹤說明中英文都有且內容是「用來顯示比較適合你的廣告。不允許也能看廣告。」。
+- [x] 看到失敗 → 加套件與實作 → 通過 → 建置 Debug 與 Release → commit。
 
 ### Task 4：AdPromptViewModel
 
@@ -149,7 +149,7 @@ struct AdCache<Ad> { mutating func store(_: Ad, at: ContinuousClock.Instant); fu
 }
 ```
 
-- [ ] 先寫測試：
+- [x] 先寫測試：
   - 一次型：載好前不倒數；倒數 5→播；看完 → 發通行、視窗關閉、`takeUnlocked()` 回傳該功能且只回一次。
   - `watchNow` 馬上播；連按只播一次；載入中按沒作用。
   - 背景時倒數停在原數字，回前景繼續。
@@ -160,7 +160,7 @@ struct AdCache<Ad> { mutating func store(_: Ad, at: ContinuousClock.Instant); fu
   - 載入或倒數中變會員 → 不播、直接 unlocked。播放中變會員 → 沒看完也 unlocked。
   - `.unknown`、會員：`start` 不問追蹤、不載入；離線：不問追蹤、直接付費牆帶說明。
   - 計時型：不倒數、載入中 `isPresented` false 且 `isBusy` true；載入中進背景 → 回前景才播；看完發通行。
-- [ ] 看到失敗 → 實作 → 通過 → commit。
+- [x] 看到失敗 → 實作 → 通過 → commit。
 
 ### Task 5：畫面與入口
 
@@ -184,28 +184,28 @@ struct AdCache<Ad> { mutating func store(_: Ad, at: ContinuousClock.Instant); fu
 | `adOfflineTimed` | 開啟網路，觀看廣告免費解鎖五分鐘 | Go online and watch an ad to unlock this for 5 minutes for free |
 | `adTimeLeft %@` | 還可以看 %@ | Time left: %@ |
 
-- [ ] 先寫測試 → 失敗 → 實作 → 通過。
-- [ ] 入口：作廢鈕 → 看完打開作廢視窗；補記帳鈕 → 看完直接打開補記帳；匯出鈕 → 看完直接產生 Excel（沒東西可匯出 → 付費牆不播廣告）；鎖定頁「觀看廣告」「成為會員」。
-- [ ] `EventWorkspaceView`：`adPasses.active` 改變時更新兩個 VM 的權限；`onAppear` 與會員狀態改變時預先載入。
-- [ ] 全部測試通過；commit。
+- [x] 先寫測試 → 失敗 → 實作 → 通過。
+- [x] 入口：作廢鈕 → 看完打開作廢視窗；補記帳鈕 → 看完直接打開補記帳；匯出鈕 → 看完直接產生 Excel（沒東西可匯出 → 付費牆不播廣告）；鎖定頁「觀看廣告」「成為會員」。
+- [x] `EventWorkspaceView`：`adPasses.active` 改變時更新兩個 VM 的權限；`onAppear` 與會員狀態改變時預先載入。
+- [x] 全部測試通過；commit。
 
 ### Task 6：在模擬器確認真的測試廣告
 
-- [ ] 用不 commit 的暫時程式，確認兩種測試廣告能載入、從 sheet 上蓋出來、截圖；檢查提示頁、鎖定頁、付費牆淺色／深色／英文截圖。
-- [ ] 暫時程式刪掉，`git status` 乾淨。
+- [x] 用不 commit 的暫時程式，確認兩種測試廣告能載入、從 sheet 上蓋出來、截圖；檢查提示頁、鎖定頁、付費牆淺色／深色／英文截圖。
+- [x] 暫時程式刪掉，`git status` 乾淨。
 
 ### Task 7：文件與隱私
 
-- [ ] `CONVENTIONS.md`（共用元件表、View↔ViewModel 表、資料夾結構、版本記錄）、`pages.md`、`folders.md`、循序圖 `01`、`02` 與新增 `11-rewarded-ad.md`、`PRODUCT.md` 用詞例外、`CLAUDE.md` 的元件清單、`ARCHITECTURE.md`（若有列非 CoreData 狀態）。
-- [ ] `membership-sandbox-testing.html` 的政策草稿與問卷（設計 §7.4）；`admob-setup.html` 換編號的檔案位置與程式一致。
-- [ ] `FEATURE_PLAN_V2.md` 第 5 批：進度、差異表、手動測試 M56 起、M45 改寫。
-- [ ] `python3 scripts/build_docs.py --check` 通過；commit。
+- [x] `CONVENTIONS.md`（共用元件表、View↔ViewModel 表、資料夾結構、版本記錄）、`pages.md`、`folders.md`、循序圖 `01`、`02` 與新增 `11-rewarded-ad.md`、`PRODUCT.md` 用詞例外、`CLAUDE.md` 的元件清單、`ARCHITECTURE.md`（若有列非 CoreData 狀態）。
+- [x] `membership-sandbox-testing.html` 的政策草稿與問卷（設計 §7.4）；`admob-setup.html` 換編號的檔案位置與程式一致。
+- [x] `FEATURE_PLAN_V2.md` 第 5 批：進度、差異表、手動測試 M56 起、M45 改寫。
+- [x] `python3 scripts/build_docs.py --check` 通過；commit。
 
 ### Task 8：自我審查與兩批規範檢視（設計 §8.3）
 
-- [ ] 自我審查整個分支（逐條對 Review Focus），修正重要問題（先寫會失敗的測試）。
-- [ ] 檢視 `feature/Membership` 切出以來的所有改動：九項檢查，清單寫進 `FEATURE_PLAN_V2.md`（有問題的與沒問題的都列）；逐項修正，會改變畫面或行為的只記下來問使用者。
-- [ ] 全部測試、Release 建置、兩個檢查腳本通過；commit。
+- [x] 自我審查整個分支（逐條對 Review Focus），修正重要問題（先寫會失敗的測試）。
+- [x] 檢視 `feature/Membership` 切出以來的所有改動：九項檢查，清單寫進 `FEATURE_PLAN_V2.md`（有問題的與沒問題的都列）；逐項修正，會改變畫面或行為的只記下來問使用者。
+- [x] 全部測試、Release 建置、兩個檢查腳本通過；commit。
 
 ## 未解決的測試
 

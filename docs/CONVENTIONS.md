@@ -80,7 +80,7 @@ struct EventsView: View {
 
 #### 規則 3：Repository 層用 `@EnvironmentObject` 注入，ViewModel 在 `updateDataManagers()` 接收
 
-Repository（`EventRepository`、`ProductRepository`、`BundleRepository`、`TransactionRepository`、`InventoryChangeRepository`…）與跨資料的寫入者（`LedgerWriter`、`EventDuplicator`）在 `TilliApp.swift` 建立，透過 `.environmentObject()` 注入。 會員狀態的 `MembershipStore` 也這樣注入：View 讀 `status`，ViewModel 只收 `FeatureAccess`（`membershipStore.access`）。
+Repository（`EventRepository`、`ProductRepository`、`BundleRepository`、`TransactionRepository`、`InventoryChangeRepository`…）與跨資料的寫入者（`LedgerWriter`、`EventDuplicator`）在 `TilliApp.swift` 建立，透過 `.environmentObject()` 注入。 會員狀態的 `MembershipStore` 也這樣注入：View 讀 `status`，ViewModel 只收 `FeatureAccess`（`membershipStore.access(passes:)`）。看廣告的 `AdPassStore`（通行）與 `RewardedAdPlayer`（播放器）也在 `TilliApp` 各建立一份、這樣注入。
 
 View 層在 `onAppear` 呼叫 `viewModel.updateDataManagers(...)` 把 Repository 傳給 ViewModel。
 
@@ -169,10 +169,13 @@ struct VoidTransactionView: View {
 | `PaymentQRCodePreference` | `Data/Local/PaymentQRCodePreference.swift` | （新）收款碼的「這台」偏好（2026-11-12 第 1 批；2026-11-17 拿掉預設收款碼）：場次上次用的、`resolve`（場次上次用的 → 排序第一個，指到已刪除的就用排序第一個） | 在 VM／View 自己讀寫場次上次用的收款碼；把這些寫進 CoreData／場次資料；自己決定電子支付預設顯示哪一個 |
 | `QuantityStepper` | `View/Components/QuantityStepper.swift` | 收銀頁列表／格狀卡片、套餐卡片各自的 `minus.circle.fill`／`plus.circle.fill` 增減列（2026-10-29） | 卡片或訂單摘要自己畫 ＋/− 按鈕列；自己管「哪一項展開」（一律用 `POSViewModel.expandedItem`／`increment`／`decrement`／`canIncrement`） |
 | `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動匯出各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
-| `MembershipStatus.derive`、`FeatureGate`／`FeatureAccess`、`MembershipFeature` | `Service/Membership/` | （新）會員狀態的唯一推導，以及「哪個功能要會員、現在能不能用」的唯一判斷（2026-12-16 第 4 批）。寫入邊界的守衛在 `CheckoutSubmitter`（只有補記帳）、`VoidTransactionViewModel.performVoid`、兩個 `prepareExport` | 畫面或 VM 自己比對會員狀態決定能不能用；在結帳流程查會員（補記帳除外）；被擋時改做別的事 |
+| `MembershipStatus.derive`、`FeatureGate`／`FeatureAccess`、`MembershipFeature` | `Service/Membership/` | （新）會員狀態的唯一推導，以及「哪個功能要會員、現在能不能用」的唯一判斷（2026-12-16 第 4 批）。寫入邊界的守衛在 `CheckoutSubmitter`（只有補記帳）、`VoidTransactionViewModel.performVoid`、兩個 `prepareExport`；成功後在同一處呼叫 `access.consume` 用掉看廣告得到的那一次（匯出在分享完成時） | 畫面或 VM 自己比對會員狀態決定能不能用；在結帳流程查會員（補記帳除外）；被擋時改做別的事 |
 | `MembershipStore`／`SubscriptionSource` | `Data/Membership/` | （新）會員狀態的唯一持有者；碰 StoreKit 的只有 `StoreKitSubscriptionSource`，測試用 `FakeSubscriptionSource`（2026-12-16 第 4 批） | 別處 `import StoreKit`；自己存「是不是會員」 |
+| `AdPassStore`、`AdReward` | `Data/Ads/AdPassStore.swift`、`Service/Membership/AdReward.swift` | （新）看廣告得到的通行：哪個功能、一次或 5 分鐘（2026-12-17 第 5 批）。只在記憶體，關掉 App 就沒了 | 自己記「看過廣告」或自己倒數 5 分鐘；把通行存進 UserDefaults／CoreData；寫入失敗也用掉通行 |
+| `RewardedAdPlayer`／`RewardedAdSource`／`TrackingPermission` | `Data/Ads/` | （新）載入與播放獎勵廣告、問追蹤、檢查網路（2026-12-17 第 5 批）。碰 GoogleMobileAds 的只有 `GoogleRewardedAdSource`，碰 AppTrackingTransparency 的只有 `AppTrackingPermission`；測試用 `FakeRewardedAdSource`、`FakeTrackingPermission`。同時只服務一個入口（`takeOver`） | 別處 `import GoogleMobileAds`／`AppTrackingTransparency`；對會員或狀態未確認的人載入廣告或問追蹤 |
+| `AdPromptViewModel` | `ViewModel/SettingPage/AdPromptViewModel.swift` | （新）看廣告的流程：載入、倒數、播放、發通行、看不了就開付費牆；提示頁與鎖定頁共用（2026-12-17 第 5 批） | 頁面自己載入、倒數或播放廣告；自己決定看不了廣告時怎麼辦 |
 | `cardContainer()`、`ActionButtonLabel`、`SelectionCheckmark` | `View/Components/CardStyles.swift` | 白卡片、滿版按鈕、勾選圈的外觀（2026-12-17 從備份頁專用改成通用名稱） | 頁面自己畫 16 圓角加陰影的卡片或滿版按鈕 |
-| `membershipPaywall(feature:)` | `View/Components/MembershipPaywallModifier.swift` | （新）會員功能被擋時開付費牆 | 頁面自己寫付費牆的 sheet |
+| `membershipPaywall(feature:)`、`membershipPaywall(_:onUnlocked:)` | `View/Components/MembershipPaywallModifier.swift` | （新）會員功能被擋時開的視窗：前者只開付費牆（付款頁、作廢視窗的守衛）；後者先看廣告、看不了才開付費牆，看完呼叫 `onUnlocked` 接著做原本的動作（2026-12-17 第 5 批） | 頁面自己寫付費牆或提示頁的 sheet |
 | `NumericKeypad` | `View/Components/NumericKeypad.swift` | （新）現金收銀付款頁私有的數字鍵盤（2026-12-09 抽出，調整庫存頁共用）：左下角 `.decimalPoint`／`.toggleSign`／`.none`（0 佔兩格） | 頁面自己畫 1–9＋0＋刪除的數字鍵盤；調整庫存改用系統數字鍵盤 |
 | `SearchField` | `View/Components/SearchField.swift` | （新）場次頁與管理商品頁的搜尋框（2026-12-07，從 `EventsView` 抽出） | 頁面自己排放大鏡＋`TextField`＋清除鈕的搜尋框 |
 | `repriceReminderAlert(isPresented:dataSource:)` | `View/Components/RepriceReminderAlert.swift` | （新）「要重新傳給對方嗎？」提醒＋「重新匯出」打開的 `ExportEventView`（2026-12-07）：場次工作區、商品詳細頁、套餐詳細頁共用，提醒在表單關閉後回到的那一頁顯示 | 頁面自己寫 `repriceReminderMessage` alert 與重新匯出的 sheet |
@@ -453,11 +456,12 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | `InventoryPage/` | InventoryView、InventoryProductDetailView、InventoryBundleDetailView、StockAdjustmentView、AddNewProductView、BundleFormView、InventoryReorderView | InventoryViewModel（清單列 `InventoryListRows`、套餐摘要 `InventoryBundleSummary`）、InventoryProductDetailViewModel（異動紀錄分組 `InventoryChangeHistory`）、InventoryBundleDetailViewModel、StockAdjustmentViewModel（調整輸入 `StockAdjustmentEditor`）、AddNewProductViewModel（初始庫存 `StockChangeEditor`）、BundleFormViewModel、InventoryReorderViewModel |
 | | InventoryProductRow、InventoryBundleRow | 無（子元件，只收算好的列資料） |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView、TransactionDetailView、VoidTransactionView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel、TransactionDetailViewModel、VoidTransactionViewModel |
-| | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
+| | ReportTimeRangeSelector、ProductPerformanceComponents、AdPassRemainingLabel | 無（子元件） |
 | `SettingPage/` | SettingView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
 | | ImportFlowSteps | 無（匯入流程各步驟的子畫面，用 `ImportFlowViewModel`） |
 | | PaywallView | PaywallViewModel |
-| | MembershipDetailView | 無（直接用 `MembershipStore`） |
+| | AdPromptView | AdPromptViewModel（由入口頁以 `@StateObject` 持有，鎖定頁 `MembershipLockedView` 的按鈕也用它） |
+| | MembershipDetailView、MembershipCard | 無（直接用 `MembershipStore`；依狀態顯示什麼在 `MembershipCardContent`） |
 | `Components/` | DeviceNameRequiredSheet、DeviceNameSavedLabel | DeviceNameViewModel（必填視窗用 `.required`；標示只讀 `DeviceNameViewModel.savedName()`） |
 | | 其他共用元件（`DiscountBreakdownView`、`EventCardView`、`EntityImageView`、`SectionedScrollView`…） | 無 |
 | `Root/` | RootTabView | 無；從其他 App 點開的 `.tilli` 由 `TilliApp` 持有的 `OpenedFileViewModel`（`ViewModel/Root/`）處理 |
@@ -501,6 +505,8 @@ Tilli/
 │   ├── Local/                  CoreData 以外的本機儲存：PaymentQRCodePreference、
 │   │                           SharedEventRegistry、POSLayoutPreference、
 │   │                           AutoBackupSettings（UserDefaults）、ExportFileStore（暫存檔）
+│   ├── Membership/             會員狀態（MembershipStore）、StoreKit
+│   ├── Ads/                    看廣告：通行、播放器、追蹤詢問、廣告編號
 │   └── Backup/                 備份與匯入的讀寫
 │
 ├── Model/
@@ -514,6 +520,7 @@ Tilli/
 │   ├── Transaction/            交易索引、明細、作廢（VoidRecorder）
 │   ├── Inventory/              庫存推導、可售判斷、低庫存門檻
 │   ├── Analytics/              報表的【計算】
+│   ├── Membership/             會員狀態推導、功能權限、看廣告得到什麼
 │   ├── Backup/                 備份格式（BackupSnapshot、BackupCodec）、合併規則、自動備份時機
 │   ├── Export/                 Excel 產生
 │   └── SoftDelete/             「最近刪除」30 天規則
@@ -646,3 +653,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-16 | 第 4 批（會員收費）：「共用計算元件」表新增 `FeatureGate`、`MembershipStore`、`membershipPaywall`；規則 3 補 `MembershipStore` 的注入方式；`MyPage` 改名 `SettingPage` |
 | 2026-12-17 | 「共用計算元件」表新增 `CardStyles`；日期字串一律西元年（`DateFormatter.gregorian`） |
 | 2026-12-17 | 新增「HTML 文件」：手寫的 HTML 集中到 `docs/html/`（`features/`、`guides/`、`mockups/`），架構地圖留在 `docs/architecture/` |
+| 2026-12-17 | 第 5 批（看廣告）：「共用計算元件」表新增 `AdPassStore`、`RewardedAdPlayer`、`AdPromptViewModel`，`FeatureGate` 與 `membershipPaywall` 列補看廣告；ViewModel 對應表加 `AdPromptView`；資料夾結構補 `Data/Membership`、`Data/Ads`、`Service/Membership` |

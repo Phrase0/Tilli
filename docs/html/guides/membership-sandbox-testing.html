@@ -164,12 +164,15 @@ td.tick, th.tick { min-width: 34px; width: 34px; padding-right: 8px; } td.tick i
 <p>選「是，我們會從這個 App 收集資料。」因為 Firebase 也算。商品、交易、場次只存在手機和使用者自己的 iCloud，你拿不到，不用勾。</p>
 <div class="scroll"><table>
 <tr><th>資料類型</th><th>為什麼</th><th>用途</th><th>連結到身分</th><th>用於追蹤</th></tr>
-<tr><td>當機資料</td><td>Crashlytics</td><td>App 功能</td><td>否</td><td>否</td></tr>
-<tr><td>產品互動</td><td>Firebase Analytics 的使用紀錄與 <code>paywall_shown</code></td><td>分析</td><td>否</td><td>否</td></tr>
-<tr><td>裝置 ID</td><td>Firebase 給每次安裝的識別碼</td><td>分析</td><td>否</td><td>否</td></tr>
+<tr><td>當機資料</td><td>Crashlytics、AdMob</td><td>App 功能、分析、第三方廣告</td><td>否</td><td>否</td></tr>
+<tr><td>效能資料</td><td>AdMob</td><td>分析、第三方廣告</td><td>否</td><td>否</td></tr>
+<tr><td>產品互動</td><td>Firebase Analytics 的使用紀錄與 <code>paywall_shown</code>；AdMob 記錄廣告的點按與觀看</td><td>分析、第三方廣告</td><td>否</td><td><b>是</b></td></tr>
+<tr><td>裝置 ID</td><td>Firebase 給每次安裝的識別碼；允許追蹤時 AdMob 使用廣告識別碼</td><td>分析、第三方廣告</td><td>否</td><td><b>是</b></td></tr>
+<tr><td>廣告資料</td><td>AdMob：看過哪些廣告</td><td>分析、第三方廣告</td><td>否</td><td><b>是</b></td></tr>
+<tr><td>粗略位置</td><td>AdMob 由 IP 位址推估，App 沒有要求定位</td><td>分析、第三方廣告</td><td>否</td><td><b>是</b></td></tr>
 <tr><td>購買記錄</td><td><code>purchase_success</code>；Firebase 也會自動記錄 App 內購買</td><td>分析</td><td>否</td><td>否</td></tr>
 </table></div>
-<p class="muted"><small>這是依目前程式整理的建議。送出前請對照 Google 的 <a href="https://firebase.google.com/docs/ios/app-store-data-collection">Firebase</a> 與 <a href="https://support.google.com/analytics/answer/10285841">Analytics</a> 說明，特別是由 IP 推估的大略位置要不要勾。第 5 批加廣告後一定要重填。</small></p>
+<p class="muted"><small>這是依目前程式整理的建議。送出前請對照 Google 的 <a href="https://firebase.google.com/docs/ios/app-store-data-collection">Firebase</a> 與 <a href="https://support.google.com/analytics/answer/10285841">Analytics</a> 說明，廣告的部分對照 <a href="https://developers.google.com/admob/ios/privacy/data-disclosure">AdMob 的資料揭露</a>。「連結到身分」與「用於追蹤」是我的判斷：Tilli 沒有帳號，所以填否；允許追蹤的人，這幾項可能用來推薦廣告，所以填是。</small></p>
 </div>
 <div class="card" id="draft-card"><details><summary>隱私權政策草稿（〔 〕要自己填，展開複製）</summary>
 <div class="draft" id="draft">
@@ -177,12 +180,13 @@ td.tick, th.tick { min-width: 34px; width: 34px; padding-right: 8px; } td.tick i
 <p>Tilli 由〔你的姓名或公司名稱〕提供。這份政策說明 Tilli 會處理哪些資料、怎麼使用，以及你的權利。</p>
 <p><b>1. 留在你手機裡的資料</b><br>場次、商品、庫存、交易、收款碼圖片與收銀裝置名稱只存在你的裝置。Tilli 沒有帳號，也沒有伺服器，我們看不到這些資料。</p>
 <p><b>2. 備份</b><br>只有在你打開「自動備份到 iCloud」後，備份才會存到你自己的 iCloud 雲碟。為了確認備份屬於同一個 Apple 帳號，Tilli 會在你的 iCloud 存一組代碼。你匯出或分享檔案時，資料會交給你選擇的對象或服務。</p>
-<p><b>3. 我們收集的資料</b><br>我們使用 Google 的 Firebase Crashlytics 與 Firebase Analytics：當機紀錄、裝置型號與系統版本、App 使用情況、由 Google 產生的安裝識別碼，以及是否看過會員頁、訂閱了月或年方案。用途是修正問題與改善功能。不包含你的商品、金額或客人資料，也不用於廣告追蹤。</p>
-<p><b>4. 訂閱付款</b><br>訂閱由 Apple 處理。我們不會取得你的信用卡或付款資料。</p>
-<p><b>5. 第三方</b><br>Google 依其隱私權政策處理上述資料：https://firebase.google.com/support/privacy 。我們要求第三方提供與本政策相同的保護。資料可能在台灣以外的地區處理。</p>
-<p><b>6. 保存與刪除</b><br>刪除 App 會刪除手機裡的資料；iCloud 備份可在「檔案」App 刪除。Firebase 的資料保存〔依 Firebase 主控台的設定填寫〕。</p>
-<p><b>7. 你的權利</b><br>你可以來信查詢、更正、停止使用或刪除與你有關的資料。不提供統計資料不影響收銀功能。</p>
-<p><b>8. 聯絡我們</b><br>〔專用的聯絡 Email〕。政策更新時會在這個網頁公布。</p>
+<p><b>3. 我們收集的資料</b><br>我們使用 Google 的 Firebase Crashlytics 與 Firebase Analytics：當機紀錄、裝置型號與系統版本、App 使用情況、由 Google 產生的安裝識別碼，以及是否看過會員頁、訂閱了月或年方案。用途是修正問題與改善功能。不包含你的商品、金額或客人資料。</p>
+<p><b>4. 廣告</b><br>沒有訂閱的人可以選擇看廣告來使用部分功能，廣告由 Google AdMob 提供。AdMob 會收集裝置識別碼、由 IP 位址推估的大略位置、廣告的觀看與點按，以及當機與效能資料，用來顯示廣告、衡量成效與防止作弊。第一次看廣告前，iOS 會問你是否允許追蹤；不允許也能看廣告，只是廣告比較不符合你的興趣。之後可以在 iOS「設定 › 隱私權與安全性 › 追蹤」更改。你的商品、金額與客人資料不會提供給廣告平台。會員不會看到廣告，App 也不會為會員載入廣告。</p>
+<p><b>5. 訂閱付款</b><br>訂閱由 Apple 處理。我們不會取得你的信用卡或付款資料。</p>
+<p><b>6. 第三方</b><br>Google 依其隱私權政策處理上述資料：https://firebase.google.com/support/privacy （統計與當機）、https://policies.google.com/technologies/partner-sites （廣告）。我們要求第三方提供與本政策相同的保護。資料可能在台灣以外的地區處理。</p>
+<p><b>7. 保存與刪除</b><br>刪除 App 會刪除手機裡的資料；iCloud 備份可在「檔案」App 刪除。Firebase 的資料保存〔依 Firebase 主控台的設定填寫〕。</p>
+<p><b>8. 你的權利</b><br>你可以來信查詢、更正、停止使用或刪除與你有關的資料。不提供統計資料不影響收銀功能。</p>
+<p><b>9. 聯絡我們</b><br>〔專用的聯絡 Email〕。政策更新時會在這個網頁公布。</p>
 </div></details>
 <p class="muted" style="margin-top:10px"><small>草稿依目前程式寫成，不是律師審過的版本。台灣的告知事項見<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021">個人資料保護法</a>第 8 條。聯絡信箱建議另外申請一個，因為會公開。</small></p></div>
 </section>

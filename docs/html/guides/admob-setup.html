@@ -96,7 +96,7 @@ td.tick, th.tick { min-width: 34px; width: 34px; padding-right: 8px; } td.tick i
 <tr><td>App</td><td><code>ca-app-pub-3940256099942544~1458002511</code></td></tr>
 <tr><td>獎勵廣告</td><td><code>ca-app-pub-3940256099942544/1712485313</code></td></tr>
 <tr><td>插頁式獎勵廣告</td><td><code>ca-app-pub-3940256099942544/6978759866</code></td></tr>
-</table></div><p class="muted"><small>這三個是 Google 公開給所有人用的，實作時我會先填進程式。</small></p></div>
+</table></div><p class="muted"><small>這三個是 Google 公開給所有人用的，目前程式裡填的就是這組。換成你的編號時改兩個地方：<code>Tilli/Info.plist</code> 的 <code>GADApplicationIdentifier</code>（App），<code>Tilli/Data/Ads/AdUnitID.swift</code>（兩個廣告單元）。</small></p></div>
 </section>
 
 <section id="signup">
@@ -192,7 +192,7 @@ td.tick, th.tick { min-width: 34px; width: 34px; padding-right: 8px; } td.tick i
 <section id="before">
 <h2>6. 送審前</h2>
 <div class="card"><h3>隱私權</h3><ol>
-<li data-step="privacy-policy">用加了廣告的新版隱私權政策更新網頁。新版草稿會在廣告做好時寫進<a href="membership-sandbox-testing.html#privacy">訂閱說明頁</a>。</li>
+<li data-step="privacy-policy">用加了廣告的新版隱私權政策更新網頁。新版草稿已經寫在<a href="membership-sandbox-testing.html#privacy">訂閱說明頁</a>。</li>
 <li data-step="privacy-form">重填 App Store Connect 的 App 隱私權問卷，加上廣告的項目，並標示「用於追蹤」。</li>
 </ol></div>
 <div class="card"><h3>app-ads.txt</h3>

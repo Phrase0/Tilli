@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">244 個 Swift 檔、34 個畫面、9 個 CoreData entity、10 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">244 個 Swift 檔、34 個畫面、9 個 CoreData entity、11 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -131,7 +131,7 @@ a { color: var(--accent); }
 <article class="card" id="page-EventWorkspaceView">
   <header><h3>場次工作區</h3><code class="type">EventWorkspaceView</code></header>
   <div class="desc"><p>一個場次的工作區，下方三個分頁：管理商品、開始收銀、查看分析。</p>
-<ul><li>建立一份 <code>EventDataSource</code>，三個分頁共用同一份資料。</li><li>右上角的按鈕依目前分頁切換（新增商品、排序、匯出等）。匯出 Excel 是會員功能，非會員按了開付費牆。</li><li>場次被刪除時自動退回場次列表。</li></ul></div>
+<ul><li>建立一份 <code>EventDataSource</code>，三個分頁共用同一份資料。</li><li>右上角的按鈕依目前分頁切換（新增商品、排序、匯出等）。匯出 Excel 是會員功能，非會員按了開看廣告提示頁，看完直接匯出；取消分享不算用掉。沒有東西可匯出時直接開付費牆。</li><li>場次被刪除時自動退回場次列表。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>套餐詳細頁</code> <code>商品詳細頁</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
@@ -166,7 +166,7 @@ a { color: var(--accent); }
 <article class="card" id="page-CheckoutSummaryView">
   <header><h3>訂單摘要</h3><code class="type">CheckoutSummaryView</code></header>
   <div class="desc"><p>結帳的第一步：列出商品、套餐、組合折抵與折扣，每行可再增減；可取消或恢復自動套用的組合。</p>
-<ul><li>選擇付款方式：現金或電子支付。</li><li>可改交易日期（補記帳，場次開始日當天起才顯示；會員功能；非會員按了開付費牆，一般結帳不受影響），日期不在場次期間內會提醒。</li></ul></div>
+<ul><li>選擇付款方式：現金或電子支付。</li><li>可改交易日期（補記帳，場次開始日當天起才顯示；會員功能；非會員按了開看廣告提示頁，看完直接打開，結帳成功才用掉；一般結帳不受影響，也沒有廣告），日期不在場次期間內會提醒。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>結帳視窗</code></dd>
     <dt>會打開</dt><dd><code>現金付款</code> <code>電子支付</code></dd>
@@ -325,7 +325,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-TransactionDetailView">
   <header><h3>交易明細</h3><code class="type">TransactionDetailView</code></header>
-  <div class="desc"><p>一筆交易的完整內容：資訊區（交易編號、時間、場次、收銀裝置、付款方式、收款碼）、商品（套餐與商品都顯示數量與單價）、優惠明細，由交易當下的快照還原（之後改商品不影響）。已作廢會在最上方顯示作廢卡片；未作廢可按「作廢交易」（會員功能；非會員按了開付費牆）。</p></div>
+  <div class="desc"><p>一筆交易的完整內容：資訊區（交易編號、時間、場次、收銀裝置、付款方式、收款碼）、商品（套餐與商品都顯示數量與單價）、優惠明細，由交易當下的快照還原（之後改商品不影響）。已作廢會在最上方顯示作廢卡片；未作廢可按「作廢交易」（會員功能；非會員按了開看廣告提示頁，看完直接打開作廢視窗，作廢成功才用掉）。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>作廢交易</code></dd>
@@ -2182,7 +2182,7 @@ a { color: var(--accent); }
 </article>
 <article class="card">
   <header><h3>設定</h3><code class="type">View/SettingPage/</code></header>
-  <div class="desc"><p>設定頁、付費牆與會員頁、收銀裝置名稱、收款碼、備份與匯入、最近刪除。</p></div>
+  <div class="desc"><p>設定頁、付費牆與會員頁、看廣告提示頁、收銀裝置名稱、收款碼、備份與匯入、最近刪除。</p></div>
   <div class="files"><code>AdPromptView</code> <code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MembershipCard</code> <code>MembershipDetailView</code> <code>PaywallView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>SettingView</code></div>
 </article>
 <article class="card">
@@ -2342,8 +2342,8 @@ a { color: var(--accent); }
   </section>
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
-    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li><li><a href="#seq-08-permanent-delete">永久刪除場次（硬刪除）</a></li><li><a href="#seq-09-adjust-stock">調整庫存</a></li><li><a href="#seq-10-membership">會員狀態與購買</a></li></ul>
-    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：有補記帳日期才查會員權限（<code>FeatureAccess</code>），不能用就拒絕、不會改用現在時間；沒有補記帳的結帳完全不查會員。補記帳按鈕在場次開始日當天起才出現。接著用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li><li><a href="#seq-08-permanent-delete">永久刪除場次（硬刪除）</a></li><li><a href="#seq-09-adjust-stock">調整庫存</a></li><li><a href="#seq-10-membership">會員狀態與購買</a></li><li><a href="#seq-11-rewarded-ad">看廣告</a></li></ul>
+    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：有補記帳日期才查會員權限（<code>FeatureAccess</code>），不能用就拒絕、不會改用現在時間；沒有補記帳的結帳完全不查會員。補記帳按鈕在場次開始日當天起才出現；非會員按了先看廣告（見「看廣告」），看完直接打開。接著用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
     participant POSViewModel
@@ -2387,6 +2387,7 @@ a { color: var(--accent); }
         CashPaymentViewModel--&gt;&gt;U: 「結帳失敗」，留在付款頁
     else 成功
         LedgerWriter--&gt;&gt;CheckoutSubmitter: true
+        Note over CheckoutSubmitter: 有補記帳日期：用掉看廣告得到的那一次（會員沒有作用）
         CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: saved
         CashPaymentView-&gt;&gt;POSView: 回報金額並關閉結帳視窗
         POSView-&gt;&gt;POSViewModel: loadProducts（EventDataSource.reload）
@@ -2402,7 +2403,7 @@ a { color: var(--accent); }
     participant DB as CoreData
 
     U-&gt;&gt;TransactionDetailView: 按「作廢交易」
-    Note over TransactionDetailView: 非會員：開付費牆，不打開作廢視窗
+    Note over TransactionDetailView: 非會員：先看廣告（見「看廣告」），看完直接打開作廢視窗；沒看完就不打開
     TransactionDetailView-&gt;&gt;VoidTransactionView: 打開作廢視窗
     U-&gt;&gt;VoidTransactionView: 選原因、選回流與否、按「作廢」並確認
     VoidTransactionView-&gt;&gt;VoidTransactionViewModel: performVoid
@@ -2427,6 +2428,7 @@ a { color: var(--accent); }
                 VoidTransactionViewModel--&gt;&gt;U: voidFailed：「作廢失敗」，留在視窗
             else 成功
                 LedgerWriter--&gt;&gt;VoidTransactionViewModel: true
+                Note over VoidTransactionViewModel: 用掉看廣告得到的那一次（會員沒有作用）
                 VoidTransactionViewModel-&gt;&gt;VoidTransactionViewModel: EventDataSource.reload
                 VoidTransactionView-&gt;&gt;TransactionDetailView: 關閉視窗
                 TransactionDetailView-&gt;&gt;TransactionDetailView: refreshVoidState，顯示作廢卡片
@@ -2701,6 +2703,42 @@ a { color: var(--accent); }
         PaywallView--&gt;&gt;U: 提示，留在付費牆（核准後從 changes() 進來）
     else 使用者取消
         PaywallView--&gt;&gt;U: 留在付費牆，不提示
+    end
+</pre></div></section><section class="seq" id="seq-11-rewarded-ad"><h2>看廣告</h2><p>非會員按了會員功能時的流程，提示頁與鎖定頁共用 <code>AdPromptViewModel</code>。 作廢、補記帳、匯出：有提示頁，廣告載好後倒數 5 秒自動播，看完得到用一次的通行，寫入或分享成功才用掉。 商品績效、銷售分析：在鎖定頁按「觀看廣告」就播，沒有提示頁，看完可以看 5 分鐘。 通行只在記憶體（<code>AdPassStore</code>），關掉 App 就沒了。會員與狀態還沒確認的人完全不碰廣告平台、不問追蹤。 返回、逾時、滑到別的分頁、成為會員、或又按了另一個入口之後，晚到的廣告不播，留給下一次；App 不在前景時不倒數也不播。 進場次工作區時先載好兩種廣告，條件是確定不是會員、而且已經問過追蹤。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    actor U as 攤商
+    participant V as 入口畫面
+    participant AdPromptViewModel
+    participant RewardedAdPlayer
+    participant Source as GoogleRewardedAdSource
+    participant AdPassStore
+
+    U-&gt;&gt;V: 按被擋住的功能
+    V-&gt;&gt;AdPromptViewModel: start(功能)
+    alt 會員狀態還沒確認、沒有東西可匯出
+        AdPromptViewModel--&gt;&gt;U: 付費牆（不提廣告）
+    end
+    AdPromptViewModel-&gt;&gt;RewardedAdPlayer: takeOver（別的入口停止等待）
+    AdPromptViewModel-&gt;&gt;RewardedAdPlayer: prepare()：檢查網路，第一次先問追蹤（選哪個都能看）
+    AdPromptViewModel-&gt;&gt;RewardedAdPlayer: load（最多等 10 秒）
+    RewardedAdPlayer-&gt;&gt;Source: load（載好的一小時內重用）
+    alt 沒有網路、載不到、超過 10 秒
+        AdPromptViewModel--&gt;&gt;U: 付費牆，說明開網路可以看廣告
+    end
+    opt 用一次的功能
+        AdPromptViewModel--&gt;&gt;U: 提示頁倒數 5 秒（可以馬上看、成為會員、返回）
+    end
+    AdPromptViewModel-&gt;&gt;RewardedAdPlayer: play
+    RewardedAdPlayer-&gt;&gt;Source: play，蓋在最上層
+    Source--&gt;&gt;AdPromptViewModel: 看完／沒看完／播不出來
+    alt 看完
+        AdPromptViewModel-&gt;&gt;AdPassStore: grant(功能)
+        AdPromptViewModel--&gt;&gt;V: 關閉提示頁，onUnlocked：接著做原本的動作
+    else 途中成為會員
+        AdPromptViewModel--&gt;&gt;V: 接著做原本的動作，不發通行
+    else 沒看完
+        AdPromptViewModel--&gt;&gt;V: 回到原本的頁面，什麼都沒得到
+    else 播不出來
+        AdPromptViewModel--&gt;&gt;U: 付費牆，說明開網路可以看廣告
     end
 </pre></div></section>
   </section>
