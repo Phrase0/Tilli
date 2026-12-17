@@ -19,7 +19,7 @@ Tilli 是給台灣市集攤商用的 iOS POS App（SwiftUI + CoreData；Firebase
 | `docs/plans/SYNC_ARCHITECTURE_V2.md` | 雲端同步規劃（2026-11-05 決定暫緩，第一版只做本機；合併規則沿用於備份匯入） |
 | `docs/architecture/` | 架構地圖（`index.html` 自動產生）：頁面說明 `pages.md`、資料夾說明 `folders.md`、循序圖 `sequences/*.md` 手動維護 |
 | `docs/html/features/` | 功能說明頁（手寫 HTML，瀏覽器直接開，含可操作的 demo）：`backup.html` 備份與還原、`oversold-stock.html` 超賣庫存調整。描述**目前規則**，改規則時同一次修改更新 |
-| `docs/html/guides/` | 操作步驟頁：`membership-sandbox-testing.html` 訂閱的 Sandbox、法律文件、測試方法 |
+| `docs/html/guides/` | 操作步驟頁：`membership-sandbox-testing.html` 訂閱的 Sandbox、法律文件、測試方法；`admob-setup.html` 申請 AdMob 與廣告編號。步驟用 `data-step` 標代號就能打勾，代號不要改（勾選紀錄靠它） |
 | `docs/html/mockups/` | 討論當時的畫面草稿，定案後不再更新，現況以程式為準 |
 
 **手寫的 HTML 一律放 `docs/html/`**（`features/`、`guides/`、`mockups/`），不和 `.md` 混放；只有自動產生的架構地圖留在 `docs/architecture/index.html`。`docs/archive/` 是過時文件（含 `functions/` 的說明 `CLOUD_FUNCTIONS.md`，第 1 批移除）。
