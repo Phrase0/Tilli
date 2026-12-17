@@ -450,7 +450,7 @@ M46 用設定檔裡的優惠碼 `FREE1MONTH`（月方案免費 1 個月）。要
 | 5.3 | 畫面：提示頁（倒數 5 秒自動播）、鎖定頁加「觀看廣告」；**不可出現在一般結帳**（只有按「補記帳」才會） | ✅ |
 | 5.4 | 會員狀態改變時立即生效；會員完全沒有廣告 | ✅ |
 | 5.5 | 手動測試 M56–M75，和會員的 M29–M55 一起測 | 🔄 腳本完成，待執行 |
-| 5.6 | 第 4、5 批做完後，檢視兩批程式是否都符合 MVVM 與 `CONVENTIONS.md`：列清單、逐項修正、再跑全部測試（設計 §8.3） | ✅ 見下方清單；一項待使用者決定 |
+| 5.6 | 第 4、5 批做完後，檢視兩批程式是否都符合 MVVM 與 `CONVENTIONS.md`：列清單、逐項修正、再跑全部測試（設計 §8.3） | ✅ 見下方清單；兩項待使用者決定 |
 
 設計：`docs/superpowers/specs/2026-12-17-rewarded-ads-design.md`　畫面草稿：`docs/html/mockups/ads-mockups.html`
 實作計畫：`docs/superpowers/plans/2026-12-17-rewarded-ads.md`
@@ -508,6 +508,7 @@ M46 用設定檔裡的優惠碼 `FREE1MONTH`（月方案免費 1 個月）。要
 | `MembershipDetailView` 的日期與標題 | MVVM 規則 1：依會員狀態選哪個日期寫在 View | ✅ 移到 `MembershipCardContent`，補測試 |
 | `CONVENTIONS.md` 的資料夾結構 | 沒有 `Data/Membership`、`Service/Membership` | ✅ 補上 |
 | 兩批新增的 43 個檔案 | 檔案標頭規範要求 `Created by Peiyun`，新檔沒有 | ❓ 待使用者決定：全專案 375 個檔案有 271 個沒有，現況是改寫檔案用途說明。建議改規範，不補檔案 |
+| `TilliApp.isRunningTests` | 正式程式碼裡有只為測試存在的判斷（跑測試時不連 App Store） | ❓ 待使用者決定：建議保留，拿掉的話每次跑測試都會連 App Store |
 
 查過沒問題的：
 
