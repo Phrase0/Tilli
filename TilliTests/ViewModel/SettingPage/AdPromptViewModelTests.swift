@@ -257,16 +257,75 @@ final class AdPromptViewModelTests: XCTestCase {
         await start(.voidTransaction)
         viewModel.joinMembership()
         await clock.advance(seconds: 10)
-        XCTAssertEqual(viewModel.phase, .paywall(showsAdHint: false))
+        XCTAssertTrue(viewModel.isJoining)
         XCTAssertTrue(viewModel.isPresented)
 
         status = .member(renewsAt: .distantFuture)
         viewModel.membershipChanged()
-        viewModel.close()
+        viewModel.closeMembership()
+        XCTAssertFalse(viewModel.isJoining)
         XCTAssertFalse(viewModel.isPresented)
         XCTAssertEqual(viewModel.takeUnlocked(), .voidTransaction)
         XCTAssertEqual(source.plays, [])
         XCTAssertTrue(passes.current.isEmpty, "會員不需要通行")
+    }
+
+    func testClosingThePaywallWithoutJoiningRestartsTheCountdown() async {
+        for feature in [MembershipFeature.voidTransaction, .backfill, .exportReport] {
+            await start(feature)
+            await clock.advance(seconds: 3)
+            viewModel.joinMembership()
+            await clock.advance(seconds: 10)
+            XCTAssertEqual(source.plays, [], "\(feature)")
+
+            viewModel.closeMembership()
+            await settle()
+            XCTAssertFalse(viewModel.isJoining, "\(feature)")
+            XCTAssertTrue(viewModel.isPresented, "\(feature)")
+            XCTAssertEqual(viewModel.phase, .countdown(5), "\(feature)")
+            viewModel.close()
+            assertNothingHappened()
+        }
+    }
+
+    func testAdPlaysOnceAfterComingBackFromThePaywall() async {
+        await start(.backfill)
+        viewModel.joinMembership()
+        viewModel.closeMembership()
+        await settle()
+        await clock.advance(seconds: 5)
+        XCTAssertEqual(source.plays.count, 1)
+        XCTAssertEqual(viewModel.takeUnlocked(), .backfill)
+    }
+
+    /// 載入中打開付費牆：原本的 10 秒不算，回來重新等
+    func testPaywallOpenedWhileLoadingRestartsTheWait() async {
+        source.isLoadStuck = true
+        await start(.backfill)
+        await clock.advance(seconds: 8)
+        viewModel.joinMembership()
+        await clock.advance(seconds: 10)
+        XCTAssertTrue(viewModel.isJoining)
+
+        viewModel.closeMembership()
+        await settle()
+        await clock.advance(seconds: 9)
+        XCTAssertEqual(viewModel.phase, .loading)
+        source.isLoadStuck = false
+        await settle()
+        XCTAssertEqual(viewModel.phase, .countdown(5))
+    }
+
+    func testComingBackOfflineExplainsWhyThereIsNoAd() async {
+        await start(.backfill)
+        viewModel.joinMembership()
+        isOnline = false
+        viewModel.closeMembership()
+        await settle()
+        XCTAssertEqual(viewModel.phase, .paywall(showsAdHint: true))
+        viewModel.close()
+        XCTAssertFalse(viewModel.isPresented)
+        assertNothingHappened()
     }
 
     func testBecomingMemberDuringTheCountdownSkipsTheAd() async {

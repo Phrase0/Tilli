@@ -3,7 +3,7 @@
 //  Tilli
 //
 //  看廣告的提示頁（作廢、補記帳、匯出）：說明看完得到什麼，載好後倒數，時間到自動播。
-//  可以馬上看、改成會員，或返回。看不了廣告或選了成為會員時，同一個視窗換成付費牆。
+//  可以馬上看、改成會員，或返回。選成為會員時付費牆疊在上面，關掉就回到這一頁；看不了廣告時，同一個視窗換成付費牆。
 //  流程在 `AdPromptViewModel`，由 `membershipPaywall(_:onUnlocked:)` 打開。
 //
 
@@ -17,6 +17,9 @@ struct AdPromptView: View {
             PaywallView(reason: viewModel.feature, showsAdHint: showsAdHint)
         } else {
             prompt
+                .sheet(isPresented: Binding(get: { viewModel.isJoining }, set: { if !$0 { viewModel.closeMembership() } })) {
+                    PaywallView(reason: viewModel.feature)
+                }
         }
     }
 

@@ -20,6 +20,8 @@ final class AdPromptViewModel: ObservableObject {
         /// 還剩幾秒
         case countdown(Int)
         case playing
+        /// 付費牆疊在提示頁上，不倒數也不播
+        case joining
         /// `showsAdHint`：說明開網路可以看廣告
         case paywall(showsAdHint: Bool)
     }
@@ -59,7 +61,7 @@ final class AdPromptViewModel: ObservableObject {
 
     private var isRunning: Bool {
         switch phase {
-        case .preparing, .loading, .countdown, .playing: return true
+        case .preparing, .loading, .countdown, .playing, .joining: return true
         case .idle, .paywall: return false
         }
     }
@@ -68,6 +70,9 @@ final class AdPromptViewModel: ObservableObject {
     func isBusy(_ feature: MembershipFeature) -> Bool {
         isRunning && self.feature == feature
     }
+
+    /// 提示頁上疊著付費牆
+    var isJoining: Bool { phase == .joining }
 
     // MARK: - 開始
 
@@ -78,6 +83,10 @@ final class AdPromptViewModel: ObservableObject {
         guard let player, isUsable, FeatureGate.canWatchAd(status: status()) else { return showPaywall(feature) }
         takeOverPlayer()
         self.feature = feature
+        begin(feature, player: player)
+    }
+
+    private func begin(_ feature: MembershipFeature, player: RewardedAdPlayer) {
         unlocked = nil
         phase = .preparing
         let attempt = nextAttempt()
@@ -185,9 +194,18 @@ final class AdPromptViewModel: ObservableObject {
         close()
     }
 
-    /// 倒數中按「成為會員，跳過廣告」
+    /// 提示頁按「成為會員，跳過廣告」：付費牆疊在提示頁上
     func joinMembership() {
-        if let feature { showPaywall(feature) }
+        guard isPresented, isRunning, phase != .playing else { return }
+        _ = nextAttempt()
+        phase = .joining
+    }
+
+    /// 疊在提示頁上的付費牆關閉：成為會員就整個關掉、接著做原本的動作；沒有就回到提示頁，重新載入、倒數
+    func closeMembership() {
+        guard isJoining, let feature, let player else { return }
+        if status().isEntitled { return finish(unlocking: feature) }
+        begin(feature, player: player)
     }
 
     /// 等廣告途中成為會員：不播了，直接進入功能。付費牆自己會關閉

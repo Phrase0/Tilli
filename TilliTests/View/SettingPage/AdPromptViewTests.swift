@@ -63,19 +63,68 @@ final class AdPromptViewTests: XCTestCase {
         XCTAssertEqual(source.plays, [])
     }
 
-    func testWatchPlaysAndSkipOpensThePaywall() {
+    func testWatchPlaysTheAd() {
         source.isPlayStuck = true
         let watching = makeViewModel()
         watching.start(.voidTransaction)
         XCTAssertTrue(show(watching).tap(String.localized("adWatch")))
         XCTAssertEqual(watching.phase, .playing)
+    }
 
-        let joining = makeViewModel()
-        joining.start(.backfill)
-        let harness = show(joining)
+    // MARK: - 疊在提示頁上的付費牆
+
+    /// 像正式的入口一樣打開提示頁；能用之後接著開下一個視窗
+    private struct Entrance: View {
+        @ObservedObject var viewModel: AdPromptViewModel
+        @State private var isUnlocked = false
+
+        var body: some View {
+            Color.clear
+                .sheet(isPresented: $isUnlocked) { Text(verbatim: "原本的動作") }
+                .membershipPaywall(viewModel) { _ in isUnlocked = true }
+        }
+    }
+
+    /// 打開提示頁，再按「成為會員，跳過廣告」
+    private func showPaywallOverPrompt(_ viewModel: AdPromptViewModel, subscriptions: FakeSubscriptionSource) throws -> InteractionHarness<some View> {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: #function))
+        defaults.removePersistentDomain(forName: #function)
+        let harness = InteractionHarness(Entrance(viewModel: viewModel)
+            .environmentObject(MembershipStore(status: .none, source: subscriptions, defaults: defaults))
+            .environmentObject(passes)
+            .environmentObject(RewardedAdPlayer(source: source, tracking: FakeTrackingPermission(), isOnline: { true })))
+        viewModel.start(.voidTransaction)
+        harness.settle(1)
         XCTAssertTrue(harness.tap(String.localized("adSkipWithMembership")))
-        XCTAssertEqual(joining.phase, .paywall(showsAdHint: false))
+        harness.settle(1)
         XCTAssertTrue(labels(harness).contains { $0.contains(String.localized("paywallReasonHint")) })
+        return harness
+    }
+
+    func testClosingThePaywallGoesBackToThePrompt() throws {
+        let viewModel = AdPromptViewModel()
+        let harness = try showPaywallOverPrompt(viewModel, subscriptions: FakeSubscriptionSource())
+        XCTAssertTrue(harness.tap(String.localized("commonClose")))
+        harness.settle(1)
+        let labels = labels(harness)
+        XCTAssertTrue(viewModel.isPresented)
+        XCTAssertTrue(labels.contains(String.localized("adWatch")), "\(labels)")
+        XCTAssertFalse(labels.contains { $0.contains(String.localized("paywallReasonHint")) }, "\(labels)")
+        XCTAssertEqual(source.plays, [])
+    }
+
+    func testJoiningFromThePaywallClosesBothAndContinues() throws {
+        let subscriptions = FakeSubscriptionSource()
+        let viewModel = AdPromptViewModel()
+        let harness = try showPaywallOverPrompt(viewModel, subscriptions: subscriptions)
+        subscriptions.active = .mock(until: Date().addingTimeInterval(86_400))
+        XCTAssertTrue(harness.tap(String.localized("membershipRestore")))
+        harness.settle(3)
+        let labels = labels(harness)
+        XCTAssertFalse(viewModel.isPresented)
+        XCTAssertTrue(labels.contains("原本的動作"), "\(labels)")
+        XCTAssertFalse(labels.contains(String.localized("adWatch")), "\(labels)")
+        XCTAssertEqual(source.plays, [])
     }
 
     func testPaywallExplainsHowToWatchAnAdWhenOneIsNotAvailable() {

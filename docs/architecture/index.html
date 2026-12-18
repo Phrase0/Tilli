@@ -437,7 +437,7 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-AdPromptView">
   <header><h3>看廣告提示頁</h3><code class="type">AdPromptView</code></header>
-  <div class="desc"><p>非會員按「作廢交易」「補記帳」或匯出時打開。說明「觀看廣告免費解鎖一次」，廣告載好後倒數 5 秒自動播滿版廣告；三個按鈕：「觀看廣告」（馬上播）、「成為會員，跳過廣告」（換成付費牆）、「返回」。看完直接接著做原本的動作，不用再按一次；中途關掉廣告就回到原本的頁面。10 秒內載不到、沒有網路或播不出來，同一個視窗換成付費牆，說明「開啟網路，觀看廣告免費解鎖一次」。第一次看廣告前 iOS 會先問追蹤，選哪個都能看。會員、會員狀態還沒確認、沒有東西可匯出時不會出現；一般結帳不會出現。</p></div>
+  <div class="desc"><p>非會員按「作廢交易」「補記帳」或匯出時打開。說明「觀看廣告免費解鎖一次」，廣告載好後倒數 5 秒自動播滿版廣告；三個按鈕：「觀看廣告」（馬上播）、「成為會員，跳過廣告」（付費牆疊在上面並停止倒數；關掉付費牆回到這一頁，從 5 秒重新倒數；成為會員就兩層一起關，接著做原本的動作）、「返回」。看完直接接著做原本的動作，不用再按一次；中途關掉廣告就回到原本的頁面。10 秒內載不到、沒有網路或播不出來，同一個視窗換成付費牆，說明「開啟網路，觀看廣告免費解鎖一次」。第一次看廣告前 iOS 會先問追蹤，選哪個都能看。會員、會員狀態還沒確認、沒有東西可匯出時不會出現；一般結帳不會出現。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
     <dt>會打開</dt><dd><code>付費牆</code></dd>
@@ -2726,6 +2726,14 @@ a { color: var(--accent); }
     end
     opt 用一次的功能
         AdPromptViewModel--&gt;&gt;U: 提示頁倒數 5 秒（可以馬上看、成為會員、返回）
+        opt 按「成為會員，跳過廣告」
+            AdPromptViewModel--&gt;&gt;U: 付費牆疊在提示頁上，停止倒數
+            alt 成為會員
+                AdPromptViewModel--&gt;&gt;V: 兩層一起關，接著做原本的動作
+            else 關掉付費牆
+                AdPromptViewModel--&gt;&gt;U: 回到提示頁，重新 prepare、load、倒數 5 秒
+            end
+        end
     end
     AdPromptViewModel-&gt;&gt;RewardedAdPlayer: play
     RewardedAdPlayer-&gt;&gt;Source: play，蓋在最上層

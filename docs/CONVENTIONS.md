@@ -470,18 +470,18 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 
 ## 檔案標頭規範
 
-所有 `.swift` 檔案開頭都必須保留標準標頭註解，包含 Claude 建立的檔案：
+所有 `.swift` 檔案開頭都要有標頭註解，寫檔名、專案名，以及一到三行的檔案用途：
 
 ```swift
 //
 //  EventsViewModel.swift
 //  Tilli
 //
-//  Created by Peiyun on 2025/9/16.
+//  場次列表：讀取、搜尋、刪除場次。
 //
 ```
 
-- `Created by` 一律寫 `Peiyun`，日期用建立當天的 `yyyy/M/d` 格式。
+- 不要求寫 `Created by`；已經有的保留，不特別刪。
 - 不加 `import` 以外的其他前綴內容。
 
 ---
@@ -654,3 +654,4 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-17 | 「共用計算元件」表新增 `CardStyles`；日期字串一律西元年（`DateFormatter.gregorian`） |
 | 2026-12-17 | 新增「HTML 文件」：手寫的 HTML 集中到 `docs/html/`（`features/`、`guides/`、`mockups/`），架構地圖留在 `docs/architecture/` |
 | 2026-12-17 | 第 5 批（看廣告）：「共用計算元件」表新增 `AdPassStore`、`RewardedAdPlayer`、`AdPromptViewModel`，`FeatureGate` 與 `membershipPaywall` 列補看廣告；ViewModel 對應表加 `AdPromptView`；資料夾結構補 `Data/Membership`、`Data/Ads`、`Service/Membership` |
+| 2026-12-18 | 檔案標頭規範：改為寫檔案用途，不要求 `Created by` |

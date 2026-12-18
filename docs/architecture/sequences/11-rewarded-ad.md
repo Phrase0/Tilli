@@ -30,6 +30,14 @@ sequenceDiagram
     end
     opt 用一次的功能
         AdPromptViewModel-->>U: 提示頁倒數 5 秒（可以馬上看、成為會員、返回）
+        opt 按「成為會員，跳過廣告」
+            AdPromptViewModel-->>U: 付費牆疊在提示頁上，停止倒數
+            alt 成為會員
+                AdPromptViewModel-->>V: 兩層一起關，接著做原本的動作
+            else 關掉付費牆
+                AdPromptViewModel-->>U: 回到提示頁，重新 prepare、load、倒數 5 秒
+            end
+        end
     end
     AdPromptViewModel->>RewardedAdPlayer: play
     RewardedAdPlayer->>Source: play，蓋在最上層
