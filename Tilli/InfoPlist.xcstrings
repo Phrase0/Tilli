@@ -1,6 +1,18 @@
 {
   "sourceLanguage" : "zh-Hant",
   "strings" : {
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Tilli"
+          }
+        }
+      }
+    },
     "NSUserTrackingUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17,6 +29,9 @@
           }
         }
       }
+    },
+    "Tilli Backup" : {
+
     }
   },
   "version" : "1.0"
