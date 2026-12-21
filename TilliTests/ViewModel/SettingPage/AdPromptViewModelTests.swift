@@ -204,6 +204,67 @@ final class AdPromptViewModelTests: XCTestCase {
         assertNothingHappened()
     }
 
+    func testLoadLimitPausesInBackground() async {
+        source.isLoadStuck = true
+        await start(.salesAnalytics)
+        await clock.advance(seconds: 5)
+        viewModel.setActive(false)
+        await clock.advance(seconds: 30)
+        XCTAssertEqual(viewModel.phase, .loading)
+        viewModel.setActive(true)
+        await clock.advance(seconds: 4)
+        XCTAssertEqual(viewModel.phase, .loading)
+        await clock.advance(seconds: 1)
+        XCTAssertEqual(viewModel.phase, .paywall(showsAdHint: true))
+    }
+
+    // MARK: - 廣告開始播的瞬間把提示頁滑掉
+
+    private func swipeAwayAsTheAdStarts(_ result: AdPlayResult) async {
+        source.isPlayStuck = true
+        source.playResult = result
+        await start(.voidTransaction)
+        await clock.advance(seconds: 5)
+        viewModel.windowDismissed()
+        XCTAssertFalse(viewModel.isPresented)
+        XCTAssertNil(viewModel.takeUnlocked(), "廣告還沒看完")
+        source.isPlayStuck = false
+        await settle()
+    }
+
+    func testFinishingTheAdAfterSwipingAwayStillContinues() async {
+        await swipeAwayAsTheAdStarts(.earned)
+        XCTAssertTrue(viewModel.continuesWithoutWindow)
+        XCTAssertEqual(viewModel.takeUnlocked(), .voidTransaction)
+        XCTAssertFalse(viewModel.continuesWithoutWindow)
+        XCTAssertEqual(passes.current, [.voidTransaction])
+    }
+
+    func testNoPaywallPopsUpAfterSwipingAway() async {
+        for result in [AdPlayResult.failed, .notFinished] {
+            await swipeAwayAsTheAdStarts(result)
+            XCTAssertFalse(viewModel.isPresented, "\(result)")
+            XCTAssertEqual(viewModel.phase, .idle, "\(result)")
+            XCTAssertFalse(viewModel.continuesWithoutWindow, "\(result)")
+            XCTAssertNil(viewModel.takeUnlocked(), "\(result)")
+        }
+        XCTAssertTrue(passes.current.isEmpty)
+    }
+
+    /// 提示頁關閉的動畫中、付費牆疊在上面時，畫面維持倒數的樣子，不變回「正在載入」
+    func testPromptKeepsTheCountdownLookWhilePausedOrClosing() async {
+        await start(.voidTransaction)
+        await clock.advance(seconds: 2)
+        viewModel.joinMembership()
+        XCTAssertEqual(viewModel.secondsLeft, 3)
+        viewModel.closeMembership()
+        XCTAssertNil(viewModel.secondsLeft, "回到提示頁重新載入")
+        await settle()
+        await clock.advance(seconds: 5)
+        XCTAssertFalse(viewModel.isPresented)
+        XCTAssertEqual(viewModel.secondsLeft, 1)
+    }
+
     func testLoadingInTimeNeverTimesOutLater() async {
         await start(.voidTransaction)
         viewModel.setActive(false)

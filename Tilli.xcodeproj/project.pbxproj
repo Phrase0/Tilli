@@ -8,8 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		211060E92F1F329E00BB0E0F /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 211060E82F1F329E00BB0E0F /* FirebaseAnalytics */; };
-		C0DE00012F3A000100BB0E0F /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE00022F3A000100BB0E0F /* FirebaseCrashlytics */; };
 		AD5000032F50000100BB0E0F /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = AD5000022F50000100BB0E0F /* GoogleMobileAds */; };
+		C0DE00012F3A000100BB0E0F /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE00022F3A000100BB0E0F /* FirebaseCrashlytics */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -576,15 +576,15 @@
 			package = 2110601F2F1F2D1E00BB0E0F /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAnalytics;
 		};
-		C0DE00022F3A000100BB0E0F /* FirebaseCrashlytics */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 2110601F2F1F2D1E00BB0E0F /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseCrashlytics;
-		};
 		AD5000022F50000100BB0E0F /* GoogleMobileAds */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = AD5000012F50000100BB0E0F /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
 			productName = GoogleMobileAds;
+		};
+		C0DE00022F3A000100BB0E0F /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2110601F2F1F2D1E00BB0E0F /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

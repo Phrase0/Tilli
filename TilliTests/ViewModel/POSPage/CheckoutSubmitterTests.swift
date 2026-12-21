@@ -207,6 +207,19 @@ final class CheckoutSubmitterTests: XCTestCase {
         XCTAssertEqual(recorder.used, [.backfill])
     }
 
+    /// 接上真的會員狀態與通行：看一次廣告只能補記一筆
+    @MainActor
+    func testOneAdAllowsExactlyOneBackfill() {
+        let store = MembershipStore(status: .none, source: FakeSubscriptionSource())
+        let passes = AdPassStore()
+        passes.grant(.backfill)
+        let submitter = submitter(in: container, access: store.access(passes: passes))
+        XCTAssertEqual(submitter.submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay), .saved)
+        XCTAssertTrue(passes.current.isEmpty)
+        XCTAssertNotEqual(submitter.submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay), .saved)
+        XCTAssertEqual(transactions(in: container).count, 1)
+    }
+
     func testRegularCheckoutKeepsTheBackfillPass() {
         let recorder = PassUseRecorder()
         XCTAssertEqual(submitter(in: container, access: recorder.access())

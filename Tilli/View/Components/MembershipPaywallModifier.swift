@@ -31,16 +31,21 @@ private struct AdPromptModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: Binding(get: { viewModel.isPresented }, set: { if !$0 { viewModel.close() } }),
-                   onDismiss: { if let feature = viewModel.takeUnlocked() { onUnlocked(feature) } }) {
+            .sheet(isPresented: Binding(get: { viewModel.isPresented }, set: { if !$0 { viewModel.windowDismissed() } }),
+                   onDismiss: continueIfUnlocked) {
                 AdPromptView(viewModel: viewModel)
             }
             .onAppear {
                 viewModel.updateDataManagers(player: adPlayer, passes: adPasses,
                                              status: { [weak membershipStore] in membershipStore?.status ?? .unknown })
             }
+            .onChange(of: viewModel.continuesWithoutWindow) { _, isReady in if isReady { continueIfUnlocked() } }
             .onDisappear { viewModel.cancelWaiting() }
             .onChange(of: scenePhase, initial: true) { _, phase in viewModel.setActive(phase == .active) }
             .onChange(of: membershipStore.status.isEntitled) { viewModel.membershipChanged() }
+    }
+
+    private func continueIfUnlocked() {
+        if let feature = viewModel.takeUnlocked() { onUnlocked(feature) }
     }
 }

@@ -205,4 +205,15 @@ final class VoidTransactionViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.performVoid(), .voidFailed)
         XCTAssertEqual(recorder.used, [])
     }
+
+    /// 接上真的會員狀態與通行：看一次廣告只能作廢一筆
+    func testOneAdAllowsExactlyOneVoid() throws {
+        let store = MembershipStore(status: .none, source: FakeSubscriptionSource())
+        let passes = AdPassStore()
+        passes.grant(.voidTransaction)
+        XCTAssertEqual(filledViewModel(access: store.access(passes: passes)).performVoid(), .done)
+        XCTAssertTrue(passes.current.isEmpty)
+        XCTAssertEqual(filledViewModel(access: store.access(passes: passes)).performVoid(), .membershipRequired)
+        XCTAssertEqual(try voidCount(), 2)
+    }
 }

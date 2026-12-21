@@ -42,6 +42,9 @@ struct ActionButtonLabel: View {
             .foregroundColor(foreground)
             .background(background)
             .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.md))
+            // 轉圈時文字是透明的，VoiceOver 仍要讀得出按鈕名稱
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(title))
     }
 
     private var foreground: Color {

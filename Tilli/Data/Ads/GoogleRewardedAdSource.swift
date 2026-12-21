@@ -60,42 +60,33 @@ final class GoogleRewardedAdSource: RewardedAdSource {
         let presentation = AdPresentation()
         self.presentation = presentation
         defer { self.presentation = nil }
-        return await presentation.run {
+        return await presentation.playback.run {
             switch ad {
             case .rewarded(let ad):
                 ad.fullScreenContentDelegate = presentation
-                ad.present(from: nil) { presentation.hasEarned = true }
+                ad.present(from: nil) { presentation.playback.earned() }
             case .rewardedInterstitial(let ad):
                 ad.fullScreenContentDelegate = presentation
-                ad.present(from: nil) { presentation.hasEarned = true }
+                ad.present(from: nil) { presentation.playback.earned() }
             }
         }
     }
 }
 
-/// 一次播放：廣告關閉或播不出來時回報結果。廣告平台保證「已獲得獎勵」在關閉之前通知
+/// 把廣告平台的通知轉給 `AdPlayback`
 @MainActor
 private final class AdPresentation: NSObject, FullScreenContentDelegate {
-    var hasEarned = false
-    private var continuation: CheckedContinuation<AdPlayResult, Never>?
+    let playback = AdPlayback()
 
-    func run(_ present: () -> Void) async -> AdPlayResult {
-        await withCheckedContinuation {
-            continuation = $0
-            present()
-        }
+    func adWillPresentFullScreenContent(_ ad: FullScreenPresentingAd) {
+        playback.started()
     }
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
-        finish(hasEarned ? .earned : .notFinished)
+        playback.closed()
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        finish(.failed)
-    }
-
-    private func finish(_ result: AdPlayResult) {
-        continuation?.resume(returning: result)
-        continuation = nil
+        playback.failed()
     }
 }

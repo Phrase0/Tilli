@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">244 個 Swift 檔、34 個畫面、9 個 CoreData entity、11 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">245 個 Swift 檔、34 個畫面、9 個 CoreData entity、11 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -778,6 +778,7 @@ a { color: var(--accent); }
     direction TB
     AdCache[&quot;AdCache&quot;]
     AdPassStore[&quot;AdPassStore&quot;]
+    AdPlayback[&quot;AdPlayback&quot;]
     AdUnitID[&quot;AdUnitID&quot;]
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
@@ -818,6 +819,7 @@ a { color: var(--accent); }
     TrackingPermission[&quot;TrackingPermission&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
+  AdPlayback --&gt; RewardedAdSource
   AdPromptViewModel --&gt; AdPassStore
   AdPromptViewModel --&gt; FeatureGate
   AdPromptViewModel --&gt; MembershipStatus
@@ -940,6 +942,7 @@ a { color: var(--accent); }
   ExportEventViewModel --&gt; SharedEventRegistry
   FeatureGate --&gt; MembershipStatus
   GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdPlayback
   GoogleRewardedAdSource --&gt; AdUnitID
   GoogleRewardedAdSource --&gt; RewardedAdSource
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1059,6 +1062,7 @@ a { color: var(--accent); }
     direction TB
     AdCache[&quot;AdCache&quot;]
     AdPassStore[&quot;AdPassStore&quot;]
+    AdPlayback[&quot;AdPlayback&quot;]
     AdUnitID[&quot;AdUnitID&quot;]
     BundleRepository[&quot;BundleRepository&quot;]
     CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
@@ -1095,6 +1099,7 @@ a { color: var(--accent); }
     TrackingPermission[&quot;TrackingPermission&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
+  AdPlayback --&gt; RewardedAdSource
   AdPromptViewModel --&gt; AdPassStore
   AdPromptViewModel --&gt; FeatureGate
   AdPromptViewModel --&gt; MembershipStatus
@@ -1178,6 +1183,7 @@ a { color: var(--accent); }
   EventRepository --&gt; SoftDelete
   FeatureGate --&gt; MembershipStatus
   GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdPlayback
   GoogleRewardedAdSource --&gt; AdUnitID
   GoogleRewardedAdSource --&gt; RewardedAdSource
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1514,6 +1520,7 @@ a { color: var(--accent); }
     direction TB
     AdCache[&quot;AdCache&quot;]
     AdPassStore[&quot;AdPassStore&quot;]
+    AdPlayback[&quot;AdPlayback&quot;]
     AdUnitID[&quot;AdUnitID&quot;]
     BundleRepository[&quot;BundleRepository&quot;]
     CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
@@ -1553,6 +1560,7 @@ a { color: var(--accent); }
   AdPassRemainingLabel --&gt; AdPassStore
   AdPassRemainingLabel --&gt; FeatureGate
   AdPassRemainingLabel --&gt; MembershipStore
+  AdPlayback --&gt; RewardedAdSource
   AdPromptViewModel --&gt; AdPassStore
   AdPromptViewModel --&gt; FeatureGate
   AdPromptViewModel --&gt; MembershipStatus
@@ -1594,6 +1602,7 @@ a { color: var(--accent); }
   EventRepository --&gt; SoftDelete
   FeatureGate --&gt; MembershipStatus
   GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdPlayback
   GoogleRewardedAdSource --&gt; AdUnitID
   GoogleRewardedAdSource --&gt; RewardedAdSource
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
@@ -1750,6 +1759,7 @@ a { color: var(--accent); }
     direction TB
     AdCache[&quot;AdCache&quot;]
     AdPassStore[&quot;AdPassStore&quot;]
+    AdPlayback[&quot;AdPlayback&quot;]
     AdUnitID[&quot;AdUnitID&quot;]
     AutoBackupSettings[&quot;AutoBackupSettings&quot;]
     BackupExporter[&quot;BackupExporter&quot;]
@@ -1790,6 +1800,7 @@ a { color: var(--accent); }
     direction TB
     X_Firebase[&quot;Firebase&quot;]:::ext
   end
+  AdPlayback --&gt; RewardedAdSource
   AdPromptView --&gt; AdPromptViewModel
   AdPromptView --&gt; PaywallView
   AdPromptViewModel --&gt; AdPassStore
@@ -1853,6 +1864,7 @@ a { color: var(--accent); }
   EventRepository --&gt; SoftDelete
   FeatureGate --&gt; MembershipStatus
   GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdPlayback
   GoogleRewardedAdSource --&gt; AdUnitID
   GoogleRewardedAdSource --&gt; RewardedAdSource
   ImportFlowSteps --&gt; ImportFlowViewModel
@@ -1955,9 +1967,9 @@ a { color: var(--accent); }
 │   │                     PaymentQRCodePreference、SharedEventRegistry
 │   ├── Membership/       MembershipAnalytics、MembershipProductID、MembershipStore
 │   │                     StoreKitSubscriptionSource、SubscriptionSource
-│   ├── Ads/              AdCache、AdPassStore、AdUnitID
-│   │                     GoogleRewardedAdSource、NetworkStatus、RewardedAdPlayer
-│   │                     RewardedAdSource、TrackingPermission
+│   ├── Ads/              AdCache、AdPassStore、AdPlayback
+│   │                     AdUnitID、GoogleRewardedAdSource、NetworkStatus
+│   │                     RewardedAdPlayer、RewardedAdSource、TrackingPermission
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore、PreRestoreBackup
 ├── Model/        資料的形狀
@@ -2043,7 +2055,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>看廣告</h3><code class="type">Data/Ads/</code></header>
   <div class="desc"><p>非會員看廣告換通行。<code>AdPassStore</code> 是「看過廣告」的唯一持有者（只在記憶體，關掉 App 就沒了）；<code>RewardedAdPlayer</code> 是 App 唯一一份廣告播放器，包住三件事：廣告來源（<code>RewardedAdSource</code>，正式版 <code>GoogleRewardedAdSource</code> 是唯一碰 GoogleMobileAds 的檔案，測試換成假來源）、追蹤詢問（<code>TrackingPermission</code>，唯一碰 AppTrackingTransparency）、有沒有網路（<code>NetworkStatus</code>）。廣告編號在 <code>AdUnitID</code>，載好的廣告一小時過期（<code>AdCache</code>）。能不能用仍由 <code>Service/Membership</code> 的 <code>FeatureGate</code> 判斷。</p></div>
-  <div class="files"><code>AdCache</code> <code>AdPassStore</code> <code>AdUnitID</code> <code>GoogleRewardedAdSource</code> <code>NetworkStatus</code> <code>RewardedAdPlayer</code> <code>RewardedAdSource</code> <code>TrackingPermission</code></div>
+  <div class="files"><code>AdCache</code> <code>AdPassStore</code> <code>AdPlayback</code> <code>AdUnitID</code> <code>GoogleRewardedAdSource</code> <code>NetworkStatus</code> <code>RewardedAdPlayer</code> <code>RewardedAdSource</code> <code>TrackingPermission</code></div>
 </article>
 <article class="card">
   <header><h3>備份的讀寫</h3><code class="type">Data/Backup/</code></header>
@@ -2704,7 +2716,7 @@ a { color: var(--accent); }
     else 使用者取消
         PaywallView--&gt;&gt;U: 留在付費牆，不提示
     end
-</pre></div></section><section class="seq" id="seq-11-rewarded-ad"><h2>看廣告</h2><p>非會員按了會員功能時的流程，提示頁與鎖定頁共用 <code>AdPromptViewModel</code>。 作廢、補記帳、匯出：有提示頁，廣告載好後倒數 5 秒自動播，看完得到用一次的通行，寫入或分享成功才用掉。 商品績效、銷售分析：在鎖定頁按「觀看廣告」就播，沒有提示頁，看完可以看 5 分鐘。 通行只在記憶體（<code>AdPassStore</code>），關掉 App 就沒了。會員與狀態還沒確認的人完全不碰廣告平台、不問追蹤。 返回、逾時、滑到別的分頁、成為會員、或又按了另一個入口之後，晚到的廣告不播，留給下一次；App 不在前景時不倒數也不播。 進場次工作區時先載好兩種廣告，條件是確定不是會員、而且已經問過追蹤。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-11-rewarded-ad"><h2>看廣告</h2><p>非會員按了會員功能時的流程，提示頁與鎖定頁共用 <code>AdPromptViewModel</code>。 作廢、補記帳、匯出：有提示頁，廣告載好後倒數 5 秒自動播，看完得到用一次的通行，寫入或分享成功才用掉。 商品績效、銷售分析：在鎖定頁按「觀看廣告」就播，沒有提示頁，看完可以看 5 分鐘。 通行只在記憶體（<code>AdPassStore</code>），關掉 App 就沒了。會員與狀態還沒確認的人完全不碰廣告平台、不問追蹤。 返回、逾時、滑到別的分頁、成為會員、或又按了另一個入口之後，晚到的廣告不播，留給下一次；App 不在前景時不倒數也不播，等載入的 10 秒也暫停。 要求播放後 5 秒廣告沒有出現，當作播不出來（<code>AdPlayback</code>）。廣告開始播時提示頁剛好被滑掉：看完照樣接著做原本的動作，播不出來就不再跳付費牆。 進場次工作區時先載好兩種廣告，條件是確定不是會員、而且已經問過追蹤。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant V as 入口畫面
     participant AdPromptViewModel

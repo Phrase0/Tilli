@@ -23,10 +23,7 @@ struct AdPromptView: View {
         }
     }
 
-    private var countdown: Int? {
-        if case .countdown(let seconds) = viewModel.phase { return seconds }
-        return nil
-    }
+    private var countdown: Int? { viewModel.secondsLeft }
 
     private var prompt: some View {
         ScrollView {

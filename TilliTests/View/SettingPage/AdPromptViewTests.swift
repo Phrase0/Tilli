@@ -147,6 +147,8 @@ final class AdPromptViewTests: XCTestCase {
 
         let loading = InteractionHarness(MembershipLockedView(feature: .salesAnalytics, isLoadingAd: true,
                                                               onWatchAd: { watched += 1 }, onJoin: {}))
+        let button = loading.elements.first { $0.accessibilityLabel == String.localized("adWatch") }
+        XCTAssertEqual(button?.accessibilityTraits.contains([.button, .notEnabled]), true, "轉圈時仍讀得出按鈕名稱，而且不能按")
         loading.tap(String.localized("adWatch"))
         XCTAssertEqual(watched, 1, "載入中不能重複按")
     }

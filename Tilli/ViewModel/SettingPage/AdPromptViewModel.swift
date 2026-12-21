@@ -27,24 +27,39 @@ final class AdPromptViewModel: ObservableObject {
     }
 
     private static let countdownSeconds = 5
-    private static let loadLimit: Duration = .seconds(10)
+    private static let loadLimitSeconds = 10
 
-    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var phase: Phase = .idle {
+        didSet {
+            switch phase {
+            case .preparing: secondsLeft = nil
+            case .countdown(let seconds): secondsLeft = seconds
+            default: break
+            }
+        }
+    }
+    /// 提示頁顯示的秒數；還在載入時為 nil。暫停、播放、視窗關閉的動畫中維持最後的數字
+    private(set) var secondsLeft: Int?
     @Published private(set) var feature: MembershipFeature?
     /// 提示頁或付費牆的視窗開著；計時型只有付費牆會開視窗
     @Published private(set) var isPresented = false
+
+    /// 視窗已經先被滑掉、廣告也看完：沒有視窗關閉可等，畫面要馬上接著做
+    @Published private(set) var continuesWithoutWindow = false
 
     private let sleep: (Duration) async -> Void
     private var player: RewardedAdPlayer?
     private var passes: AdPassStore?
     private var status: () -> MembershipStatus = { .unknown }
 
-    /// App 在前景；不在前景時不倒數、不播
+    /// App 在前景；不在前景時不倒數、不播，等載入的時間也不算
     private var isActive = true
     /// 每次開始、離開、換階段加一；等待回來時編號不同就不再繼續
     private var attempt = 0
     /// 視窗關閉後要接著做的功能
     private var unlocked: MembershipFeature?
+    /// 廣告開始播之後視窗被滑掉
+    private var wasDismissedWhilePlaying = false
 
     init(sleep: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) }) {
         self.sleep = sleep
@@ -128,9 +143,13 @@ final class AdPromptViewModel: ObservableObject {
         let hasPrompt = feature.adReward == .once
         if hasPrompt { isPresented = true }
         let timeout = Task { [weak self, sleep] in
-            await sleep(Self.loadLimit)
-            guard !Task.isCancelled, let self, attempt == self.attempt else { return }
-            openPaywall(showsAdHint: true)
+            var remaining = Self.loadLimitSeconds
+            while remaining > 0 {
+                await sleep(.seconds(1))
+                guard !Task.isCancelled, let self, attempt == self.attempt else { return }
+                if isActive { remaining -= 1 }
+            }
+            self?.openPaywall(showsAdHint: true)
         }
         let isLoaded = await player.load(feature.adReward.adFormat)
         timeout.cancel()
@@ -167,7 +186,8 @@ final class AdPromptViewModel: ObservableObject {
             passes?.grant(feature)
             finish(unlocking: feature)
         case .notFinished: finish(unlocking: nil)
-        case .failed: openPaywall(showsAdHint: true)
+        // 視窗已經被滑掉就不再跳出付費牆
+        case .failed: wasDismissedWhilePlaying ? finish(unlocking: nil) : openPaywall(showsAdHint: true)
         }
     }
 
@@ -176,16 +196,26 @@ final class AdPromptViewModel: ObservableObject {
     /// 關掉視窗。有視窗時才記下接著要做的事；計時型的內容自己會出現
     private func finish(unlocking feature: MembershipFeature?) {
         _ = nextAttempt()
-        unlocked = isPresented ? feature : nil
+        unlocked = isPresented || wasDismissedWhilePlaying ? feature : nil
+        continuesWithoutWindow = wasDismissedWhilePlaying && feature != nil
+        wasDismissedWhilePlaying = false
         // 付費牆關閉的動畫中維持付費牆的內容
         if case .paywall = phase {} else { phase = .idle }
         isPresented = false
     }
 
-    /// 返回、往下滑、付費牆關閉。成為會員後關閉的，接著做原本要做的事。播放中不處理，等廣告結果
+    /// 返回、付費牆關閉。成為會員後關閉的，接著做原本要做的事。播放中不處理，等廣告結果
     func close() {
         guard phase != .playing, isPresented || isRunning else { return }
         finish(unlocking: status().isEntitled ? feature : nil)
+    }
+
+    /// 視窗被滑掉。廣告剛好開始播時記下來，等廣告結果；其他時候等於「返回」
+    func windowDismissed() {
+        guard phase == .playing else { return close() }
+        guard isPresented else { return }
+        wasDismissedWhilePlaying = true
+        isPresented = false
     }
 
     /// 還沒開視窗就離開頁面：不再等廣告，免得在別的頁面跳出來
@@ -218,9 +248,12 @@ final class AdPromptViewModel: ObservableObject {
         self.isActive = isActive
     }
 
-    /// 視窗關閉後由畫面呼叫一次：能用的話接著做原本按的動作
+    /// 視窗關閉後（或 `continuesWithoutWindow` 時）由畫面呼叫一次：能用的話接著做原本按的動作
     func takeUnlocked() -> MembershipFeature? {
-        defer { unlocked = nil }
+        defer {
+            unlocked = nil
+            continuesWithoutWindow = false
+        }
         return unlocked
     }
 }
