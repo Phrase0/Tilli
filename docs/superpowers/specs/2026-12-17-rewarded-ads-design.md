@@ -1,6 +1,6 @@
 # 第 5 批：觀看廣告免費解鎖（設計）
 
-> 2026-12-17。分支 `feature/RewardedAds`（從 `feature/Membership` 切出，會員與廣告做完一起測）。
+> 2026-12-17。狀態：**完成，手動測試 M56–M75 全部通過（2026-12-21）**。分支 `feature/RewardedAds`（從 `feature/Membership` 切出，會員與廣告做完一起測）。
 > 畫面草稿（可以點）：`docs/html/mockups/ads-mockups.html`
 > 會員設計：`docs/superpowers/specs/2026-12-16-membership-design.md`　範圍與手動測試：`docs/plans/FEATURE_PLAN_V2.md` 第 5 批
 > 標「判斷」的是我替使用者決定的，集中列在 §9。
