@@ -141,12 +141,6 @@ final class EntityMappingRoundTripTests: XCTestCase {
         XCTAssertEqual(entity.toModel(), original)
     }
 
-    func testUserProfileRoundTripKeepsAllEditableFields() {
-        let original = UserProfileModel(id: UUID(), name: "小攤", imageData: Data([5]))
-        let entity = CDUserProfileEntity.make(from: original, in: context)
-        XCTAssertEqual(entity.toModel(), original)
-    }
-
     // MARK: - update(from:) 只寫可編輯欄位
 
     func testEventUpdateLeavesIdCreatedAtDeletionAndOwnerAlone() {

@@ -79,7 +79,7 @@
 
 ### Task 6: 文件與收尾
 
-- [x] `docs/architecture/pages.md`（商品詳細頁、調整庫存頁）、`sequences/09-adjust-stock.md`（若流程有變）、`docs/features/oversold-stock.html`（調整面板段落、最後更新）、`CONVENTIONS.md` `RepriceReminder` 一列、`FEATURE_PLAN_V2.md` 差異表＋版本紀錄、`python3 scripts/build_docs.py`。
+- [x] `docs/architecture/pages.md`（商品詳細頁、調整庫存頁）、`sequences/09-adjust-stock.md`（若流程有變）、`docs/html/features/oversold-stock.html`（調整面板段落、最後更新）、`CONVENTIONS.md` `RepriceReminder` 一列、`FEATURE_PLAN_V2.md` 差異表＋版本紀錄、`python3 scripts/build_docs.py`。
 - [x] 全部測試、建置；commit；更新記憶。
 
 ---

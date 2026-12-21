@@ -176,7 +176,7 @@ class InventoryViewModel: ObservableObject {
     /// 失敗時不分享、顯示失敗提示，回傳 false。
     @discardableResult
     func prepareExport() async -> Bool {
-        guard !isExporting else { return false }
+        guard exportBlockingFeature() == nil, !isExporting else { return false }
         isExporting = true
         defer { isExporting = false }
 
@@ -203,14 +203,32 @@ class InventoryViewModel: ObservableObject {
         return true
     }
 
-    /// 匯出成功後顯示提示
+    /// 分享完成：顯示提示；看廣告得到的那一次到這裡才用掉，取消分享不算
     func handleExportSuccess() {
+        access.consume(.exportReport)
         showingExportAlert = true
     }
 
     /// 檢查是否可以匯出
     var isExportDisabled: Bool {
-        !hasAnyProduct
+        exportBlockingFeature() == nil && !hasDataToExport
+    }
+
+    /// 有沒有東西可匯出；被擋的時候也能判斷，沒有東西就不播廣告
+    var hasDataToExport: Bool { hasAnyProduct }
+
+    // MARK: - 會員功能
+
+    /// 由工作區注入；注入前一律不能匯出
+    private var access = FeatureAccess.denied
+
+    func updateAccess(_ access: FeatureAccess) {
+        self.access = access
+    }
+
+    /// Excel 匯出被哪個會員功能擋住；能匯出時為 nil
+    func exportBlockingFeature() -> MembershipFeature? {
+        access.isAllowed(.exportReport) ? nil : .exportReport
     }
 
     // MARK: - 改價提醒

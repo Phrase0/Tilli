@@ -117,10 +117,6 @@ final class BackupImporterTests: XCTestCase {
         return qr
     }
 
-    private func makeProfile(_ ctx: NSManagedObjectContext, name: String) {
-        _ = CDUserProfileEntity.make(from: UserProfileModel(id: UUID(), name: name, imageData: Data([5])), in: ctx)
-    }
-
     private func transactionModel(id: UUID = UUID(), eventId: UUID, productId: UUID, categoryId: UUID = UUID(),
                                   quantity: Int = 1, price: Decimal = 70) -> TransactionModel {
         let item = SummaryItemModel.mock(productId: productId, name: "抹茶大福", price: price, categoryId: categoryId,
@@ -228,7 +224,6 @@ final class BackupImporterTests: XCTestCase {
 
         makeQRCode(ctx, name: "活", sortOrder: 0)
         makeQRCode(ctx, name: "刪", sortOrder: 1, deleted: true)
-        makeProfile(ctx, name: "我")
         saveImage([1, 2, 3], for: bundle.id, in: ctx)
         saveImage([4], for: deletedBundle.id, in: ctx)
     }
@@ -249,6 +244,21 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertFalse(context.hasChanges)
     }
 
+    /// 以前的備份檔有個人資料：忽略那一段，其他資料照常還原
+    func testImportIgnoresLegacyProfileField() throws {
+        let source = TestStore.makeInMemoryContainer().viewContext
+        let event = makeEvent(source, title: "南港")
+        makeProduct(source, category: makeCategory(source, event: event))
+        var json = try XCTUnwrap(try JSONSerialization.jsonObject(with: BackupCodec.encode(export(source))) as? [String: Any])
+        json["profile"] = ["id": UUID().uuidString, "name": "舊的我"]
+        let legacy = try BackupCodec.decode(try JSONSerialization.data(withJSONObject: json))
+
+        try BackupImporter(context: context).overwrite(with: legacy, now: now, defaults: defaults)
+
+        XCTAssertEqual(try fetch(CDEventEntity.self).map(\.title), ["南港"])
+        XCTAssertEqual(try fetch(CDProductEntity.self).count, 1)
+    }
+
     func testOverwriteLeavesNothingFromBefore() throws {
         let oldBundle = BundleModel.fixedMock(name: "舊套餐")
         let old = makeEvent(context, title: "舊場次", bundles: [oldBundle])
@@ -256,7 +266,6 @@ final class BackupImporterTests: XCTestCase {
         makeProduct(context, category: oldCategory, deletedAt: t0)
         makeEvent(context, title: "舊 tombstone", deletedAt: t0)
         makeQRCode(context, name: "舊碼")
-        makeProfile(context, name: "舊的我")
         saveImage([9], for: oldBundle.id)
         try context.save()
 
@@ -271,7 +280,6 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertEqual(try fetch(CDCategoryEntity.self).map(\.name), ["新類別"])
         XCTAssertTrue(try fetch(CDProductEntity.self).isEmpty)
         XCTAssertTrue(try fetch(CDQRCodeEntity.self).isEmpty)
-        XCTAssertTrue(try fetch(CDUserProfileEntity.self).isEmpty, "備份沒有個人資料 → 這台也沒有")
         XCTAssertNil(try storedImage(oldBundle.id), "舊的套餐與照片已刪除")
     }
 
@@ -402,14 +410,12 @@ final class BackupImporterTests: XCTestCase {
         let source = TestStore.makeInMemoryContainer().viewContext
         makeEvent(source, title: "備份裡的場次")
         makeQRCode(source, name: "備份碼")
-        makeProfile(source, name: "備份的我")
         let incoming = try export(source)
 
         XCTAssertNoThrow(try BackupImporter(context: context).overwrite(with: incoming, now: now, defaults: defaults))
 
         XCTAssertEqual(try fetch(CDEventEntity.self).map(\.title), ["備份裡的場次"])
         XCTAssertEqual(try fetch(CDQRCodeEntity.self).map(\.name), ["備份碼"])
-        XCTAssertEqual(try fetch(CDUserProfileEntity.self).map(\.name), ["備份的我"])
         XCTAssertTrue(try fetch(CDTransactionEntity.self).isEmpty)
     }
 
@@ -693,6 +699,7 @@ final class BackupImporterTests: XCTestCase {
                           inventoryChangeRepository: repositories.3, bundleRepository: BundleRepository(container: container),
                           qrCodeRepository: repositories.4)
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: Date())
         viewModel.reloadAllData()
         await viewModel.waitForPrefetch()
@@ -720,6 +727,7 @@ final class BackupImporterTests: XCTestCase {
         let paymentTexts = try await texts(.analytics, sheet: 1)
         XCTAssertTrue(paymentTexts.contains("LINE Pay"))
         let inventory = InventoryViewModel(dataSource: dataSource)
+        inventory.updateAccess(.allowAll)
         inventory.loadData()
         let inventoryExport = await inventory.prepareExport()
         XCTAssertTrue(inventoryExport)
@@ -832,7 +840,6 @@ final class BackupImporterTests: XCTestCase {
         let neihuCategory = makeCategory(context, event: neihu)
         let neihuProduct = makeProduct(context, category: neihuCategory, name: "內湖商品", stock: 3)
         let localQR = makeQRCode(context, name: "我的碼")
-        makeProfile(context, name: "我")
         try context.save()
         // 覆蓋後舊的 entity 已從 store 移除，先記下 id
         let nangangId = nangang.id, oldProductId = oldProduct.id
@@ -870,11 +877,10 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertNil(try storedImage(oldBundle.id))
         XCTAssertEqual(try storedImage(newBundle.id), Data([2]))
 
-        // 其他場次、收款碼、個人資料不動
+        // 其他場次、收款碼不動
         XCTAssertEqual(try event(neihu.id)?.title, "內湖")
         XCTAssertEqual(try product(neihuProduct.id)?.stock, 3)
         XCTAssertEqual(Set(try fetch(CDQRCodeEntity.self).map(\.id)), [localQR.id, helperQR.id])
-        XCTAssertEqual(try fetch(CDUserProfileEntity.self).map(\.name), ["我"])
 
         XCTAssertEqual(PaymentQRCodePreference.lastUsedId(eventId: nangangId, defaults: defaults), helperQR.id)
         XCTAssertEqual(SharedEventRegistry.lastSharedAt(nangangId, defaults: defaults), now)

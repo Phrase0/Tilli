@@ -48,7 +48,7 @@ struct AutoBackupSettings {
         defaults.set(fileName, forKey: Self.lastPreRestoreFileNameKey)
     }
 
-    /// 「我的」頁備份區顯示用的狀態
+    /// 設定頁備份區顯示用的狀態
     func status(iCloudAvailable: Bool) -> BackupStatus {
         BackupStatus(isEnabled: isEnabled,
                      lastBackupAt: lastBackupAt,

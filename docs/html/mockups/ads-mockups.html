@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>觀看廣告免費解鎖一次 版面草稿（第 5 批，依 DESIGN.md）</title>
+<style>
+  /* 手機畫面只用 DESIGN.md 的 token；廣告畫面是廣告平台的，顏色不受限 */
+  :root{--ink:#000;--paper:#F2F2F7;--card:#FFF;--muted:#8E8E93;--quiet:#E5E5EA;--border:rgba(0,0,0,.06)}
+  *{box-sizing:border-box}
+  body{margin:0;background:#d9d9de;font-family:-apple-system,"SF Pro","PingFang TC",system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.4}
+  main{max-width:1120px;margin:0 auto;padding:24px 16px 56px}
+  h1{font-size:28px;margin:0 0 8px} h2{font-size:22px;margin:32px 0 8px} h3{font-size:16px;margin:0 0 4px}
+  p{margin:4px 0;max-width:68ch;color:#333}
+  button{font:inherit;color:inherit;border:0;cursor:pointer} button:focus-visible{outline:3px solid #0060DF;outline-offset:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:12px 32px;margin:16px 0 24px;padding:16px;background:#fff;border-radius:16px}
+  .controls div{display:flex;flex-wrap:wrap;gap:8px;align-items:center} .controls span{font-size:14px;color:#555}
+  .chip{background:var(--quiet);border-radius:999px;padding:8px 14px;font-size:14px} .chip[aria-pressed=true]{background:var(--ink);color:#fff}
+  .row{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start} .option{width:340px;max-width:100%}
+  .rules{width:420px} .rules h2:first-child{margin-top:0} .rules li{margin-bottom:8px}
+  .phone{width:100%;height:700px;background:var(--paper);border-radius:36px;border:8px solid #111;overflow:hidden;display:flex;flex-direction:column;position:relative;margin-top:12px}
+  .under{display:flex;gap:8px;margin-top:12px;min-height:38px} .under .chip{background:#fff}
+  .nav{padding:16px 16px 8px;text-align:center;font-weight:600;position:relative;flex:none}
+  .nav button{position:absolute;right:12px;top:8px;width:36px;height:36px;border-radius:50%;background:var(--card);color:var(--muted)}
+  .scroll{flex:1;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--card);border-radius:16px;border:.5px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,.05);padding:16px}
+  .line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:.5px solid var(--quiet)} .line:last-child{border:0}
+  .cap{font-size:12px;color:var(--muted)} .t2{font-size:22px;font-weight:600;line-height:1.25}
+  .btn{display:block;width:100%;text-align:center;background:var(--ink);color:#fff;border-radius:16px;padding:16px;font-weight:600}
+  .btn.q{background:var(--quiet);color:var(--ink);font-weight:400} .btn.plain{background:none;color:var(--muted);font-weight:400;padding:12px}
+  .stack{display:flex;flex-direction:column;gap:12px}
+  .tabs{display:flex;gap:8px} .tabs button{flex:1;font-size:12px;padding:10px 4px;border-radius:999px;background:var(--quiet)} .tabs .on{background:var(--ink);color:#fff}
+  .pill{display:inline-block;font-size:12px;padding:4px 10px;border-radius:999px;background:var(--ink);color:#fff;font-variant-numeric:tabular-nums}
+  .center{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:24px}
+  .count{width:88px;height:88px;border-radius:50%;border:4px solid var(--ink);display:grid;place-items:center;margin:0 auto;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+  .ad{position:absolute;inset:0;background:linear-gradient(160deg,#274060,#5b8e7d);color:#fff;display:flex;flex-direction:column;padding:20px 16px}
+  .ad .top{display:flex;justify-content:space-between;align-items:center;font-size:14px} .ad .top button{width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff}
+  .ad .mid{flex:1;display:grid;place-content:center;text-align:center;gap:8px} .ad .mid p{color:#fff}
+  .dim{position:absolute;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:24px} .dialog{background:#fff;color:#000;border-radius:16px;padding:20px;text-align:center} .dialog p{margin:0 0 16px}
+  .bars{display:flex;align-items:flex-end;gap:8px;height:110px} .bars i{flex:1;background:var(--ink);border-radius:4px 4px 0 0}
+  .tablewrap{overflow-x:auto;background:#fff;border-radius:16px;padding:8px 16px} table{border-collapse:collapse;width:100%;font-size:14px} td,th{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--quiet);min-width:110px} tr:last-child td{border:0}
+</style>
+</head>
+<body>
+<main>
+<h1>觀看廣告免費解鎖一次：版面草稿</h1>
+<p>已選 A：提示頁倒數完自動播。手機可以點，先選功能和網路，再按手機裡的功能按鈕。廣告是假的，用 8 秒代表；真的廣告倒數約 5 到 30 秒，長度由廣告決定。</p>
+
+<div class="controls">
+  <div role="group" aria-label="功能" id="features"><span>功能</span></div>
+  <div role="group" aria-label="網路" id="nets"><span>網路</span></div>
+</div>
+
+<div class="row">
+  <section class="option"><div class="phone" id="A" style="margin-top:0"></div><div class="under" id="A-under"></div></section>
+  <section class="option rules">
+    <h2>流程</h2>
+    <ol>
+      <li>作廢、補記帳、匯出：按下後出現提示頁，倒數 5 秒自動播；按「觀看廣告」馬上播。</li>
+      <li>商品績效、銷售分析：先進到鎖定頁，按「觀看廣告」才播。</li>
+      <li>看完直接進入功能，做完就回到原本的頁面。</li>
+    </ol>
+    <p>第一次看廣告前，iOS 會問一次是否允許追蹤。重新整理這個網頁可以再看一次。</p>
+    <h2>規則</h2>
+    <ul>
+      <li>作廢、補記帳、匯出：看一次，用一次。</li>
+      <li>商品績效、銷售分析：看一次，看 5 分鐘，上方顯示剩餘時間。</li>
+      <li>5 分鐘到了回到鎖定頁，<b>不會自動播廣告</b>。</li>
+      <li>沒網路或載不到廣告：擋住，跳付費牆。</li>
+      <li>中途關掉廣告：先確認，關掉就不能用。</li>
+      <li>會員看不到任何廣告，結帳流程也沒有廣告。</li>
+    </ul>
+  </section>
+</div>
+</main>
+
+<script>
+const F = {
+  void:  {name:'作廢交易', page:'交易明細', once:true,  reward:'觀看廣告免費解鎖一次'},
+  back:  {name:'補記帳',   page:'訂單摘要', once:true,  reward:'觀看廣告免費解鎖一次'},
+  exp:   {name:'匯出 Excel 報表', page:'交易紀錄', once:true, reward:'觀看廣告免費解鎖一次'},
+  perf:  {name:'商品績效', page:'查看分析', once:false, reward:'觀看廣告免費解鎖五分鐘'},
+  sales: {name:'銷售分析', page:'查看分析', once:false, reward:'觀看廣告免費解鎖五分鐘'}
+};
+let feature = 'void', online = true, asked = false;
+const phones = {};
+
+function Phone(id) {
+  const el = document.getElementById(id), under = document.getElementById(id + '-under');
+  let timer = null, left = 0, done = false;
+  const stop = () => { clearInterval(timer); timer = null; };
+  const nav = (title, close) => `<div class="nav">${title}${close ? '<button data-a="close" aria-label="關閉">✕</button>' : ''}</div>`;
+  const tabs = on => `<div class="tabs">${[['', '交易紀錄'], ['perf', '商品績效'], ['sales', '銷售分析']].map(([k, n]) => `<button class="${k === on ? 'on' : ''}" data-a="${k ? 'use:' + k : 'home'}">${n}</button>`).join('')}</div>`;
+  const draw = (html, foot = '<button class="chip" data-a="home">重來</button>') => { el.innerHTML = html; under.innerHTML = foot; };
+  const tick = (seconds, each, done) => { stop(); left = seconds; timer = setInterval(() => { left--; if (left <= 0) { stop(); done(); } else each(); }, 1000); };
+
+  const s = {
+    home() {
+      stop(); const f = F[feature], voided = done; done = false;
+      const order = '<div class="card"><div class="line"><span>手工皂 × 2</span><span>$300</span></div><div class="line"><span>帆布袋 × 1</span><span>$450</span></div><div class="line"><b>合計</b><b>$750</b></div></div>';
+      let body;
+      if (!f.once) body = tabs('') + order + '<p class="cap">按上面的「' + f.name + '」試試看</p>';
+      else body = voided ? '<div><span class="pill">已作廢</span></div>' + order : order + `<button class="btn q" data-a="use:${feature}">${f.name}</button>`;
+      draw(nav(f.page) + `<div class="scroll">${body}</div>`, voided ? undefined : '');
+    },
+    use() { if (!F[feature].once) s.locked(); else if (!online) s.paywall(true); else s.ask(s.intro); },
+    intro() {
+      const f = F[feature];
+      const show = () => { const c = el.querySelector('.count'); if (c) c.textContent = left; };
+      left = 5;
+      draw(`<div class="scroll"><div class="center"><div><div class="t2">${f.reward}</div><p class="cap" style="margin-top:8px">廣告即將開始</p></div><div class="count">5</div></div><div class="stack"><button class="btn" data-a="ad">觀看廣告</button><button class="btn q" data-a="join">成為會員，跳過廣告</button><button class="btn plain" data-a="home">返回</button></div></div>`);
+      tick(5, show, s.ad);
+    },
+    paywall(offline) {
+      stop(); const f = F[feature];
+      const hint = offline ? '開啟網路，' + f.reward : '你的資料都還在，成為會員就能使用。';
+      draw(nav('Tilli 會員', true) + `<div class="scroll"><div class="card"><div class="t2">${f.name}是會員功能</div><p style="color:var(--muted)">${hint}</p></div>
+        <div class="card">${['商品績效', '銷售分析', '匯出 Excel 報表', '作廢交易', '補記帳'].map(x => `<div class="line"><span>${x}</span></div>`).join('')}</div>
+        <div style="text-align:center">免費試用 7 天，之後每年 $790，可隨時取消<div class="cap">約每月 $66</div></div>
+        <button class="btn" data-a="noop">開始 7 天免費試用</button><p class="cap" style="text-align:center">恢復購買　兌換優惠碼　使用條款　隱私權政策</p></div>`);
+    },
+    ad() {
+      const total = 8;
+      const top = () => { const c = el.querySelector('[data-left]'); if (c) c.textContent = `${left} 秒後可使用`; };
+      draw(`<div class="ad"><div class="top"><span data-left>${total} 秒後可使用</span><button data-a="quit" aria-label="關閉廣告">✕</button></div><div class="mid"><div class="t2">廣告</div><p>這裡是滿版廣告，畫面由廣告平台提供</p></div></div>`);
+      s.run = () => tick(left || total, top, s.use2); left = total; s.run();
+    },
+    quit() {
+      stop();
+      el.insertAdjacentHTML('beforeend', `<div class="dim"><div class="dialog"><h3>要關掉廣告嗎？</h3><p>沒看完就不能使用${F[feature].name}。</p><div class="stack"><button class="btn" data-a="resume">繼續看</button><button class="btn q" data-a="home">關掉</button></div></div></div>`);
+    },
+    resume() { el.querySelector('.dim').remove(); s.run(); },
+    use2() {
+      const f = F[feature];
+      if (f.once) {
+        const body = {
+          void: '<div class="card"><div class="line"><span>作廢原因</span><span class="cap">請選擇 ›</span></div><div class="line"><span>庫存</span><span class="cap">回流 ›</span></div></div><button class="btn" data-a="finish">作廢</button>',
+          back: '<div class="card"><div class="line"><span>交易日期</span><span class="cap">2026/12/16 ›</span></div><div class="line"><b>合計</b><b>$750</b></div></div><button class="btn" data-a="finish">補記這一筆</button>',
+          exp: '<div class="card"><div class="line"><span>交易明細.xlsx</span></div></div><button class="btn" data-a="finish">分享檔案</button>'
+        }[feature];
+        draw(nav(f.name) + `<div class="scroll">${body}</div>`);
+      } else {
+        const show = () => { const p = el.querySelector('.pill'); if (p) p.textContent = `還可以看 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; };
+        const content = feature === 'perf' ? '<div class="card"><div class="line"><span>手工皂</span><span>32 件</span></div><div class="line"><span>帆布袋</span><span>18 件</span></div><div class="line"><span>明信片</span><span>11 件</span></div></div>' : '<div class="card"><div class="cap">每小時營收</div><div class="bars"><i style="height:30%"></i><i style="height:55%"></i><i style="height:100%"></i><i style="height:70%"></i><i style="height:40%"></i></div></div>';
+        draw(nav('查看分析') + `<div class="scroll">${tabs(feature)}<div><span class="pill">還可以看 5:00</span></div>${content}</div>`, '<button class="chip" data-a="expire">跳到 5 分鐘到</button><button class="chip" data-a="home">重來</button>');
+        tick(300, show, s.expire);
+      }
+    },
+    expire() { s.locked(); },
+    // 現有的鎖定頁，多一行說明和「觀看廣告」
+    locked() {
+      stop(); const f = F[feature];
+      draw(nav('查看分析') + `<div class="scroll">${tabs(feature)}<div style="text-align:center;padding:56px 0 8px"><div class="t2">${f.name}是會員功能</div><p style="color:var(--muted);margin-top:8px">你的資料都還在，成為會員就能使用。</p><p style="margin-top:16px">${f.reward}</p></div><div class="stack"><button class="btn" data-a="watch">觀看廣告</button><button class="btn q" data-a="join">成為會員</button></div></div>`);
+    },
+    watch() { if (!online) s.paywall(true); else s.ask(s.ad); },
+    // iOS 的追蹤詢問：第一次看廣告前問一次，選哪個都能看廣告
+    ask(next) {
+      if (asked) { next(); return; }
+      s.next = next;
+      el.insertAdjacentHTML('beforeend', '<div class="dim"><div class="dialog"><h3>要允許「Tilli」追蹤你在其他公司的 App 和網站的活動嗎？</h3><p class="cap" style="margin-top:8px">用來顯示比較適合你的廣告。不允許也能看廣告。</p><div class="stack"><button class="btn q" data-a="answer">要求 App 不要追蹤</button><button class="btn q" data-a="answer">允許</button></div></div></div>');
+    },
+    answer() { asked = true; el.querySelector('.dim').remove(); s.next(); },
+    // 做完直接回到原本的頁面
+    finish() { done = feature === 'void'; s.home(); }
+  };
+  const act = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const [a, arg] = b.dataset.a.split(':');
+    if (a === 'use') { if (arg !== feature) { setFeature(arg); } s.use(); }
+    else if (a === 'join') s.paywall(false);
+    else if (a === 'close') { if (F[feature].once) s.home(); else s.locked(); }
+    else if (s[a]) s[a]();
+  };
+  el.addEventListener('click', act); under.addEventListener('click', act);
+  return s;
+}
+
+function chips(box, items, current, pick) {
+  box.querySelectorAll('button').forEach(b => b.remove());
+  items.forEach(([k, n]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.setAttribute('aria-pressed', k === current); b.onclick = () => pick(k); box.append(b); });
+}
+function setFeature(k) { feature = k; render(); }
+function render() {
+  chips(features, Object.entries(F).map(([k, f]) => [k, f.name]), feature, setFeature);
+  chips(nets, [[true, '有網路'], [false, '沒網路']], online, v => { online = v; render(); });
+  Object.values(phones).forEach(p => p.home());
+}
+phones.A = Phone('A'); render();
+</script>
+</body>
+</html>

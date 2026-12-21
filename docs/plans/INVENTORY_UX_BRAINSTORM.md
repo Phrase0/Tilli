@@ -52,7 +52,7 @@
   - 保留「直接填實際數量」（盤點用）嗎？建議保留兩種：＋／− 調整、填實際數量。
   - 超賣（負庫存）時的顯示與限制沿用現有規則（`StockChangeEditor.isManualStockAllowed`：手動填的實際數量不能是負數）。
 
-### 4a. 已決定／待決定（2026-12-07，草稿見 `docs/plans/inventory-ux-mockups.html`）
+### 4a. 已決定／待決定（2026-12-07，草稿見 `docs/html/mockups/inventory-ux-mockups.html`）
 
 已選：
 - **A2 清單頁精簡列表**：只顯示圖、名稱、價格、庫存徽章，點進詳細頁；清單不再有 ⋮ 選單、不再有時間範圍選擇器。
@@ -83,6 +83,6 @@
 ## 接續時從這裡開始
 
 1. ~~問使用者 lag 發生的時機~~（已回答：捲動、點開商品，見第 3 節）。收銀頁不卡（已回答）。
-2. 用 HTML 畫第 4 節的版面（已畫：`docs/plans/inventory-ux-mockups.html`，等使用者選）（清單頁、商品庫存頁、＋／− 調整的兩三種做法），請使用者選。
+2. 用 HTML 畫第 4 節的版面（已畫：`docs/html/mockups/inventory-ux-mockups.html`，等使用者選）（清單頁、商品庫存頁、＋／− 調整的兩三種做法），請使用者選。
 3. 同時用大量資料實測，確認第 3 節哪一項是主要瓶頸。
 4. 決定後寫設計文件（`docs/superpowers/specs/`），再寫實作計畫。

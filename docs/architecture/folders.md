@@ -24,7 +24,15 @@ CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）�
 
 ## Data/Local｜CoreData 以外的本機紀錄
 
-只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（`AutoBackupSettings`）；以及交給分享面板的 Excel 暫存檔（`ExportFileStore`）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 `Utilities/Identity`；語言、深色模式、計算機、Pro 測試開關是 View 的 `@AppStorage`）；ViewModel 只把 `defaults` 參數轉交給這些 helper。
+只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（`AutoBackupSettings`）；以及交給分享面板的 Excel 暫存檔（`ExportFileStore`）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 `Utilities/Identity`；語言、深色模式、計算機是 View 的 `@AppStorage`；會員有效到哪天與 Debug 會員狀態在 `Data/Membership/MembershipStore`）；ViewModel 只把 `defaults` 參數轉交給這些 helper。
+
+## Data/Membership｜會員訂閱
+
+會員狀態的唯一持有者 `MembershipStore`（由 `TilliApp` 建立，放進 environment），以及記住「會員有效到哪天、是哪一種狀態」（到期後讀不到續訂多放行一天）。碰 StoreKit 的只有 `StoreKitSubscriptionSource`，它實作 `SubscriptionSource`，測試換成假來源。判斷規則在 `Service/Membership`。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 `StoreKit/Tilli.storekit`，不會打包進 App。
+
+## Data/Ads｜看廣告
+
+非會員看廣告換通行。`AdPassStore` 是「看過廣告」的唯一持有者（只在記憶體，關掉 App 就沒了）；`RewardedAdPlayer` 是 App 唯一一份廣告播放器，包住三件事：廣告來源（`RewardedAdSource`，正式版 `GoogleRewardedAdSource` 是唯一碰 GoogleMobileAds 的檔案，測試換成假來源）、追蹤詢問（`TrackingPermission`，唯一碰 AppTrackingTransparency）、有沒有網路（`NetworkStatus`）。廣告編號在 `AdUnitID`，載好的廣告一小時過期（`AdCache`）。能不能用仍由 `Service/Membership` 的 `FeatureGate` 判斷。
 
 ## Data/Backup｜備份的讀寫
 
@@ -57,6 +65,10 @@ CoreData 的容器設定（`Persistence`）、軟刪除寫入（`SoftDelete`）�
 ## Service/Checkout｜結帳
 
 購物車定價、折扣金額、把折扣攤到每個品項、組出要寫進流水帳的交易。
+
+## Service/Membership｜會員狀態與功能權限
+
+會員狀態的推導（`MembershipStatus.derive`）與「哪個功能要會員、現在能不能用」的唯一判斷（`FeatureGate`，傳給 ViewModel 用 `FeatureAccess`），以及每個功能看完廣告得到什麼（`AdReward`）。只算，不碰 StoreKit 與廣告；讀 StoreKit 的是 `Data/Membership`，看廣告的是 `Data/Ads`。
 
 ## Service/SoftDelete｜軟刪除時間規則
 
@@ -130,9 +142,9 @@ App 最外層的分頁列。
 
 交易紀錄、交易明細、作廢、銷售分析、商品績效。
 
-## View/MyPage｜我的
+## View/SettingPage｜設定
 
-個人資料、收款碼、備份與匯入、最近刪除。
+設定頁、付費牆與會員頁、看廣告提示頁、收銀裝置名稱、收款碼、備份與匯入、最近刪除。
 
 ## ViewModel｜畫面狀態與流程
 
@@ -158,6 +170,6 @@ App 最外層的分頁列。
 
 對應 `View/ReportsPage`。
 
-## ViewModel/MyPage｜我的
+## ViewModel/SettingPage｜設定
 
-對應 `View/MyPage`。
+對應 `View/SettingPage`。

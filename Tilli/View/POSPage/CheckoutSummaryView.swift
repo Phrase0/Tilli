@@ -12,9 +12,12 @@ struct CheckoutSummaryView: View {
     /// 即時讀 `pricing`；取消／恢復組合呼叫 `toggleComboCancelled`
     @ObservedObject var posViewModel: POSViewModel
 
+    @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
     @Environment(\.dismiss) private var dismiss
 
     @StateObject private var viewModel = CheckoutSummaryViewModel()
+    @StateObject private var adPrompt = AdPromptViewModel()
 
     private var event: EventModel { posViewModel.event }
 
@@ -51,43 +54,41 @@ struct CheckoutSummaryView: View {
 
             Divider()
 
-            // MARK: 補記帳
-            HStack {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        viewModel.toggleBackdatedMode(for: event)
+            // MARK: 補記帳（場次開始後才有）
+            if viewModel.isBackfillAvailable(for: event) {
+                HStack {
+                    Button(action: toggleBackfill) {
+                        HStack(spacing: DesignSystem.Spacing.xxs) {
+                            Image(systemName: viewModel.isBackdatedMode ? "clock.badge.checkmark.fill" : "clock.arrow.circlepath")
+                                .foregroundColor(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
+                            // 補記帳
+                            Text("checkoutBackdated")
+                                .font(DesignSystem.Typography.body)
+                                .foregroundColor(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
+                        }
+                        .padding(.horizontal, DesignSystem.Spacing.sm)
+                        .padding(.vertical, DesignSystem.Spacing.xxs)
+                        .background(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed.opacity(0.1) : Color.clear)
+                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
                     }
-                } label: {
-                    HStack(spacing: DesignSystem.Spacing.xxs) {
-                        Image(systemName: viewModel.isBackdatedMode ? "clock.badge.checkmark.fill" : "clock.arrow.circlepath")
-                            .foregroundColor(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
-                        // 補記帳
-                        Text("checkoutBackdated")
-                            .font(DesignSystem.Typography.body)
-                            .foregroundColor(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed : DesignSystem.ColorToken.muted)
+                    .buttonStyle(PlainButtonStyle())
+
+                    Spacer()
+
+                    if viewModel.isBackdatedMode, let range = viewModel.backdatedDateRange {
+                        DatePicker(
+                            "",
+                            selection: $viewModel.backdatedDate,
+                            in: range,
+                            displayedComponents: [.date, .hourAndMinute]
+                        )
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
                     }
-                    .padding(.horizontal, DesignSystem.Spacing.sm)
-                    .padding(.vertical, DesignSystem.Spacing.xxs)
-                    .background(viewModel.isBackdatedMode ? DesignSystem.ColorToken.alertRed.opacity(0.1) : Color.clear)
-                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.sm))
                 }
-                .buttonStyle(PlainButtonStyle())
-
-                Spacer()
-
-                if viewModel.isBackdatedMode, let range = viewModel.backdatedDateRange {
-                    DatePicker(
-                        "",
-                        selection: $viewModel.backdatedDate,
-                        in: range,
-                        displayedComponents: [.date, .hourAndMinute]
-                    )
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                }
+                .padding(.horizontal)
+                .padding(.vertical, DesignSystem.Spacing.xs)
             }
-            .padding(.horizontal)
-            .padding(.vertical, DesignSystem.Spacing.xs)
 
             // MARK: 優惠明細（組合可取消／恢復，只對這一筆有效）
             DiscountBreakdownView(
@@ -168,6 +169,7 @@ struct CheckoutSummaryView: View {
                 EPaymentView(event: event, snapshot: snapshot)
             }
         }
+        .membershipPaywall(adPrompt) { _ in toggleBackfill() }
         .checkoutDateWarningAlert(isPresented: $viewModel.showDateWarning, message: viewModel.dateWarningMessage)
         // 訂單摘要
         .navigationTitle("checkoutSummaryTitle")
@@ -182,6 +184,14 @@ struct CheckoutSummaryView: View {
                         .foregroundColor(DesignSystem.ColorToken.muted)
                 }
             }
+        }
+    }
+
+    /// 開關補記帳；被擋時看廣告，看完直接打開
+    private func toggleBackfill() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            let access = membershipStore.access(passes: adPasses)
+            if let blocked = viewModel.toggleBackdatedMode(for: event, access: access) { adPrompt.start(blocked) }
         }
     }
 

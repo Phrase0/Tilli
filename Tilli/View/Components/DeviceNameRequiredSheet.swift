@@ -21,7 +21,7 @@ struct DeviceNameRequiredSheet: View {
                 Text("deviceNameRequiredTitle")
                     .font(DesignSystem.Typography.title2)
                     .foregroundColor(DesignSystem.ColorToken.ink)
-                // 另一台會看到「來自 這個名字」，交易也會記下是哪台收的。之後可以在「我的」修改。
+                // 另一台會看到「來自 這個名字」，交易也會記下是哪台收的。之後可以在「設定」修改。
                 Text("deviceNameRequiredHint")
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.ColorToken.muted)
@@ -45,7 +45,7 @@ struct DeviceNameRequiredSheet: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     // 儲存
-                    Button("profileEditSave", action: save)
+                    Button("commonSave", action: save)
                         .disabled(!viewModel.canSave)
                 }
             }

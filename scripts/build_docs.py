@@ -47,7 +47,7 @@ PAGE_FOLDER_TITLES = {
     "POSPage": "收銀",
     "InventoryPage": "管理商品",
     "ReportsPage": "報表",
-    "MyPage": "我的",
+    "SettingPage": "設定",
 }
 
 # 架構圖只畫這幾層（Model、Utilities、Extensions 人人都用，畫進去只會是雜訊）

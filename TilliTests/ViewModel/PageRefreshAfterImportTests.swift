@@ -59,6 +59,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
 
     func testInventoryPageDropsProductDeletedByImport() throws {
         let viewModel = InventoryViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         viewModel.loadData()
         let daifuku = try XCTUnwrap(fixture.productIds["大福"])
         XCTAssertTrue(viewModel.sections.flatMap(\.products).contains { $0.id == daifuku })
@@ -71,6 +72,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
 
     func testReportsPageShowsTransactionsMergedByImport() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         let range = ReportTimeRange(event: dataSource.event, now: Date())
         viewModel.timeRange = range
         viewModel.reloadAllData()
@@ -100,6 +102,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
     /// 幫手的交易合併進來之後再進報表頁：不靠通知，存檔就算資料變了
     func testReportsPageReloadsWhenSomethingWasSavedSinceLastVisit() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         let range = ReportTimeRange(event: dataSource.event, now: Date())
         viewModel.timeRange = range
         viewModel.reloadAllData()
@@ -115,6 +118,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
     /// 什麼都沒存、範圍也沒變：回到報表頁沿用上次的計算，不重算
     func testReportsPageDoesNotRecomputeWhenNothingChanged() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         let range = ReportTimeRange(event: dataSource.event, now: Date())
         try saveHelperTransaction()
         viewModel.timeRange = range
@@ -130,6 +134,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
 
     func testReportsPageRecomputesWhenTheRangeChanges() throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         try saveHelperTransaction()
         viewModel.timeRange = ReportTimeRange(event: dataSource.event, now: Date())
         viewModel.reloadAllData()
@@ -143,6 +148,7 @@ final class PageRefreshAfterImportTests: XCTestCase {
     /// 停在別的分頁時匯入，其他分頁也用匯入後的資料重算
     func testSwitchingTabAfterImportShowsTheImportedData() async throws {
         let viewModel = ReportsViewModel(dataSource: dataSource)
+        viewModel.updateAccess(.allowAll)
         let range = ReportTimeRange(event: dataSource.event, now: Date())
         viewModel.timeRange = range
         viewModel.reloadAllData()

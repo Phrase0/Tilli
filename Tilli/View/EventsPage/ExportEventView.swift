@@ -42,7 +42,7 @@ struct ExportEventView: View {
                     Task { await viewModel.export() }
                 } label: {
                     // 匯出
-                    BackupButtonLabel(title: "exportEventButton", isEnabled: !viewModel.isExporting)
+                    ActionButtonLabel(title: "exportEventButton", isEnabled: !viewModel.isExporting)
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.isExporting)
@@ -105,7 +105,7 @@ struct ExportEventView: View {
             Text("exportEventNoQRCodes")
                 .font(DesignSystem.Typography.body)
                 .foregroundColor(DesignSystem.ColorToken.muted)
-                .backupCard()
+                .cardContainer()
         } else {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
                 ForEach(viewModel.qrCodes) { qrCode in
@@ -113,7 +113,7 @@ struct ExportEventView: View {
                         viewModel.toggle(qrCode.id)
                     } label: {
                         HStack(spacing: DesignSystem.Spacing.sm) {
-                            BackupCheckmark(isOn: viewModel.isSelected(qrCode.id))
+                            SelectionCheckmark(isOn: viewModel.isSelected(qrCode.id))
                             Text(verbatim: qrCode.name)
                                 .font(DesignSystem.Typography.body)
                                 .foregroundColor(DesignSystem.ColorToken.ink)
@@ -124,7 +124,7 @@ struct ExportEventView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .backupCard()
+            .cardContainer()
         }
     }
 }

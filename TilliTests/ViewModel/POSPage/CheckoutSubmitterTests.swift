@@ -70,11 +70,13 @@ final class CheckoutSubmitterTests: XCTestCase {
         )
     }
 
-    private func submitter(in container: NSPersistentContainer, ledgerWriter: Bool = true) -> CheckoutSubmitter {
+    private func submitter(in container: NSPersistentContainer, ledgerWriter: Bool = true,
+                           access: FeatureAccess = .allowAll) -> CheckoutSubmitter {
         CheckoutSubmitter(
             event: event,
             ledgerWriter: ledgerWriter ? LedgerWriter(container: container) : nil,
-            productRepository: ProductRepository(container: container)
+            productRepository: ProductRepository(container: container),
+            access: access
         )
     }
 
@@ -157,6 +159,86 @@ final class CheckoutSubmitterTests: XCTestCase {
         XCTAssertEqual(stock(in: container), 10)
     }
 
+    // MARK: - 會員功能（只有補記帳）
+
+    func testBackfillRejectedWhenNotAllowedAndWritesNothing() {
+        let outcome = submitter(in: container, access: .denyAll)
+            .submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay)
+
+        XCTAssertEqual(outcome, .membershipRequired(.backfill))
+        XCTAssertTrue(transactions(in: container).isEmpty, "不會改用現在時間結帳")
+        XCTAssertTrue(salesChanges(in: container).isEmpty)
+        XCTAssertEqual(stock(in: container), 10)
+    }
+
+    func testBackfillSavedWhenAllowed() {
+        let outcome = submitter(in: container)
+            .submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay)
+
+        XCTAssertEqual(outcome, .saved)
+        XCTAssertEqual(transactions(in: container).first?.occurredAt, eventDay)
+    }
+
+    func testRegularCheckoutNeverAsksForMembership() {
+        let access = FeatureAccess(isAllowed: { _ in XCTFail("一般結帳不查會員"); return false })
+        let outcome = submitter(in: container, access: access)
+            .submit(snapshot: snapshot(), method: .ePayment, qrCode: nil, now: eventDay)
+
+        XCTAssertEqual(outcome, .saved)
+        XCTAssertNil(transactions(in: container).first?.occurredAt)
+        XCTAssertEqual(transactions(in: container).first?.timestamp, eventDay)
+    }
+
+    func testBackfillUsesUpThePassOnlyWhenSaved() {
+        let recorder = PassUseRecorder()
+        let outside = calendar.date(byAdding: .day, value: -2, to: eventDay)!
+        _ = submitter(in: container, access: recorder.access())
+            .submit(snapshot: snapshot(occurredAt: outside), method: .cash, qrCode: nil, now: eventDay)
+        _ = submitter(in: container, ledgerWriter: false, access: recorder.access())
+            .submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay)
+        // 不合法的類別讓存檔失敗（失敗時一併撤回）
+        _ = CDCategoryEntity(context: container.viewContext)
+        XCTAssertEqual(submitter(in: container, access: recorder.access())
+            .submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay), .saveFailed)
+        XCTAssertEqual(recorder.used, [], "日期不合、沒有寫入點、存檔失敗：這一次保留")
+
+        _ = submitter(in: container, access: recorder.access())
+            .submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay)
+        XCTAssertEqual(recorder.used, [.backfill])
+    }
+
+    /// 接上真的會員狀態與通行：看一次廣告只能補記一筆
+    @MainActor
+    func testOneAdAllowsExactlyOneBackfill() {
+        let store = MembershipStore(status: .none, source: FakeSubscriptionSource())
+        let passes = AdPassStore()
+        passes.grant(.backfill)
+        let submitter = submitter(in: container, access: store.access(passes: passes))
+        XCTAssertEqual(submitter.submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay), .saved)
+        XCTAssertTrue(passes.current.isEmpty)
+        XCTAssertNotEqual(submitter.submit(snapshot: snapshot(occurredAt: eventDay), method: .cash, qrCode: nil, now: eventDay), .saved)
+        XCTAssertEqual(transactions(in: container).count, 1)
+    }
+
+    func testRegularCheckoutKeepsTheBackfillPass() {
+        let recorder = PassUseRecorder()
+        XCTAssertEqual(submitter(in: container, access: recorder.access())
+            .submit(snapshot: snapshot(), method: .cash, qrCode: nil, now: eventDay), .saved)
+        XCTAssertEqual(recorder.used, [])
+    }
+
+    func testPaymentShowsRequiredFeatureWhenBackfillIsNotAllowed() {
+        let viewModel = CashPaymentViewModel(event: event, snapshot: snapshot(occurredAt: eventDay))
+        viewModel.now = { self.eventDay }
+        viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container),
+                                     productRepository: ProductRepository(container: container), access: .denyAll)
+
+        XCTAssertFalse(viewModel.performCheckout())
+        XCTAssertEqual(viewModel.alerts.requiredFeature, .backfill)
+        XCTAssertFalse(viewModel.alerts.showCheckoutFailed)
+        XCTAssertFalse(viewModel.alerts.showDateWarning)
+    }
+
     // MARK: - 付款 VM
 
     func testCashPaymentWithoutLedgerWriterShowsCheckoutFailedAndWritesNothing() {
@@ -188,7 +270,7 @@ final class CheckoutSubmitterTests: XCTestCase {
         let viewModel = CashPaymentViewModel(event: event, snapshot: snapshot())
         viewModel.now = { self.eventDay }
         viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container),
-                                     productRepository: ProductRepository(container: container))
+                                     productRepository: ProductRepository(container: container), access: .allowAll)
 
         XCTAssertTrue(viewModel.performCheckout())
         XCTAssertFalse(viewModel.alerts.showCheckoutFailed)
@@ -200,7 +282,7 @@ final class CheckoutSubmitterTests: XCTestCase {
         let viewModel = CashPaymentViewModel(event: event, snapshot: snapshot())
         viewModel.now = { self.calendar.date(byAdding: .day, value: 1, to: self.eventDay)! }
         viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container),
-                                     productRepository: ProductRepository(container: container))
+                                     productRepository: ProductRepository(container: container), access: .allowAll)
 
         XCTAssertFalse(viewModel.performCheckout())
         XCTAssertTrue(viewModel.alerts.showDateWarning)

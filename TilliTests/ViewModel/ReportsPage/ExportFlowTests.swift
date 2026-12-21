@@ -78,6 +78,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testEachReportTabExportsItsOwnWorkbook() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
+        vm.updateAccess(.allowAll)
         vm.now = { [fixedNow] in fixedNow }
         vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
         vm.reloadAllData()
@@ -98,6 +99,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testExportIsNotSharedWhenTheSubTabChangesWhileItIsBeingMade() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
+        vm.updateAccess(.allowAll)
         vm.now = { [fixedNow] in fixedNow }
         vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
         vm.reloadAllData()
@@ -115,6 +117,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testPressingExportAgainWhileExportingDoesNothing() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
+        vm.updateAccess(.allowAll)
         vm.now = { [fixedNow] in fixedNow }
         vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
         vm.reloadAllData()
@@ -132,6 +135,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testExportUsesTheSelectedTimeRange() async throws {
         let vm = ReportsViewModel(dataSource: dataSource)
+        vm.updateAccess(.allowAll)
         vm.now = { [fixedNow] in fixedNow }
         var range = ReportTimeRange(event: dataSource.event, type: .custom, now: fixedNow)
         range.customStart = calendar.date(byAdding: .day, value: -1, to: today)!
@@ -149,6 +153,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testExportDisabledOnlyWhenTheTabHasNothingToExport() async {
         let vm = ReportsViewModel(dataSource: dataSource)
+        vm.updateAccess(.allowAll)
         vm.now = { [fixedNow] in fixedNow }
         var longAgo = ReportTimeRange(event: dataSource.event, type: .custom, now: fixedNow)
         longAgo.customStart = Date(timeIntervalSince1970: 0)
@@ -172,6 +177,7 @@ final class ExportFlowTests: XCTestCase {
 
     func testInventoryPrepareExportProducesInventoryWorkbook() async throws {
         let vm = InventoryViewModel(dataSource: dataSource)
+        vm.updateAccess(.allowAll)
         vm.loadData()
 
         XCTAssertFalse(vm.isExportDisabled)
@@ -184,6 +190,121 @@ final class ExportFlowTests: XCTestCase {
         XCTAssertTrue(url.lastPathComponent.hasPrefix(String.localized("xlFileInventory")), url.lastPathComponent)
         XCTAssertEqual(reader.sheetNames(), [String.localized("xlSheetInventory"), String.localized("xlSheetInventoryChanges"), String.localized("xlSheetNotes")])
         XCTAssertEqual(vm.currentShareItems.count, 1)
+    }
+
+    // MARK: - 會員功能
+
+    func testReportExportIsRefusedForNonMembersOnEveryTab() async {
+        let vm = ReportsViewModel(dataSource: dataSource)
+        vm.now = { [fixedNow] in fixedNow }
+        vm.updateAccess(.denyAll)
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
+        vm.reloadAllData()
+
+        for tab in ReportsTab.allCases {
+            vm.selectedTab = tab
+            XCTAssertEqual(vm.exportBlockingFeature(), .exportReport, "\(tab)")
+            XCTAssertFalse(vm.isCurrentTabExportDisabled, "被擋時按鈕可按，按了說明原因")
+            let succeeded = await vm.prepareExport()
+            XCTAssertFalse(succeeded)
+            XCTAssertTrue(vm.currentShareItems.isEmpty)
+            XCTAssertFalse(vm.showingExportFailed)
+        }
+        vm.updateAccess(.allowAll)
+        XCTAssertNil(vm.exportBlockingFeature())
+    }
+
+    func testInventoryExportIsRefusedForNonMembers() async {
+        let vm = InventoryViewModel(dataSource: dataSource)
+        vm.updateAccess(.denyAll)
+        vm.loadData()
+
+        XCTAssertEqual(vm.exportBlockingFeature(), .exportReport)
+        let succeeded = await vm.prepareExport()
+        XCTAssertFalse(succeeded)
+        XCTAssertTrue(vm.currentShareItems.isEmpty)
+        XCTAssertFalse(vm.showingExportFailed)
+        vm.updateAccess(.allowAll)
+        XCTAssertNil(vm.exportBlockingFeature())
+    }
+
+    func testLockedTabsAreNotComputedUntilMember() async {
+        let vm = ReportsViewModel(dataSource: dataSource)
+        vm.now = { [fixedNow] in fixedNow }
+        vm.updateAccess(.denyAll)
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
+        vm.reloadAllData()
+        vm.selectedTab = .performance
+        vm.selectedTab = .analytics
+        await vm.waitForPrefetch()
+        XCTAssertTrue(vm.productPerformanceViewModel.isExportDisabled, "沒有算出內容")
+        XCTAssertTrue(vm.salesAnalyticsViewModel.isExportDisabled)
+        XCTAssertFalse(vm.transactionViewModel.transactions.isEmpty, "交易明細不鎖")
+
+        vm.updateAccess(.allowAll)
+        await vm.waitForPrefetch()
+        XCTAssertFalse(vm.productPerformanceViewModel.isExportDisabled)
+        XCTAssertFalse(vm.salesAnalyticsViewModel.isExportDisabled)
+    }
+
+    // MARK: - 看廣告得到的那一次
+
+    func testReportExportUsesUpThePassOnlyAfterSharing() async {
+        let recorder = PassUseRecorder()
+        let vm = ReportsViewModel(dataSource: dataSource)
+        vm.now = { [fixedNow] in fixedNow }
+        vm.updateAccess(recorder.access(allowing: [.exportReport]))
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
+        vm.reloadAllData()
+
+        let succeeded = await vm.prepareExport()
+        XCTAssertTrue(succeeded)
+        XCTAssertEqual(recorder.used, [], "只是打開分享面板，取消的話這一次保留")
+        vm.handleExportSuccess()
+        XCTAssertEqual(recorder.used, [.exportReport])
+    }
+
+    func testInventoryExportUsesUpThePassOnlyAfterSharing() async {
+        let recorder = PassUseRecorder()
+        let vm = InventoryViewModel(dataSource: dataSource)
+        vm.updateAccess(recorder.access(allowing: [.exportReport]))
+        vm.loadData()
+
+        let succeeded = await vm.prepareExport()
+        XCTAssertTrue(succeeded)
+        XCTAssertEqual(recorder.used, [])
+        vm.handleExportSuccess()
+        XCTAssertEqual(recorder.used, [.exportReport])
+    }
+
+    /// 被擋的時候也要知道有沒有東西可匯出：沒有就不播廣告，免得看完卻不能用
+    func testLockedTabStillKnowsWhetherThereIsDataToExport() async {
+        let vm = ReportsViewModel(dataSource: dataSource)
+        vm.now = { [fixedNow] in fixedNow }
+        vm.updateAccess(.denyAll)
+        vm.timeRange = ReportTimeRange(event: dataSource.event, type: .all, now: fixedNow)
+        vm.reloadAllData()
+        for tab in ReportsTab.allCases {
+            vm.selectedTab = tab
+            XCTAssertTrue(vm.hasDataToExport, "\(tab)")
+        }
+
+        vm.updateAccess(PassUseRecorder().access(allowing: [.exportReport]))
+        for tab in ReportsTab.allCases {
+            vm.selectedTab = tab
+            XCTAssertFalse(vm.isCurrentTabExportDisabled, "看完匯出的廣告，鎖著的分頁也能匯出：\(tab)")
+        }
+
+        var longAgo = ReportTimeRange(event: dataSource.event, type: .custom, now: fixedNow)
+        longAgo.customStart = Date(timeIntervalSince1970: 0)
+        longAgo.customEnd = Date(timeIntervalSince1970: 1)
+        vm.timeRange = longAgo
+        vm.reloadAllData()
+        for tab in ReportsTab.allCases {
+            vm.selectedTab = tab
+            XCTAssertFalse(vm.hasDataToExport, "\(tab)")
+            XCTAssertTrue(vm.isCurrentTabExportDisabled, "\(tab)")
+        }
     }
 
     private func compact(_ date: Date) -> String {

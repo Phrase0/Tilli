@@ -67,7 +67,7 @@ struct EventsView: View {
 
 畫面只讀 ViewModel 的 `@Published` 結果：不在畫面裡直接讀 Repository 的清單（例如 `eventRepository.events`），也不在 `body` 裡呼叫 Repository 現算（例如每張卡片查一次交易摘要）。前者在別的 Repository 寫入時不會更新；後者在 Repository 傳入前算出空值且不會重畫，每次重畫也都重查資料庫。場次頁（`EventsViewModel.load()`）與收銀、交易紀錄、最近刪除都照這個寫法。
 
-**唯一的例外：匯入。** 匯入（覆蓋、合併）是從匯入視窗寫進資料庫，使用者可能還停在某一頁，`onAppear` 不會觸發。所以匯入成功後發 `localDataDidChange`：場次列表、`QRCodeRepository`、個人資料直接收這個通知重新載入；場次工作區裡的分頁由 `EventDataSource` 收通知重新載入後發 `didReloadAfterImport`，收銀、管理商品、報表的 ViewModel 收到就用資料源目前的資料重整畫面（不再查一次 DB）。新增會在畫面上留一份資料副本的分頁時，也要接 `didReloadAfterImport`（2026-11-27：幫手停在商品頁時合併擁有者的檔，被刪掉的商品要切頁才消失）。
+**唯一的例外：匯入。** 匯入（覆蓋、合併）是從匯入視窗寫進資料庫，使用者可能還停在某一頁，`onAppear` 不會觸發。所以匯入成功後發 `localDataDidChange`：場次列表、`QRCodeRepository` 直接收這個通知重新載入；場次工作區裡的分頁由 `EventDataSource` 收通知重新載入後發 `didReloadAfterImport`，收銀、管理商品、報表的 ViewModel 收到就用資料源目前的資料重整畫面（不再查一次 DB）。新增會在畫面上留一份資料副本的分頁時，也要接 `didReloadAfterImport`（2026-11-27：幫手停在商品頁時合併擁有者的檔，被刪掉的商品要切頁才消失）。
 
 **不要用的 pattern：**
 
@@ -80,7 +80,7 @@ struct EventsView: View {
 
 #### 規則 3：Repository 層用 `@EnvironmentObject` 注入，ViewModel 在 `updateDataManagers()` 接收
 
-Repository（`EventRepository`、`ProductRepository`、`BundleRepository`、`TransactionRepository`、`InventoryChangeRepository`…）與跨資料的寫入者（`LedgerWriter`、`EventDuplicator`）在 `TilliApp.swift` 建立，透過 `.environmentObject()` 注入。
+Repository（`EventRepository`、`ProductRepository`、`BundleRepository`、`TransactionRepository`、`InventoryChangeRepository`…）與跨資料的寫入者（`LedgerWriter`、`EventDuplicator`）在 `TilliApp.swift` 建立，透過 `.environmentObject()` 注入。 會員狀態的 `MembershipStore` 也這樣注入：View 讀 `status`，ViewModel 只收 `FeatureAccess`（`membershipStore.access(passes:)`）。看廣告的 `AdPassStore`（通行）與 `RewardedAdPlayer`（播放器）也在 `TilliApp` 各建立一份、這樣注入。
 
 View 層在 `onAppear` 呼叫 `viewModel.updateDataManagers(...)` 把 Repository 傳給 ViewModel。
 
@@ -169,6 +169,13 @@ struct VoidTransactionView: View {
 | `PaymentQRCodePreference` | `Data/Local/PaymentQRCodePreference.swift` | （新）收款碼的「這台」偏好（2026-11-12 第 1 批；2026-11-17 拿掉預設收款碼）：場次上次用的、`resolve`（場次上次用的 → 排序第一個，指到已刪除的就用排序第一個） | 在 VM／View 自己讀寫場次上次用的收款碼；把這些寫進 CoreData／場次資料；自己決定電子支付預設顯示哪一個 |
 | `QuantityStepper` | `View/Components/QuantityStepper.swift` | 收銀頁列表／格狀卡片、套餐卡片各自的 `minus.circle.fill`／`plus.circle.fill` 增減列（2026-10-29） | 卡片或訂單摘要自己畫 ＋/− 按鈕列；自己管「哪一項展開」（一律用 `POSViewModel.expandedItem`／`increment`／`decrement`／`canIncrement`） |
 | `TransactionModel.displayNumber`／`displayNumber(for:)`、`PaymentMethod.displayName` | `Model/Domain/TransactionModel.swift` | 交易紀錄 VM、交易明細頁、庫存異動匯出各自組 `TXN` 編號與付款方式文字（2026-11-04） | 自己寫 `"TXN\(id.uuidString.prefix(8))"`；自己 `switch` 付款方式組顯示文字 |
+| `MembershipStatus.derive`、`FeatureGate`／`FeatureAccess`、`MembershipFeature` | `Service/Membership/` | （新）會員狀態的唯一推導，以及「哪個功能要會員、現在能不能用」的唯一判斷（2026-12-16 第 4 批）。寫入邊界的守衛在 `CheckoutSubmitter`（只有補記帳）、`VoidTransactionViewModel.performVoid`、兩個 `prepareExport`；成功後在同一處呼叫 `access.consume` 用掉看廣告得到的那一次（匯出在分享完成時） | 畫面或 VM 自己比對會員狀態決定能不能用；在結帳流程查會員（補記帳除外）；被擋時改做別的事 |
+| `MembershipStore`／`SubscriptionSource` | `Data/Membership/` | （新）會員狀態的唯一持有者；碰 StoreKit 的只有 `StoreKitSubscriptionSource`，測試用 `FakeSubscriptionSource`（2026-12-16 第 4 批） | 別處 `import StoreKit`；自己存「是不是會員」 |
+| `AdPassStore`、`AdReward` | `Data/Ads/AdPassStore.swift`、`Service/Membership/AdReward.swift` | （新）看廣告得到的通行：哪個功能、一次或 5 分鐘（2026-12-17 第 5 批）。只在記憶體，關掉 App 就沒了 | 自己記「看過廣告」或自己倒數 5 分鐘；把通行存進 UserDefaults／CoreData；寫入失敗也用掉通行 |
+| `RewardedAdPlayer`／`RewardedAdSource`／`TrackingPermission` | `Data/Ads/` | （新）載入與播放獎勵廣告、問追蹤、檢查網路（2026-12-17 第 5 批）。碰 GoogleMobileAds 的只有 `GoogleRewardedAdSource`，碰 AppTrackingTransparency 的只有 `AppTrackingPermission`；測試用 `FakeRewardedAdSource`、`FakeTrackingPermission`。同時只服務一個入口（`takeOver`）。播放結果只回報一次、廣告沒出現時放棄由 `AdPlayback` 處理 | 別處 `import GoogleMobileAds`／`AppTrackingTransparency`；對會員或狀態未確認的人載入廣告或問追蹤 |
+| `AdPromptViewModel` | `ViewModel/SettingPage/AdPromptViewModel.swift` | （新）看廣告的流程：載入、倒數、播放、發通行、看不了就開付費牆；提示頁與鎖定頁共用（2026-12-17 第 5 批） | 頁面自己載入、倒數或播放廣告；自己決定看不了廣告時怎麼辦 |
+| `cardContainer()`、`ActionButtonLabel`、`SelectionCheckmark` | `View/Components/CardStyles.swift` | 白卡片、滿版按鈕、勾選圈的外觀（2026-12-17 從備份頁專用改成通用名稱） | 頁面自己畫 16 圓角加陰影的卡片或滿版按鈕 |
+| `membershipPaywall(feature:)`、`membershipPaywall(_:onUnlocked:)` | `View/Components/MembershipPaywallModifier.swift` | （新）會員功能被擋時開的視窗：前者只開付費牆（付款頁、作廢視窗的守衛）；後者先看廣告、看不了才開付費牆，看完呼叫 `onUnlocked` 接著做原本的動作（2026-12-17 第 5 批） | 頁面自己寫付費牆或提示頁的 sheet |
 | `NumericKeypad` | `View/Components/NumericKeypad.swift` | （新）現金收銀付款頁私有的數字鍵盤（2026-12-09 抽出，調整庫存頁共用）：左下角 `.decimalPoint`／`.toggleSign`／`.none`（0 佔兩格） | 頁面自己畫 1–9＋0＋刪除的數字鍵盤；調整庫存改用系統數字鍵盤 |
 | `SearchField` | `View/Components/SearchField.swift` | （新）場次頁與管理商品頁的搜尋框（2026-12-07，從 `EventsView` 抽出） | 頁面自己排放大鏡＋`TextField`＋清除鈕的搜尋框 |
 | `repriceReminderAlert(isPresented:dataSource:)` | `View/Components/RepriceReminderAlert.swift` | （新）「要重新傳給對方嗎？」提醒＋「重新匯出」打開的 `ExportEventView`（2026-12-07）：場次工作區、商品詳細頁、套餐詳細頁共用，提醒在表單關閉後回到的那一頁顯示 | 頁面自己寫 `repriceReminderMessage` alert 與重新匯出的 sheet |
@@ -331,7 +338,7 @@ UI 視覺規範已統一以 [`DESIGN.md`](../DESIGN.md) 為唯一依據（single
 - 規則 5 的例外（2026-11-04 盤點後決定）：
   - **容器**（`EventWorkspaceView`、`CheckoutFlowView`、`RootTabView`）只裝其他頁面、狀態只有分頁與 sheet 開關，不加 ViewModel。
   - **只有畫面狀態的頁面**（`CalendarMonthYearPicker`）不加 ViewModel，但仍放自己的檔案。
-  - **我的、個人資料** 共用一個 `ProfileEditViewModel`（純本機讀寫 `UserRepository`，`MyView` 以 `@StateObject` 建立、`updateDataManagers(userRepository:)` 注入，推入 `ProfileEditView` 時以 `@ObservedObject` 傳過去；回到「我的」時 `reloadSaved()` 丟掉沒存的頭貼）；**Tilli Pro** 目前直接讀本機 `@AppStorage("debugIsPro")`（第 4 批換 StoreKit）。
+  - **設定** 只有會員卡入口、設定開關與收銀裝置名稱，不加 ViewModel；**會員頁** 只顯示 `MembershipStore` 的狀態並轉呼叫它的動作，也不加。
   - **頁面的一部分**（商品卡片、套餐區塊、增減元件、報表小卡等）屬於子元件，用父層 VM。
   - 共用狀態本來就該共用：訂單摘要有自己的 `CheckoutSummaryViewModel`，購物車讀收銀頁的 `POSViewModel`。
 
@@ -411,7 +418,7 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 
 規則：
 
-1. **日期字串一律走 `Extensions/DateFormatter.swift` 的 static**，不要在方法內 `DateFormatter()`
+1. **日期字串一律走 `Extensions/DateFormatter.swift` 的 static**（用 `DateFormatter.gregorian(format:)`／`gregorian(template:)` 建立，年份一律西元，手機設民國曆也一樣），不要在方法內 `DateFormatter()`
    —— 建立成本高，而且格式會散落。缺哪個格式就往那個檔案加一個 static。
 2. **同一個畫面不要混用通道 1 和通道 3。** 兩者的 locale 來源不同，混用會在切語言時
    讓同一畫面出現兩種語言（2026-09-12 的實例：銷售分析頁的 Charts 軸 vs ViewModel 用 `DateFormatter` 組的日期標籤）。
@@ -449,10 +456,12 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 | `InventoryPage/` | InventoryView、InventoryProductDetailView、InventoryBundleDetailView、StockAdjustmentView、AddNewProductView、BundleFormView、InventoryReorderView | InventoryViewModel（清單列 `InventoryListRows`、套餐摘要 `InventoryBundleSummary`）、InventoryProductDetailViewModel（異動紀錄分組 `InventoryChangeHistory`）、InventoryBundleDetailViewModel、StockAdjustmentViewModel（調整輸入 `StockAdjustmentEditor`）、AddNewProductViewModel（初始庫存 `StockChangeEditor`）、BundleFormViewModel、InventoryReorderViewModel |
 | | InventoryProductRow、InventoryBundleRow | 無（子元件，只收算好的列資料） |
 | `ReportsPage/` | ReportsView、ProductPerformanceView、SalesAnalyticsView、TransactionHistoryView、TransactionDetailView、VoidTransactionView | ReportsViewModel、ProductPerformanceViewModel、SalesAnalyticsViewModel、TransactionHistoryViewModel、TransactionDetailViewModel、VoidTransactionViewModel |
-| | ReportTimeRangeSelector、ProductPerformanceComponents | 無（子元件） |
-| `MyPage/` | MyView、ProfileEditView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | ProfileEditViewModel（MyView 建立、推入 ProfileEditView 時傳過去）、QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
+| | ReportTimeRangeSelector、ProductPerformanceComponents、AdPassRemainingLabel | 無（子元件） |
+| `SettingPage/` | SettingView、QRCodeListView、QRCodeEditView、DeviceNameEditView、BackupView、ImportFlowView、RecentlyDeletedView | QRCodeListViewModel、QRCodeEditViewModel、DeviceNameViewModel、BackupViewModel、ImportFlowViewModel、RecentlyDeletedViewModel |
 | | ImportFlowSteps | 無（匯入流程各步驟的子畫面，用 `ImportFlowViewModel`） |
-| | TilliProSheetView | 無（讀 `@AppStorage("debugIsPro")`） |
+| | PaywallView | PaywallViewModel |
+| | AdPromptView | AdPromptViewModel（由入口頁以 `@StateObject` 持有，鎖定頁 `MembershipLockedView` 的按鈕也用它） |
+| | MembershipDetailView、MembershipCard | 無（直接用 `MembershipStore`；依狀態顯示什麼在 `MembershipCardContent`） |
 | `Components/` | DeviceNameRequiredSheet、DeviceNameSavedLabel | DeviceNameViewModel（必填視窗用 `.required`；標示只讀 `DeviceNameViewModel.savedName()`） |
 | | 其他共用元件（`DiscountBreakdownView`、`EventCardView`、`EntityImageView`、`SectionedScrollView`…） | 無 |
 | `Root/` | RootTabView | 無；從其他 App 點開的 `.tilli` 由 `TilliApp` 持有的 `OpenedFileViewModel`（`ViewModel/Root/`）處理 |
@@ -461,18 +470,18 @@ App 目前有**三條**本地化通道，各自的 locale 來源不同 —— �
 
 ## 檔案標頭規範
 
-所有 `.swift` 檔案開頭都必須保留標準標頭註解，包含 Claude 建立的檔案：
+所有 `.swift` 檔案開頭都要有標頭註解，寫檔名、專案名，以及一到三行的檔案用途：
 
 ```swift
 //
 //  EventsViewModel.swift
 //  Tilli
 //
-//  Created by Peiyun on 2025/9/16.
+//  場次列表：讀取、搜尋、刪除場次。
 //
 ```
 
-- `Created by` 一律寫 `Peiyun`，日期用建立當天的 `yyyy/M/d` 格式。
+- 不要求寫 `Created by`；已經有的保留，不特別刪。
 - 不加 `import` 以外的其他前綴內容。
 
 ---
@@ -496,6 +505,8 @@ Tilli/
 │   ├── Local/                  CoreData 以外的本機儲存：PaymentQRCodePreference、
 │   │                           SharedEventRegistry、POSLayoutPreference、
 │   │                           AutoBackupSettings（UserDefaults）、ExportFileStore（暫存檔）
+│   ├── Membership/             會員狀態（MembershipStore）、StoreKit
+│   ├── Ads/                    看廣告：通行、播放器、追蹤詢問、廣告編號
 │   └── Backup/                 備份與匯入的讀寫
 │
 ├── Model/
@@ -509,6 +520,7 @@ Tilli/
 │   ├── Transaction/            交易索引、明細、作廢（VoidRecorder）
 │   ├── Inventory/              庫存推導、可售判斷、低庫存門檻
 │   ├── Analytics/              報表的【計算】
+│   ├── Membership/             會員狀態推導、功能權限、看廣告得到什麼
 │   ├── Backup/                 備份格式（BackupSnapshot、BackupCodec）、合併規則、自動備份時機
 │   ├── Export/                 Excel 產生
 │   └── SoftDelete/             「最近刪除」30 天規則
@@ -524,10 +536,10 @@ Tilli/
 ├── View/
 │   ├── Root/                   RootTabView（App 根視圖）
 │   ├── Components/             跨頁面可重用元件
-│   └── EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
+│   └── EventsPage/  POSPage/  InventoryPage/  ReportsPage/  SettingPage/
 │
 └── ViewModel/                  ⭐ 比照 View 分組，同名資料夾（Root/ 是 OpenedFileViewModel）
-    └── Root/  EventsPage/  POSPage/  InventoryPage/  ReportsPage/  MyPage/
+    └── Root/  EventsPage/  POSPage/  InventoryPage/  ReportsPage/  SettingPage/
 ```
 
 各資料夾的職責說明在 `docs/architecture/folders.md`（架構地圖「資料夾結構」分頁）；新增或改名資料夾時兩邊一起改。
@@ -572,7 +584,19 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 
 ---
 
-## 功能說明頁（docs/features/）
+## HTML 文件（docs/html/）
+
+手寫的 HTML 都放這裡，不和 `.md` 混放。例外：架構地圖 `docs/architecture/index.html` 由 `scripts/build_docs.py` 產生，和它的來源放在一起，不要手改。新增時依用途選資料夾：
+
+| 位置 | 放什麼 | 要不要更新 |
+|------|------|------|
+| `features/` | 功能說明頁（見下一節） | 改規則時同一次修改更新 |
+| `guides/` | 操作步驟（設定帳號、怎麼測試） | 步驟變了就更新 |
+| `mockups/` | 討論用的畫面草稿 | 不更新，現況以程式為準 |
+
+---
+
+## 功能說明頁（docs/html/features/）
 
 手寫的 HTML 說明頁，一個功能一頁，描述**目前規則**（不是某一批的快照）：檔案職責、流程、可操作的 demo。單一檔案、不連外部資源，瀏覽器直接打開。
 
@@ -609,7 +633,7 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-11-18 | 第 2 批 Task 4：「共用計算元件」表新增 `BackupImporter`（匯入一次存檔、失敗撤回）、`SharedEventRegistry`（共用中的場次只存 UserDefaults） |
 | 2026-11-19 | 第 2 批 Task 7：幫手來回整合測試（`HelperRoundTripTests`）；共用計算元件表無新增 |
 | 2026-11-19 | 第 2 批最終審查：「共用計算元件」表新增 `BackupCodec`（共用日期格式化器、背景解碼成 `ImportFileRequest`）、`BackupStore`（檔名含裝置名稱、iCloud 只清這台的舊檔）；更新 `BackupImporter`（匯入後記資料變更時間、新收款碼排在後面）、`PriceMismatchFinder`（帶幣別）；新增「備份檔要容忍欄位缺少」（新欄位用 `decodeIfPresent`） |
-| 2026-12-01 | 新增「功能說明頁」：`docs/features/backup.html`、`oversold-stock.html` 描述目前規則，改規則時同一次修改更新；`InventoryLedger` 補上手動編輯庫存只能填 0 以上 |
+| 2026-12-01 | 新增「功能說明頁」：`docs/html/features/backup.html`、`oversold-stock.html` 描述目前規則，改規則時同一次修改更新；`InventoryLedger` 補上手動編輯庫存只能填 0 以上 |
 | 2026-12-03 | 第 3 批：「共用計算元件」表新增 `ReportCalculator`、`SharePercentage`、`BundleServings`、`XLSXWriter`／`ReportWorkbooks`，移除 `CSVExporter`（匯出改成 Excel）；多語言規則 3、4 改成 Excel 的寫法 |
 | 2026-12-03 | 第 3 批：`DiscountCalculator` 的百分比折扣改成折後金額四捨五入到幣別最小單位（客人付多少帳上記多少）；`EventDataSource.reloadIfNeeded()`／`dataVersion`：有存檔才重讀、資料沒變報表不重算 |
 | 2026-12-03 | 多語言規範新增「套餐／組合用詞」：英文介面套餐為 Set、組合為 Combo，不使用 bundle；14 個英文字串由 Bundle 改為 Set |
@@ -626,3 +650,8 @@ grep -nE "^(struct|class|enum|extension|protocol|func|var|let) " <file>
 | 2026-12-05 | 重構 Task 7.2 文件總整理：資料同步規則 1–4 的範例改成現有程式（`EventsView`、`VoidTransactionView`、`completedCheckoutAmount`、場次列表摘要）；「共用計算元件」表新增 `VoidRecorder`、`BackupExporter`／`BackupSnapshot`、`AutoBackupPolicy`／`AutoBackupScheduler`，更新 `BackupImporter`（只用實例 API、套餐照片在同一次存檔）、`BackupStore`（實際 API 與含種類的檔名）、`InventoryLedger`（`isManualStockAllowed` 在 `StockChangeEditor`）、`ImageProcessor`（尺寸是點）；原則 2 的 clamp 位置改成 `DiscountCalculator`／`CheckoutSubmitter`；測試坑 3 改寫（Auth 已移除）；ViewModel 對應表依實際檔案重列；檔案組織樹補 `EventScopedFetch`、`JSONFieldCodec`、`LedgerWriter` 等；放置判斷新增「持有 Repository 實例、同頁 VM 共用的流程放 `ViewModel/<頁>/`」（`CheckoutSubmitter`） |
 | 2026-12-07 | 重構後追加修正 §4b-10：「共用計算元件」表新增 `EventPurge`（永久刪除改硬刪除）；`RecentlyDeleted.isImageExpired` 改名 `isExpired`；`update(from:)` 說明拿掉 `purgedAt` |
 | 2026-12-07 | 管理商品頁改版（`docs/superpowers/specs/2026-12-07-inventory-ux-design.md`）：「共用計算元件」表新增 `SearchField`、`repriceReminderAlert`；`InventoryLedger` 列的手動庫存規則改在 `StockAdjustmentEditor`；ViewModel 對應表加商品／套餐詳細頁、調整庫存面板，清單子元件改成 `InventoryProductRow`／`InventoryBundleRow`；放置判斷的值型別例子加 `StockAdjustmentEditor`、`InventoryChangeHistory`、`InventoryListRows`；功能說明頁表更新 `oversold-stock.html` 範圍 |
+| 2026-12-16 | 第 4 批（會員收費）：「共用計算元件」表新增 `FeatureGate`、`MembershipStore`、`membershipPaywall`；規則 3 補 `MembershipStore` 的注入方式；`MyPage` 改名 `SettingPage` |
+| 2026-12-17 | 「共用計算元件」表新增 `CardStyles`；日期字串一律西元年（`DateFormatter.gregorian`） |
+| 2026-12-17 | 新增「HTML 文件」：手寫的 HTML 集中到 `docs/html/`（`features/`、`guides/`、`mockups/`），架構地圖留在 `docs/architecture/` |
+| 2026-12-17 | 第 5 批（看廣告）：「共用計算元件」表新增 `AdPassStore`、`RewardedAdPlayer`、`AdPromptViewModel`，`FeatureGate` 與 `membershipPaywall` 列補看廣告；ViewModel 對應表加 `AdPromptView`；資料夾結構補 `Data/Membership`、`Data/Ads`、`Service/Membership` |
+| 2026-12-18 | 檔案標頭規範：改為寫檔案用途，不要求 `Created by` |

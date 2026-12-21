@@ -138,4 +138,82 @@ final class VoidTransactionViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.confirmMessage,
                        String.localized("voidConfirmMessage") + "\n" + String.localized("voidConfirmNoRestock"))
     }
+
+    // MARK: - 會員功能
+
+    private func filledViewModel(access: FeatureAccess) -> VoidTransactionViewModel {
+        let viewModel = makeViewModel(for: openTransactionId)
+        viewModel.updateDataManagers(ledgerWriter: LedgerWriter(container: container), access: access)
+        viewModel.selectedReason = .returned
+        viewModel.note = "客人退貨"
+        viewModel.restockChoice = true
+        return viewModel
+    }
+
+    private func voidCount() throws -> Int {
+        let request: NSFetchRequest<CDTransactionVoidEntity> = CDTransactionVoidEntity.fetchRequest()
+        return try container.viewContext.count(for: request)
+    }
+
+    func testPerformVoidRejectedWhenNotAllowed() throws {
+        let viewModel = filledViewModel(access: .denyAll)
+
+        XCTAssertEqual(viewModel.performVoid(), .membershipRequired)
+        XCTAssertEqual(try voidCount(), 1, "只有原本那筆已作廢的紀錄")
+        XCTAssertFalse(dataSource.voidIndex.isVoided(openTransactionId))
+        XCTAssertEqual(viewModel.selectedReason, .returned, "成為會員後可以直接再按一次")
+        XCTAssertEqual(viewModel.note, "客人退貨")
+        XCTAssertEqual(viewModel.restockChoice, true)
+    }
+
+    func testPerformVoidDoneWhenAllowed() throws {
+        XCTAssertEqual(filledViewModel(access: .allowAll).performVoid(), .done)
+        XCTAssertEqual(try voidCount(), 2)
+    }
+
+    func testMembershipEndingWhileSheetIsOpenRejectsSubmit() throws {
+        var isMember = true
+        let viewModel = filledViewModel(access: FeatureAccess(isAllowed: { _ in isMember }))
+        isMember = false
+
+        XCTAssertEqual(viewModel.performVoid(), .membershipRequired)
+        XCTAssertEqual(try voidCount(), 1)
+    }
+
+    // MARK: - 看廣告得到的那一次
+
+    func testVoidUsesUpThePassOnlyWhenSaved() {
+        let recorder = PassUseRecorder()
+        let viewModel = filledViewModel(access: recorder.access())
+        viewModel.selectedReason = nil
+        XCTAssertEqual(viewModel.performVoid(), .rejected)
+        XCTAssertEqual(recorder.used, [], "沒選原因、什麼都沒寫：這一次保留")
+
+        viewModel.selectedReason = .returned
+        XCTAssertEqual(viewModel.performVoid(), .done)
+        XCTAssertEqual(recorder.used, [.voidTransaction])
+    }
+
+    func testRefusedOrFailedVoidKeepsThePass() {
+        let recorder = PassUseRecorder()
+        XCTAssertEqual(filledViewModel(access: recorder.access(allowing: [])).performVoid(), .membershipRequired)
+        XCTAssertEqual(recorder.used, [])
+
+        let viewModel = filledViewModel(access: recorder.access())
+        // 不合法的類別讓存檔失敗
+        _ = CDCategoryEntity(context: container.viewContext)
+        XCTAssertEqual(viewModel.performVoid(), .voidFailed)
+        XCTAssertEqual(recorder.used, [])
+    }
+
+    /// 接上真的會員狀態與通行：看一次廣告只能作廢一筆
+    func testOneAdAllowsExactlyOneVoid() throws {
+        let store = MembershipStore(status: .none, source: FakeSubscriptionSource())
+        let passes = AdPassStore()
+        passes.grant(.voidTransaction)
+        XCTAssertEqual(filledViewModel(access: store.access(passes: passes)).performVoid(), .done)
+        XCTAssertTrue(passes.current.isEmpty)
+        XCTAssertEqual(filledViewModel(access: store.access(passes: passes)).performVoid(), .membershipRequired)
+        XCTAssertEqual(try voidCount(), 2)
+    }
 }

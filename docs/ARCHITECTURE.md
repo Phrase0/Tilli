@@ -48,7 +48,7 @@
 
 ```
 程式碼      210 個 Swift 檔（Tilli/）、25,916 行
-CoreData    10 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有關聯，entity 之間只用 id 欄位參照；同日新增 CDBundleEntity、刪除 CDEventEntity.bundlesData；2026-12-07 刪除 CDEventEntity.purgedAt、新增 CDPurgedEventEntity）
+CoreData    9 個 entity、87 個屬性、0 個關聯（2026-12-04 拿掉所有關聯，entity 之間只用 id 欄位參照；同日新增 CDBundleEntity、刪除 CDEventEntity.bundlesData；2026-12-07 刪除 CDEventEntity.purgedAt、新增 CDPurgedEventEntity；2026-12-16 刪除 CDUserProfileEntity）
 內嵌模型    3 個（SummaryItemModel、DiscountModel、AppliedDiscount，以 JSON 存在 Binary 欄位內，見 §5）
 ```
 
@@ -119,7 +119,7 @@ CoreData    10 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有
 | `title` | L | 現有 | 場次名稱。⚠️ 改名時**不可**回頭更新交易的 `eventTitle` |
 | `startDate` | L | 現有 | |
 | `endDate` | L | 現有 | nil = 無限期 |
-| `dateType` | L | 現有 | single / multi / permanent。multi 與 permanent 規劃為 Pro 功能，目前程式沒有限制 |
+| `dateType` | L | 現有 | single / multi / permanent。三種都是免費功能，不限會員 |
 | `currency` | L | 現有 | |
 | `discountsData` | L | 現有 | `[DiscountModel]` 的 JSON。見 §5 |
 | `createdAt` | R | 現有 | |
@@ -261,16 +261,6 @@ CoreData    10 個 entity、91 個屬性、0 個關聯（2026-12-04 拿掉所有
 | `id` | R | 現有 | 被永久刪除的場次 id（參照已不存在的 `CDEventEntity.id`；有 fetch index） |
 | `purgedAt` | M | 現有 | 永久刪除的時間 |
 
-### CDUserProfileEntity
-
-> 資料類型：**文件**（singleton，本機個人資料，不含帳號資訊）
-
-| 欄位 | 分類 | 狀態 | 說明 |
-|------|------|------|------|
-| `id` | R | 現有 | 主鍵（UUID，首次儲存時自產） |
-| `name` | L | 現有 | |
-| `imageData` | **X** | 現有 | 本機頭貼（Allows External Storage） |
-
 ---
 
 ## 5. 內嵌模型分類表
@@ -391,7 +381,7 @@ python3 scripts/check_field_classification.py
 | ⏳ 待實作（表上有、CoreData 還沒有） | 0 | 無（表上每一列 CoreData 都已有） |
 | ⏳ 待移除（CoreData 有、表上標刪除） | 0 | 原本 11 個（`CDPendingSyncOperation` 8 個、`Product.categoryName`、`Transaction.discountType/discountValue`）都已刪除，列已從表上移除 |
 
-數字校驗：91（CoreData）+ 0（待實作）= 91（分類表列數）✅
+數字校驗：87（CoreData）+ 0（待實作）= 87（分類表列數）✅
 
 > ⚠️ 欄位真的加進／刪出 CoreData 後，要同時把這裡的狀態改成「現有」或把整列刪掉，否則腳本會回報「表過期」。
 
@@ -475,7 +465,9 @@ python3 scripts/check_field_classification.py
 ```
 Tilli/TilliApp.swift
 Tilli/View/EventsPage/RootTabView.swift          ← 含全螢幕轉圈的遮罩
-Tilli/View/MyPage/TilliProSheetView.swift
+Tilli/View/SettingPage/PaywallView.swift
+Tilli/View/SettingPage/MembershipDetailView.swift
+Tilli/View/SettingPage/MembershipCard.swift
 Tilli/ViewModel/QRCodeViewModel.swift
 Tilli/Data/Repositories/EventRepository.swift
 Tilli/Data/Repositories/ProductRepository.swift
@@ -512,7 +504,8 @@ grep -rn "SYNC-PENDING" Tilli/
 | `InventoryChangeRepository` | 2 | 單筆／批次庫存異動的 enqueue |
 | `QRCodeRepository` | 2 | 收款碼儲存／刪除的 enqueue |
 | `RootTabView` | 1 | 全量下載遮罩（**重建時必須有上限**） |
-| `TilliProSheetView` | 1 | 會員等級連動 |
+| `PaywallView` | 1 | 付費牆 |
+| `MembershipDetailView` | 1 | 會員狀態與訂閱管理 |
 | `NetworkMonitor` | 1 | 網路恢復只叫醒 worker（**不可觸發 pull**） |
 | `LocalDataManager` | 1 | 清除後的 UI 通知 |
 
@@ -545,3 +538,4 @@ grep -rn "SYNC-PENDING" Tilli/
 | 2026-12-05 | 重構 Task 7.2 文件總整理：§1 文件表補 `plans/`、`architecture/`、`features/`；§2 掃描基準重算（210 檔、3 個內嵌模型）；§3.1 兩個 bug 標已修；`dateType` 註明 Pro 限制尚未實作；§5 `AppliedDiscount` 狀態改「現有」；§6 數字校驗改 90；§7、§8.5 標為歷史。不改 CoreData schema 與 §4 欄位 |
 | 2026-12-07 | 重構最終審查修正：`CDProductEntity`、`CDQRCodeEntity`、`CDUserProfileEntity` 的 `imageData` 開 Allows External Storage（與 `CDBundleEntity` 一致，照計畫 §1「圖片欄位」決策）。不改欄位與分類 |
 | 2026-12-07 | 重構後追加修正（REFACTOR_PLAN §4b-10）：永久刪除改硬刪除。刪除 `CDEventEntity.purgedAt`；新增 `CDPurgedEventEntity`（`id`、`purgedAt`）；備份檔頂層加 `purgedEvents`（只有整個 App 的備份帶），`EventRecord.purgedAt` 移除（§2 屬性數 90 → 91） |
+| 2026-12-16 | 第 4 批 Task 1：刪除 `CDUserProfileEntity`（個人資料只有「我的」頁顯示、與收銀裝置名稱重疊）；備份檔不再有 `profile`，匯入時忽略舊檔的這一段（§2 屬性數 87） |

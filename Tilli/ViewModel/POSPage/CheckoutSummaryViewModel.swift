@@ -58,15 +58,27 @@ class CheckoutSummaryViewModel: ObservableObject {
         return startOfEventDate...endDate
     }
 
-    func toggleBackdatedMode(for event: EventModel) {
-        isBackdatedMode.toggle()
-        guard isBackdatedMode else { return }
+    /// 場次開始日當天起才有補記帳；還沒開始的場次沒有過去的日期可選
+    func isBackfillAvailable(for event: EventModel) -> Bool {
+        Calendar.current.startOfDay(for: event.startDate) <= now()
+    }
+
+    /// 開關補記帳。場次還沒開始時不動作。打開需要會員：不能用時不打開，回傳被擋的功能；關掉永遠可以。
+    func toggleBackdatedMode(for event: EventModel, access: FeatureAccess) -> MembershipFeature? {
+        guard !isBackdatedMode else {
+            isBackdatedMode = false
+            return nil
+        }
+        guard isBackfillAvailable(for: event) else { return nil }
+        guard access.isAllowed(.backfill) else { return .backfill }
+        isBackdatedMode = true
 
         let range = calculateBackdatedDateRange(for: event)
         backdatedDateRange = range
 
         let now = now()
         backdatedDate = range.contains(now) ? now : range.upperBound
+        return nil
     }
 
     /// 進付款頁時才把定價拆成寫入用的列（含套餐／組合差額），連同補記帳日期交給付款 VM

@@ -6,7 +6,7 @@
 //  - `overwrite`：整個 App 覆蓋，只能還原到同一個 Apple ID 的手機（或這台自己匯出的，`RestoreCheck`）；
 //    清空所有 entity 後寫入快照（含已刪除的、永久刪除紀錄），這台的裝置 ID 換成備份裡的（新手機就是原本那台）
 //  - `overwriteEvent`：單一場次覆蓋，只取代同 id 的場次（含已刪除的）與底下的資料；這台已有的場次擁有者不變；
-//    收款碼只新增或更新、不刪；個人資料與其他場次不動
+//    收款碼只新增或更新、不刪；其他場次不動
 //  - `mergeEvent`：單一場次合併：流水帳取聯集；場次設定整份採用某一邊（`BackupMerger.adoptsIncoming`）；
 //    收款碼只新增或更新、不刪；庫存走 StockRecalculator
 //  管理權固定：檔案裡沒有擁有者資料的視為匯出那台擁有；這台已有的場次與收款碼，擁有者不會被檔案改掉。
@@ -119,9 +119,6 @@ struct BackupImporter {
             try deleteAllEntities(in: context)
             let writer = try Writer(context: context, loadExisting: false, fileDeviceId: s.manifest.deviceId)
             try writer.write(s)
-            if let profile = s.profile {
-                _ = CDUserProfileEntity.make(from: profile, in: context)
-            }
             // 永久刪除紀錄以備份為準
             for record in s.purgedEvents {
                 let entity = CDPurgedEventEntity(context: context)
@@ -288,7 +285,7 @@ struct BackupImporter {
         }
     }
 
-    /// 檔案裡這個場次與它的類別、商品、套餐、流水帳（收款碼、個人資料另外處理）
+    /// 檔案裡這個場次與它的類別、商品、套餐、流水帳（收款碼另外處理）
     private static func scopedSnapshot(_ s: BackupSnapshot, eventId: UUID, record: EventRecord) -> BackupSnapshot {
         BackupSnapshot(
             manifest: s.manifest,
@@ -375,7 +372,7 @@ private final class Writer {
         changeIds = Set(try load(CDInventoryChangeEntity.self).map(\.id))
     }
 
-    /// 寫入快照除了個人資料以外的全部內容。
+    /// 寫入快照的全部內容（永久刪除紀錄除外）。
     /// `settingsOnlyIfMissing`：場次（含套餐）、類別、商品只補這台沒有的，已有的不動（合併時採用這台的設定）
     func write(_ s: BackupSnapshot, settingsOnlyIfMissing: Bool = false) throws {
         let bundlesByEvent = Dictionary(grouping: s.bundles, by: \.eventId)

@@ -3,7 +3,7 @@
 - 日期：2026-12-09
 - 分支：`feature/InventoryUX`（接在 b57fb45 之後）
 - 前一份：`2026-12-07-inventory-ux-design.md`（本文件只寫這一輪改的地方，其餘規則照前一份）
-- 草稿圖：`docs/plans/inventory-ux-delta-input.html`（增減數量輸入，三個方案，選 A）
+- 草稿圖：`docs/html/mockups/inventory-ux-delta-input.html`（增減數量輸入，三個方案，選 A）
 
 ## 1. 這一輪要解決的問題
 
@@ -99,7 +99,7 @@
 
 ## 6. 第三輪（2026-12-09，使用者看完草稿後決定）
 
-草稿：`docs/plans/inventory-ux-keypad.html`（第二版）。
+草稿：`docs/html/mockups/inventory-ux-keypad.html`（第二版）。
 
 ### 6.1 調整庫存改用常駐數字鍵盤
 
@@ -129,7 +129,7 @@
 
 ### 6.4 超賣說明頁的示範
 
-`docs/features/oversold-stock.html` 的可操作示範改成新的調整庫存頁：常駐數字鍵盤、增加／減少與 ±、第一個按鍵取代、提示行。
+`docs/html/features/oversold-stock.html` 的可操作示範改成新的調整庫存頁：常駐數字鍵盤、增加／減少與 ±、第一個按鍵取代、提示行。
 
 ### 6.5 影響的檔案
 

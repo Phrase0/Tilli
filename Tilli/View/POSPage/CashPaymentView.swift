@@ -12,6 +12,8 @@ struct CashPaymentView: View {
 
     @EnvironmentObject var ledgerWriter: LedgerWriter
     @EnvironmentObject var productRepository: ProductRepository
+    @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
 
     let event: EventModel
 
@@ -34,10 +36,14 @@ struct CashPaymentView: View {
                 simpleModeView
             }
         }
+        .membershipPaywall(feature: $viewModel.alerts.requiredFeature)
         .checkoutFailedAlert(isPresented: $viewModel.alerts.showCheckoutFailed)
         .checkoutDateWarningAlert(isPresented: $viewModel.alerts.showDateWarning,
                                   message: viewModel.alerts.dateWarningMessage)
-        .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter, productRepository: productRepository) }
+        .onAppear {
+            viewModel.updateDataManagers(ledgerWriter: ledgerWriter, productRepository: productRepository,
+                                         access: membershipStore.access(passes: adPasses))
+        }
     }
 
     // MARK: - 完整計算機模式（自訂數字鍵盤，不使用系統鍵盤，不需要處理彈出/收起的避讓）

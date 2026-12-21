@@ -60,6 +60,6 @@ sequenceDiagram
     BackupImporter->>DB: 採用檔案 → 寫場次設定（套餐整份換成檔案的；擁有者不變，保留這台排過的順序）；否則只補缺的；流水帳取聯集；收款碼照 §9.3b；重算庫存；一次存檔（失敗 rollback）
     BackupImporter->>SharedEventRegistry: markShared
     BackupImporter-->>ImportFlowViewModel: MergeReport（新增筆數、超賣、價格不同、場次已刪除提示）
-    Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼、個人資料重新載入
+    Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼重新載入
     ImportFlowView-->>B: 結果：新增交易／商品數、場次已刪除提示、賣超過庫存、價格跟目前不同
 ```

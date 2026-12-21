@@ -96,9 +96,9 @@ struct EventsView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if !eventsVM.isSelectionMode {
                     NavigationLink {
-                        MyView()
+                        SettingView()
                     } label: {
-                        Image(systemName: "person.crop.circle")
+                        Image(systemName: "gearshape")
                     }
                     .simultaneousGesture(TapGesture().onEnded {
                         isSearchFocused = false

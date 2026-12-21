@@ -10,11 +10,14 @@ import SwiftUI
 
 struct VoidTransactionView: View {
     @EnvironmentObject private var ledgerWriter: LedgerWriter
+    @EnvironmentObject private var membershipStore: MembershipStore
+    @EnvironmentObject private var adPasses: AdPassStore
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: VoidTransactionViewModel
 
     @State private var showConfirm = false
     @State private var showVoidFailed = false
+    @State private var paywallFeature: MembershipFeature?
 
     init(transaction: TransactionModel, dataSource: EventDataSource) {
         _viewModel = StateObject(wrappedValue: VoidTransactionViewModel(transaction: transaction, dataSource: dataSource))
@@ -31,7 +34,7 @@ struct VoidTransactionView: View {
             // 作廢交易
             .navigationTitle("voidSheetTitle")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter) }
+            .onAppear { viewModel.updateDataManagers(ledgerWriter: ledgerWriter, access: membershipStore.access(passes: adPasses)) }
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     // 取消
@@ -46,6 +49,7 @@ struct VoidTransactionView: View {
             } message: {
                 Text(viewModel.confirmMessage)
             }
+            .membershipPaywall(feature: $paywallFeature)
             // 作廢失敗，請再試一次
             .alert("voidFailedMessage", isPresented: $showVoidFailed) {
                 // 好
@@ -159,6 +163,8 @@ struct VoidTransactionView: View {
         case .done, .rejected:
             // 已作廢等被拒絕的情況也關閉，明細頁關閉後會重新讀取
             dismiss()
+        case .membershipRequired:
+            paywallFeature = .voidTransaction
         case .voidFailed:
             showVoidFailed = true
         }

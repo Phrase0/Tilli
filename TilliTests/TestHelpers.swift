@@ -7,6 +7,8 @@
 
 import Foundation
 import CoreData
+import XCTest
+import SwiftUI
 @testable import Tilli
 
 extension EventModel {
@@ -297,4 +299,153 @@ extension ReportsViewModel {
     func waitForPrefetch() async {
         await prefetchTask?.value
     }
+}
+
+// MARK: - 會員功能
+
+extension FeatureAccess {
+    /// 會員：全部放行
+    static let allowAll = FeatureAccess(isAllowed: { _ in true })
+    /// 非會員：全部拒絕
+    static let denyAll = FeatureAccess.denied
+}
+
+/// 記下哪些功能的通行被用掉
+final class PassUseRecorder {
+    private(set) var used: [MembershipFeature] = []
+
+    /// 全部放行，或只放行指定的功能
+    func access(allowing allowed: Set<MembershipFeature> = Set(MembershipFeature.allCases)) -> FeatureAccess {
+        FeatureAccess(isAllowed: { allowed.contains($0) }, consume: { self.used.append($0) })
+    }
+}
+
+/// 假的廣告來源：直接指定載不載得到、播完的結果；`isLoadStuck`／`isPlayStuck` 讓它停在半路
+@MainActor
+final class FakeRewardedAdSource: RewardedAdSource {
+    var canLoad = true
+    var playResult: AdPlayResult = .earned
+    var isLoadStuck = false
+    var isPlayStuck = false
+    private(set) var loads: [AdFormat] = []
+    private(set) var plays: [AdFormat] = []
+
+    func load(_ format: AdFormat) async -> Bool {
+        loads.append(format)
+        while isLoadStuck { await Task.yield() }
+        return canLoad
+    }
+
+    func play(_ format: AdFormat) async -> AdPlayResult {
+        plays.append(format)
+        while isPlayStuck { await Task.yield() }
+        return playResult
+    }
+}
+
+extension View {
+    /// App 一定會給的會員狀態、通行與廣告播放器；測試用假來源，不碰 App Store 與廣告平台
+    @MainActor
+    func membershipEnvironment() -> some View {
+        environmentObject(MembershipStore(status: .none, source: FakeSubscriptionSource()))
+            .environmentObject(AdPassStore())
+            .environmentObject(RewardedAdPlayer(source: FakeRewardedAdSource(), tracking: FakeTrackingPermission(), isOnline: { true }))
+    }
+}
+
+/// 用手推進的時間：`sleep` 等到推進夠了才回來，測試不用真的等
+@MainActor
+final class ManualClock {
+    private var now: Duration = .zero
+    private var sleepers: [(until: Duration, continuation: CheckedContinuation<Void, Never>)] = []
+
+    func sleep(_ duration: Duration) async {
+        await withCheckedContinuation { sleepers.append((now + duration, $0)) }
+    }
+
+    /// 一次推進一秒，讓每一秒之後的工作都跑完
+    func advance(seconds: Int) async {
+        for _ in 0..<seconds {
+            now += .seconds(1)
+            wake { $0 <= now }
+            await settle()
+        }
+    }
+
+    /// 測試結束時放掉還在等的
+    func finish() { wake { _ in true } }
+
+    private func wake(_ isDue: (Duration) -> Bool) {
+        let due = sleepers.filter { isDue($0.until) }
+        sleepers.removeAll { isDue($0.until) }
+        due.forEach { $0.continuation.resume() }
+    }
+}
+
+/// 讓已經排進來的工作跑完
+@MainActor
+func settle() async {
+    for _ in 0..<50 { await Task.yield() }
+}
+
+@MainActor
+final class FakeTrackingPermission: TrackingPermission {
+    var isDecided = false
+    private(set) var requestCount = 0
+
+    func request() async {
+        requestCount += 1
+        isDecided = true
+    }
+}
+
+/// 假的訂閱來源：直接指定 App Store 會回什麼
+@MainActor
+final class FakeSubscriptionSource: SubscriptionSource {
+    var active: EntitlementSnapshot?
+    var detail: SubscriptionLookup = .neverSubscribed
+    /// true = 續訂細節一直查不完
+    var isDetailStuck = false
+    var availablePlans: [PaywallPlan] = []
+    var canUseIntroOffer = false
+    var purchaseResponse: PurchaseResponse = .failed
+    var syncSucceeds = true
+
+    private let (stream, continuation) = AsyncStream<EntitlementSnapshot>.makeStream()
+
+    func activeSubscription() async -> EntitlementSnapshot? { active }
+    func renewalDetail() async -> SubscriptionLookup {
+        while isDetailStuck, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+        return detail
+    }
+    func plans() async -> [PaywallPlan] { availablePlans }
+    func isIntroOfferEligible() async -> Bool { canUseIntroOffer }
+    func purchase(planId: String) async -> PurchaseResponse { purchaseResponse }
+    func sync() async -> Bool { syncSucceeds }
+    func changes() -> AsyncStream<EntitlementSnapshot> { stream }
+    func showManageSubscriptions() async {}
+    func presentOfferCodeRedeemSheet() async {}
+
+    /// App 開著時 App Store 送來一筆訂閱變動
+    func send(_ snapshot: EntitlementSnapshot) { continuation.yield(snapshot) }
+}
+
+extension EntitlementSnapshot {
+    static func mock(until expiration: Date, isInTrial: Bool = false, willAutoRenew: Bool = true,
+                     phase: RenewalPhase = .subscribed) -> EntitlementSnapshot {
+        EntitlementSnapshot(expiration: expiration, isInTrial: isInTrial, willAutoRenew: willAutoRenew, phase: phase)
+    }
+}
+
+extension PaywallPlan {
+    static let mockMonthly = PaywallPlan(id: MembershipProductID.monthly, period: .month, displayPrice: "$90", price: 90, priceFormat: twd)
+    static let mockYearly = PaywallPlan(id: MembershipProductID.yearly, period: .year, displayPrice: "$790", price: 790, priceFormat: twd)
+    private static let twd = Decimal.FormatStyle.Currency(code: "TWD", locale: Locale(identifier: "zh_TW"))
+}
+
+/// 只能在模擬器跑的測試：在實機上略過
+func skipOnDevice(_ reason: String) throws {
+    #if !targetEnvironment(simulator)
+    throw XCTSkip(reason)
+    #endif
 }

@@ -182,7 +182,7 @@ struct InventoryProductDetailView: View {
                 if viewModel.canAdjustStock {
                     Button { isAdjusting = true } label: {
                         // 調整庫存
-                        BackupButtonLabel(title: "stockAdjustTitle")
+                        ActionButtonLabel(title: "stockAdjustTitle")
                     }
                     .buttonStyle(.plain)
                 }

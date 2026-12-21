@@ -2,7 +2,7 @@
 //  AutoBackupPolicy.swift
 //  Tilli
 //
-//  自動備份的純規則：什麼時候該備份、「我的」頁備份區要的狀態。
+//  自動備份的純規則：什麼時候該備份、設定頁備份區要的狀態。
 //  開關與上次備份的紀錄由呼叫端從 `AutoBackupSettings` 讀出後傳入。
 //
 
@@ -27,7 +27,7 @@ enum AutoBackupPolicy {
     }
 }
 
-/// 「我的」頁備份區顯示用的狀態（由 `AutoBackupSettings.status(iCloudAvailable:)` 組出）
+/// 設定頁備份區顯示用的狀態（由 `AutoBackupSettings.status(iCloudAvailable:)` 組出）
 struct BackupStatus: Equatable {
     let isEnabled: Bool
     let lastBackupAt: Date?

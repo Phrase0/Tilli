@@ -58,7 +58,7 @@ a { color: var(--accent); }
 <body>
 <header class="top">
   <h1>Tilli 架構地圖</h1>
-  <p class="muted">225 個 Swift 檔、33 個畫面、10 個 CoreData entity、9 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
+  <p class="muted">245 個 Swift 檔、34 個畫面、9 個 CoreData entity、11 張循序圖。由 <code>scripts/build_docs.py</code> 在每次 commit 前自動產生。</p>
 </header>
 <nav class="tabs"><div class="inner" role="tablist">
   <button role="tab" data-tab="pages" aria-selected="true">頁面說明</button>
@@ -73,7 +73,7 @@ a { color: var(--accent); }
 <article class="card" id="page-RootTabView">
   <header><h3>根畫面</h3><code class="type">RootTabView</code></header>
   <div class="desc"><p>App 的最外層。沒有登入流程，啟動後直接進入場次列表。</p>
-<ul><li>套用深色模式設定（「我的」的開關，關掉時強制淺色）。從其他 App 點開 <code>.tilli</code> 的讀檔與匯入視窗由 <code>TilliApp</code>（<code>OpenedFileViewModel</code>）處理。</li></ul></div>
+<ul><li>套用深色模式設定（「設定」的開關，關掉時強制淺色）。從其他 App 點開 <code>.tilli</code> 的讀檔與匯入視窗由 <code>TilliApp</code>（<code>OpenedFileViewModel</code>）處理。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
     <dt>會打開</dt><dd><code>場次列表</code></dd>
@@ -85,10 +85,10 @@ a { color: var(--accent); }
 <article class="card" id="page-EventsView">
   <header><h3>場次列表</h3><code class="type">EventsView</code></header>
   <div class="desc"><p>打開 App 第一個看到的畫面，列出所有場次。</p>
-<ul><li>可切換「列表」與「日曆」兩種顯示；列表分成今天、即將到來、已結束，可搜尋。</li><li>新增、編輯、複製、匯出場次；單筆或批次刪除（軟刪除，可在最近刪除復原；批次刪除同一次存檔，失敗時一個都不刪）。</li><li>複製場次是半高視窗 <code>DuplicateEventSheet</code>（<code>DuplicateEventViewModel</code>）：名稱、日期類型與日期（多日最多 31 天），確定後列表重新載入。</li><li>別台建立的場次標「來自 X」，選單沒有「編輯」；刪除時若有上次匯出後才收的交易，確認視窗多一行「有 N 筆交易還沒傳回 X」（spec §9.7）。</li><li>點場次進入場次工作區，預設分頁依場次狀態決定：沒有商品或未開始 → 管理商品、進行中 → 收銀、已結束 → 報表。</li><li>右上角進「我的」。</li></ul></div>
+<ul><li>可切換「列表」與「日曆」兩種顯示；列表分成今天、即將到來、已結束，可搜尋。</li><li>新增、編輯、複製、匯出場次；單筆或批次刪除（軟刪除，可在最近刪除復原；批次刪除同一次存檔，失敗時一個都不刪）。</li><li>複製場次是半高視窗 <code>DuplicateEventSheet</code>（<code>DuplicateEventViewModel</code>）：名稱、日期類型與日期（多日最多 31 天），確定後列表重新載入。</li><li>別台建立的場次標「來自 X」，選單沒有「編輯」；刪除時若有上次匯出後才收的交易，確認視窗多一行「有 N 筆交易還沒傳回 X」（spec §9.7）。</li><li>點場次進入場次工作區，預設分頁依場次狀態決定：沒有商品或未開始 → 管理商品、進行中 → 收銀、已結束 → 報表。</li><li>右上角進「設定」。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>根畫面</code></dd>
-    <dt>會打開</dt><dd><code>新增／編輯場次</code> <code>場次工作區</code> <code>場次日曆</code> <code>匯出這個場次</code> <code>我的</code></dd>
+    <dt>會打開</dt><dd><code>新增／編輯場次</code> <code>場次工作區</code> <code>場次日曆</code> <code>匯出這個場次</code> <code>設定</code></dd>
     <dt>ViewModel</dt><dd><code>DuplicateEventViewModel</code> <code>EventsCalendarViewModel</code> <code>EventsViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>EventDateRules</code> <code>EventDuplicator</code> <code>EventRepository</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>SharedEventRegistry</code> <code>TransactionRepository</code></dd>
     
@@ -131,12 +131,12 @@ a { color: var(--accent); }
 <article class="card" id="page-EventWorkspaceView">
   <header><h3>場次工作區</h3><code class="type">EventWorkspaceView</code></header>
   <div class="desc"><p>一個場次的工作區，下方三個分頁：管理商品、開始收銀、查看分析。</p>
-<ul><li>建立一份 <code>EventDataSource</code>，三個分頁共用同一份資料。</li><li>右上角的按鈕依目前分頁切換（新增商品、排序、匯出等）。</li><li>場次被刪除時自動退回場次列表。</li></ul></div>
+<ul><li>建立一份 <code>EventDataSource</code>，三個分頁共用同一份資料。</li><li>右上角的按鈕依目前分頁切換（新增商品、排序、匯出等）。匯出 Excel 是會員功能，非會員按了開看廣告提示頁，看完直接匯出；取消分享不算用掉。沒有東西可匯出時直接開付費牆。</li><li>場次被刪除時自動退回場次列表。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
     <dt>會打開</dt><dd><code>新增／編輯商品</code> <code>新增／編輯套餐或組合</code> <code>套餐詳細頁</code> <code>商品詳細頁</code> <code>排序</code> <code>管理商品</code> <code>收銀</code> <code>查看分析</code> <code>交易明細</code></dd>
-    <dt>ViewModel</dt><dd><code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code> <code>InventoryViewModel</code> <code>POSViewModel</code> <code>ReportsViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>BundleAvailability</code> <code>BundleRepository</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventRepository</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>InventoryChangeRepository</code> <code>InventoryRules</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>RewardedAdPlayer</code> <code>SharedEventRegistry</code> <code>TransactionBreakdown</code> <code>TransactionRepository</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>收銀 <span class="muted">POSPage</span></h2><div class="cards">
@@ -166,12 +166,12 @@ a { color: var(--accent); }
 <article class="card" id="page-CheckoutSummaryView">
   <header><h3>訂單摘要</h3><code class="type">CheckoutSummaryView</code></header>
   <div class="desc"><p>結帳的第一步：列出商品、套餐、組合折抵與折扣，每行可再增減；可取消或恢復自動套用的組合。</p>
-<ul><li>選擇付款方式：現金或電子支付。</li><li>可改交易日期（補記帳），日期不在場次期間內會提醒。</li></ul></div>
+<ul><li>選擇付款方式：現金或電子支付。</li><li>可改交易日期（補記帳，場次開始日當天起才顯示；會員功能；非會員按了開看廣告提示頁，看完直接打開，結帳成功才用掉；一般結帳不受影響，也沒有廣告），日期不在場次期間內會提醒。</li></ul></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>結帳視窗</code></dd>
     <dt>會打開</dt><dd><code>現金付款</code> <code>電子支付</code></dd>
-    <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>POSViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>POSLayoutPreference</code> <code>RevenueAllocator</code> <code>TransactionBreakdown</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code> <code>CheckoutSummaryViewModel</code> <code>POSViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>BundleAvailability</code> <code>CartPricing</code> <code>ComboApplier</code> <code>DiscountCalculator</code> <code>EventDataSource</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>POSLayoutPreference</code> <code>RevenueAllocator</code> <code>RewardedAdPlayer</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -182,7 +182,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>CashPaymentViewModel</code> <code>CheckoutSummaryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>RevenueAllocator</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>CartPricing</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>ProductRepository</code> <code>RevenueAllocator</code></dd>
     
   </dl>
 </article>
@@ -193,7 +193,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>訂單摘要</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>CheckoutSummaryViewModel</code> <code>EPaymentViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>CartPricing</code> <code>EventDateRules</code> <code>LedgerWriter</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>CartPricing</code> <code>EventDateRules</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>PaymentQRCodePreference</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RevenueAllocator</code></dd>
     
   </dl>
 </article></div></section><section class="folder"><h2>管理商品 <span class="muted">InventoryPage</span></h2><div class="cards">
@@ -205,7 +205,7 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>InventoryViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>InventoryRules</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>InventoryRules</code> <code>ReportWorkbooks</code> <code>RepriceReminder</code> <code>SharedEventRegistry</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -281,12 +281,12 @@ a { color: var(--accent); }
 </article></div></section><section class="folder"><h2>報表 <span class="muted">ReportsPage</span></h2><div class="cards">
 <article class="card" id="page-ReportsView">
   <header><h3>查看分析</h3><code class="type">ReportsView</code></header>
-  <div class="desc"><p>場次工作區的「查看分析」分頁，上方切換三個子頁：交易明細、商品績效、銷售分析。可選時間範圍（左閉右開，結尾是最後一天的下一天 0 點）。右上角「匯出 Excel」依目前子頁各自匯出一個檔案：交易明細頁（摘要、交易明細、商品明細、說明）、商品績效頁（摘要、商品彙總、套餐／組合（已含於商品）、類別彙總、說明）、銷售分析頁（摘要、付款方式、每日彙總、每月彙總（範圍超過 60 天才有）、時段彙總、說明）。作廢交易在明細分頁列出（狀態、紅底、實收金額與作廢金額分欄）。數字全部來自 <code>ReportCalculator</code>，畫面與 Excel 同一份。進頁面（或時間範圍、資料改變）時，交易明細與正在看的子頁當下算，其他子頁立刻在背景算（先清掉舊結果，還沒算完顯示載入中），用手滑過去時內容已經算好；上次載入之後沒有任何存檔、時間範圍也沒變，就沿用上次的結果。右上角匯出在背景產生檔案，期間按鈕顯示轉圈。</p></div>
+  <div class="desc"><p>場次工作區的「查看分析」分頁，上方切換三個子頁：交易明細、商品績效、銷售分析。可選時間範圍（左閉右開，結尾是最後一天的下一天 0 點）。右上角「匯出 Excel」依目前子頁各自匯出一個檔案：交易明細頁（摘要、交易明細、商品明細、說明）、商品績效頁（摘要、商品彙總、套餐／組合（已含於商品）、類別彙總、說明）、銷售分析頁（摘要、付款方式、每日彙總、每月彙總（範圍超過 60 天才有）、時段彙總、說明）。作廢交易在明細分頁列出（狀態、紅底、實收金額與作廢金額分欄）。數字全部來自 <code>ReportCalculator</code>，畫面與 Excel 同一份。進頁面（或時間範圍、資料改變）時，交易明細與正在看的子頁當下算，其他子頁立刻在背景算（先清掉舊結果，還沒算完顯示載入中），用手滑過去時內容已經算好；上次載入之後沒有任何存檔、時間範圍也沒變，就沿用上次的結果。右上角匯出在背景產生檔案，期間按鈕顯示轉圈。非會員：商品績效、銷售分析顯示「是會員功能」與「成為會員」按鈕（不計算內容），匯出按鈕按了開付費牆；交易明細照常看。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>商品績效</code> <code>銷售分析</code> <code>交易紀錄</code></dd>
-    <dt>ViewModel</dt><dd><code>ReportsViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>ExportFileStore</code> <code>ReportWorkbooks</code> <code>XLSXWriter</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code> <code>ReportsViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>ExportFileStore</code> <code>FeatureGate</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>ReportWorkbooks</code> <code>RewardedAdPlayer</code> <code>XLSXWriter</code></dd>
     
   </dl>
 </article>
@@ -325,12 +325,12 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-TransactionDetailView">
   <header><h3>交易明細</h3><code class="type">TransactionDetailView</code></header>
-  <div class="desc"><p>一筆交易的完整內容：資訊區（交易編號、時間、場次、收銀裝置、付款方式、收款碼）、商品（套餐與商品都顯示數量與單價）、優惠明細，由交易當下的快照還原（之後改商品不影響）。已作廢會在最上方顯示作廢卡片；未作廢可按「作廢交易」。</p></div>
+  <div class="desc"><p>一筆交易的完整內容：資訊區（交易編號、時間、場次、收銀裝置、付款方式、收款碼）、商品（套餐與商品都顯示數量與單價）、優惠明細，由交易當下的快照還原（之後改商品不影響）。已作廢會在最上方顯示作廢卡片；未作廢可按「作廢交易」（會員功能；非會員按了開看廣告提示頁，看完直接打開作廢視窗，作廢成功才用掉）。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次工作區</code></dd>
     <dt>會打開</dt><dd><code>作廢交易</code></dd>
-    <dt>ViewModel</dt><dd><code>TransactionDetailViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>TransactionBreakdown</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code> <code>TransactionDetailViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>FeatureGate</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>RewardedAdPlayer</code> <code>TransactionBreakdown</code></dd>
     
   </dl>
 </article>
@@ -341,27 +341,27 @@ a { color: var(--accent); }
     <dt>從哪裡進來</dt><dd><code>交易明細</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>VoidTransactionViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>EventDataSource</code> <code>LedgerWriter</code> <code>VoidRecorder</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>EventDataSource</code> <code>FeatureGate</code> <code>LedgerWriter</code> <code>MembershipStore</code> <code>VoidRecorder</code></dd>
     
   </dl>
-</article></div></section><section class="folder"><h2>我的 <span class="muted">MyPage</span></h2><div class="cards">
-<article class="card" id="page-MyView">
-  <header><h3>我的</h3><code class="type">MyView</code></header>
-  <div class="desc"><p>個人資料（本機的名字與頭像，沒有帳號）、會員狀態（目前只是 Free/Pro 測試開關）、收款碼、收銀裝置名稱、備份與還原、最近刪除、App 版本，以及設定：語言、計算機、深色模式。</p></div>
+</article></div></section><section class="folder"><h2>設定 <span class="muted">SettingPage</span></h2><div class="cards">
+<article class="card" id="page-SettingView">
+  <header><h3>設定</h3><code class="type">SettingView</code></header>
+  <div class="desc"><p>最上方是會員卡（依會員狀態顯示標籤與按鈕；非會員與已結束進付費牆，其餘進會員頁）。下面四組：店家（收銀裝置名稱、收款碼）、資料（備份與還原、最近刪除）、偏好（語言、計算機、深色模式）、關於（App 版本、隱私權政策、使用條款，後兩個用瀏覽器打開）。Debug 建置在最下方多一區「測試用」，可切換七種會員狀態；TestFlight 與 App Store 版沒有。</p></div>
   <dl>
     <dt>從哪裡進來</dt><dd><code>場次列表</code></dd>
-    <dt>會打開</dt><dd><code>備份與還原</code> <code>收銀裝置名稱</code> <code>個人資料</code> <code>收款碼</code> <code>最近刪除</code> <code>Tilli Pro</code></dd>
-    <dt>ViewModel</dt><dd><code>ProfileEditViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>UserRepository</code></dd>
+    <dt>會打開</dt><dd><code>備份與還原</code> <code>收銀裝置名稱</code> <code>會員</code> <code>付費牆</code> <code>收款碼</code> <code>最近刪除</code></dd>
+    <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
+    <dt>共用計算／資料層</dt><dd><code>MembershipStore</code></dd>
     
   </dl>
 </article>
 <article class="card" id="page-BackupView">
   <header><h3>備份與還原</h3><code class="type">BackupView</code></header>
-  <div class="desc"><p>「我的」→ 備份與還原。</p>
+  <div class="desc"><p>「設定」→ 備份與還原。</p>
 <ul><li>「自動備份到 iCloud」開關（預設關，存 <code>UserDefaults</code>）；下方狀態：關閉時「自動備份已關閉」，打開時「上次備份：時間」與上次備份的檔名，iCloud 不可用時「iCloud 未開啟」。自動備份在背景寫完、或 App 回到前景時，狀態馬上更新。</li><li>「匯出備份」：還沒設定收銀裝置名稱時先跳出填寫（沒填不能匯出），下方顯示「收銀裝置：&lt;名稱&gt;」；要開 iCloud 雲碟（整個 App 的備份綁 Apple ID），沒開時跳說明；整個 App 產生 <code>Tilli-&lt;裝置名稱&gt;-all-yyyyMMdd_HHmmss.tilli</code>（手機所在地時間），跳分享面板；分享完成後跳「匯出成功」。換手機用備份覆蓋或 iPhone 快速開始（spec §9.6）。</li><li>「從檔案選擇」一個 <code>.tilli</code>：先在背景讀檔與解碼（按鈕顯示讀取中），再開匯入流程。App 內不列備份清單；說明文字寫出自動備份（iCloud 雲碟 › Tilli）與還原前備份（我的 iPhone › Tilli）的位置，並顯示上次還原前備份的檔名。</li></ul></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><code>匯入備份</code></dd>
     <dt>ViewModel</dt><dd><code>BackupViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>AutoBackupPolicy</code> <code>AutoBackupSettings</code> <code>BackupExporter</code> <code>BackupFileIO</code> <code>BackupStore</code></dd>
@@ -382,9 +382,9 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-RecentlyDeletedView">
   <header><h3>最近刪除</h3><code class="type">RecentlyDeletedView</code></header>
-  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」，按下先跳確認視窗。右上「編輯」進入選取模式（比照場次頁）：每列出現圈圈，下方按鈕沒選時是「全部復原」「全部刪除」，選了之後是「復原」「刪除」，都先確認。刪除＝永久刪除：場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動都從資料庫移除，只留刪除紀錄（<code>EventPurge</code>），不能復原。復原只救回跟場次一起刪的類別、商品（之前單獨刪掉的不論有沒有交易都維持刪除），並重算庫存。刪除滿 30 天的場次在啟動時自動永久刪除（不另外提醒）。會員功能，權限檢查第 4 批加入。從「我的」進入。</p></div>
+  <div class="desc"><p>列出刪除未滿 30 天的場次（名稱、日期、剩幾天永久移除），每列有「復原」，按下先跳確認視窗。右上「編輯」進入選取模式（比照場次頁）：每列出現圈圈，下方按鈕沒選時是「全部復原」「全部刪除」，選了之後是「復原」「刪除」，都先確認。刪除＝永久刪除：場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動都從資料庫移除，只留刪除紀錄（<code>EventPurge</code>），不能復原。復原只救回跟場次一起刪的類別、商品（之前單獨刪掉的不論有沒有交易都維持刪除），並重算庫存。刪除滿 30 天的場次在啟動時自動永久刪除（不另外提醒）。免費功能。從「設定」進入。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>RecentlyDeletedViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>EventRepository</code> <code>RecentlyDeleted</code> <code>TransactionBreakdown</code></dd>
@@ -393,31 +393,20 @@ a { color: var(--accent); }
 </article>
 <article class="card" id="page-DeviceNameEditView">
   <header><h3>收銀裝置名稱</h3><code class="type">DeviceNameEditView</code></header>
-  <div class="desc"><p>編輯這台裝置的收銀名稱（預設為裝置型號，留空就回到預設）。交易、作廢、庫存異動寫入時會記下當下的名稱；改名不影響舊紀錄。從「我的」進入。</p></div>
+  <div class="desc"><p>編輯這台裝置的收銀名稱（預設為裝置型號，留空就回到預設）。交易、作廢、庫存異動寫入時會記下當下的名稱；改名不影響舊紀錄。從「設定」進入。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
     <dt>ViewModel</dt><dd><code>DeviceNameViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><span class="muted">—</span></dd>
     
   </dl>
 </article>
-<article class="card" id="page-ProfileEditView">
-  <header><h3>個人資料</h3><code class="type">ProfileEditView</code></header>
-  <div class="desc"><p>編輯本機個人資料的名字與頭像，名字不可為空。從「我的」右上角進入。</p></div>
-  <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
-    <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><code>ProfileEditViewModel</code></dd>
-    <dt>共用計算／資料層</dt><dd><code>UserRepository</code></dd>
-    
-  </dl>
-</article>
 <article class="card" id="page-QRCodeListView">
   <header><h3>收款碼</h3><code class="type">QRCodeListView</code></header>
-  <div class="desc"><p>「我的」→ 收款碼清單：新增、拖曳排序、滑動刪除（軟刪除，圖片立刻清掉）、點進編輯。別台來的收款碼標「來自 X」，只能用、只能刪（spec §9.3b）。排在最上面的是新場次電子支付預設顯示的收款碼；「場次上次用的」只存 <code>UserDefaults</code>。</p></div>
+  <div class="desc"><p>「設定」→ 收款碼清單：新增、拖曳排序、滑動刪除（軟刪除，圖片立刻清掉）、點進編輯。別台來的收款碼標「來自 X」，只能用、只能刪（spec §9.3b）。排在最上面的是新場次電子支付預設顯示的收款碼；「場次上次用的」只存 <code>UserDefaults</code>。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
     <dt>會打開</dt><dd><code>編輯收款碼</code></dd>
     <dt>ViewModel</dt><dd><code>QRCodeListViewModel</code></dd>
     <dt>共用計算／資料層</dt><dd><code>QRCodeRepository</code></dd>
@@ -435,14 +424,36 @@ a { color: var(--accent); }
     
   </dl>
 </article>
-<article class="card" id="page-TilliProSheetView">
-  <header><h3>Tilli Pro</h3><code class="type">TilliProSheetView</code></header>
-  <div class="desc"><p>顯示目前是 Pro 會員或免費版。狀態存在本機 <code>debugIsPro</code>，目前有一個測試用開關可直接切換會員狀態；第 4 批改為 StoreKit 訂閱與付費牆。</p></div>
+<article class="card" id="page-PaywallView">
+  <header><h3>付費牆</h3><code class="type">PaywallView</code></header>
+  <div class="desc"><p>從「設定」的會員卡、被會員功能擋住、或想看廣告但看不了時打開（最後一種第一張卡片說明開網路可以看廣告）。列出 5 項會員功能、月／年方案（預設年，顯示省多少 % 與約每月多少錢）、開始 7 天免費試用（已用過試用的人是「訂閱」）、恢復購買、兌換優惠碼、自動續訂說明、使用條款與隱私權政策。價格讀取中顯示轉圈，讀不到才顯示「暫時無法取得價格」與重試，不影響已是會員的人。右上 ✕ 關閉；成為會員後自己關閉。一般結帳不會打開這一頁，只有補記帳會。</p></div>
   <dl>
-    <dt>從哪裡進來</dt><dd><code>我的</code></dd>
+    <dt>從哪裡進來</dt><dd><code>看廣告提示頁</code> <code>設定</code></dd>
     <dt>會打開</dt><dd><span class="muted">—</span></dd>
-    <dt>ViewModel</dt><dd><span class="muted">—</span></dd>
-    <dt>共用計算／資料層</dt><dd><span class="muted">—</span></dd>
+    <dt>ViewModel</dt><dd><code>PaywallViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>FeatureGate</code> <code>MembershipAnalytics</code> <code>MembershipProductID</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>SubscriptionSource</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-AdPromptView">
+  <header><h3>看廣告提示頁</h3><code class="type">AdPromptView</code></header>
+  <div class="desc"><p>非會員按「作廢交易」「補記帳」或匯出時打開。說明「觀看廣告免費解鎖一次」，廣告載好後倒數 5 秒自動播滿版廣告；三個按鈕：「觀看廣告」（馬上播）、「成為會員，跳過廣告」（付費牆疊在上面並停止倒數；關掉付費牆回到這一頁，從 5 秒重新倒數；成為會員就兩層一起關，接著做原本的動作）、「返回」。看完直接接著做原本的動作，不用再按一次；中途關掉廣告就回到原本的頁面。10 秒內載不到、沒有網路或播不出來，同一個視窗換成付費牆，說明「開啟網路，觀看廣告免費解鎖一次」。第一次看廣告前 iOS 會先問追蹤，選哪個都能看。會員、會員狀態還沒確認、沒有東西可匯出時不會出現；一般結帳不會出現。</p></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><span class="muted">—</span></dd>
+    <dt>會打開</dt><dd><code>付費牆</code></dd>
+    <dt>ViewModel</dt><dd><code>AdPromptViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>AdPassStore</code> <code>FeatureGate</code> <code>MembershipStatus</code> <code>RewardedAdPlayer</code></dd>
+    
+  </dl>
+</article>
+<article class="card" id="page-MembershipDetailView">
+  <header><h3>會員</h3><code class="type">MembershipDetailView</code></header>
+  <div class="desc"><p>會員（含試用中、正在確認續訂、將結束、需更新付款）點會員卡進來。顯示目前狀態與到期或續訂日（正在確認續訂時不顯示日期）；管理訂閱（開 iOS 的訂閱設定，取消也在那裡）、恢復購買、兌換優惠碼。</p></div>
+  <dl>
+    <dt>從哪裡進來</dt><dd><code>設定</code></dd>
+    <dt>會打開</dt><dd><span class="muted">—</span></dd>
+    <dt>ViewModel</dt><dd><code>MembershipCardContent</code> <code>PaywallViewModel</code></dd>
+    <dt>共用計算／資料層</dt><dd><code>MembershipProductID</code> <code>MembershipStatus</code> <code>MembershipStore</code> <code>SubscriptionSource</code></dd>
     
   </dl>
 </article></div></section></section>
@@ -484,17 +495,19 @@ a { color: var(--accent); }
     TransactionHistoryView[&quot;交易紀錄&lt;br/&gt;&lt;small&gt;TransactionHistoryView&lt;/small&gt;&quot;]
     VoidTransactionView[&quot;作廢交易&lt;br/&gt;&lt;small&gt;VoidTransactionView&lt;/small&gt;&quot;]
   end
-  subgraph F_MyPage[&quot;我的&quot;]
+  subgraph F_SettingPage[&quot;設定&quot;]
+    AdPromptView[&quot;看廣告提示頁&lt;br/&gt;&lt;small&gt;AdPromptView&lt;/small&gt;&quot;]
     BackupView[&quot;備份與還原&lt;br/&gt;&lt;small&gt;BackupView&lt;/small&gt;&quot;]
     DeviceNameEditView[&quot;收銀裝置名稱&lt;br/&gt;&lt;small&gt;DeviceNameEditView&lt;/small&gt;&quot;]
     ImportFlowView[&quot;匯入備份&lt;br/&gt;&lt;small&gt;ImportFlowView&lt;/small&gt;&quot;]
-    MyView[&quot;我的&lt;br/&gt;&lt;small&gt;MyView&lt;/small&gt;&quot;]
-    ProfileEditView[&quot;個人資料&lt;br/&gt;&lt;small&gt;ProfileEditView&lt;/small&gt;&quot;]
+    MembershipDetailView[&quot;會員&lt;br/&gt;&lt;small&gt;MembershipDetailView&lt;/small&gt;&quot;]
+    PaywallView[&quot;付費牆&lt;br/&gt;&lt;small&gt;PaywallView&lt;/small&gt;&quot;]
     QRCodeEditView[&quot;編輯收款碼&lt;br/&gt;&lt;small&gt;QRCodeEditView&lt;/small&gt;&quot;]
     QRCodeListView[&quot;收款碼&lt;br/&gt;&lt;small&gt;QRCodeListView&lt;/small&gt;&quot;]
     RecentlyDeletedView[&quot;最近刪除&lt;br/&gt;&lt;small&gt;RecentlyDeletedView&lt;/small&gt;&quot;]
-    TilliProSheetView[&quot;Tilli Pro&lt;br/&gt;&lt;small&gt;TilliProSheetView&lt;/small&gt;&quot;]
+    SettingView[&quot;設定&lt;br/&gt;&lt;small&gt;SettingView&lt;/small&gt;&quot;]
   end
+  AdPromptView --&gt; PaywallView
   BackupView --&gt; ImportFlowView
   CheckoutFlowView --&gt; CheckoutSummaryView
   CheckoutSummaryView --&gt; CashPaymentView
@@ -512,23 +525,23 @@ a { color: var(--accent); }
   EventsView --&gt; EventWorkspaceView
   EventsView --&gt; EventsCalendarView
   EventsView --&gt; ExportEventView
-  EventsView --&gt; MyView
+  EventsView --&gt; SettingView
   InventoryBundleDetailView --&gt; BundleFormView
   InventoryBundleDetailView --&gt; InventoryProductDetailView
   InventoryProductDetailView --&gt; AddNewProductView
   InventoryProductDetailView --&gt; StockAdjustmentView
-  MyView --&gt; BackupView
-  MyView --&gt; DeviceNameEditView
-  MyView --&gt; ProfileEditView
-  MyView --&gt; QRCodeListView
-  MyView --&gt; RecentlyDeletedView
-  MyView --&gt; TilliProSheetView
   POSView --&gt; CheckoutFlowView
   QRCodeListView --&gt; QRCodeEditView
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; SalesAnalyticsView
   ReportsView --&gt; TransactionHistoryView
   RootTabView --&gt; EventsView
+  SettingView --&gt; BackupView
+  SettingView --&gt; DeviceNameEditView
+  SettingView --&gt; MembershipDetailView
+  SettingView --&gt; PaywallView
+  SettingView --&gt; QRCodeListView
+  SettingView --&gt; RecentlyDeletedView
   TransactionDetailView --&gt; VoidTransactionView</pre></div>
   </section>
   <section class="tab" id="tab-arch"><h2>分層架構總覽</h2><p class="muted">箭頭表示「會用到」。只畫 View → ViewModel → Service → Data → 外部套件，Model、Utilities、Extensions 每層都會用，不畫。虛線框是外部套件。</p><div class="diagram wide"><pre class="mermaid">flowchart LR
@@ -536,19 +549,19 @@ a { color: var(--accent); }
     direction TB
     View_EventsPage[&quot;EventsPage&lt;br/&gt;場次&quot;]
     View_InventoryPage[&quot;InventoryPage&lt;br/&gt;管理商品&quot;]
-    View_MyPage[&quot;MyPage&lt;br/&gt;我的&quot;]
     View_POSPage[&quot;POSPage&lt;br/&gt;收銀&quot;]
     View_ReportsPage[&quot;ReportsPage&lt;br/&gt;報表&quot;]
     View_Root[&quot;Root&lt;br/&gt;根畫面&quot;]
+    View_SettingPage[&quot;SettingPage&lt;br/&gt;設定&quot;]
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
     ViewModel_EventsPage[&quot;EventsPage&lt;br/&gt;場次&quot;]
     ViewModel_InventoryPage[&quot;InventoryPage&lt;br/&gt;管理商品&quot;]
-    ViewModel_MyPage[&quot;MyPage&lt;br/&gt;我的&quot;]
     ViewModel_POSPage[&quot;POSPage&lt;br/&gt;收銀&quot;]
     ViewModel_ReportsPage[&quot;ReportsPage&lt;br/&gt;報表&quot;]
     ViewModel_Root[&quot;Root&lt;br/&gt;根畫面&quot;]
+    ViewModel_SettingPage[&quot;SettingPage&lt;br/&gt;設定&quot;]
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
@@ -559,21 +572,30 @@ a { color: var(--accent); }
     Service_Event[&quot;Event&quot;]
     Service_Export[&quot;Export&quot;]
     Service_Inventory[&quot;Inventory&quot;]
+    Service_Membership[&quot;Membership&quot;]
     Service_SoftDelete[&quot;SoftDelete&quot;]
     Service_Transaction[&quot;Transaction&quot;]
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
     Data[&quot;Data&quot;]
+    Data_Ads[&quot;Ads&quot;]
     Data_Backup[&quot;Backup&quot;]
     Data_CoreData[&quot;CoreData&quot;]
     Data_Local[&quot;Local&quot;]
+    Data_Membership[&quot;Membership&quot;]
     Data_Repositories[&quot;Repositories&quot;]
+  end
+  subgraph L_External[&quot;外部套件&quot;]
+    direction TB
+    External_Firebase[&quot;Firebase&quot;]:::ext
   end
   Data --&gt; Data_Repositories
   Data_Backup --&gt; Data_CoreData
   Data_Backup --&gt; Data_Local
   Data_CoreData --&gt; Data_Local
+  Data_Membership --&gt; Data_Ads
+  Data_Membership --&gt; External_Firebase
   Data_Repositories --&gt; Data_CoreData
   Service_Analytics --&gt; Service_Bundle
   Service_Checkout --&gt; Service_Bundle
@@ -585,33 +607,46 @@ a { color: var(--accent); }
   Service_Transaction --&gt; Service_Bundle
   Service_Transaction --&gt; Service_Checkout
   View_EventsPage --&gt; Data
+  View_EventsPage --&gt; Data_Ads
+  View_EventsPage --&gt; Data_Membership
   View_EventsPage --&gt; Data_Repositories
+  View_EventsPage --&gt; Service_Membership
   View_EventsPage --&gt; View_InventoryPage
-  View_EventsPage --&gt; View_MyPage
   View_EventsPage --&gt; View_POSPage
   View_EventsPage --&gt; View_ReportsPage
+  View_EventsPage --&gt; View_SettingPage
   View_EventsPage --&gt; ViewModel_EventsPage
   View_EventsPage --&gt; ViewModel_InventoryPage
   View_EventsPage --&gt; ViewModel_POSPage
   View_EventsPage --&gt; ViewModel_ReportsPage
+  View_EventsPage --&gt; ViewModel_SettingPage
   View_InventoryPage --&gt; Data
   View_InventoryPage --&gt; Data_Repositories
   View_InventoryPage --&gt; Service_Transaction
   View_InventoryPage --&gt; View_EventsPage
   View_InventoryPage --&gt; ViewModel_InventoryPage
-  View_MyPage --&gt; Data_Backup
-  View_MyPage --&gt; Data_Repositories
-  View_MyPage --&gt; Service_Transaction
-  View_MyPage --&gt; ViewModel_MyPage
+  View_POSPage --&gt; Data_Ads
+  View_POSPage --&gt; Data_Membership
   View_POSPage --&gt; Data_Repositories
   View_POSPage --&gt; Service_Checkout
   View_POSPage --&gt; ViewModel_POSPage
+  View_POSPage --&gt; ViewModel_SettingPage
   View_ReportsPage --&gt; Data
+  View_ReportsPage --&gt; Data_Ads
+  View_ReportsPage --&gt; Data_Membership
   View_ReportsPage --&gt; Data_Repositories
   View_ReportsPage --&gt; Service_Analytics
+  View_ReportsPage --&gt; Service_Membership
   View_ReportsPage --&gt; Service_Transaction
   View_ReportsPage --&gt; ViewModel_ReportsPage
+  View_ReportsPage --&gt; ViewModel_SettingPage
   View_Root --&gt; View_EventsPage
+  View_SettingPage --&gt; Data_Backup
+  View_SettingPage --&gt; Data_Membership
+  View_SettingPage --&gt; Data_Repositories
+  View_SettingPage --&gt; Service_Membership
+  View_SettingPage --&gt; Service_Transaction
+  View_SettingPage --&gt; ViewModel_SettingPage
   ViewModel_EventsPage --&gt; Data_Backup
   ViewModel_EventsPage --&gt; Data_Local
   ViewModel_EventsPage --&gt; Data_Repositories
@@ -625,30 +660,36 @@ a { color: var(--accent); }
   ViewModel_InventoryPage --&gt; Service_Bundle
   ViewModel_InventoryPage --&gt; Service_Export
   ViewModel_InventoryPage --&gt; Service_Inventory
+  ViewModel_InventoryPage --&gt; Service_Membership
   ViewModel_InventoryPage --&gt; Service_Transaction
-  ViewModel_MyPage --&gt; Data_Backup
-  ViewModel_MyPage --&gt; Data_Local
-  ViewModel_MyPage --&gt; Data_Repositories
-  ViewModel_MyPage --&gt; Service_Backup
-  ViewModel_MyPage --&gt; Service_SoftDelete
-  ViewModel_MyPage --&gt; Service_Transaction
-  ViewModel_MyPage --&gt; ViewModel_EventsPage
-  ViewModel_MyPage --&gt; ViewModel_InventoryPage
   ViewModel_POSPage --&gt; Data
   ViewModel_POSPage --&gt; Data_Local
   ViewModel_POSPage --&gt; Data_Repositories
   ViewModel_POSPage --&gt; Service_Bundle
   ViewModel_POSPage --&gt; Service_Checkout
   ViewModel_POSPage --&gt; Service_Event
+  ViewModel_POSPage --&gt; Service_Membership
   ViewModel_POSPage --&gt; Service_Transaction
   ViewModel_ReportsPage --&gt; Data
   ViewModel_ReportsPage --&gt; Data_Local
   ViewModel_ReportsPage --&gt; Data_Repositories
   ViewModel_ReportsPage --&gt; Service_Analytics
   ViewModel_ReportsPage --&gt; Service_Export
+  ViewModel_ReportsPage --&gt; Service_Membership
   ViewModel_ReportsPage --&gt; Service_Transaction
   ViewModel_Root --&gt; Data_Backup
   ViewModel_Root --&gt; Service_Backup
+  ViewModel_SettingPage --&gt; Data_Ads
+  ViewModel_SettingPage --&gt; Data_Backup
+  ViewModel_SettingPage --&gt; Data_Local
+  ViewModel_SettingPage --&gt; Data_Membership
+  ViewModel_SettingPage --&gt; Data_Repositories
+  ViewModel_SettingPage --&gt; Service_Backup
+  ViewModel_SettingPage --&gt; Service_Membership
+  ViewModel_SettingPage --&gt; Service_SoftDelete
+  ViewModel_SettingPage --&gt; Service_Transaction
+  ViewModel_SettingPage --&gt; ViewModel_EventsPage
+  ViewModel_SettingPage --&gt; ViewModel_InventoryPage
   classDef ext stroke-dasharray: 4 3</pre></div><h2>根畫面 <span class="muted">Root</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
@@ -691,6 +732,7 @@ a { color: var(--accent); }
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
+    AdPromptViewModel[&quot;AdPromptViewModel&quot;]
     AddEventViewModel[&quot;AddEventViewModel&quot;]
     CategoryEditor[&quot;CategoryEditor&quot;]
     DiscountEditor[&quot;DiscountEditor&quot;]
@@ -704,6 +746,7 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    AdReward[&quot;AdReward&quot;]
     BackupCodec[&quot;BackupCodec&quot;]
     BackupSnapshot[&quot;BackupSnapshot&quot;]
     BundleAvailability[&quot;BundleAvailability&quot;]
@@ -714,8 +757,10 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     InventoryRules[&quot;InventoryRules&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
@@ -731,6 +776,10 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdCache[&quot;AdCache&quot;]
+    AdPassStore[&quot;AdPassStore&quot;]
+    AdPlayback[&quot;AdPlayback&quot;]
+    AdUnitID[&quot;AdUnitID&quot;]
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
     BackupStore[&quot;BackupStore&quot;]
@@ -744,24 +793,39 @@ a { color: var(--accent); }
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
-    CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
     EventDataSource[&quot;EventDataSource&quot;]
     EventDuplicator[&quot;EventDuplicator&quot;]
     EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     ExportFileStore[&quot;ExportFileStore&quot;]
+    GoogleRewardedAdSource[&quot;GoogleRewardedAdSource&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
+    MembershipProductID[&quot;MembershipProductID&quot;]
+    MembershipStore[&quot;MembershipStore&quot;]
+    NetworkStatus[&quot;NetworkStatus&quot;]
     POSLayoutPreference[&quot;POSLayoutPreference&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    RewardedAdPlayer[&quot;RewardedAdPlayer&quot;]
+    RewardedAdSource[&quot;RewardedAdSource&quot;]
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
+    StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
+    SubscriptionSource[&quot;SubscriptionSource&quot;]
+    TrackingPermission[&quot;TrackingPermission&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
+  AdPlayback --&gt; RewardedAdSource
+  AdPromptViewModel --&gt; AdPassStore
+  AdPromptViewModel --&gt; FeatureGate
+  AdPromptViewModel --&gt; MembershipStatus
+  AdPromptViewModel --&gt; RewardedAdPlayer
+  AdReward --&gt; FeatureGate
+  AdUnitID --&gt; RewardedAdSource
   AddEventCategorySection --&gt; AddEventView
   AddEventCategorySection --&gt; CategoryEditor
   AddEventDiscountSection --&gt; AddEventView
@@ -793,7 +857,6 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDQRCodeEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
-  BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
   BackupExporter --&gt; Persistence
   BackupFileIO --&gt; BackupStore
   BackupSnapshot --&gt; BackupCodec
@@ -836,15 +899,20 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  EventWorkspaceView --&gt; AdPassStore
+  EventWorkspaceView --&gt; AdPromptViewModel
   EventWorkspaceView --&gt; BundleRepository
   EventWorkspaceView --&gt; EventDataSource
   EventWorkspaceView --&gt; EventRepository
+  EventWorkspaceView --&gt; FeatureGate
   EventWorkspaceView --&gt; InventoryChangeRepository
   EventWorkspaceView --&gt; InventoryViewModel
+  EventWorkspaceView --&gt; MembershipStore
   EventWorkspaceView --&gt; POSViewModel
   EventWorkspaceView --&gt; ProductRepository
   EventWorkspaceView --&gt; QRCodeRepository
   EventWorkspaceView --&gt; ReportsViewModel
+  EventWorkspaceView --&gt; RewardedAdPlayer
   EventWorkspaceView --&gt; TransactionRepository
   EventsCalendarView --&gt; CalendarMonthYearPicker
   EventsCalendarView --&gt; EventsCalendarViewModel
@@ -872,16 +940,26 @@ a { color: var(--accent); }
   ExportEventViewModel --&gt; BackupFileIO
   ExportEventViewModel --&gt; BackupSnapshot
   ExportEventViewModel --&gt; SharedEventRegistry
+  FeatureGate --&gt; MembershipStatus
+  GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdPlayback
+  GoogleRewardedAdSource --&gt; AdUnitID
+  GoogleRewardedAdSource --&gt; RewardedAdSource
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
   InventoryViewModel --&gt; EventDataSource
   InventoryViewModel --&gt; ExportFileStore
+  InventoryViewModel --&gt; FeatureGate
   InventoryViewModel --&gt; InventoryRules
   InventoryViewModel --&gt; ReportWorkbooks
   InventoryViewModel --&gt; RepriceReminder
   InventoryViewModel --&gt; SharedEventRegistry
   InventoryViewModel --&gt; XLSXWriter
+  MembershipStore --&gt; AdPassStore
+  MembershipStore --&gt; MembershipProductID
+  MembershipStore --&gt; StoreKitSubscriptionSource
+  MembershipStore --&gt; SubscriptionSource
   POSViewModel --&gt; BundleAvailability
   POSViewModel --&gt; CartPricing
   POSViewModel --&gt; ComboApplier
@@ -907,9 +985,14 @@ a { color: var(--accent); }
   ReportWorkbooks --&gt; XLSXWriter
   ReportsViewModel --&gt; EventDataSource
   ReportsViewModel --&gt; ExportFileStore
+  ReportsViewModel --&gt; FeatureGate
   ReportsViewModel --&gt; ReportWorkbooks
   ReportsViewModel --&gt; XLSXWriter
   RepriceReminder --&gt; BundleDeletionImpact
+  RewardedAdPlayer --&gt; GoogleRewardedAdSource
+  RewardedAdPlayer --&gt; NetworkStatus
+  RewardedAdPlayer --&gt; RewardedAdSource
+  RewardedAdPlayer --&gt; TrackingPermission
   SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
@@ -919,6 +1002,9 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  StoreKitSubscriptionSource --&gt; MembershipProductID
+  StoreKitSubscriptionSource --&gt; SubscriptionSource
+  SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -941,6 +1027,7 @@ a { color: var(--accent); }
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
+    AdPromptViewModel[&quot;AdPromptViewModel&quot;]
     CashPaymentViewModel[&quot;CashPaymentViewModel&quot;]
     CheckoutSubmitter[&quot;CheckoutSubmitter&quot;]
     CheckoutSummaryViewModel[&quot;CheckoutSummaryViewModel&quot;]
@@ -951,6 +1038,7 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    AdReward[&quot;AdReward&quot;]
     BundleAvailability[&quot;BundleAvailability&quot;]
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleServings[&quot;BundleServings&quot;]
@@ -960,7 +1048,9 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     RevenueAllocator[&quot;RevenueAllocator&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
@@ -970,6 +1060,10 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdCache[&quot;AdCache&quot;]
+    AdPassStore[&quot;AdPassStore&quot;]
+    AdPlayback[&quot;AdPlayback&quot;]
+    AdUnitID[&quot;AdUnitID&quot;]
     BundleRepository[&quot;BundleRepository&quot;]
     CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
@@ -983,19 +1077,35 @@ a { color: var(--accent); }
     EventDataSource[&quot;EventDataSource&quot;]
     EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
+    GoogleRewardedAdSource[&quot;GoogleRewardedAdSource&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     LedgerWriter[&quot;LedgerWriter&quot;]
+    MembershipProductID[&quot;MembershipProductID&quot;]
+    MembershipStore[&quot;MembershipStore&quot;]
+    NetworkStatus[&quot;NetworkStatus&quot;]
     POSLayoutPreference[&quot;POSLayoutPreference&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    RewardedAdPlayer[&quot;RewardedAdPlayer&quot;]
+    RewardedAdSource[&quot;RewardedAdSource&quot;]
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
+    StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
+    SubscriptionSource[&quot;SubscriptionSource&quot;]
+    TrackingPermission[&quot;TrackingPermission&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
+  AdPlayback --&gt; RewardedAdSource
+  AdPromptViewModel --&gt; AdPassStore
+  AdPromptViewModel --&gt; FeatureGate
+  AdPromptViewModel --&gt; MembershipStatus
+  AdPromptViewModel --&gt; RewardedAdPlayer
+  AdReward --&gt; FeatureGate
+  AdUnitID --&gt; RewardedAdSource
   BundleRepository --&gt; CDBundleEntity_CoreDataClass
   BundleRepository --&gt; CDEventEntity_CoreDataClass
   BundleRepository --&gt; Persistence
@@ -1003,12 +1113,15 @@ a { color: var(--accent); }
   CartPricing --&gt; ComboApplier
   CartPricing --&gt; DiscountCalculator
   CartPricing --&gt; RevenueAllocator
+  CashPaymentView --&gt; AdPassStore
   CashPaymentView --&gt; CashPaymentViewModel
   CashPaymentView --&gt; CheckoutSummaryViewModel
   CashPaymentView --&gt; LedgerWriter
+  CashPaymentView --&gt; MembershipStore
   CashPaymentView --&gt; ProductRepository
   CashPaymentViewModel --&gt; CheckoutSubmitter
   CashPaymentViewModel --&gt; CheckoutSummaryViewModel
+  CashPaymentViewModel --&gt; FeatureGate
   CashPaymentViewModel --&gt; LedgerWriter
   CashPaymentViewModel --&gt; ProductRepository
   CheckoutFlowView --&gt; CheckoutSummaryView
@@ -1019,22 +1132,30 @@ a { color: var(--accent); }
   CheckoutSubmitter --&gt; CheckoutRecorder
   CheckoutSubmitter --&gt; CheckoutSummaryViewModel
   CheckoutSubmitter --&gt; EventDateRules
+  CheckoutSubmitter --&gt; FeatureGate
   CheckoutSubmitter --&gt; LedgerWriter
   CheckoutSubmitter --&gt; ProductRepository
+  CheckoutSummaryView --&gt; AdPassStore
+  CheckoutSummaryView --&gt; AdPromptViewModel
   CheckoutSummaryView --&gt; CashPaymentView
   CheckoutSummaryView --&gt; CheckoutSummaryViewModel
   CheckoutSummaryView --&gt; EPaymentView
+  CheckoutSummaryView --&gt; MembershipStore
   CheckoutSummaryView --&gt; POSViewModel
   CheckoutSummaryViewModel --&gt; CartPricing
   CheckoutSummaryViewModel --&gt; EventDateRules
+  CheckoutSummaryViewModel --&gt; FeatureGate
   CheckoutSummaryViewModel --&gt; RevenueAllocator
+  EPaymentView --&gt; AdPassStore
   EPaymentView --&gt; CheckoutSummaryViewModel
   EPaymentView --&gt; EPaymentViewModel
   EPaymentView --&gt; LedgerWriter
+  EPaymentView --&gt; MembershipStore
   EPaymentView --&gt; ProductRepository
   EPaymentView --&gt; QRCodeRepository
   EPaymentViewModel --&gt; CheckoutSubmitter
   EPaymentViewModel --&gt; CheckoutSummaryViewModel
+  EPaymentViewModel --&gt; FeatureGate
   EPaymentViewModel --&gt; LedgerWriter
   EPaymentViewModel --&gt; PaymentQRCodePreference
   EPaymentViewModel --&gt; ProductRepository
@@ -1060,6 +1181,11 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  FeatureGate --&gt; MembershipStatus
+  GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdPlayback
+  GoogleRewardedAdSource --&gt; AdUnitID
+  GoogleRewardedAdSource --&gt; RewardedAdSource
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1070,6 +1196,10 @@ a { color: var(--accent); }
   LedgerWriter --&gt; InventoryChangeRepository
   LedgerWriter --&gt; Persistence
   LedgerWriter --&gt; StockRecalculator
+  MembershipStore --&gt; AdPassStore
+  MembershipStore --&gt; MembershipProductID
+  MembershipStore --&gt; StoreKitSubscriptionSource
+  MembershipStore --&gt; SubscriptionSource
   POSBundleSection --&gt; POSView
   POSBundleSection --&gt; POSViewModel
   POSCart --&gt; BundleAvailability
@@ -1102,6 +1232,10 @@ a { color: var(--accent); }
   QRCodeRepository --&gt; CDQRCodeEntity_CoreDataClass
   QRCodeRepository --&gt; Persistence
   QRCodeRepository --&gt; SoftDelete
+  RewardedAdPlayer --&gt; GoogleRewardedAdSource
+  RewardedAdPlayer --&gt; NetworkStatus
+  RewardedAdPlayer --&gt; RewardedAdSource
+  RewardedAdPlayer --&gt; TrackingPermission
   SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
@@ -1111,6 +1245,9 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  StoreKitSubscriptionSource --&gt; MembershipProductID
+  StoreKitSubscriptionSource --&gt; SubscriptionSource
+  SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
   TransactionRepository --&gt; CDTransactionEntity_CoreDataClass
   TransactionRepository --&gt; CDTransactionVoidEntity_CoreDataClass
@@ -1154,8 +1291,10 @@ a { color: var(--accent); }
     BundleServings[&quot;BundleServings&quot;]
     BundleValidator[&quot;BundleValidator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
     InventoryRules[&quot;InventoryRules&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
@@ -1236,6 +1375,7 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  FeatureGate --&gt; MembershipStatus
   InventoryBundleDetailView --&gt; BundleFormView
   InventoryBundleDetailView --&gt; BundleRepository
   InventoryBundleDetailView --&gt; EventDataSource
@@ -1278,6 +1418,7 @@ a { color: var(--accent); }
   InventoryView --&gt; InventoryViewModel
   InventoryViewModel --&gt; EventDataSource
   InventoryViewModel --&gt; ExportFileStore
+  InventoryViewModel --&gt; FeatureGate
   InventoryViewModel --&gt; InventoryBundleSummary
   InventoryViewModel --&gt; InventoryListRows
   InventoryViewModel --&gt; InventoryRules
@@ -1326,6 +1467,7 @@ a { color: var(--accent); }
   classDef ext stroke-dasharray: 4 3</pre></div><h2>報表 <span class="muted">ReportsPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
+    AdPassRemainingLabel[&quot;AdPassRemainingLabel&quot;]
     ProductPerformanceComponents[&quot;ProductPerformanceComponents&quot;]
     ProductPerformanceView[&quot;ProductPerformanceView&quot;]
     ReportTimeRangeSelector[&quot;ReportTimeRangeSelector&quot;]
@@ -1337,6 +1479,7 @@ a { color: var(--accent); }
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
+    AdPromptViewModel[&quot;AdPromptViewModel&quot;]
     ProductPerformanceViewModel[&quot;ProductPerformanceViewModel&quot;]
     ReportsViewModel[&quot;ReportsViewModel&quot;]
     SalesAnalyticsViewModel[&quot;SalesAnalyticsViewModel&quot;]
@@ -1346,6 +1489,7 @@ a { color: var(--accent); }
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    AdReward[&quot;AdReward&quot;]
     BackupCodec[&quot;BackupCodec&quot;]
     BackupSnapshot[&quot;BackupSnapshot&quot;]
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
@@ -1356,7 +1500,9 @@ a { color: var(--accent); }
     ComboApplier[&quot;ComboApplier&quot;]
     DiscountCalculator[&quot;DiscountCalculator&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     ReportCalculator[&quot;ReportCalculator&quot;]
@@ -1372,6 +1518,10 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdCache[&quot;AdCache&quot;]
+    AdPassStore[&quot;AdPassStore&quot;]
+    AdPlayback[&quot;AdPlayback&quot;]
+    AdUnitID[&quot;AdUnitID&quot;]
     BundleRepository[&quot;BundleRepository&quot;]
     CDBundleEntity_CoreDataClass[&quot;CDBundleEntity+CoreDataClass&quot;]
     CDCategoryEntity_CoreDataClass[&quot;CDCategoryEntity+CoreDataClass&quot;]
@@ -1386,18 +1536,37 @@ a { color: var(--accent); }
     EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
     ExportFileStore[&quot;ExportFileStore&quot;]
+    GoogleRewardedAdSource[&quot;GoogleRewardedAdSource&quot;]
     InventoryChangeRepository[&quot;InventoryChangeRepository&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
     LedgerWriter[&quot;LedgerWriter&quot;]
+    MembershipProductID[&quot;MembershipProductID&quot;]
+    MembershipStore[&quot;MembershipStore&quot;]
+    NetworkStatus[&quot;NetworkStatus&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     ProductRepository[&quot;ProductRepository&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    RewardedAdPlayer[&quot;RewardedAdPlayer&quot;]
+    RewardedAdSource[&quot;RewardedAdSource&quot;]
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
+    StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
+    SubscriptionSource[&quot;SubscriptionSource&quot;]
+    TrackingPermission[&quot;TrackingPermission&quot;]
     TransactionRepository[&quot;TransactionRepository&quot;]
   end
+  AdPassRemainingLabel --&gt; AdPassStore
+  AdPassRemainingLabel --&gt; FeatureGate
+  AdPassRemainingLabel --&gt; MembershipStore
+  AdPlayback --&gt; RewardedAdSource
+  AdPromptViewModel --&gt; AdPassStore
+  AdPromptViewModel --&gt; FeatureGate
+  AdPromptViewModel --&gt; MembershipStatus
+  AdPromptViewModel --&gt; RewardedAdPlayer
+  AdReward --&gt; FeatureGate
+  AdUnitID --&gt; RewardedAdSource
   BackupCodec --&gt; BackupSnapshot
   BackupSnapshot --&gt; BackupCodec
   BundleRepository --&gt; CDBundleEntity_CoreDataClass
@@ -1431,6 +1600,11 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  FeatureGate --&gt; MembershipStatus
+  GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdPlayback
+  GoogleRewardedAdSource --&gt; AdUnitID
+  GoogleRewardedAdSource --&gt; RewardedAdSource
   InventoryChangeRepository --&gt; CDInventoryChangeEntity_CoreDataClass
   InventoryChangeRepository --&gt; Persistence
   InventoryLedger --&gt; TransactionVoidIndex
@@ -1441,6 +1615,10 @@ a { color: var(--accent); }
   LedgerWriter --&gt; InventoryChangeRepository
   LedgerWriter --&gt; Persistence
   LedgerWriter --&gt; StockRecalculator
+  MembershipStore --&gt; AdPassStore
+  MembershipStore --&gt; MembershipProductID
+  MembershipStore --&gt; StoreKitSubscriptionSource
+  MembershipStore --&gt; SubscriptionSource
   PriceMismatchFinder --&gt; BackupSnapshot
   ProductPerformanceView --&gt; ProductPerformanceComponents
   ProductPerformanceView --&gt; ProductPerformanceViewModel
@@ -1463,6 +1641,11 @@ a { color: var(--accent); }
   ReportWorkbooks --&gt; SharePercentage
   ReportWorkbooks --&gt; TransactionVoidIndex
   ReportWorkbooks --&gt; XLSXWriter
+  ReportsView --&gt; AdPassRemainingLabel
+  ReportsView --&gt; AdPassStore
+  ReportsView --&gt; AdPromptViewModel
+  ReportsView --&gt; FeatureGate
+  ReportsView --&gt; MembershipStore
   ReportsView --&gt; ProductPerformanceView
   ReportsView --&gt; ReportTimeRangeSelector
   ReportsView --&gt; ReportsViewModel
@@ -1470,11 +1653,16 @@ a { color: var(--accent); }
   ReportsView --&gt; TransactionHistoryView
   ReportsViewModel --&gt; EventDataSource
   ReportsViewModel --&gt; ExportFileStore
+  ReportsViewModel --&gt; FeatureGate
   ReportsViewModel --&gt; ProductPerformanceViewModel
   ReportsViewModel --&gt; ReportWorkbooks
   ReportsViewModel --&gt; SalesAnalyticsViewModel
   ReportsViewModel --&gt; TransactionHistoryViewModel
   ReportsViewModel --&gt; XLSXWriter
+  RewardedAdPlayer --&gt; GoogleRewardedAdSource
+  RewardedAdPlayer --&gt; NetworkStatus
+  RewardedAdPlayer --&gt; RewardedAdSource
+  RewardedAdPlayer --&gt; TrackingPermission
   SalesAnalyticsView --&gt; SalesAnalyticsViewModel
   SalesAnalyticsViewModel --&gt; EventDataSource
   SalesAnalyticsViewModel --&gt; ReportCalculator
@@ -1488,8 +1676,14 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  StoreKitSubscriptionSource --&gt; MembershipProductID
+  StoreKitSubscriptionSource --&gt; SubscriptionSource
+  SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
+  TransactionDetailView --&gt; AdPassStore
+  TransactionDetailView --&gt; AdPromptViewModel
   TransactionDetailView --&gt; EventDataSource
+  TransactionDetailView --&gt; MembershipStore
   TransactionDetailView --&gt; TransactionBreakdown
   TransactionDetailView --&gt; TransactionDetailViewModel
   TransactionDetailView --&gt; VoidTransactionView
@@ -1503,40 +1697,49 @@ a { color: var(--accent); }
   TransactionRepository --&gt; Persistence
   VoidRecorder --&gt; CheckoutRecorder
   VoidRecorder --&gt; TransactionVoidIndex
+  VoidTransactionView --&gt; AdPassStore
   VoidTransactionView --&gt; EventDataSource
+  VoidTransactionView --&gt; FeatureGate
   VoidTransactionView --&gt; LedgerWriter
+  VoidTransactionView --&gt; MembershipStore
   VoidTransactionView --&gt; VoidTransactionViewModel
   VoidTransactionViewModel --&gt; EventDataSource
+  VoidTransactionViewModel --&gt; FeatureGate
   VoidTransactionViewModel --&gt; LedgerWriter
   VoidTransactionViewModel --&gt; VoidRecorder
   XLSXWriter --&gt; PriceMismatchFinder
   XLSXWriter --&gt; ZipStoreWriter
-  classDef ext stroke-dasharray: 4 3</pre></div><h2>我的 <span class="muted">MyPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
+  classDef ext stroke-dasharray: 4 3</pre></div><h2>設定 <span class="muted">SettingPage</span></h2><div class="diagram wide"><pre class="mermaid">flowchart LR
   subgraph L_View[&quot;畫面 View&quot;]
     direction TB
+    AdPromptView[&quot;AdPromptView&quot;]
     BackupView[&quot;BackupView&quot;]
     DeviceNameEditView[&quot;DeviceNameEditView&quot;]
     ImportFlowSteps[&quot;ImportFlowSteps&quot;]
     ImportFlowView[&quot;ImportFlowView&quot;]
-    MyView[&quot;MyView&quot;]
-    ProfileEditView[&quot;ProfileEditView&quot;]
+    MembershipCard[&quot;MembershipCard&quot;]
+    MembershipDetailView[&quot;MembershipDetailView&quot;]
+    PaywallView[&quot;PaywallView&quot;]
     QRCodeEditView[&quot;QRCodeEditView&quot;]
     QRCodeListView[&quot;QRCodeListView&quot;]
     RecentlyDeletedView[&quot;RecentlyDeletedView&quot;]
-    TilliProSheetView[&quot;TilliProSheetView&quot;]
+    SettingView[&quot;SettingView&quot;]
   end
   subgraph L_ViewModel[&quot;ViewModel&quot;]
     direction TB
+    AdPromptViewModel[&quot;AdPromptViewModel&quot;]
     BackupViewModel[&quot;BackupViewModel&quot;]
     DeviceNameViewModel[&quot;DeviceNameViewModel&quot;]
     ImportFlowViewModel[&quot;ImportFlowViewModel&quot;]
-    ProfileEditViewModel[&quot;ProfileEditViewModel&quot;]
+    MembershipCardContent[&quot;MembershipCardContent&quot;]
+    PaywallViewModel[&quot;PaywallViewModel&quot;]
     QRCodeEditViewModel[&quot;QRCodeEditViewModel&quot;]
     QRCodeListViewModel[&quot;QRCodeListViewModel&quot;]
     RecentlyDeletedViewModel[&quot;RecentlyDeletedViewModel&quot;]
   end
   subgraph L_Service[&quot;共用計算 Service&quot;]
     direction TB
+    AdReward[&quot;AdReward&quot;]
     AutoBackupPolicy[&quot;AutoBackupPolicy&quot;]
     BackupCodec[&quot;BackupCodec&quot;]
     BackupMerger[&quot;BackupMerger&quot;]
@@ -1544,7 +1747,9 @@ a { color: var(--accent); }
     BundleDeletionImpact[&quot;BundleDeletionImpact&quot;]
     BundleServings[&quot;BundleServings&quot;]
     EventDateRules[&quot;EventDateRules&quot;]
+    FeatureGate[&quot;FeatureGate&quot;]
     InventoryLedger[&quot;InventoryLedger&quot;]
+    MembershipStatus[&quot;MembershipStatus&quot;]
     PriceMismatchFinder[&quot;PriceMismatchFinder&quot;]
     RecentlyDeleted[&quot;RecentlyDeleted&quot;]
     TransactionBreakdown[&quot;TransactionBreakdown&quot;]
@@ -1552,6 +1757,10 @@ a { color: var(--accent); }
   end
   subgraph L_Data[&quot;資料層 Data&quot;]
     direction TB
+    AdCache[&quot;AdCache&quot;]
+    AdPassStore[&quot;AdPassStore&quot;]
+    AdPlayback[&quot;AdPlayback&quot;]
+    AdUnitID[&quot;AdUnitID&quot;]
     AutoBackupSettings[&quot;AutoBackupSettings&quot;]
     BackupExporter[&quot;BackupExporter&quot;]
     BackupFileIO[&quot;BackupFileIO&quot;]
@@ -1566,19 +1775,40 @@ a { color: var(--accent); }
     CDQRCodeEntity_CoreDataClass[&quot;CDQRCodeEntity+CoreDataClass&quot;]
     CDTransactionEntity_CoreDataClass[&quot;CDTransactionEntity+CoreDataClass&quot;]
     CDTransactionVoidEntity_CoreDataClass[&quot;CDTransactionVoidEntity+CoreDataClass&quot;]
-    CDUserProfileEntity_CoreDataClass[&quot;CDUserProfileEntity+CoreDataClass&quot;]
     EventPurge[&quot;EventPurge&quot;]
     EventRepository[&quot;EventRepository&quot;]
+    GoogleRewardedAdSource[&quot;GoogleRewardedAdSource&quot;]
     JSONFieldCodec[&quot;JSONFieldCodec&quot;]
+    MembershipAnalytics[&quot;MembershipAnalytics&quot;]
+    MembershipProductID[&quot;MembershipProductID&quot;]
+    MembershipStore[&quot;MembershipStore&quot;]
+    NetworkStatus[&quot;NetworkStatus&quot;]
     PaymentQRCodePreference[&quot;PaymentQRCodePreference&quot;]
     Persistence[&quot;Persistence&quot;]
     PreRestoreBackup[&quot;PreRestoreBackup&quot;]
     QRCodeRepository[&quot;QRCodeRepository&quot;]
+    RewardedAdPlayer[&quot;RewardedAdPlayer&quot;]
+    RewardedAdSource[&quot;RewardedAdSource&quot;]
     SharedEventRegistry[&quot;SharedEventRegistry&quot;]
     SoftDelete[&quot;SoftDelete&quot;]
     StockRecalculator[&quot;StockRecalculator&quot;]
-    UserRepository[&quot;UserRepository&quot;]
+    StoreKitSubscriptionSource[&quot;StoreKitSubscriptionSource&quot;]
+    SubscriptionSource[&quot;SubscriptionSource&quot;]
+    TrackingPermission[&quot;TrackingPermission&quot;]
   end
+  subgraph L_External[&quot;外部套件&quot;]
+    direction TB
+    X_Firebase[&quot;Firebase&quot;]:::ext
+  end
+  AdPlayback --&gt; RewardedAdSource
+  AdPromptView --&gt; AdPromptViewModel
+  AdPromptView --&gt; PaywallView
+  AdPromptViewModel --&gt; AdPassStore
+  AdPromptViewModel --&gt; FeatureGate
+  AdPromptViewModel --&gt; MembershipStatus
+  AdPromptViewModel --&gt; RewardedAdPlayer
+  AdReward --&gt; FeatureGate
+  AdUnitID --&gt; RewardedAdSource
   BackupCodec --&gt; BackupSnapshot
   BackupExporter --&gt; CDBundleEntity_CoreDataClass
   BackupExporter --&gt; CDCategoryEntity_CoreDataClass
@@ -1589,7 +1819,6 @@ a { color: var(--accent); }
   BackupExporter --&gt; CDQRCodeEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionEntity_CoreDataClass
   BackupExporter --&gt; CDTransactionVoidEntity_CoreDataClass
-  BackupExporter --&gt; CDUserProfileEntity_CoreDataClass
   BackupExporter --&gt; Persistence
   BackupFileIO --&gt; BackupStore
   BackupImporter --&gt; BackupExporter
@@ -1602,7 +1831,6 @@ a { color: var(--accent); }
   BackupImporter --&gt; CDQRCodeEntity_CoreDataClass
   BackupImporter --&gt; CDTransactionEntity_CoreDataClass
   BackupImporter --&gt; CDTransactionVoidEntity_CoreDataClass
-  BackupImporter --&gt; CDUserProfileEntity_CoreDataClass
   BackupImporter --&gt; EventPurge
   BackupImporter --&gt; PaymentQRCodePreference
   BackupImporter --&gt; Persistence
@@ -1634,6 +1862,11 @@ a { color: var(--accent); }
   EventRepository --&gt; EventPurge
   EventRepository --&gt; Persistence
   EventRepository --&gt; SoftDelete
+  FeatureGate --&gt; MembershipStatus
+  GoogleRewardedAdSource --&gt; AdCache
+  GoogleRewardedAdSource --&gt; AdPlayback
+  GoogleRewardedAdSource --&gt; AdUnitID
+  GoogleRewardedAdSource --&gt; RewardedAdSource
   ImportFlowSteps --&gt; ImportFlowViewModel
   ImportFlowView --&gt; BackupFileIO
   ImportFlowView --&gt; ImportFlowSteps
@@ -1647,20 +1880,31 @@ a { color: var(--accent); }
   ImportFlowViewModel --&gt; PreRestoreBackup
   ImportFlowViewModel --&gt; PriceMismatchFinder
   InventoryLedger --&gt; TransactionVoidIndex
-  MyView --&gt; BackupView
-  MyView --&gt; DeviceNameEditView
-  MyView --&gt; ProfileEditView
-  MyView --&gt; ProfileEditViewModel
-  MyView --&gt; QRCodeListView
-  MyView --&gt; RecentlyDeletedView
-  MyView --&gt; TilliProSheetView
-  MyView --&gt; UserRepository
+  MembershipAnalytics --&gt; MembershipProductID
+  MembershipAnalytics -.-&gt; X_Firebase
+  MembershipCard --&gt; MembershipCardContent
+  MembershipCard --&gt; MembershipStatus
+  MembershipCard --&gt; MembershipStore
+  MembershipCardContent --&gt; MembershipStatus
+  MembershipDetailView --&gt; MembershipCard
+  MembershipDetailView --&gt; MembershipCardContent
+  MembershipDetailView --&gt; MembershipStore
+  MembershipDetailView --&gt; PaywallViewModel
+  MembershipStore --&gt; AdPassStore
+  MembershipStore --&gt; MembershipProductID
+  MembershipStore --&gt; StoreKitSubscriptionSource
+  MembershipStore --&gt; SubscriptionSource
+  PaywallView --&gt; FeatureGate
+  PaywallView --&gt; MembershipAnalytics
+  PaywallView --&gt; MembershipStore
+  PaywallView --&gt; PaywallViewModel
+  PaywallViewModel --&gt; MembershipProductID
+  PaywallViewModel --&gt; MembershipStatus
+  PaywallViewModel --&gt; SubscriptionSource
   PreRestoreBackup --&gt; AutoBackupSettings
   PreRestoreBackup --&gt; BackupExporter
   PreRestoreBackup --&gt; BackupStore
   PriceMismatchFinder --&gt; BackupSnapshot
-  ProfileEditView --&gt; ProfileEditViewModel
-  ProfileEditViewModel --&gt; UserRepository
   QRCodeEditView --&gt; QRCodeEditViewModel
   QRCodeEditView --&gt; QRCodeRepository
   QRCodeEditViewModel --&gt; QRCodeRepository
@@ -1677,6 +1921,18 @@ a { color: var(--accent); }
   RecentlyDeletedViewModel --&gt; EventRepository
   RecentlyDeletedViewModel --&gt; RecentlyDeleted
   RecentlyDeletedViewModel --&gt; TransactionBreakdown
+  RewardedAdPlayer --&gt; GoogleRewardedAdSource
+  RewardedAdPlayer --&gt; NetworkStatus
+  RewardedAdPlayer --&gt; RewardedAdSource
+  RewardedAdPlayer --&gt; TrackingPermission
+  SettingView --&gt; BackupView
+  SettingView --&gt; DeviceNameEditView
+  SettingView --&gt; MembershipCard
+  SettingView --&gt; MembershipDetailView
+  SettingView --&gt; MembershipStore
+  SettingView --&gt; PaywallView
+  SettingView --&gt; QRCodeListView
+  SettingView --&gt; RecentlyDeletedView
   SoftDelete --&gt; CDBundleEntity_CoreDataClass
   SoftDelete --&gt; CDCategoryEntity_CoreDataClass
   SoftDelete --&gt; CDEventEntity_CoreDataClass
@@ -1686,9 +1942,10 @@ a { color: var(--accent); }
   StockRecalculator --&gt; CDInventoryChangeEntity_CoreDataClass
   StockRecalculator --&gt; CDProductEntity_CoreDataClass
   StockRecalculator --&gt; CDTransactionVoidEntity_CoreDataClass
+  StoreKitSubscriptionSource --&gt; MembershipProductID
+  StoreKitSubscriptionSource --&gt; SubscriptionSource
+  SubscriptionSource --&gt; MembershipProductID
   TransactionBreakdown --&gt; BundleServings
-  UserRepository --&gt; CDUserProfileEntity_CoreDataClass
-  UserRepository --&gt; Persistence
   classDef ext stroke-dasharray: 4 3</pre></div></section>
   <section class="tab" id="tab-folders"><h2>資料夾結構</h2><p>一個動作的走向：<strong>View</strong>（畫面）→ <strong>ViewModel</strong>（畫面狀態與流程）→ <strong>Service</strong>（計算）與 <strong>Data</strong>（讀寫）。<strong>Model</strong> 是各層之間傳遞的資料，<strong>Utilities</strong>、<strong>Extensions</strong> 是每層都能用的工具。</p><div class="diagram"><pre class="tree">Tilli/
 ├── TilliApp
@@ -1702,13 +1959,17 @@ a { color: var(--accent); }
 │   │   ├── Persistence
 │   │   ├── SoftDelete
 │   │   ├── StockRecalculator
-│   │   └── Entities/           29 個檔案
+│   │   └── Entities/           26 個檔案
 │   ├── Repositories/     BundleRepository、EventDuplicator、EventRepository
 │   │                     InventoryChangeRepository、LedgerWriter、ProductRepository
 │   │                     QRCodeRepository、RepositorySupport、TransactionRepository
-│   │                     UserRepository
 │   ├── Local/            AutoBackupSettings、ExportFileStore、POSLayoutPreference
 │   │                     PaymentQRCodePreference、SharedEventRegistry
+│   ├── Membership/       MembershipAnalytics、MembershipProductID、MembershipStore
+│   │                     StoreKitSubscriptionSource、SubscriptionSource
+│   ├── Ads/              AdCache、AdPassStore、AdPlayback
+│   │                     AdUnitID、GoogleRewardedAdSource、NetworkStatus
+│   │                     RewardedAdPlayer、RewardedAdSource、TrackingPermission
 │   └── Backup/           AutoBackupScheduler、BackupExporter、BackupFileIO
 │                         BackupImporter、BackupStore、PreRestoreBackup
 ├── Model/        資料的形狀
@@ -1716,7 +1977,7 @@ a { color: var(--accent); }
 │   │                DiscountModel、EventModel、InventoryChangeModel
 │   │                ProductModel、QRCodeModel、ReportTimeRange
 │   │                SummaryItemModel、TransactionModel、TransactionModel+Summary
-│   │                TransactionVoidModel、UserProfileModel
+│   │                TransactionVoidModel
 │   └── Analytics/   ReportModels
 ├── Service/      共用計算
 │   ├── Event/         EventDateRules
@@ -1724,6 +1985,7 @@ a { color: var(--accent); }
 │   │                  BundleValidator、ComboApplier、RepriceReminder
 │   ├── Checkout/      CartPricing、CheckoutRecorder、DiscountCalculator
 │   │                  RevenueAllocator
+│   ├── Membership/    AdReward、FeatureGate、MembershipStatus
 │   ├── SoftDelete/    RecentlyDeleted
 │   ├── Transaction/   TransactionBreakdown、TransactionIndex、TransactionVoidIndex
 │   │                  VoidRecorder
@@ -1742,19 +2004,19 @@ a { color: var(--accent); }
 ├── Debug/        SampleDataSeeder
 ├── View/         畫面
 │   ├── Root/            1 個檔案
-│   ├── Components/      19 個檔案
+│   ├── Components/      22 個檔案
 │   ├── EventsPage/      10 個檔案
 │   ├── POSPage/         10 個檔案
 │   ├── InventoryPage/   9 個檔案
-│   ├── ReportsPage/     8 個檔案
-│   └── MyPage/          10 個檔案
+│   ├── ReportsPage/     9 個檔案
+│   └── SettingPage/     12 個檔案
 └── ViewModel/    畫面狀態與流程
     ├── Root/            1 個檔案
     ├── EventsPage/      7 個檔案
     ├── POSPage/         7 個檔案
     ├── InventoryPage/   12 個檔案
     ├── ReportsPage/     6 個檔案
-    └── MyPage/          7 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
+    └── SettingPage/     9 個檔案</pre></div><h2>各層在做什麼</h2><div class="cards">
 <article class="card">
   <header><h3>App 根目錄</h3><code class="type">Tilli/</code></header>
   <div class="desc"><p>App 的進入點與設定檔。<code>TilliApp</code> 負責啟動：設定 Firebase（Analytics、Crashlytics）、建立各 Repository 與寫入元件、進背景時自動備份、處理從外部點開的備份檔；Debug 建置可匯入假資料（<code>seedSampleData</code>）。</p></div>
@@ -1773,17 +2035,27 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>資料庫表格定義</h3><code class="type">Data/CoreData/Entities/</code></header>
   <div class="desc"><p>每個 CoreData entity 三個檔案：<code>+CoreDataClass</code>（空類別）、<code>+CoreDataProperties</code>（只放 <code>@NSManaged</code> 屬性）、<code>+Mapping</code>（<code>toModel()</code>／<code>update(from:)</code>／<code>make(from:in:)</code>，Model 與資料庫之間唯一一份欄位對應；場次與收款碼的 <code>ownership</code> 讀寫也在這裡）。</p></div>
-  <div class="files"><code>CDBundleEntity+CoreDataClass</code> <code>CDBundleEntity+CoreDataProperties</code> <code>CDBundleEntity+Mapping</code> <code>CDCategoryEntity+CoreDataClass</code> <code>CDCategoryEntity+CoreDataProperties</code> <code>CDCategoryEntity+Mapping</code> <code>CDEventEntity+CoreDataClass</code> <code>CDEventEntity+CoreDataProperties</code> <code>CDEventEntity+Mapping</code> <code>CDInventoryChangeEntity+CoreDataClass</code> <code>CDInventoryChangeEntity+CoreDataProperties</code> <code>CDInventoryChangeEntity+Mapping</code> <code>CDProductEntity+CoreDataClass</code> <code>CDProductEntity+CoreDataProperties</code> <code>CDProductEntity+Mapping</code> <code>CDPurgedEventEntity+CoreDataClass</code> <code>CDPurgedEventEntity+CoreDataProperties</code> <code>CDQRCodeEntity+CoreDataClass</code> <code>CDQRCodeEntity+CoreDataProperties</code> <code>CDQRCodeEntity+Mapping</code> <code>CDTransactionEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataProperties</code> <code>CDTransactionEntity+Mapping</code> <code>CDTransactionVoidEntity+CoreDataClass</code> <code>CDTransactionVoidEntity+CoreDataProperties</code> <code>CDTransactionVoidEntity+Mapping</code> <code>CDUserProfileEntity+CoreDataClass</code> <code>CDUserProfileEntity+CoreDataProperties</code> <code>CDUserProfileEntity+Mapping</code></div>
+  <div class="files"><code>CDBundleEntity+CoreDataClass</code> <code>CDBundleEntity+CoreDataProperties</code> <code>CDBundleEntity+Mapping</code> <code>CDCategoryEntity+CoreDataClass</code> <code>CDCategoryEntity+CoreDataProperties</code> <code>CDCategoryEntity+Mapping</code> <code>CDEventEntity+CoreDataClass</code> <code>CDEventEntity+CoreDataProperties</code> <code>CDEventEntity+Mapping</code> <code>CDInventoryChangeEntity+CoreDataClass</code> <code>CDInventoryChangeEntity+CoreDataProperties</code> <code>CDInventoryChangeEntity+Mapping</code> <code>CDProductEntity+CoreDataClass</code> <code>CDProductEntity+CoreDataProperties</code> <code>CDProductEntity+Mapping</code> <code>CDPurgedEventEntity+CoreDataClass</code> <code>CDPurgedEventEntity+CoreDataProperties</code> <code>CDQRCodeEntity+CoreDataClass</code> <code>CDQRCodeEntity+CoreDataProperties</code> <code>CDQRCodeEntity+Mapping</code> <code>CDTransactionEntity+CoreDataClass</code> <code>CDTransactionEntity+CoreDataProperties</code> <code>CDTransactionEntity+Mapping</code> <code>CDTransactionVoidEntity+CoreDataClass</code> <code>CDTransactionVoidEntity+CoreDataProperties</code> <code>CDTransactionVoidEntity+Mapping</code></div>
 </article>
 <article class="card">
   <header><h3>單一資料的增刪查改</h3><code class="type">Data/Repositories/</code></header>
   <div class="desc"><p>一個 Repository 管一種資料，負責把資料庫的資料轉成 Model，以及寫回去。存檔前的守衛（例如有交易的商品不能刪）放在這裡。跨多種資料、一次存檔的寫入流程也放這裡，各有一個擁有者：結帳、作廢、庫存重算只經 <code>LedgerWriter</code>，複製場次經 <code>EventDuplicator</code>。寫入方法一律回傳結果；依 id 取一筆、存檔失敗撤回這些共用操作在 <code>RepositorySupport.swift</code>。</p></div>
-  <div class="files"><code>BundleRepository</code> <code>EventDuplicator</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RepositorySupport</code> <code>TransactionRepository</code> <code>UserRepository</code></div>
+  <div class="files"><code>BundleRepository</code> <code>EventDuplicator</code> <code>EventRepository</code> <code>InventoryChangeRepository</code> <code>LedgerWriter</code> <code>ProductRepository</code> <code>QRCodeRepository</code> <code>RepositorySupport</code> <code>TransactionRepository</code></div>
 </article>
 <article class="card">
   <header><h3>CoreData 以外的本機紀錄</h3><code class="type">Data/Local/</code></header>
-  <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（<code>AutoBackupSettings</code>）；以及交給分享面板的 Excel 暫存檔（<code>ExportFileStore</code>）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 <code>Utilities/Identity</code>；語言、深色模式、計算機、Pro 測試開關是 View 的 <code>@AppStorage</code>）；ViewModel 只把 <code>defaults</code> 參數轉交給這些 helper。</p></div>
+  <div class="desc"><p>只屬於這台手機的東西：場次上次用的收款碼、哪些場次共用中、收銀頁網格／列表、自動備份開關與上次備份紀錄（<code>AutoBackupSettings</code>）；以及交給分享面板的 Excel 暫存檔（<code>ExportFileStore</code>）。不進資料庫。業務紀錄的 UserDefaults key 只在這裡出現（裝置 ID、名稱、帳號代碼、擁有權本機紀錄在 <code>Utilities/Identity</code>；語言、深色模式、計算機是 View 的 <code>@AppStorage</code>；會員有效到哪天與 Debug 會員狀態在 <code>Data/Membership/MembershipStore</code>）；ViewModel 只把 <code>defaults</code> 參數轉交給這些 helper。</p></div>
   <div class="files"><code>AutoBackupSettings</code> <code>ExportFileStore</code> <code>POSLayoutPreference</code> <code>PaymentQRCodePreference</code> <code>SharedEventRegistry</code></div>
+</article>
+<article class="card">
+  <header><h3>會員訂閱</h3><code class="type">Data/Membership/</code></header>
+  <div class="desc"><p>會員狀態的唯一持有者 <code>MembershipStore</code>（由 <code>TilliApp</code> 建立，放進 environment），以及記住「會員有效到哪天、是哪一種狀態」（到期後讀不到續訂多放行一天）。碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>，它實作 <code>SubscriptionSource</code>，測試換成假來源。判斷規則在 <code>Service/Membership</code>。在 Xcode 手動測購買流程用的設定檔是專案根目錄的 <code>StoreKit/Tilli.storekit</code>，不會打包進 App。</p></div>
+  <div class="files"><code>MembershipAnalytics</code> <code>MembershipProductID</code> <code>MembershipStore</code> <code>StoreKitSubscriptionSource</code> <code>SubscriptionSource</code></div>
+</article>
+<article class="card">
+  <header><h3>看廣告</h3><code class="type">Data/Ads/</code></header>
+  <div class="desc"><p>非會員看廣告換通行。<code>AdPassStore</code> 是「看過廣告」的唯一持有者（只在記憶體，關掉 App 就沒了）；<code>RewardedAdPlayer</code> 是 App 唯一一份廣告播放器，包住三件事：廣告來源（<code>RewardedAdSource</code>，正式版 <code>GoogleRewardedAdSource</code> 是唯一碰 GoogleMobileAds 的檔案，測試換成假來源）、追蹤詢問（<code>TrackingPermission</code>，唯一碰 AppTrackingTransparency）、有沒有網路（<code>NetworkStatus</code>）。廣告編號在 <code>AdUnitID</code>，載好的廣告一小時過期（<code>AdCache</code>）。能不能用仍由 <code>Service/Membership</code> 的 <code>FeatureGate</code> 判斷。</p></div>
+  <div class="files"><code>AdCache</code> <code>AdPassStore</code> <code>AdPlayback</code> <code>AdUnitID</code> <code>GoogleRewardedAdSource</code> <code>NetworkStatus</code> <code>RewardedAdPlayer</code> <code>RewardedAdSource</code> <code>TrackingPermission</code></div>
 </article>
 <article class="card">
   <header><h3>備份的讀寫</h3><code class="type">Data/Backup/</code></header>
@@ -1798,7 +2070,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>業務模型</h3><code class="type">Model/Domain/</code></header>
   <div class="desc"><p>場次、商品、類別、套餐、購物車、交易、折扣、收款碼等，只 import Foundation（圖片存 <code>Data</code>，不持有 <code>UIImage</code>）。交易裡存的是成交當下的快照，之後不回頭改；交易清單的筆數與總金額在 <code>TransactionModel+Summary</code>。</p></div>
-  <div class="files"><code>BundleModel</code> <code>Cart</code> <code>CategoryModel</code> <code>DiscountModel</code> <code>EventModel</code> <code>InventoryChangeModel</code> <code>ProductModel</code> <code>QRCodeModel</code> <code>ReportTimeRange</code> <code>SummaryItemModel</code> <code>TransactionModel</code> <code>TransactionModel+Summary</code> <code>TransactionVoidModel</code> <code>UserProfileModel</code></div>
+  <div class="files"><code>BundleModel</code> <code>Cart</code> <code>CategoryModel</code> <code>DiscountModel</code> <code>EventModel</code> <code>InventoryChangeModel</code> <code>ProductModel</code> <code>QRCodeModel</code> <code>ReportTimeRange</code> <code>SummaryItemModel</code> <code>TransactionModel</code> <code>TransactionModel+Summary</code> <code>TransactionVoidModel</code></div>
 </article>
 <article class="card">
   <header><h3>報表結果</h3><code class="type">Model/Analytics/</code></header>
@@ -1824,6 +2096,11 @@ a { color: var(--accent); }
   <header><h3>結帳</h3><code class="type">Service/Checkout/</code></header>
   <div class="desc"><p>購物車定價、折扣金額、把折扣攤到每個品項、組出要寫進流水帳的交易。</p></div>
   <div class="files"><code>CartPricing</code> <code>CheckoutRecorder</code> <code>DiscountCalculator</code> <code>RevenueAllocator</code></div>
+</article>
+<article class="card">
+  <header><h3>會員狀態與功能權限</h3><code class="type">Service/Membership/</code></header>
+  <div class="desc"><p>會員狀態的推導（<code>MembershipStatus.derive</code>）與「哪個功能要會員、現在能不能用」的唯一判斷（<code>FeatureGate</code>，傳給 ViewModel 用 <code>FeatureAccess</code>），以及每個功能看完廣告得到什麼（<code>AdReward</code>）。只算，不碰 StoreKit 與廣告；讀 StoreKit 的是 <code>Data/Membership</code>，看廣告的是 <code>Data/Ads</code>。</p></div>
+  <div class="files"><code>AdReward</code> <code>FeatureGate</code> <code>MembershipStatus</code></div>
 </article>
 <article class="card">
   <header><h3>軟刪除時間規則</h3><code class="type">Service/SoftDelete/</code></header>
@@ -1893,7 +2170,7 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>共用元件</h3><code class="type">View/Components/</code></header>
   <div class="desc"><p>兩個以上頁面會用到的畫面元件。</p></div>
-  <div class="files"><code>ActivityViewController</code> <code>BackupStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MetricSwitch</code> <code>NumericKeypad</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SearchField</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
+  <div class="files"><code>ActivityViewController</code> <code>CardStyles</code> <code>CustomImagePicker</code> <code>DeviceNameRequiredSheet</code> <code>DiscountBreakdownView</code> <code>EmptyStateView</code> <code>EntityImageView</code> <code>EventCardView</code> <code>EventStatus+Style</code> <code>FloatingActionButton</code> <code>MembershipFeature+Style</code> <code>MembershipLockedView</code> <code>MembershipPaywallModifier</code> <code>MetricSwitch</code> <code>NumericKeypad</code> <code>QuantityStepper</code> <code>RepriceReminderAlert</code> <code>SearchField</code> <code>SectionChipRow</code> <code>SectionedScrollView</code> <code>SuccessHUD</code> <code>TagLabel</code></div>
 </article>
 <article class="card">
   <header><h3>場次</h3><code class="type">View/EventsPage/</code></header>
@@ -1913,12 +2190,12 @@ a { color: var(--accent); }
 <article class="card">
   <header><h3>報表</h3><code class="type">View/ReportsPage/</code></header>
   <div class="desc"><p>交易紀錄、交易明細、作廢、銷售分析、商品績效。</p></div>
-  <div class="files"><code>ProductPerformanceComponents</code> <code>ProductPerformanceView</code> <code>ReportTimeRangeSelector</code> <code>ReportsView</code> <code>SalesAnalyticsView</code> <code>TransactionDetailView</code> <code>TransactionHistoryView</code> <code>VoidTransactionView</code></div>
+  <div class="files"><code>AdPassRemainingLabel</code> <code>ProductPerformanceComponents</code> <code>ProductPerformanceView</code> <code>ReportTimeRangeSelector</code> <code>ReportsView</code> <code>SalesAnalyticsView</code> <code>TransactionDetailView</code> <code>TransactionHistoryView</code> <code>VoidTransactionView</code></div>
 </article>
 <article class="card">
-  <header><h3>我的</h3><code class="type">View/MyPage/</code></header>
-  <div class="desc"><p>個人資料、收款碼、備份與匯入、最近刪除。</p></div>
-  <div class="files"><code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MyView</code> <code>ProfileEditView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>TilliProSheetView</code></div>
+  <header><h3>設定</h3><code class="type">View/SettingPage/</code></header>
+  <div class="desc"><p>設定頁、付費牆與會員頁、看廣告提示頁、收銀裝置名稱、收款碼、備份與匯入、最近刪除。</p></div>
+  <div class="files"><code>AdPromptView</code> <code>BackupView</code> <code>DeviceNameEditView</code> <code>ImportFlowSteps</code> <code>ImportFlowView</code> <code>MembershipCard</code> <code>MembershipDetailView</code> <code>PaywallView</code> <code>QRCodeEditView</code> <code>QRCodeListView</code> <code>RecentlyDeletedView</code> <code>SettingView</code></div>
 </article>
 <article class="card">
   <header><h3>畫面狀態與流程</h3><code class="type">ViewModel/</code></header>
@@ -1951,9 +2228,9 @@ a { color: var(--accent); }
   <div class="files"><code>ProductPerformanceViewModel</code> <code>ReportsViewModel</code> <code>SalesAnalyticsViewModel</code> <code>TransactionDetailViewModel</code> <code>TransactionHistoryViewModel</code> <code>VoidTransactionViewModel</code></div>
 </article>
 <article class="card">
-  <header><h3>我的</h3><code class="type">ViewModel/MyPage/</code></header>
-  <div class="desc"><p>對應 <code>View/MyPage</code>。</p></div>
-  <div class="files"><code>BackupViewModel</code> <code>DeviceNameViewModel</code> <code>ImportFlowViewModel</code> <code>ProfileEditViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
+  <header><h3>設定</h3><code class="type">ViewModel/SettingPage/</code></header>
+  <div class="desc"><p>對應 <code>View/SettingPage</code>。</p></div>
+  <div class="files"><code>AdPromptViewModel</code> <code>BackupViewModel</code> <code>DeviceNameViewModel</code> <code>ImportFlowViewModel</code> <code>MembershipCardContent</code> <code>PaywallViewModel</code> <code>QRCodeEditViewModel</code> <code>QRCodeListViewModel</code> <code>RecentlyDeletedViewModel</code></div>
 </article></div></section>
   <section class="tab" id="tab-er">
     <h2>CoreData 資料結構</h2>
@@ -2031,11 +2308,6 @@ a { color: var(--accent); }
     String name
     Int16 sortOrder
   }
-  CDUserProfileEntity {
-    UUID id
-    String name
-    Binary imageData &quot;optional&quot;
-  }
   CDEventEntity {
     Date createdAt
     String currency
@@ -2082,8 +2354,8 @@ a { color: var(--accent); }
   </section>
   <section class="tab" id="tab-seq">
     <h2>流程</h2>
-    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li><li><a href="#seq-08-permanent-delete">永久刪除場次（硬刪除）</a></li><li><a href="#seq-09-adjust-stock">調整庫存</a></li></ul>
-    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：先用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    <ul class="seq-toc"><li><a href="#seq-01-checkout">結帳（現金）</a></li><li><a href="#seq-02-void-transaction">作廢交易</a></li><li><a href="#seq-03-save-product">新增／編輯商品</a></li><li><a href="#seq-04-open-workspace">進入場次工作區</a></li><li><a href="#seq-05-delete-event">刪除場次（軟刪除）</a></li><li><a href="#seq-06-app-launch">App 啟動</a></li><li><a href="#seq-07-backup-merge">備份與合併匯入</a></li><li><a href="#seq-08-permanent-delete">永久刪除場次（硬刪除）</a></li><li><a href="#seq-09-adjust-stock">調整庫存</a></li><li><a href="#seq-10-membership">會員狀態與購買</a></li><li><a href="#seq-11-rewarded-ad">看廣告</a></li></ul>
+    <section class="seq" id="seq-01-checkout"><h2>結帳（現金）</h2><p>收銀頁從購物車到寫入交易。電子支付的流程相同，只是付款頁換成 <code>EPaymentView</code>／<code>EPaymentViewModel</code>：進頁面時 <code>EPaymentViewModel.loadQRCodes</code> 從 <code>QRCodeRepository</code>（<code>updateDataManagers</code> 注入）讀收款碼、用 <code>PaymentQRCodePreference.resolve</code> 選收款碼（場次上次用的 → 排序第一個，2 個以上可切換），<code>CheckoutSubmitter</code> 把選中的收款碼 id 與名稱快照進交易（現金不記），成功後 <code>PaymentQRCodePreference.setLastUsed</code> 記下這次用的（只寫 UserDefaults，不碰場次資料）。 兩種付款都經 <code>CheckoutSubmitter.submit</code> 送出（寫入邊界）：有補記帳日期才查會員權限（<code>FeatureAccess</code>），不能用就拒絕、不會改用現在時間；沒有補記帳的結帳完全不查會員。補記帳按鈕在場次開始日當天起才出現；非會員按了先看廣告（見「看廣告」），看完直接打開。接著用補記帳日期（沒有就用現在）檢查是否在場次期間，不在就拒絕、什麼都不寫；沒有注入寫入點也拒絕。 交易、銷售扣庫存的異動、商品庫存在<strong>同一次存檔</strong>完成，失敗時全部不留。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
     participant POSView
     participant POSViewModel
@@ -2103,11 +2375,14 @@ a { color: var(--accent); }
     U-&gt;&gt;CheckoutSummaryView: 確認內容、（可選）改交易日期、選現金
     CheckoutSummaryView-&gt;&gt;CheckoutSummaryViewModel: checkout（makePaymentSnapshot 把定價拆成寫入列、帶上補記帳日期；檢查交易日期，通過才導頁）
     CheckoutSummaryView-&gt;&gt;CashPaymentView: 帶著定價快照（paymentSnapshot）進付款頁
-    CashPaymentView-&gt;&gt;CashPaymentViewModel: onAppear：updateDataManagers（LedgerWriter、ProductRepository → 建 CheckoutSubmitter）
+    CashPaymentView-&gt;&gt;CashPaymentViewModel: onAppear：updateDataManagers（LedgerWriter、ProductRepository、會員權限 → 建 CheckoutSubmitter）
     U-&gt;&gt;CashPaymentView: 輸入收款金額、按「完成」
     CashPaymentView-&gt;&gt;CashPaymentViewModel: performCheckout
     CashPaymentViewModel-&gt;&gt;CheckoutSubmitter: submit(快照, 現金, 收款碼 nil, now)
-    alt 補記帳日期（沒有就用現在）不在場次期間
+    alt 有補記帳日期、但現在不能用補記帳
+        CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: membershipRequired（什麼都不寫）
+        CashPaymentViewModel--&gt;&gt;U: 付費牆；關閉後留在付款頁
+    else 補記帳日期（沒有就用現在）不在場次期間
         CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: dateRejected（什麼都不寫）
         CashPaymentViewModel--&gt;&gt;U: 「無法新增交易」提示，留在付款頁
     else 沒有注入寫入點（LedgerWriter 或 ProductRepository）
@@ -2124,6 +2399,7 @@ a { color: var(--accent); }
         CashPaymentViewModel--&gt;&gt;U: 「結帳失敗」，留在付款頁
     else 成功
         LedgerWriter--&gt;&gt;CheckoutSubmitter: true
+        Note over CheckoutSubmitter: 有補記帳日期：用掉看廣告得到的那一次（會員沒有作用）
         CheckoutSubmitter--&gt;&gt;CashPaymentViewModel: saved
         CashPaymentView-&gt;&gt;POSView: 回報金額並關閉結帳視窗
         POSView-&gt;&gt;POSViewModel: loadProducts（EventDataSource.reload）
@@ -2139,9 +2415,13 @@ a { color: var(--accent); }
     participant DB as CoreData
 
     U-&gt;&gt;TransactionDetailView: 按「作廢交易」
+    Note over TransactionDetailView: 非會員：先看廣告（見「看廣告」），看完直接打開作廢視窗；沒看完就不打開
     TransactionDetailView-&gt;&gt;VoidTransactionView: 打開作廢視窗
     U-&gt;&gt;VoidTransactionView: 選原因、選回流與否、按「作廢」並確認
     VoidTransactionView-&gt;&gt;VoidTransactionViewModel: performVoid
+    opt 現在不能用作廢（會員在視窗開著時到期）
+        VoidTransactionViewModel--&gt;&gt;U: membershipRequired：付費牆，什麼都不寫，填好的內容保留
+    end
     VoidTransactionViewModel-&gt;&gt;VoidTransactionViewModel: EventDataSource.reload（作廢判斷與目前庫存用最新資料）
     VoidTransactionViewModel-&gt;&gt;VoidRecorder: makeRecord
     alt 已作廢、沒選原因或回流
@@ -2160,6 +2440,7 @@ a { color: var(--accent); }
                 VoidTransactionViewModel--&gt;&gt;U: voidFailed：「作廢失敗」，留在視窗
             else 成功
                 LedgerWriter--&gt;&gt;VoidTransactionViewModel: true
+                Note over VoidTransactionViewModel: 用掉看廣告得到的那一次（會員沒有作用）
                 VoidTransactionViewModel-&gt;&gt;VoidTransactionViewModel: EventDataSource.reload
                 VoidTransactionView-&gt;&gt;TransactionDetailView: 關閉視窗
                 TransactionDetailView-&gt;&gt;TransactionDetailView: refreshVoidState，顯示作廢卡片
@@ -2273,12 +2554,13 @@ a { color: var(--accent); }
     EventsViewModel-&gt;&gt;TransactionRepository: effectiveSummaries(所有場次)：交易與作廢紀錄各查一次（查詢失敗記錄後每個場次都是 0 筆、0 元）
     EventsViewModel-&gt;&gt;EventsViewModel: 更新 events／summaries
     EventsViewModel--&gt;&gt;EventsView: @Published 更新列表（已刪除的不出現）
-</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/features/backup.html</code>）。根畫面出現時另外在背景把刪除滿 30 天的場次永久刪除（硬刪除場次與底下所有資料，只留刪除紀錄，不另外提醒；見 08-permanent-delete）。個人資料存在本機，進「我的」頁才由 <code>ProfileEditViewModel</code> 讀取。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+</pre></div></section><section class="seq" id="seq-06-app-launch"><h2>App 啟動</h2><p>沒有登入流程：啟動時設定 Firebase（Analytics、Crashlytics）、開始同步 iCloud 鍵值儲存的帳號代碼（<code>AccountIdentity.startSync</code>），建立各 Repository 與寫入元件放進 environment， 然後直接顯示場次列表。Debug 建置在 <code>TilliApp.seedSampleData</code> 打開、且不是跑測試時，匯入「【範例】」假資料（<code>SampleDataSeeder</code>，已有就略過）。App 進背景時執行自動備份（<code>AutoBackupScheduler</code>，見 <code>docs/html/features/backup.html</code>）。根畫面出現時另外在背景把刪除滿 30 天的場次永久刪除（硬刪除場次與底下所有資料，只留刪除紀錄，不另外提醒；見 08-permanent-delete）。會員狀態由 <code>MembershipStore</code> 先用記住的到期日，再讀 App Store 的訂閱（不是跑測試時）；之後每次回到前景重讀一次。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     participant App as TilliApp
     participant FB as Firebase
     participant RootTabView
     participant EventsView
     participant Repo as EventRepository
+    participant Member as MembershipStore
 
     App-&gt;&gt;FB: FirebaseApp.configure()
     App-&gt;&gt;App: AccountIdentity.startSync()
@@ -2286,6 +2568,9 @@ a { color: var(--accent); }
     App-&gt;&gt;RootTabView: 顯示根畫面（套用語言與深色模式）
     RootTabView-&gt;&gt;EventsView: 直接顯示場次列表
     App-&gt;&gt;Repo: purgeExpiredDeletedEvents()（.task，背景 context）
+    opt 不是跑測試
+        App-&gt;&gt;Member: start()（.task）：監聽訂閱變動、讀狀態、讀方案
+    end
     opt Debug 建置、seedSampleData 打開、不是跑測試
         App-&gt;&gt;App: SampleDataSeeder.seedIfNeeded（.task）
     end
@@ -2340,7 +2625,7 @@ a { color: var(--accent); }
     BackupImporter-&gt;&gt;DB: 採用檔案 → 寫場次設定（套餐整份換成檔案的；擁有者不變，保留這台排過的順序）；否則只補缺的；流水帳取聯集；收款碼照 §9.3b；重算庫存；一次存檔（失敗 rollback）
     BackupImporter-&gt;&gt;SharedEventRegistry: markShared
     BackupImporter--&gt;&gt;ImportFlowViewModel: MergeReport（新增筆數、超賣、價格不同、場次已刪除提示）
-    Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼、個人資料重新載入
+    Note over BackupImporter: 發 localDataDidChange → 場次列表、工作區、收款碼重新載入
     ImportFlowView--&gt;&gt;B: 結果：新增交易／商品數、場次已刪除提示、賣超過庫存、價格跟目前不同
 </pre></div></section><section class="seq" id="seq-08-permanent-delete"><h2>永久刪除場次（硬刪除）</h2><p>「最近刪除」手動永久刪除（勾選後「刪除」或「全部刪除」，先確認），以及刪除滿 30 天的場次（每次啟動時自動、不另外提醒）， 都把場次與底下的類別、商品、套餐、交易、作廢紀錄、庫存異動從資料庫移除，只留一筆刪除紀錄（<code>CDPurgedEventEntity</code>：場次 id＋時間）。 在背景 context 執行（資料多時不卡畫面），所有場次一次存檔，失敗就全部撤回；畫面用的 context 自動合併結果。場次列表不重新載入（本來就不含已刪除的場次），手動刪除後只重新列出「最近刪除」。存檔成功後清掉這台 UserDefaults 裡這些場次的紀錄（上次用的收款碼、共用中、自己排過順序）。 之後匯入同一個場次的單一場次檔會先問要不要重新匯入（見 07-backup-merge）；整個 App 的備份帶著刪除紀錄，還原時以備份為準。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
     actor U as 攤商
@@ -2401,6 +2686,79 @@ a { color: var(--accent); }
         StockAdjustmentView-&gt;&gt;InventoryProductDetailView: 存檔成功回呼，關閉調整庫存頁
         InventoryProductDetailView-&gt;&gt;InventoryProductDetailViewModel: loadData（EventDataSource.reload，重算異動紀錄）
         InventoryProductDetailView-&gt;&gt;InventoryViewModel: loadData（清單的庫存徽章同步）
+    end
+</pre></div></section><section class="seq" id="seq-10-membership"><h2>會員狀態與購買</h2><p>會員狀態只有一個持有者 <code>MembershipStore</code>，碰 StoreKit 的只有 <code>StoreKitSubscriptionSource</code>。 狀態分兩段讀：先用目前有效的訂閱決定能不能用，續訂細節在背景補，查很慢或查不到都不影響使用。 另外記住「會員有效到哪天、是哪一種狀態」（UserDefaults）：開 App 時先用它，讀不到訂閱時用到那一天。 到期日過了還讀不到續訂（例如續訂日整天離線），多放行一天，會員卡顯示「正在確認續訂」；已知取消、扣款失敗（寬限期）或退款的沒有這一天。 讀到那一期的退款、或目前的 Apple ID 沒有任何訂閱紀錄（換了帳號），立刻停止；iOS 26.5 以前手機用非西曆時，「沒有紀錄」不可信，不停止。已經知道取消續訂的人，同一期內重讀也維持「將結束」，等續訂細節說又開啟了才改回。 重新讀狀態的時機：啟動、回到前景、到期當下、恢復購買（沒馬上讀到有效訂閱時，最多等續訂細節 5 秒再回報）、關閉訂閱管理、兌換優惠碼，以及 App 開著時收到的訂閱變動。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    actor U as 攤商
+    participant App as TilliApp
+    participant PaywallView
+    participant MembershipStore
+    participant Source as StoreKitSubscriptionSource
+    participant MembershipStatus
+    participant AS as App Store
+
+    App-&gt;&gt;MembershipStore: start()（先用記住的到期日當狀態）
+    MembershipStore-&gt;&gt;Source: changes()：監聽續訂、退款、別台購買、優惠碼
+    MembershipStore-&gt;&gt;Source: activeSubscription()
+    Source--&gt;&gt;MembershipStore: 目前有效的訂閱（含寬限期、不含退款）
+    MembershipStore-&gt;&gt;MembershipStatus: derive → 能不能用，記住到期日
+    MembershipStore-)Source: renewalDetail()（背景：已取消、寬限期、曾經訂閱）
+    MembershipStore-&gt;&gt;Source: plans()、isIntroOfferEligible()
+    U-&gt;&gt;PaywallView: 開始 7 天免費試用／訂閱
+    PaywallView-&gt;&gt;MembershipStore: purchase(方案)
+    MembershipStore-&gt;&gt;Source: purchase(planId)
+    Source-&gt;&gt;AS: Product.purchase
+    alt 成功
+        Source--&gt;&gt;MembershipStore: success（這筆訂閱的資料）
+        MembershipStore-&gt;&gt;MembershipStatus: derive → 立刻成為會員
+        PaywallView--&gt;&gt;U: 付費牆關閉
+    else 等待核准、失敗
+        PaywallView--&gt;&gt;U: 提示，留在付費牆（核准後從 changes() 進來）
+    else 使用者取消
+        PaywallView--&gt;&gt;U: 留在付費牆，不提示
+    end
+</pre></div></section><section class="seq" id="seq-11-rewarded-ad"><h2>看廣告</h2><p>非會員按了會員功能時的流程，提示頁與鎖定頁共用 <code>AdPromptViewModel</code>。 作廢、補記帳、匯出：有提示頁，廣告載好後倒數 5 秒自動播，看完得到用一次的通行，寫入或分享成功才用掉。 商品績效、銷售分析：在鎖定頁按「觀看廣告」就播，沒有提示頁，看完可以看 5 分鐘。 通行只在記憶體（<code>AdPassStore</code>），關掉 App 就沒了。會員與狀態還沒確認的人完全不碰廣告平台、不問追蹤。 返回、逾時、滑到別的分頁、成為會員、或又按了另一個入口之後，晚到的廣告不播，留給下一次；App 不在前景時不倒數也不播，等載入的 10 秒也暫停。 要求播放後 5 秒廣告沒有出現，當作播不出來（<code>AdPlayback</code>）。廣告開始播時提示頁剛好被滑掉：看完照樣接著做原本的動作，播不出來就不再跳付費牆。 進場次工作區時先載好兩種廣告，條件是確定不是會員、而且已經問過追蹤。</p><div class="diagram wide"><pre class="mermaid">sequenceDiagram
+    actor U as 攤商
+    participant V as 入口畫面
+    participant AdPromptViewModel
+    participant RewardedAdPlayer
+    participant Source as GoogleRewardedAdSource
+    participant AdPassStore
+
+    U-&gt;&gt;V: 按被擋住的功能
+    V-&gt;&gt;AdPromptViewModel: start(功能)
+    alt 會員狀態還沒確認、沒有東西可匯出
+        AdPromptViewModel--&gt;&gt;U: 付費牆（不提廣告）
+    end
+    AdPromptViewModel-&gt;&gt;RewardedAdPlayer: takeOver（別的入口停止等待）
+    AdPromptViewModel-&gt;&gt;RewardedAdPlayer: prepare()：檢查網路，第一次先問追蹤（選哪個都能看）
+    AdPromptViewModel-&gt;&gt;RewardedAdPlayer: load（最多等 10 秒）
+    RewardedAdPlayer-&gt;&gt;Source: load（載好的一小時內重用）
+    alt 沒有網路、載不到、超過 10 秒
+        AdPromptViewModel--&gt;&gt;U: 付費牆，說明開網路可以看廣告
+    end
+    opt 用一次的功能
+        AdPromptViewModel--&gt;&gt;U: 提示頁倒數 5 秒（可以馬上看、成為會員、返回）
+        opt 按「成為會員，跳過廣告」
+            AdPromptViewModel--&gt;&gt;U: 付費牆疊在提示頁上，停止倒數
+            alt 成為會員
+                AdPromptViewModel--&gt;&gt;V: 兩層一起關，接著做原本的動作
+            else 關掉付費牆
+                AdPromptViewModel--&gt;&gt;U: 回到提示頁，重新 prepare、load、倒數 5 秒
+            end
+        end
+    end
+    AdPromptViewModel-&gt;&gt;RewardedAdPlayer: play
+    RewardedAdPlayer-&gt;&gt;Source: play，蓋在最上層
+    Source--&gt;&gt;AdPromptViewModel: 看完／沒看完／播不出來
+    alt 看完
+        AdPromptViewModel-&gt;&gt;AdPassStore: grant(功能)
+        AdPromptViewModel--&gt;&gt;V: 關閉提示頁，onUnlocked：接著做原本的動作
+    else 途中成為會員
+        AdPromptViewModel--&gt;&gt;V: 接著做原本的動作，不發通行
+    else 沒看完
+        AdPromptViewModel--&gt;&gt;V: 回到原本的頁面，什麼都沒得到
+    else 播不出來
+        AdPromptViewModel--&gt;&gt;U: 付費牆，說明開網路可以看廣告
     end
 </pre></div></section>
   </section>

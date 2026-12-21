@@ -321,8 +321,10 @@ final class WorkspaceEventFreshnessTests: XCTestCase {
         let fixture = try SectionFixture()
         let dataSource = try fixture.makeDataSource()
         let inventoryVM = InventoryViewModel(dataSource: dataSource)
+        inventoryVM.updateAccess(.allowAll)
         let posVM = POSViewModel(dataSource: dataSource, defaults: UserDefaults(suiteName: UUID().uuidString)!)
         let reportsVM = ReportsViewModel(dataSource: dataSource)
+        reportsVM.updateAccess(.allowAll)
         XCTAssertEqual(inventoryVM.event.title, "測試場次")
 
         // 匯入覆蓋：別的寫入者改了場次名稱與幣別，寫完發出 localDataDidChange

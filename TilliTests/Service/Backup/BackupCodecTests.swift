@@ -46,12 +46,11 @@ final class BackupCodecTests: XCTestCase {
                                           timestamp: t, eventId: eventId, bundleName: "組合",
                                           deviceName: "iPhone", voidId: void.id)
         let qr = QRCodeModel(name: "LINE Pay", imageData: Data([9, 8]), sortOrder: 1, createdAt: t, ownership: owner, deletedAt: t)
-        let profile = UserProfileModel(id: UUID(), name: "攤主", imageData: Data([7]))
         let manifest = BackupManifest(formatVersion: BackupCodec.currentFormatVersion, appVersion: "1.0", createdAt: t, deviceName: "iPhone",
                                       scope: .event(eventId), deviceId: UUID(), accountCode: UUID())
         return BackupSnapshot(manifest: manifest, events: [event], categories: [cat], products: [prod],
                               bundles: [bundle], transactions: [tx], voids: [void], inventoryChanges: [change],
-                              qrCodes: [qr], profile: profile,
+                              qrCodes: [qr],
                               purgedEvents: [PurgedEventRecord(id: UUID(), purgedAt: ms(1_800_000_400.321))])
     }
 
